@@ -2420,6 +2420,108 @@ abstract class V2Localizations {
   /// V2 car and voice mode (#667)
   ///
   /// In en, this message translates to:
+  /// **'Detect when you are driving'**
+  String get voiceModeDetect;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the app is open, and only to show the button: you turn the mode on'**
+  String get voiceModeDetectDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Economical: physical activity'**
+  String get voiceModeDetectActivity;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Android tells the app when you are in a vehicle. Little battery, no location.'**
+  String get voiceModeDetectActivityDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Google Play services, which this phone does not have'**
+  String get voiceModeDetectActivityMissing;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'To notice that you are in a vehicle, the app needs Android’s physical activity permission. It uses little battery and no location.'**
+  String get voiceModeDetectWhy;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get voiceModeDetectAllow;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Android no longer asks for this permission. Allow physical activity in the app’s system settings.'**
+  String get voiceModeDetectBlocked;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'GPS: your speed'**
+  String get voiceModeDetectGps;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your location and much more battery while the app is open'**
+  String get voiceModeDetectGpsDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'To read your speed, the app needs your precise location while it is open. The location stays on this phone and is not kept. GPS uses much more battery.'**
+  String get voiceModeDetectGpsWhy;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Precise location was not allowed, so nothing changed.'**
+  String get voiceModeDetectGpsRefused;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'My car'**
+  String get voiceModeMyCar;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'The button shows while this Bluetooth audio device is connected. Android Auto needs no choice.'**
+  String get voiceModeMyCarDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get voiceModeMyCarNone;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the phone to your car’s Bluetooth, then choose it here.'**
+  String get voiceModeMyCarConnect;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Do you talk to the app while driving? It can show the car mode button when you are in a vehicle. For that it needs Android’s physical activity permission: little battery and no location. You can change this in Settings.'**
+  String get voiceModeDetectOffer;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
   /// **'Text size in this mode'**
   String get voiceModeTextSize;
 

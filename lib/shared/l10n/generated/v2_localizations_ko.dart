@@ -1241,6 +1241,66 @@ class V2LocalizationsKo extends V2Localizations {
       '모든 대화에서 메시지 입력란 위에 표시해 모드를 켜고 끕니다';
 
   @override
+  String get voiceModeDetect => '운전 중인지 감지';
+
+  @override
+  String get voiceModeDetectDescription =>
+      '앱이 열려 있을 때만 감지하고 버튼만 표시합니다. 모드는 직접 켭니다';
+
+  @override
+  String get voiceModeDetectActivity => '절전: 신체 활동';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      '차량에 타고 있으면 Android가 앱에 알려 줍니다. 배터리를 적게 쓰고 위치는 사용하지 않습니다.';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      '이 휴대전화에 없는 Google Play 서비스가 필요합니다';
+
+  @override
+  String get voiceModeDetectWhy =>
+      '차량에 타고 있는지 알려면 Android의 신체 활동 권한이 필요합니다. 배터리를 적게 쓰고 위치는 사용하지 않습니다.';
+
+  @override
+  String get voiceModeDetectAllow => '허용';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android가 이 권한을 더 이상 묻지 않습니다. 시스템의 앱 설정에서 신체 활동을 허용하세요.';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: 속도';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      '앱이 열려 있는 동안 위치를 사용하고 배터리를 훨씬 많이 씁니다';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      '속도를 읽으려면 앱이 열려 있는 동안 정확한 위치가 필요합니다. 위치는 이 휴대전화에만 있고 저장되지 않습니다. GPS는 배터리를 훨씬 많이 씁니다.';
+
+  @override
+  String get voiceModeDetectGpsRefused => '정확한 위치가 허용되지 않아 아무것도 바뀌지 않았습니다.';
+
+  @override
+  String get voiceModeMyCar => '내 차';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      '이 블루투스 오디오 기기가 연결되어 있는 동안 버튼이 표시됩니다. Android Auto는 선택할 필요가 없습니다.';
+
+  @override
+  String get voiceModeMyCarNone => '없음';
+
+  @override
+  String get voiceModeMyCarConnect => '휴대전화를 차량 블루투스에 연결한 다음 여기에서 선택하세요.';
+
+  @override
+  String get voiceModeDetectOffer =>
+      '운전하면서 앱에 말하시나요? 차량에 타고 있을 때 운전 모드 버튼을 표시할 수 있습니다. 이를 위해 Android의 신체 활동 권한이 필요합니다. 배터리를 적게 쓰고 위치는 사용하지 않습니다. 설정에서 바꿀 수 있습니다.';
+
+  @override
   String get voiceModeTextSize => '이 모드의 글자 크기';
 
   @override

@@ -1061,6 +1061,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "Определять, что вы за рулём",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "Только пока приложение открыто и только чтобы показать кнопку: режим включаете вы",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "Экономно: физическая активность",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "Android сообщает приложению, что вы в транспорте. Мало заряда, без геолокации.",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "Нужны сервисы Google Play, которых нет на этом телефоне",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "Чтобы понять, что вы в транспорте, приложению нужно разрешение Android на физическую активность. Оно расходует мало заряда и не использует геолокацию.",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "Разрешить",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "Android больше не спрашивает об этом разрешении. Разрешите физическую активность в системных настройках приложения.",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: ваша скорость",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "Использует геолокацию и намного больше заряда, пока приложение открыто",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "Чтобы узнать вашу скорость, приложению нужна точная геолокация, пока оно открыто. Данные остаются на этом телефоне и не сохраняются. GPS расходует намного больше заряда.",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "Точная геолокация не разрешена, поэтому ничего не изменилось.",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "Моя машина",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "Кнопка видна, пока подключено это аудиоустройство Bluetooth. Для Android Auto выбирать ничего не нужно.",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "Не выбрана",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "Подключите телефон к Bluetooth машины, затем выберите её здесь.",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "Говорите с приложением за рулём? Оно может показывать кнопку режима для авто, когда вы в транспорте. Для этого нужно разрешение Android на физическую активность: мало заряда и без геолокации. Это можно изменить в настройках.",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "Размер текста в этом режиме",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

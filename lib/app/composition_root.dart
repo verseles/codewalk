@@ -66,6 +66,7 @@ import '../platform/storage/credential_factory.dart';
 import '../platform/storage/metadata_store.dart';
 import '../platform/storage/payload_factory.dart';
 import '../platform/storage/preferences_backend.dart';
+import '../platform/voice/driving_sensors_factory.dart';
 import '../platform/voice/local_speech_dictation.dart';
 import '../platform/voice/speech_factory.dart';
 import '../platform/voice/speech_focus_factory.dart';
@@ -422,6 +423,7 @@ AppDependencies createAppDependencies({
     reader: readAloud,
     l10n: () => l10nBridge.current,
     device: createVoiceModeDevice(),
+    sensors: createDrivingSensors(),
     cues: CuePlayer(playback, reading: () => readAloud.active != null),
   );
   final voiceDictionary = VoiceDictionary(metadata: metadata);

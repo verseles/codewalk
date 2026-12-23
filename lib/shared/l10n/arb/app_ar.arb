@@ -1060,6 +1060,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "اكتشاف أنك تقود",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "فقط والتطبيق مفتوح، ولإظهار الزر فقط: أنت من يشغّل الوضع",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "اقتصادي: النشاط البدني",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "يُعلم Android التطبيق عندما تكون في مركبة. بطارية قليلة ودون موقع.",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "يتطلب خدمات Google Play غير الموجودة على هذا الهاتف",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "ليعرف التطبيق أنك في مركبة، يحتاج إلى إذن النشاط البدني من Android. يستهلك بطارية قليلة ولا يستخدم الموقع.",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "السماح",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "لم يعد Android يطلب هذا الإذن. اسمح بالنشاط البدني من إعدادات التطبيق في النظام.",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: سرعتك",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "يستخدم موقعك وبطارية أكثر بكثير والتطبيق مفتوح",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "لقراءة سرعتك يحتاج التطبيق إلى موقعك الدقيق وهو مفتوح. يبقى الموقع على هذا الهاتف ولا يُحفظ. يستهلك GPS بطارية أكثر بكثير.",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "لم يُسمح بالموقع الدقيق، فلم يتغير شيء.",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "سيارتي",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "يظهر الزر ما دام جهاز الصوت هذا متصلًا عبر Bluetooth. لا يحتاج Android Auto إلى اختيار.",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "لا شيء",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "صِل الهاتف ببلوتوث السيارة ثم اخترها هنا.",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "هل تتحدث إلى التطبيق أثناء القيادة؟ يمكنه إظهار زر وضع السيارة عندما تكون في مركبة. يحتاج لذلك إلى إذن النشاط البدني من Android: بطارية قليلة ودون موقع. يمكنك تغيير ذلك من الإعدادات.",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "حجم النص في هذا الوضع",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

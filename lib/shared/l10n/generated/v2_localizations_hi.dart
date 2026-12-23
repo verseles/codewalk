@@ -1297,6 +1297,68 @@ class V2LocalizationsHi extends V2Localizations {
       'हर बातचीत में मैसेज फ़ील्ड के ऊपर, मोड चालू और बंद करने के लिए';
 
   @override
+  String get voiceModeDetect => 'पता लगाएँ कि आप गाड़ी चला रहे हैं';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'सिर्फ़ ऐप खुला होने पर, और सिर्फ़ बटन दिखाने के लिए: मोड आप ही चालू करते हैं';
+
+  @override
+  String get voiceModeDetectActivity => 'किफ़ायती: शारीरिक गतिविधि';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'जब आप गाड़ी में होते हैं तो Android ऐप को बताता है। कम बैटरी, लोकेशन नहीं।';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'इसके लिए Google Play services चाहिए, जो इस फ़ोन में नहीं है';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'यह जानने के लिए कि आप गाड़ी में हैं, ऐप को Android की शारीरिक गतिविधि की अनुमति चाहिए। इसमें कम बैटरी लगती है और लोकेशन का इस्तेमाल नहीं होता।';
+
+  @override
+  String get voiceModeDetectAllow => 'अनुमति दें';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android अब यह अनुमति नहीं पूछता। सिस्टम में ऐप की सेटिंग्स से शारीरिक गतिविधि की अनुमति दें।';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: आपकी गति';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'ऐप खुला रहने तक आपकी लोकेशन और बहुत ज़्यादा बैटरी इस्तेमाल करता है';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'आपकी गति पढ़ने के लिए ऐप को खुला रहने तक आपकी सटीक लोकेशन चाहिए। लोकेशन इसी फ़ोन में रहती है और सहेजी नहीं जाती। GPS बहुत ज़्यादा बैटरी लेता है।';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'सटीक लोकेशन की अनुमति नहीं मिली, इसलिए कुछ नहीं बदला।';
+
+  @override
+  String get voiceModeMyCar => 'मेरी कार';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'जब तक यह Bluetooth ऑडियो डिवाइस जुड़ा है, बटन दिखता है। Android Auto के लिए कुछ चुनना ज़रूरी नहीं।';
+
+  @override
+  String get voiceModeMyCarNone => 'कोई नहीं';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'फ़ोन को कार के Bluetooth से जोड़ें, फिर उसे यहाँ चुनें।';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'क्या आप गाड़ी चलाते समय ऐप से बात करते हैं? जब आप गाड़ी में हों, यह कार मोड का बटन दिखा सकता है। इसके लिए इसे Android की शारीरिक गतिविधि की अनुमति चाहिए: कम बैटरी और लोकेशन नहीं। आप इसे सेटिंग्स में बदल सकते हैं।';
+
+  @override
   String get voiceModeTextSize => 'इस मोड में टेक्स्ट का आकार';
 
   @override

@@ -1318,6 +1318,68 @@ class V2LocalizationsIt extends V2Localizations {
       'In ogni conversazione, sopra il campo del messaggio, per attivare e disattivare la modalità';
 
   @override
+  String get voiceModeDetect => 'Rileva quando guidi';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'Solo con l’app aperta e solo per mostrare il pulsante: la modalità la attivi tu';
+
+  @override
+  String get voiceModeDetectActivity => 'Economico: attività fisica';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'Android avvisa l’app quando sei in un veicolo. Poca batteria, nessuna posizione.';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'Richiede Google Play Services, che questo telefono non ha';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'Per capire che sei in un veicolo, l’app ha bisogno dell’autorizzazione di Android per l’attività fisica. Usa poca batteria e nessuna posizione.';
+
+  @override
+  String get voiceModeDetectAllow => 'Consenti';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android non chiede più questa autorizzazione. Consenti l’attività fisica nelle impostazioni di sistema dell’app.';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: la tua velocità';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'Usa la tua posizione e molta più batteria mentre l’app è aperta';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'Per leggere la velocità, l’app ha bisogno della tua posizione precisa mentre è aperta. La posizione resta su questo telefono e non viene conservata. Il GPS usa molta più batteria.';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'La posizione precisa non è stata consentita, quindi non è cambiato nulla.';
+
+  @override
+  String get voiceModeMyCar => 'La mia auto';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'Il pulsante appare mentre questo dispositivo audio Bluetooth è connesso. Per Android Auto non serve alcuna scelta.';
+
+  @override
+  String get voiceModeMyCarNone => 'Nessuna';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'Collega il telefono al Bluetooth dell’auto, poi sceglila qui.';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'Parli con l’app mentre guidi? Può mostrare il pulsante della modalità auto quando sei in un veicolo. Per farlo ha bisogno dell’autorizzazione di Android per l’attività fisica: poca batteria e nessuna posizione. Puoi cambiarlo nelle Impostazioni.';
+
+  @override
   String get voiceModeTextSize => 'Dimensione del testo in questa modalità';
 
   @override

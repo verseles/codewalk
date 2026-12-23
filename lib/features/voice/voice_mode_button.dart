@@ -91,6 +91,15 @@ class VoiceModeBalloon extends StatelessWidget {
         l10n.voiceModeTurnOn,
         () => unawaited(reader.update(reader.settings.copyWith(enabled: true))),
       ),
+      VoiceModeNotice.detection => (
+        l10n.voiceModeDetectOffer,
+        l10n.voiceModeTurnOn,
+        () {
+          // Answered, whatever is said to the system next.
+          voice.dismissNotice();
+          unawaited(voice.allowActivity());
+        },
+      ),
       VoiceModeNotice.sendWords => (
         l10n.voiceModeSendWordHint,
         l10n.voiceModeChoose,

@@ -1061,6 +1061,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "Rileva quando guidi",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "Solo con l’app aperta e solo per mostrare il pulsante: la modalità la attivi tu",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "Economico: attività fisica",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "Android avvisa l’app quando sei in un veicolo. Poca batteria, nessuna posizione.",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "Richiede Google Play Services, che questo telefono non ha",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "Per capire che sei in un veicolo, l’app ha bisogno dell’autorizzazione di Android per l’attività fisica. Usa poca batteria e nessuna posizione.",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "Consenti",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "Android non chiede più questa autorizzazione. Consenti l’attività fisica nelle impostazioni di sistema dell’app.",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: la tua velocità",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "Usa la tua posizione e molta più batteria mentre l’app è aperta",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "Per leggere la velocità, l’app ha bisogno della tua posizione precisa mentre è aperta. La posizione resta su questo telefono e non viene conservata. Il GPS usa molta più batteria.",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "La posizione precisa non è stata consentita, quindi non è cambiato nulla.",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "La mia auto",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "Il pulsante appare mentre questo dispositivo audio Bluetooth è connesso. Per Android Auto non serve alcuna scelta.",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "Nessuna",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "Collega il telefono al Bluetooth dell’auto, poi sceglila qui.",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "Parli con l’app mentre guidi? Può mostrare il pulsante della modalità auto quando sei in un veicolo. Per farlo ha bisogno dell’autorizzazione di Android per l’attività fisica: poca batteria e nessuna posizione. Puoi cambiarlo nelle Impostazioni.",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "Dimensione del testo in questa modalità",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

@@ -1220,6 +1220,60 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceModeAlwaysShowDescription => '在每个对话的消息框上方显示，用于开关此模式';
 
   @override
+  String get voiceModeDetect => '检测你是否在开车';
+
+  @override
+  String get voiceModeDetectDescription => '仅在应用打开时检测，并且只显示按钮：模式由你开启';
+
+  @override
+  String get voiceModeDetectActivity => '省电：身体活动';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      '当你在车辆中时，Android 会告知应用。耗电少，不使用位置。';
+
+  @override
+  String get voiceModeDetectActivityMissing => '需要 Google Play 服务，而此手机没有';
+
+  @override
+  String get voiceModeDetectWhy => '要得知你在车辆中，应用需要 Android 的身体活动权限。它耗电少，也不使用位置。';
+
+  @override
+  String get voiceModeDetectAllow => '允许';
+
+  @override
+  String get voiceModeDetectBlocked => 'Android 不再询问此权限。请在系统的应用设置中允许身体活动。';
+
+  @override
+  String get voiceModeDetectGps => 'GPS：你的速度';
+
+  @override
+  String get voiceModeDetectGpsDescription => '应用打开时会使用你的位置，耗电也多得多';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      '要读取你的速度，应用在打开时需要你的精确位置。位置只留在此手机上，不会保存。GPS 耗电多得多。';
+
+  @override
+  String get voiceModeDetectGpsRefused => '未允许精确位置，因此没有任何更改。';
+
+  @override
+  String get voiceModeMyCar => '我的车';
+
+  @override
+  String get voiceModeMyCarDescription => '此蓝牙音频设备连接时会显示按钮。Android Auto 无需选择。';
+
+  @override
+  String get voiceModeMyCarNone => '无';
+
+  @override
+  String get voiceModeMyCarConnect => '请先将手机连接到车载蓝牙，然后在这里选择。';
+
+  @override
+  String get voiceModeDetectOffer =>
+      '你会在开车时与应用对话吗？当你在车辆中时，它可以显示车载模式按钮。为此需要 Android 的身体活动权限：耗电少，不使用位置。你可以在设置中更改。';
+
+  @override
   String get voiceModeTextSize => '此模式下的文字大小';
 
   @override

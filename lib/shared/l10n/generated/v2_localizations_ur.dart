@@ -1295,6 +1295,68 @@ class V2LocalizationsUr extends V2Localizations {
       'ہر گفتگو میں پیغام کے خانے کے اوپر، موڈ آن اور آف کرنے کے لیے';
 
   @override
+  String get voiceModeDetect => 'پتا لگائیں کہ آپ گاڑی چلا رہے ہیں';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'صرف ایپ کھلی ہونے پر، اور صرف بٹن دکھانے کے لیے: موڈ آپ خود آن کرتے ہیں';
+
+  @override
+  String get voiceModeDetectActivity => 'کفایتی: جسمانی سرگرمی';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'جب آپ گاڑی میں ہوں تو Android ایپ کو بتاتا ہے۔ کم بیٹری، مقام کے بغیر۔';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'اس کے لیے Google Play services درکار ہیں، جو اس فون میں نہیں';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'یہ جاننے کے لیے کہ آپ گاڑی میں ہیں، ایپ کو Android کی جسمانی سرگرمی کی اجازت چاہیے۔ اس میں کم بیٹری لگتی ہے اور مقام استعمال نہیں ہوتا۔';
+
+  @override
+  String get voiceModeDetectAllow => 'اجازت دیں';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android اب یہ اجازت نہیں پوچھتا۔ سسٹم میں ایپ کی ترتیبات سے جسمانی سرگرمی کی اجازت دیں۔';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: آپ کی رفتار';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'ایپ کھلی رہنے تک آپ کا مقام اور کہیں زیادہ بیٹری استعمال کرتا ہے';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'آپ کی رفتار پڑھنے کے لیے ایپ کو کھلی رہنے تک آپ کا درست مقام چاہیے۔ مقام اسی فون میں رہتا ہے اور محفوظ نہیں کیا جاتا۔ GPS کہیں زیادہ بیٹری لیتا ہے۔';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'درست مقام کی اجازت نہیں ملی، اس لیے کچھ نہیں بدلا۔';
+
+  @override
+  String get voiceModeMyCar => 'میری گاڑی';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'جب تک یہ Bluetooth آڈیو ڈیوائس جڑی ہے، بٹن نظر آتا ہے۔ Android Auto کے لیے کچھ چننا ضروری نہیں۔';
+
+  @override
+  String get voiceModeMyCarNone => 'کوئی نہیں';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'فون کو گاڑی کے Bluetooth سے جوڑیں، پھر اسے یہاں منتخب کریں۔';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'کیا آپ گاڑی چلاتے ہوئے ایپ سے بات کرتے ہیں؟ جب آپ گاڑی میں ہوں تو یہ کار موڈ کا بٹن دکھا سکتی ہے۔ اس کے لیے اسے Android کی جسمانی سرگرمی کی اجازت چاہیے: کم بیٹری اور مقام کے بغیر۔ آپ اسے ترتیبات میں بدل سکتے ہیں۔';
+
+  @override
   String get voiceModeTextSize => 'اس موڈ میں متن کا سائز';
 
   @override

@@ -12,6 +12,11 @@
     <!-- Optional GPS location pin for attachments (#473). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Offers the car mode's button in a vehicle, once the user agrees (#667). -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission
+        android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION"
+        android:maxSdkVersion="28" />
 
     <application
         android:label="${appLabel}"
@@ -64,6 +69,9 @@
             android:name=".ApkInstallStatusReceiver"
             android:exported="false" />
         <receiver
+            android:name=".DrivingActivityReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".SelfUpdateReceiver"
             android:exported="false">
             <intent-filter>
@@ -110,5 +118,7 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Android 11+ only tells whether Android Auto runs when it asks (#667). -->
+        <provider android:authorities="androidx.car.app.connection" />
     </queries>
 </manifest>

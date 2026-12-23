@@ -1306,6 +1306,68 @@ class V2LocalizationsRu extends V2Localizations {
       'В каждом разговоре над полем сообщения, чтобы включать и выключать режим';
 
   @override
+  String get voiceModeDetect => 'Определять, что вы за рулём';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'Только пока приложение открыто и только чтобы показать кнопку: режим включаете вы';
+
+  @override
+  String get voiceModeDetectActivity => 'Экономно: физическая активность';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'Android сообщает приложению, что вы в транспорте. Мало заряда, без геолокации.';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'Нужны сервисы Google Play, которых нет на этом телефоне';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'Чтобы понять, что вы в транспорте, приложению нужно разрешение Android на физическую активность. Оно расходует мало заряда и не использует геолокацию.';
+
+  @override
+  String get voiceModeDetectAllow => 'Разрешить';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android больше не спрашивает об этом разрешении. Разрешите физическую активность в системных настройках приложения.';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: ваша скорость';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'Использует геолокацию и намного больше заряда, пока приложение открыто';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'Чтобы узнать вашу скорость, приложению нужна точная геолокация, пока оно открыто. Данные остаются на этом телефоне и не сохраняются. GPS расходует намного больше заряда.';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'Точная геолокация не разрешена, поэтому ничего не изменилось.';
+
+  @override
+  String get voiceModeMyCar => 'Моя машина';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'Кнопка видна, пока подключено это аудиоустройство Bluetooth. Для Android Auto выбирать ничего не нужно.';
+
+  @override
+  String get voiceModeMyCarNone => 'Не выбрана';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'Подключите телефон к Bluetooth машины, затем выберите её здесь.';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'Говорите с приложением за рулём? Оно может показывать кнопку режима для авто, когда вы в транспорте. Для этого нужно разрешение Android на физическую активность: мало заряда и без геолокации. Это можно изменить в настройках.';
+
+  @override
   String get voiceModeTextSize => 'Размер текста в этом режиме';
 
   @override

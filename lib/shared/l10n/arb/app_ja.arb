@@ -1061,6 +1061,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "運転中を検出",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "アプリを開いている間だけ検出し、ボタンを表示するだけです。モードはご自身でオンにします",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "省電力: 身体活動",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "乗り物に乗っていることを Android がアプリに知らせます。電池の消費は少なく、位置情報は使いません。",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "Google Play 開発者サービスが必要ですが、このスマートフォンにはありません",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "乗り物に乗っていることを知るには、Android の身体活動の権限が必要です。電池の消費は少なく、位置情報は使いません。",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "許可",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "Android はこの権限を確認しなくなりました。システムのアプリ設定で身体活動を許可してください。",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: 速度",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "アプリを開いている間、位置情報を使い、電池を多く消費します",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "速度を読み取るには、アプリを開いている間、正確な位置情報が必要です。位置情報はこのスマートフォンにとどまり、保存されません。GPS は電池を多く消費します。",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "正確な位置情報が許可されなかったため、何も変わっていません。",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "自分の車",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "この Bluetooth オーディオ機器の接続中にボタンを表示します。Android Auto は選ぶ必要がありません。",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "なし",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "スマートフォンを車の Bluetooth に接続してから、ここで選んでください。",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "運転中にアプリへ話しかけますか？乗り物に乗っているときに車モードのボタンを表示できます。そのために Android の身体活動の権限が必要です。電池の消費は少なく、位置情報は使いません。設定で変更できます。",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "このモードの文字サイズ",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

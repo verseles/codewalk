@@ -162,14 +162,26 @@ void main() {
       expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
       expect(manifest, contains('android:name=".ApkInstallStatusReceiver"'));
       expect(manifest, contains('android:name=".SelfUpdateReceiver"'));
+      // Android 11+ hides Android Auto's state from an app that asks for no
+      // sight of it (#667).
+      expect(
+        manifest,
+        contains('<provider android:authorities="androidx.car.app.connection"'),
+      );
       expect(manifest, contains('android.intent.action.MY_PACKAGE_REPLACED'));
       // Neither custom <permission> nor hardcoded non-interpolated authorities
       // may be added, preserving side-by-side .v2preview installation.
       expect(manifest, isNot(contains('<permission ')));
+      // <queries> names other apps' providers and declares none.
+      final declared = manifest.replaceAll(
+        RegExp('<queries>.*?</queries>', dotAll: true),
+        '',
+      );
+      expect(declared, contains('</manifest>'));
       expect(
         RegExp(
           'android:authorities="[^"]*',
-        ).allMatches(manifest).map((m) => m.group(0)),
+        ).allMatches(declared).map((m) => m.group(0)),
         everyElement(contains(r'${applicationId}')),
       );
     },

@@ -1285,6 +1285,68 @@ class V2LocalizationsAr extends V2Localizations {
       'في كل محادثة، فوق حقل الرسالة، لتشغيل الوضع وإيقافه';
 
   @override
+  String get voiceModeDetect => 'اكتشاف أنك تقود';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'فقط والتطبيق مفتوح، ولإظهار الزر فقط: أنت من يشغّل الوضع';
+
+  @override
+  String get voiceModeDetectActivity => 'اقتصادي: النشاط البدني';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'يُعلم Android التطبيق عندما تكون في مركبة. بطارية قليلة ودون موقع.';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'يتطلب خدمات Google Play غير الموجودة على هذا الهاتف';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'ليعرف التطبيق أنك في مركبة، يحتاج إلى إذن النشاط البدني من Android. يستهلك بطارية قليلة ولا يستخدم الموقع.';
+
+  @override
+  String get voiceModeDetectAllow => 'السماح';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'لم يعد Android يطلب هذا الإذن. اسمح بالنشاط البدني من إعدادات التطبيق في النظام.';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: سرعتك';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'يستخدم موقعك وبطارية أكثر بكثير والتطبيق مفتوح';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'لقراءة سرعتك يحتاج التطبيق إلى موقعك الدقيق وهو مفتوح. يبقى الموقع على هذا الهاتف ولا يُحفظ. يستهلك GPS بطارية أكثر بكثير.';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'لم يُسمح بالموقع الدقيق، فلم يتغير شيء.';
+
+  @override
+  String get voiceModeMyCar => 'سيارتي';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'يظهر الزر ما دام جهاز الصوت هذا متصلًا عبر Bluetooth. لا يحتاج Android Auto إلى اختيار.';
+
+  @override
+  String get voiceModeMyCarNone => 'لا شيء';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'صِل الهاتف ببلوتوث السيارة ثم اخترها هنا.';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'هل تتحدث إلى التطبيق أثناء القيادة؟ يمكنه إظهار زر وضع السيارة عندما تكون في مركبة. يحتاج لذلك إلى إذن النشاط البدني من Android: بطارية قليلة ودون موقع. يمكنك تغيير ذلك من الإعدادات.';
+
+  @override
   String get voiceModeTextSize => 'حجم النص في هذا الوضع';
 
   @override

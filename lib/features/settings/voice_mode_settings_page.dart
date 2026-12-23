@@ -9,6 +9,7 @@ import '../../shared/voice/voice_send_words.dart';
 import '../voice/read_aloud_controller.dart';
 import '../voice/read_aloud_text.dart';
 import '../voice/voice_mode_controller.dart';
+import 'voice_mode_detection_settings.dart';
 
 /// Settings > Behavior > Car mode, or Voice mode on a computer (#667).
 class VoiceModeSettingsPage extends StatelessWidget {
@@ -51,6 +52,7 @@ class VoiceModeSettingsPage extends StatelessWidget {
                         voice.update(voice.settings.copyWith(alwaysShow: value))
                   : null,
             ),
+            if (voice.canDetect) const VoiceModeDetectionSettings(),
             ListTile(
               enabled: on,
               title: Text('${l10n.voiceModeTextSize}: $percent'),

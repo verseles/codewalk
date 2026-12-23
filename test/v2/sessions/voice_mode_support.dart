@@ -8,6 +8,7 @@ import 'package:codewalk/shared/media/audio_playback.dart';
 import 'package:codewalk/shared/media/cue_sound.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/voice/driving_sensors.dart';
 import 'package:codewalk/shared/voice/memory_speech_keys.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/voice_send_words.dart';
@@ -53,6 +54,7 @@ class VoiceModeRig {
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
     double textScale = 1,
+    DrivingSensors? sensors,
     EditablePermissionModePolicy? permissions,
     SessionState Function(SessionRef ref)? state,
   }) async {
@@ -77,7 +79,9 @@ class VoiceModeRig {
       reader: rig.reader,
       l10n: () => en,
       cues: CuePlayer(rig.player, reading: () => rig.reader.active != null),
+      sensors: sensors,
     );
+    if (sensors != null) await rig.voice.load();
     if (on) rig.voice.setActive(true);
     final summary = CatalogSource(
       profile('a'),

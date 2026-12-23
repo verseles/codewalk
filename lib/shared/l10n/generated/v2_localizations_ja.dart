@@ -1237,6 +1237,66 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceModeAlwaysShowDescription => 'すべての会話でメッセージ欄の上に表示し、モードを切り替えます';
 
   @override
+  String get voiceModeDetect => '運転中を検出';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'アプリを開いている間だけ検出し、ボタンを表示するだけです。モードはご自身でオンにします';
+
+  @override
+  String get voiceModeDetectActivity => '省電力: 身体活動';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      '乗り物に乗っていることを Android がアプリに知らせます。電池の消費は少なく、位置情報は使いません。';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'Google Play 開発者サービスが必要ですが、このスマートフォンにはありません';
+
+  @override
+  String get voiceModeDetectWhy =>
+      '乗り物に乗っていることを知るには、Android の身体活動の権限が必要です。電池の消費は少なく、位置情報は使いません。';
+
+  @override
+  String get voiceModeDetectAllow => '許可';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android はこの権限を確認しなくなりました。システムのアプリ設定で身体活動を許可してください。';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: 速度';
+
+  @override
+  String get voiceModeDetectGpsDescription => 'アプリを開いている間、位置情報を使い、電池を多く消費します';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      '速度を読み取るには、アプリを開いている間、正確な位置情報が必要です。位置情報はこのスマートフォンにとどまり、保存されません。GPS は電池を多く消費します。';
+
+  @override
+  String get voiceModeDetectGpsRefused => '正確な位置情報が許可されなかったため、何も変わっていません。';
+
+  @override
+  String get voiceModeMyCar => '自分の車';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'この Bluetooth オーディオ機器の接続中にボタンを表示します。Android Auto は選ぶ必要がありません。';
+
+  @override
+  String get voiceModeMyCarNone => 'なし';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'スマートフォンを車の Bluetooth に接続してから、ここで選んでください。';
+
+  @override
+  String get voiceModeDetectOffer =>
+      '運転中にアプリへ話しかけますか？乗り物に乗っているときに車モードのボタンを表示できます。そのために Android の身体活動の権限が必要です。電池の消費は少なく、位置情報は使いません。設定で変更できます。';
+
+  @override
   String get voiceModeTextSize => 'このモードの文字サイズ';
 
   @override

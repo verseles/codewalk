@@ -751,7 +751,7 @@ class SessionComposerController extends ChangeNotifier {
     final prompt = dictated
         ? markDictated(text, mentions)
         : (text: text, mentions: mentions);
-    return _submit(
+    final went = await _submit(
       outbox,
       slashLike(text) ? prompt.text : _instructed(prompt.text),
       as,
@@ -762,6 +762,8 @@ class SessionComposerController extends ChangeNotifier {
       commandId: commandId,
       isCurrent: isCurrent,
     );
+    if (went && dictated && !live.isChild) live.voiceMode?.dictationSent();
+    return went;
   }
 
   /// [text] with what this conversation must still be told about the voice

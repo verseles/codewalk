@@ -1061,6 +1061,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "पता लगाएँ कि आप गाड़ी चला रहे हैं",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "सिर्फ़ ऐप खुला होने पर, और सिर्फ़ बटन दिखाने के लिए: मोड आप ही चालू करते हैं",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "किफ़ायती: शारीरिक गतिविधि",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "जब आप गाड़ी में होते हैं तो Android ऐप को बताता है। कम बैटरी, लोकेशन नहीं।",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "इसके लिए Google Play services चाहिए, जो इस फ़ोन में नहीं है",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "यह जानने के लिए कि आप गाड़ी में हैं, ऐप को Android की शारीरिक गतिविधि की अनुमति चाहिए। इसमें कम बैटरी लगती है और लोकेशन का इस्तेमाल नहीं होता।",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "अनुमति दें",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "Android अब यह अनुमति नहीं पूछता। सिस्टम में ऐप की सेटिंग्स से शारीरिक गतिविधि की अनुमति दें।",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: आपकी गति",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "ऐप खुला रहने तक आपकी लोकेशन और बहुत ज़्यादा बैटरी इस्तेमाल करता है",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "आपकी गति पढ़ने के लिए ऐप को खुला रहने तक आपकी सटीक लोकेशन चाहिए। लोकेशन इसी फ़ोन में रहती है और सहेजी नहीं जाती। GPS बहुत ज़्यादा बैटरी लेता है।",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "सटीक लोकेशन की अनुमति नहीं मिली, इसलिए कुछ नहीं बदला।",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "मेरी कार",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "जब तक यह Bluetooth ऑडियो डिवाइस जुड़ा है, बटन दिखता है। Android Auto के लिए कुछ चुनना ज़रूरी नहीं।",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "कोई नहीं",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "फ़ोन को कार के Bluetooth से जोड़ें, फिर उसे यहाँ चुनें।",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "क्या आप गाड़ी चलाते समय ऐप से बात करते हैं? जब आप गाड़ी में हों, यह कार मोड का बटन दिखा सकता है। इसके लिए इसे Android की शारीरिक गतिविधि की अनुमति चाहिए: कम बैटरी और लोकेशन नहीं। आप इसे सेटिंग्स में बदल सकते हैं।",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "इस मोड में टेक्स्ट का आकार",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

@@ -1284,6 +1284,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
           if (_showJumpControl ||
               _showJumpToFirst ||
               widget.bottomEndAction != null ||
+              widget.balloon != null ||
               widget.bottomEndOverlay != null)
             PositionedDirectional(
               top: 0,

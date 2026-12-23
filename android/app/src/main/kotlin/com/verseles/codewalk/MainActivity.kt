@@ -72,6 +72,13 @@ class MainActivity : FlutterActivity() {
                 VoiceModeBridge.CHANNEL_NAME,
             ),
         )
+        DrivingBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                DrivingBridge.CHANNEL_NAME,
+            ),
+        )
         FileSaveBridge.attach(
             this,
             MethodChannel(
@@ -104,6 +111,9 @@ class MainActivity : FlutterActivity() {
         if (ApkInstallBridge.onRequestPermissionsResult(requestCode)) {
             return
         }
+        if (DrivingBridge.onRequestPermissionsResult(this, requestCode, grantResults)) {
+            return
+        }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -112,6 +122,7 @@ class MainActivity : FlutterActivity() {
         SpeechBridge.detach(this)
         SpeechFocusBridge.detach(this)
         VoiceModeBridge.detach(this)
+        DrivingBridge.detach(this)
         FileSaveBridge.detach(this)
         super.onDestroy()
     }

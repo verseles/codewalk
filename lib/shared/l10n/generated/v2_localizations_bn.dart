@@ -1290,6 +1290,68 @@ class V2LocalizationsBn extends V2Localizations {
       'প্রতিটি কথোপকথনে বার্তার ঘরের উপরে, মোড চালু ও বন্ধ করতে';
 
   @override
+  String get voiceModeDetect => 'আপনি গাড়ি চালাচ্ছেন কি না শনাক্ত করুন';
+
+  @override
+  String get voiceModeDetectDescription =>
+      'শুধু অ্যাপ খোলা থাকলে, আর শুধু বোতাম দেখাতে: মোড আপনিই চালু করেন';
+
+  @override
+  String get voiceModeDetectActivity => 'সাশ্রয়ী: শারীরিক কার্যকলাপ';
+
+  @override
+  String get voiceModeDetectActivityDescription =>
+      'আপনি গাড়িতে থাকলে Android অ্যাপকে জানায়। কম ব্যাটারি, অবস্থান লাগে না।';
+
+  @override
+  String get voiceModeDetectActivityMissing =>
+      'এর জন্য Google Play services দরকার, যা এই ফোনে নেই';
+
+  @override
+  String get voiceModeDetectWhy =>
+      'আপনি গাড়িতে আছেন তা বুঝতে অ্যাপের Android-এর শারীরিক কার্যকলাপের অনুমতি দরকার। এতে কম ব্যাটারি লাগে এবং অবস্থান ব্যবহার হয় না।';
+
+  @override
+  String get voiceModeDetectAllow => 'অনুমতি দিন';
+
+  @override
+  String get voiceModeDetectBlocked =>
+      'Android আর এই অনুমতি চায় না। সিস্টেমে অ্যাপের সেটিংস থেকে শারীরিক কার্যকলাপের অনুমতি দিন।';
+
+  @override
+  String get voiceModeDetectGps => 'GPS: আপনার গতি';
+
+  @override
+  String get voiceModeDetectGpsDescription =>
+      'অ্যাপ খোলা থাকলে আপনার অবস্থান ও অনেক বেশি ব্যাটারি ব্যবহার করে';
+
+  @override
+  String get voiceModeDetectGpsWhy =>
+      'আপনার গতি পড়তে অ্যাপ খোলা থাকাকালীন আপনার সঠিক অবস্থান দরকার। অবস্থান এই ফোনেই থাকে এবং সংরক্ষণ করা হয় না। GPS অনেক বেশি ব্যাটারি খরচ করে।';
+
+  @override
+  String get voiceModeDetectGpsRefused =>
+      'সঠিক অবস্থানের অনুমতি দেওয়া হয়নি, তাই কিছু বদলায়নি।';
+
+  @override
+  String get voiceModeMyCar => 'আমার গাড়ি';
+
+  @override
+  String get voiceModeMyCarDescription =>
+      'এই Bluetooth অডিও ডিভাইস সংযুক্ত থাকলে বোতাম দেখা যায়। Android Auto-র জন্য কিছু বাছতে হয় না।';
+
+  @override
+  String get voiceModeMyCarNone => 'কোনোটি নয়';
+
+  @override
+  String get voiceModeMyCarConnect =>
+      'ফোনটি গাড়ির Bluetooth-এ সংযুক্ত করুন, তারপর এখানে বেছে নিন।';
+
+  @override
+  String get voiceModeDetectOffer =>
+      'আপনি কি গাড়ি চালানোর সময় অ্যাপের সঙ্গে কথা বলেন? আপনি গাড়িতে থাকলে এটি গাড়ি মোডের বোতাম দেখাতে পারে। এর জন্য Android-এর শারীরিক কার্যকলাপের অনুমতি দরকার: কম ব্যাটারি, অবস্থান লাগে না। সেটিংসে এটি বদলাতে পারেন।';
+
+  @override
   String get voiceModeTextSize => 'এই মোডে লেখার আকার';
 
   @override

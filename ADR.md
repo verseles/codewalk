@@ -74,6 +74,8 @@ This document contains active architectural decisions for the current implementa
 - ADR-075: Session Titles Renewed by the Server, with Their Origin Kept on the Session
 - ADR-076: System Notifications from Observed Evidence, Behind a Neutral Port
 
+- ADR-077: Noticing a Trip on Android to Offer the Car Mode
+
 ---
 
 
@@ -4773,3 +4775,39 @@ A conversation can wait for the user, fail or finish while the app is behind ano
 - ⚠️ A list-only end that carries no outcome is missed when the run started and ended between two reads.
 - **Rollback:** pass no port in `lib/main_v2.dart`.
 - **Later:** actions on the notification (#691) use the held item's `request` and `asker`; push (#688) uses the same ids and slots, so both write over one notification; 23.x with compileSdk 37.
+
+## ADR-077: Noticing a Trip on Android to Offer the Car Mode (2026-12-23)
+
+**Status**: Accepted (product owner decisions of 2026-12-22 and 2026-12-23)
+
+**Related**: #667; ADR-058 (harness-neutral architecture), ADR-063 (read aloud, amended for the car mode); `v2-plan.md` §17. Files: `lib/shared/voice/driving_sensors.dart`, `lib/shared/voice/driving_watch.dart`, `lib/features/voice/driving_detector.dart`, `lib/platform/voice/driving_sensors_io.dart`, `lib/features/settings/voice_mode_detection_settings.dart`, `android/app/src/main/kotlin/com/verseles/codewalk/DrivingBridge.kt`.
+
+### Context
+
+The car mode's button should come up by itself while its user drives, with the least battery and the fewest permissions, and the user must know why before Android asks. Android tells of a trip in several ways: Android Auto's connection, a Bluetooth audio device, physical activity from Google Play services, and speed from the location. None tells a driver from a passenger, or a car from a bus.
+
+### Decision
+
+1. **It only offers.** A trip shows the button. The user turns the mode on, and no conversation is told anything before.
+2. **Only while the app shows.** The watch runs while the app is on the screen, the mode is offered but off, detection is on and the button is not already always shown. There is no background work, service or background location, and nothing noticed is stored or sent.
+3. **Signals without a permission first.** Android Auto is read from its public provider (`content://androidx.car.app.connection`, column `CarConnectionState`), which needs a `<queries>` entry on Android 11+, without the `androidx.car.app` library. "My car" is the name of a connected Bluetooth audio output, not `BLUETOOTH_CONNECT`.
+4. **Physical activity by default.** `ACTIVITY_RECOGNITION` (Android 10+) or Play services' own permission (up to Android 9, `maxSdkVersion=28`), read by `requestActivityUpdates` every 20 s. It is optional and asked only after an explanation, in a balloon offered once after the first dictated message or in the settings.
+5. **GPS only by choice**, explained first, through the location plugin and permission the app already has for attachments (#473).
+6. **A direct Gradle dependency**, `com.google.android.gms:play-services-location:21.2.0`: the version `geolocator_android` already packs, which it declares as `implementation` and app code cannot see. The two versions move together.
+7. **Two sure signs in a row, five minutes of patience.** A car's own signal counts at once; an activity needs 75% confidence, a speed 7 m/s, each twice in a row. The trip ends 5 minutes after the last sign.
+8. **Without Play services** the button always shows, unless the user turns that off.
+9. **The activity receiver is declared in the manifest, not exported.** A registration left behind by a process that died is dropped at its first delivery.
+
+### Rationale
+
+- The transition API uses less battery, but nothing in its documentation says that it reports a trip already under way, which is the usual case when the app is opened in the car.
+- Rejected: cell towers and the network's location, which need the location permission and tell little; `BLUETOOTH_CONNECT`, a permission only to read a name Android already gives with the audio device; turning the mode on by itself, which would send messages nobody asked for.
+
+### Consequences
+
+- ✅ With Android Auto or a chosen car nothing is asked, and no location is used unless the user chooses GPS.
+- ⚠️ A passenger, a bus or a train may bring the button. It costs a glance, never a message.
+- ⚠️ Not verified on a phone: the delay of the first activity, what each car calls itself over Bluetooth, and makers that hide the device's name. microG may accept the request and never answer; "Always show the button" is the way out.
+- ⚠️ Publishing on Google Play, not done today, asks for a declaration about physical activity.
+- ⚠️ A new major version of `geolocator` must be checked against the pinned Play services version.
+- **Rollback:** pass no `DrivingSensors` in `composition_root.dart`; the button then always shows on a phone. The permission, the receiver, the `<queries>` entry and the dependency can go with it.

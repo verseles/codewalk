@@ -1061,6 +1061,74 @@
   "@voiceModeAlwaysShowDescription": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeDetect": "আপনি গাড়ি চালাচ্ছেন কি না শনাক্ত করুন",
+  "@voiceModeDetect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectDescription": "শুধু অ্যাপ খোলা থাকলে, আর শুধু বোতাম দেখাতে: মোড আপনিই চালু করেন",
+  "@voiceModeDetectDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivity": "সাশ্রয়ী: শারীরিক কার্যকলাপ",
+  "@voiceModeDetectActivity": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityDescription": "আপনি গাড়িতে থাকলে Android অ্যাপকে জানায়। কম ব্যাটারি, অবস্থান লাগে না।",
+  "@voiceModeDetectActivityDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectActivityMissing": "এর জন্য Google Play services দরকার, যা এই ফোনে নেই",
+  "@voiceModeDetectActivityMissing": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectWhy": "আপনি গাড়িতে আছেন তা বুঝতে অ্যাপের Android-এর শারীরিক কার্যকলাপের অনুমতি দরকার। এতে কম ব্যাটারি লাগে এবং অবস্থান ব্যবহার হয় না।",
+  "@voiceModeDetectWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectAllow": "অনুমতি দিন",
+  "@voiceModeDetectAllow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectBlocked": "Android আর এই অনুমতি চায় না। সিস্টেমে অ্যাপের সেটিংস থেকে শারীরিক কার্যকলাপের অনুমতি দিন।",
+  "@voiceModeDetectBlocked": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGps": "GPS: আপনার গতি",
+  "@voiceModeDetectGps": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsDescription": "অ্যাপ খোলা থাকলে আপনার অবস্থান ও অনেক বেশি ব্যাটারি ব্যবহার করে",
+  "@voiceModeDetectGpsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsWhy": "আপনার গতি পড়তে অ্যাপ খোলা থাকাকালীন আপনার সঠিক অবস্থান দরকার। অবস্থান এই ফোনেই থাকে এবং সংরক্ষণ করা হয় না। GPS অনেক বেশি ব্যাটারি খরচ করে।",
+  "@voiceModeDetectGpsWhy": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectGpsRefused": "সঠিক অবস্থানের অনুমতি দেওয়া হয়নি, তাই কিছু বদলায়নি।",
+  "@voiceModeDetectGpsRefused": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCar": "আমার গাড়ি",
+  "@voiceModeMyCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarDescription": "এই Bluetooth অডিও ডিভাইস সংযুক্ত থাকলে বোতাম দেখা যায়। Android Auto-র জন্য কিছু বাছতে হয় না।",
+  "@voiceModeMyCarDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarNone": "কোনোটি নয়",
+  "@voiceModeMyCarNone": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeMyCarConnect": "ফোনটি গাড়ির Bluetooth-এ সংযুক্ত করুন, তারপর এখানে বেছে নিন।",
+  "@voiceModeMyCarConnect": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDetectOffer": "আপনি কি গাড়ি চালানোর সময় অ্যাপের সঙ্গে কথা বলেন? আপনি গাড়িতে থাকলে এটি গাড়ি মোডের বোতাম দেখাতে পারে। এর জন্য Android-এর শারীরিক কার্যকলাপের অনুমতি দরকার: কম ব্যাটারি, অবস্থান লাগে না। সেটিংসে এটি বদলাতে পারেন।",
+  "@voiceModeDetectOffer": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeTextSize": "এই মোডে লেখার আকার",
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"

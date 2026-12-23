@@ -8,8 +8,19 @@ import '../../platform/storage/metadata_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/media/cue_sound.dart';
 import '../../shared/sessions/voice_instruction.dart';
+import '../../shared/voice/driving_sensors.dart';
 import '../../shared/voice/voice_mode_device.dart';
+import 'driving_detector.dart';
 import 'read_aloud_controller.dart';
+
+/// How a phone notices a trip besides the car's own signals (#667).
+enum DrivingMethod {
+  /// Physical activity: little battery and no location.
+  activity,
+
+  /// The speed from GPS.
+  gps,
+}
 
 /// The choices of the car and voice mode (#667).
 final class VoiceModeSettings {
@@ -20,6 +31,9 @@ final class VoiceModeSettings {
     this.largeMic = true,
     this.readAnswers = true,
     this.sounds = true,
+    this.detect = true,
+    this.method = DrivingMethod.activity,
+    this.car,
   });
 
   /// Reads [map] tolerantly: a field of the wrong type keeps its default.
@@ -45,6 +59,13 @@ final class VoiceModeSettings {
       largeMic: flag('largeMic', defaults.largeMic),
       readAnswers: flag('readAnswers', defaults.readAnswers),
       sounds: flag('sounds', defaults.sounds),
+      detect: flag('detect', defaults.detect),
+      method:
+          DrivingMethod.values.asNameMap()[map['method']] ?? defaults.method,
+      car: switch (map['car']) {
+        final String value when value.isNotEmpty => value,
+        _ => null,
+      },
     );
   }
 
@@ -65,6 +86,13 @@ final class VoiceModeSettings {
   final bool readAnswers;
   final bool sounds;
 
+  /// Whether a phone shows the button by itself while its user drives.
+  final bool detect;
+  final DrivingMethod method;
+
+  /// The name of the Bluetooth audio device that is the user's car.
+  final String? car;
+
   VoiceModeSettings copyWith({
     bool? enabled,
     bool? alwaysShow,
@@ -72,6 +100,9 @@ final class VoiceModeSettings {
     bool? largeMic,
     bool? readAnswers,
     bool? sounds,
+    bool? detect,
+    DrivingMethod? method,
+    String? Function()? car,
   }) => VoiceModeSettings(
     enabled: enabled ?? this.enabled,
     alwaysShow: alwaysShow ?? this.alwaysShow,
@@ -79,6 +110,9 @@ final class VoiceModeSettings {
     largeMic: largeMic ?? this.largeMic,
     readAnswers: readAnswers ?? this.readAnswers,
     sounds: sounds ?? this.sounds,
+    detect: detect ?? this.detect,
+    method: method ?? this.method,
+    car: car == null ? this.car : car(),
   );
 
   Map<String, Object?> toJson() => {
@@ -88,6 +122,9 @@ final class VoiceModeSettings {
     'largeMic': largeMic,
     'readAnswers': readAnswers,
     'sounds': sounds,
+    'detect': detect,
+    'method': method.name,
+    'car': ?car,
   };
 
   @override
@@ -98,7 +135,10 @@ final class VoiceModeSettings {
       other.textScale == textScale &&
       other.largeMic == largeMic &&
       other.readAnswers == readAnswers &&
-      other.sounds == sounds;
+      other.sounds == sounds &&
+      other.detect == detect &&
+      other.method == method &&
+      other.car == car;
 
   @override
   int get hashCode => Object.hash(
@@ -108,6 +148,9 @@ final class VoiceModeSettings {
     largeMic,
     readAnswers,
     sounds,
+    detect,
+    method,
+    car,
   );
 }
 
@@ -118,6 +161,9 @@ enum VoiceModeNotice {
 
   /// No word sends a dictated message yet.
   sendWords,
+
+  /// The app could notice a trip, if the user lets it.
+  detection,
 }
 
 /// The car and voice mode (#667): one switch for the whole app, kept on this
@@ -129,7 +175,10 @@ class VoiceModeController extends ChangeNotifier {
     required this.l10n,
     this.device,
     this.cues,
-  }) : _metadata = metadata;
+    DrivingSensors? sensors,
+  }) : _metadata = metadata {
+    if (sensors != null) _driving = DrivingDetector(sensors, _noticed);
+  }
 
   static const key = 'cw2.settings.voiceMode';
   static const maxTold = 200;
@@ -140,9 +189,16 @@ class VoiceModeController extends ChangeNotifier {
   final VoiceModeDevice? device;
   final CuePlayer? cues;
 
+  /// Null where nothing notices a car.
+  DrivingDetector? _driving;
+
   VoiceModeSettings _settings = const VoiceModeSettings();
   bool _on = false;
   bool _hinted = false;
+
+  /// The detection was offered and answered, and whether it is offered now.
+  bool _offered = false;
+  bool _offering = false;
   bool _disposed = false;
 
   /// The storage keys of the conversations whose last word from the mode was
@@ -155,15 +211,33 @@ class VoiceModeController extends ChangeNotifier {
   VoiceModeNotice? get notice => switch (_notice) {
     VoiceModeNotice.silent when reader.offered => null,
     final notice when active => notice,
-    _ => null,
+    _ => _offering && _offerable ? VoiceModeNotice.detection : null,
   };
   VoiceModeNotice? _notice;
 
   void dismissNotice() {
-    if (_notice == null) return;
+    if (notice == VoiceModeNotice.detection) {
+      _offered = true;
+      _offering = false;
+      unawaited(_save());
+    } else if (_notice == null) {
+      return;
+    }
     _notice = null;
     notifyListeners();
   }
+
+  /// Offers the detection to whoever talks to the app, until answered once.
+  void dictationSent() {
+    if (_disposed || _offered || _offering || !_offerable) return;
+    _offering = true;
+    notifyListeners();
+  }
+
+  bool get _offerable =>
+      _detects &&
+      _settings.method == DrivingMethod.activity &&
+      _driving?.access == DrivingAccess.ask;
 
   /// Whether the mode can exist here: it needs a voice that reads.
   bool get available => reader.providers.isNotEmpty;
@@ -176,12 +250,33 @@ class VoiceModeController extends ChangeNotifier {
     TargetPlatform.iOS,
   }.contains(defaultTargetPlatform);
 
-  /// A phone has no other sign to offer the button by; a desktop shows it
-  /// once asked.
-  bool get alwaysShown => _settings.alwaysShow ?? inCar;
+  /// Whether this device can notice a car.
+  bool get canDetect => _driving != null;
+
+  /// Whether physical activity may be used; null while unknown.
+  DrivingAccess? get activityAccess => _driving?.access;
+
+  /// Where a phone cannot tell a trip, nothing else would bring the button;
+  /// a desktop shows it once asked.
+  bool get alwaysShown =>
+      _settings.alwaysShow ??
+      (inCar &&
+          (_driving == null || _driving?.access == DrivingAccess.unavailable));
+
+  /// Whether a trip is watched for: only while it could bring the button.
+  bool get _detects =>
+      canDetect &&
+      _settings.enabled &&
+      available &&
+      !active &&
+      _settings.detect &&
+      !alwaysShown;
 
   /// Whether conversations show the mode's button.
-  bool get shown => _settings.enabled && available && (active || alwaysShown);
+  bool get shown =>
+      _settings.enabled &&
+      available &&
+      (active || alwaysShown || (_detects && _driving!.driving));
 
   /// What the conversation's text size is multiplied by now.
   double get scale => active ? _settings.textScale : 1;
@@ -190,6 +285,13 @@ class VoiceModeController extends ChangeNotifier {
   bool get largeMic => active && _settings.largeMic;
 
   Future<void> load() async {
+    await _restore();
+    _detect();
+    // Its answer moves the button; the app does not wait for it.
+    unawaited(_driving?.start());
+  }
+
+  Future<void> _restore() async {
     if (_disposed) return;
     Object? json;
     try {
@@ -203,6 +305,7 @@ class VoiceModeController extends ChangeNotifier {
     _settings = VoiceModeSettings.fromJson(json);
     _on = json['on'] == true;
     _hinted = json['hinted'] == true;
+    _offered = json['offered'] == true;
     if (json['told'] case final List<Object?> told) {
       _told
         ..clear()
@@ -218,6 +321,8 @@ class VoiceModeController extends ChangeNotifier {
       return;
     }
     _on = on;
+    // The button outlasts a slip that turned the mode off.
+    if (!on) _driving?.hold();
     _notice = null;
     if (on && _settings.readAnswers && !reader.offered) {
       _notice = VoiceModeNotice.silent;
@@ -268,12 +373,47 @@ class VoiceModeController extends ChangeNotifier {
     unawaited(_save());
   }
 
+  /// Asks for physical activity, which the user was just told about.
+  Future<void> allowActivity() async => _driving?.requestActivity();
+
+  /// Asks for the location, which the user was just told about, and reads the
+  /// speed from it if it was given.
+  Future<bool> chooseGps() async {
+    final access = await _driving?.sensors.requestLocation();
+    if (_disposed || access != DrivingAccess.granted) return false;
+    update(_settings.copyWith(method: DrivingMethod.gps));
+    return true;
+  }
+
+  /// The Bluetooth audio devices connected now, one of which may be the car.
+  Future<List<String>> carAudio() async =>
+      await _driving?.sensors.carAudio() ?? const [];
+
+  Future<void> openSystemSettings() async => _driving?.sensors.openSettings();
+
+  void _detect() => _driving?.want(
+    _detects
+        ? (
+            activity: _settings.method == DrivingMethod.activity,
+            speed: _settings.method == DrivingMethod.gps,
+            car: _settings.car,
+          )
+        : null,
+  );
+
+  void _noticed() {
+    if (_disposed) return;
+    _detect();
+    notifyListeners();
+  }
+
   void cue(CueSound sound) {
     if (active && _settings.sounds) unawaited(cues?.play(sound));
   }
 
   void _changed() {
     unawaited(device?.keepAwake(active));
+    _detect();
     notifyListeners();
   }
 
@@ -286,6 +426,7 @@ class VoiceModeController extends ChangeNotifier {
           ..._settings.toJson(),
           'on': _on,
           'hinted': _hinted,
+          'offered': _offered,
           'told': [..._told],
         }),
       );
@@ -298,6 +439,7 @@ class VoiceModeController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _driving?.dispose();
     if (_on) unawaited(device?.keepAwake(false));
     super.dispose();
   }

@@ -181,6 +181,9 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Physical activity, to notice a car (#667, ADR-077). The version
+    // geolocator_android already packs, which app code cannot see.
+    implementation("com.google.android.gms:play-services-location:21.2.0")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")
     androidTestImplementation("androidx.test.ext:junit-ktx:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
