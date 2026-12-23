@@ -281,7 +281,7 @@ class _PlanCardState extends State<_PlanCard> {
             ),
           RequestNotices(
             partial: _partial(widget.request),
-            redacted: false,
+            redacted: plan?.contains(credentialRedaction) ?? false,
             keyId: keyId,
           ),
           const SizedBox(height: 8),
@@ -341,7 +341,10 @@ class _PlanCardState extends State<_PlanCard> {
                 rows * 56 +
                 (noting == null ? 0 : 64) +
                 (_child == null ? 0 : 20) +
-                (_partial(widget.request) ? 40 : 0));
+                (_partial(widget.request) ? 40 : 0) +
+                (_planOf(widget.request)?.contains(credentialRedaction) ?? false
+                    ? 40
+                    : 0));
   }
 
   Future<void> _read(String plan) {

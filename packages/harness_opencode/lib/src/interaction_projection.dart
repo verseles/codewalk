@@ -343,7 +343,8 @@ InteractionRequest _permissionRequest(
         _ => (
           input['command'],
           {...input}..remove('command'),
-          extra is Map && extra['inputTruncated'] == true,
+          // Only a copy known to hold it all is shown as whole.
+          approval != true,
         ),
       };
       if (command is! String || command.trim().isEmpty) return null;
@@ -363,14 +364,14 @@ InteractionRequest _permissionRequest(
 CanonicalValue? _patterns(Object? value) {
   final texts = _texts(value);
   if (texts.length > _listLimit) return null;
-  final patterns = [for (final text in texts) redactApprovalText(text)];
   var bytes = 0;
-  for (final pattern in patterns) {
+  for (final pattern in texts) {
+    if (redactApprovalText(pattern) != pattern) return null;
     final size = utf8.encode(pattern).length;
     bytes += size;
     if (size == 0 || size > _idLimit || bytes > _manifestLimit) return null;
   }
-  return patterns.isEmpty ? null : CanonicalValue({'patterns': patterns});
+  return texts.isEmpty ? null : CanonicalValue({'patterns': texts});
 }
 
 /// The request a native `Form.Info` opens, shared by the live creation and

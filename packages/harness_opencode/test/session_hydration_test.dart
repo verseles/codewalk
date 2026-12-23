@@ -658,6 +658,28 @@ void main() {
       shown.interactions!.values.first.subject!.value,
       containsPair('command', line),
     );
+    // A copy kept for the timeline only may miss something.
+    final settled = await hydrate(
+      Server(
+        history: [
+          assistant('t1', [
+            toolBlock(
+              'call_1',
+              'completed',
+              name: 'shell',
+              input: {'command': 'ls'},
+              metadata: {},
+            ),
+          ]),
+          ...newestFirst(),
+        ],
+        permissions: [row],
+      ),
+    );
+    expect(
+      settled.interactions!.values.first.subject!.value,
+      allOf(containsPair('command', 'ls'), containsPair('partial', true)),
+    );
     // Its page was not read: the request says it may not be whole.
     final bare = await hydrate(Server(permissions: [row]));
     expect(

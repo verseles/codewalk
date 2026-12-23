@@ -762,12 +762,13 @@ void main() {
           subject: {
             'tool': 'Bash',
             'command': 'touch made.txt && echo made',
+            'reason': 'PASSWORD=hunter2',
             'input': {'dangerouslyDisableSandbox': true},
             'partial': true,
           },
           choices: [
             _once(),
-            _always(['curl --token hunter2hunter2 \u202E*']),
+            _always(['curl x \u202E*']),
             _reject(),
           ],
         ),
@@ -780,7 +781,7 @@ void main() {
         find.text('{\n  "dangerouslyDisableSandbox": true\n}'),
         findsOneWidget,
       );
-      expect(find.text('curl --token [redacted] ⟨U+202E⟩*'), findsOneWidget);
+      expect(find.text('curl x ⟨U+202E⟩*'), findsOneWidget);
       final allow = find.byKey(const ValueKey('live-permission-allow-per_1'));
       final top = tester.getTopLeft(allow).dy;
       for (final notice in [
@@ -791,6 +792,31 @@ void main() {
       }
       // Nothing about what is shown takes an answer away.
       expect(tester.widget<FilledButton>(allow).onPressed, isNotNull);
+    });
+
+    testWidgets('a lasting permission with a replaced part is not offered', (
+      tester,
+    ) async {
+      await open([
+        _ask(
+          ref,
+          'per_1',
+          choices: [
+            _once(),
+            _always(['curl --token hunter2h1u2n3 *']),
+            _reject(),
+          ],
+        ),
+      ]);
+      await pump(tester);
+      expect(
+        find.byKey(const ValueKey('live-permission-always-per_1')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('live-permission-allow-per_1')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an opened command stays open while its request does', (

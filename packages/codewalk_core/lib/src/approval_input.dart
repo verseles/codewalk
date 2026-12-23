@@ -39,49 +39,36 @@ const _keyLimit = 200;
   return (text: result, cut: bounds.cut);
 }
 
-/// [value] without the credentials in its texts and under their names; names
-/// themselves are redacted when they are kept. A credential's own fields stay
-/// named, and a flag or an absent value is shown: it holds none, and it may
-/// change what runs.
-Object? _redacted(Object? value, int depth, {bool secret = false}) {
+/// [value] without its credentials: a text under a [name] for one is judged as
+/// an argument, any other as a command. Objects keep their fields, each judged
+/// by its own name; names themselves are redacted when they are kept.
+Object? _redacted(Object? value, int depth, {String? name}) {
   if (depth > _depthLimit) return value;
   switch (value) {
     case final String text:
-      return secret ? redactCredentialValue(text) : redactApprovalText(text);
-    case num() when secret:
-      return credentialRedaction;
+      return name == null
+          ? redactApprovalText(text)
+          : redactApprovalArgument(name, text);
     case final List<Object?> list:
       return [
         for (final (index, entry) in list.indexed)
-          _redacted(
-            entry,
-            depth + 1,
-            secret: secret || index > 0 && _follows(list[index - 1], entry),
-          ),
+          index > 0 && _follows(list[index - 1], entry)
+              ? credentialRedaction
+              : _redacted(entry, depth + 1, name: name),
       ];
     case final Map<String, Object?> map:
       return {
         for (final MapEntry(:key, :value) in map.entries)
-          key: _redacted(
-            value,
-            depth + 1,
-            secret: secret || isCredentialName(key),
-          ),
+          key: _redacted(value, depth + 1, name: key),
       };
     default:
       return value;
   }
 }
 
-final _flag = RegExp(r'^--?(?!no-)[A-Za-z][A-Za-z0-9_-]*$');
-
-/// Whether [value] belongs to the credential flag [before] it: a command given
-/// as a list keeps the two apart.
-bool _follows(Object? before, Object? value) =>
-    before is String &&
-    _flag.hasMatch(before) &&
-    isCredentialName(before) &&
-    !(value is String && value.startsWith('--'));
+/// A command given as a list keeps a flag and its value apart.
+bool _follows(Object? flag, Object? value) =>
+    flag is String && value is String && isFlagCredential(flag, value);
 
 final class _Bounds {
   bool cut = false;

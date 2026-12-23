@@ -356,6 +356,21 @@ void main() {
           'resources': ['/project/a → /etc/cron.d/a', '/project/b'],
         },
       );
+      expect(
+        edit([
+          {
+            'path': '/project/a',
+            'kind': {'type': 'delete'},
+          },
+          {
+            'path': '/project/b',
+            'kind': {'type': 'add'},
+          },
+        ]),
+        {
+          'resources': ['delete: /project/a', 'add: /project/b'],
+        },
+      );
       expect(edit(['odd']), containsPair('partial', true));
     });
 
@@ -410,6 +425,31 @@ void main() {
         }),
         isNot(contains('partial')),
       );
+    });
+
+    test('a rule that holds a credential is not offered', () {
+      List<String> offered(List<String> words) => [
+        for (final choice in read('item/commandExecution/requestApproval', {
+          'command': words.join(' '),
+          'availableDecisions': [
+            'accept',
+            {
+              'acceptWithExecpolicyAmendment': {'execpolicy_amendment': words},
+            },
+            'cancel',
+          ],
+        })!.request.choices)
+          choice.id,
+      ];
+      expect(offered(['curl', '-H', 'x']), [
+        'accept',
+        'acceptWithExecpolicyAmendment',
+        'cancel',
+      ]);
+      expect(offered(['curl', '--token', 'hunter2h1u2n3']), [
+        'accept',
+        'cancel',
+      ]);
     });
 
     test('a message too long to keep says so', () {
@@ -482,7 +522,7 @@ void main() {
           'tool_params': {
             'body': 'x' * 100000,
             'to': 'a@example.com',
-            'token': 'hunter2',
+            'token': 'hunter2h1u2n3',
           },
         }),
       )!.request;

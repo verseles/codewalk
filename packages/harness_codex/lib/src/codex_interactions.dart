@@ -79,9 +79,11 @@ CodexInteraction? codexInteraction(
         resources: [
           for (final change in jsonObjects(item?['changes']))
             if (jsonText(change['path']) case final path?)
-              switch (jsonText(jsonObject(change['kind'])?['move_path'])) {
-                final moved? => '$path → $moved',
-                null => path,
+              switch (jsonObject(change['kind'])) {
+                {'move_path': final String moved} => '$path → $moved',
+                {'type': 'delete'} => 'delete: $path',
+                {'type': 'add'} => 'add: $path',
+                _ => path,
               },
           if (jsonText(params['grantRoot']) case final root?) 'write: $root',
         ],
@@ -210,12 +212,15 @@ ApprovalChoice? _choice(String name, Object? decision) {
         jsonObject(jsonObject(decision)?[name])?['execpolicy_amendment'],
       ).whereType<String>().toList();
       if (words.isEmpty) return null;
+      final pattern = '${words.join(' ')} …';
+      // A lasting permission is never offered unseen.
+      if (redactApprovalText(pattern) != pattern) return null;
       return choice(
         allows: true,
         scope: ApprovalScope.persistentRule,
         resolves: ResolutionScope.project,
         preview: CanonicalValue({
-          'patterns': [redactApprovalText('${words.join(' ')} …')],
+          'patterns': [pattern],
         }),
       );
     case CodexDecision.decline:

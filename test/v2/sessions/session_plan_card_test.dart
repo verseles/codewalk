@@ -317,6 +317,12 @@ void main() {
     );
   });
 
+  testWidgets('a plan with a replaced part says so', (tester) async {
+    await show(tester, [_plan(ref, 'p', plan: 'Use --token [redacted]')]);
+    expect(find.text(l10n.livePermissionRedacted), findsOneWidget);
+    expect(find.text(l10n.livePermissionPartial), findsNothing);
+  });
+
   testWidgets('a sub-agent plan comes after and wears the badge', (
     tester,
   ) async {

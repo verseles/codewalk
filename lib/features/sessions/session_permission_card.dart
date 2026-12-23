@@ -159,6 +159,9 @@ class _PermissionCardState extends State<_PermissionCard> {
   late RequestDetails _details;
   late Map<String, List<String>> _shownPatterns;
 
+  /// The lasting choices whose patterns do not show whole: never offered.
+  late Set<String> _unseen;
+
   void _read() {
     _details = RequestDetails.of(widget.request);
     _shownPatterns = {
@@ -167,6 +170,10 @@ class _PermissionCardState extends State<_PermissionCard> {
           for (final pattern in _patterns(choice))
             isolateRightToLeft(requestText(pattern)),
         ],
+    };
+    _unseen = {
+      for (final MapEntry(:key, :value) in _shownPatterns.entries)
+        if (value.any((pattern) => pattern.contains(credentialRedaction))) key,
     };
   }
 
@@ -230,14 +237,18 @@ class _PermissionCardState extends State<_PermissionCard> {
     // answerable: only its information is shown, never a doomed action.
     final answerable = request.choices.every(_native);
     final onceUsable = answerable && once != null;
-    final alwaysUsable = answerable && always != null;
+    final alwaysUsable =
+        answerable && always != null && !_unseen.contains(always.id);
     final notes = answerable && reject != null;
     final alwaysPatterns = alwaysUsable
         ? _shownPatterns[always.id]!
         : const <String>[];
     final scoped = answerable
         ? const <ApprovalChoice>[]
-        : _scopedChoices(request);
+        : [
+            for (final choice in _scopedChoices(request))
+              if (!_unseen.contains(choice.id)) choice,
+          ];
     final rules = [
       for (final choice in scoped)
         if (choice.scope.known == ApprovalScope.persistentRule)
@@ -309,8 +320,7 @@ class _PermissionCardState extends State<_PermissionCard> {
               ),
             RequestNotices(
               partial: details.partial,
-              redacted:
-                  details.redacted || grants.contains(credentialRedaction),
+              redacted: details.redacted,
               keyId: keyId,
             ),
             const SizedBox(height: 8),

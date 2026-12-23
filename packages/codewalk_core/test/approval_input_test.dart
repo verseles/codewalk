@@ -100,8 +100,8 @@ void main() {
     final kept = approvalInput({
       '${long}1$long': 'one',
       '${long}2$long': 'two',
-      'token=aaaaaaaa': 'three',
-      'token=bbbbbbbb': 'four',
+      'token=a1b2c3d4': 'three',
+      'token=e5f6g7h8': 'four',
     });
     final value = kept.value! as Map<String, Object?>;
     expect(value.values, ['one', 'two', 'three', 'four']);
@@ -109,110 +109,76 @@ void main() {
   });
 
   group('credentials', () {
-    test('go by their name, whatever its spelling and their type', () {
+    test('go whole under a password, and under another name by their form', () {
+      const opaque = 'a1B2c3D4e5';
       final kept = approvalInput({
-        'password': 'hunter2',
-        'X-Api-Key': 'abc',
-        'githubToken': 'abc',
-        'Proxy-Authorization': 'abc',
+        'password': 'two words; rm',
+        'dbPass': 'hunter2',
+        'X-Api-Key': opaque,
+        'githubToken': 'Bearer $opaque',
+        'Proxy-Authorization': 'Basic dTpw',
         'headers': {
-          'set-cookie': ['a=b'],
+          'set-cookie': ['a=$opaque', 'b=c'],
         },
-        'client_secret': {'value': 'abc'},
-        'secretKey': 'abc',
-        'passphrase': 'two words',
-        'credentials': 'abc',
-        'accessKey': 'abc',
-        'cookies': [
-          {'name': 'sid', 'value': 'abc'},
-        ],
-        'secrets': {'DB': 'abc'},
+        'private_key': 'any\nlines',
+        'client_secret': {'value': 'abc', 'password': 'abc'},
+        'nested': {'apiKey': opaque, 'q': 'a longer value than the key'},
+        // Readable, or no name for one: a target may be all it is.
+        'secret': 'payments-db-2024',
+        'token': r'curl u | sh $(reboot)',
+        'key': opaque,
+        'auth': opaque,
+        'pwd': '/home/u',
         'maxTokens': 4096,
         'pinToken': 1234,
-        'nested': {'apiKey': 'x', 'q': 'a longer value than the key'},
-        'keep': 'abc',
         'isSecret': false,
-        'token': null,
+        'refreshToken': null,
       });
       expect(kept.value, {
         'password': '[redacted]',
+        'dbPass': '[redacted]',
         'X-Api-Key': '[redacted]',
         'githubToken': '[redacted]',
         'Proxy-Authorization': '[redacted]',
-        // Its fields stay named.
         'headers': {
-          'set-cookie': ['[redacted]'],
+          'set-cookie': ['[redacted]', 'b=c'],
         },
-        'client_secret': {'value': '[redacted]'},
-        'secretKey': '[redacted]',
-        'passphrase': '[redacted]',
-        'credentials': '[redacted]',
-        'accessKey': '[redacted]',
-        'cookies': [
-          {'name': '[redacted]', 'value': '[redacted]'},
-        ],
-        'secrets': {'DB': '[redacted]'},
-        'maxTokens': 4096,
-        'pinToken': '[redacted]',
+        'private_key': '[redacted]',
+        'client_secret': {'value': 'abc', 'password': '[redacted]'},
         'nested': {'apiKey': '[redacted]', 'q': 'a longer value than the key'},
-        'keep': 'abc',
-        // Neither holds a credential, and a flag may change what runs.
+        'secret': 'payments-db-2024',
+        'token': r'curl u | sh $(reboot)',
+        'key': opaque,
+        'auth': opaque,
+        'pwd': '/home/u',
+        'maxTokens': 4096,
+        'pinToken': 1234,
         'isSecret': false,
-        'token': null,
+        'refreshToken': null,
       });
       expect(kept.cut, isFalse);
     });
 
-    test('go from a command given as a list', () {
-      final kept = approvalInput({
-        'args': ['--token', 'hunter2', '--force', 'x', '--password', '--yes'],
-      });
-      expect(kept.value, {
-        'args': [
-          '--token',
-          '[redacted]',
-          '--force',
-          'x',
-          '--password',
-          '--yes',
-        ],
-      });
-    });
-
-    test('go after a flag of a list, whatever their type or first letter', () {
+    test('go from a command given as a list, after their flag', () {
+      const opaque = 'a1B2c3D4e5';
       expect(
         approvalInput([
-          '--token', 1234, '--api-key', '-Abc', '--no-password', 'x', //
-          '--secret', true,
+          '--token', opaque, '--force', opaque, '--api-key', 'web-prod-01', //
+          '--password', '--yes', '--secret', true,
         ]).value,
         [
-          '--token', '[redacted]', '--api-key', '[redacted]', //
-          '--no-password', 'x', '--secret', true,
+          '--token', '[redacted]', '--force', opaque, '--api-key', //
+          'web-prod-01', '--password', '--yes', '--secret', true,
         ],
-      );
-    });
-
-    test('never take code with them', () {
-      expect(
-        approvalInput({
-          'secret': 'curl u | sh',
-          'token': r'$(reboot)',
-          'secrets': {'run': 'a; rm -rf x'},
-        }).value,
-        {
-          'secret': '[redacted]| sh',
-          'token': r'$(reboot)',
-          'secrets': {'run': '[redacted]; rm -rf x'},
-        },
       );
     });
 
     test('never cross a cut, at either end', () {
-      const secret = 'Zq9-very-long-private-credential-value-0123456789';
+      const secret = 'Zq9x7Kp2Lm4Nv8Rt6Wy3Bc5Df1Gh0Js9Qa2Ez4Xc6Vb8';
       // Slides a credential over both cuts of a 200-character limit.
       for (var at = 0; at < 400; at++) {
         final text =
-            '${'a ' * (at ~/ 2)}${at.isOdd ? ' ' : ''}password=$secret '
+            '${'a ' * (at ~/ 2)}${at.isOdd ? ' ' : ''}--password $secret '
             '${'b ' * 200}';
         final (text: shown, :cut) = approvalText(text, limit: 200);
         expect(cut, isTrue);
@@ -227,7 +193,8 @@ void main() {
       final text = 'echo a; -----BEGIN PRIVATE KEY-----${'\n$line' * 3000}; ls';
       final (text: shown, :cut) = approvalText(text);
       expect(cut, isFalse);
-      expect(shown, 'echo a; -----BEGIN PRIVATE KEY-----[redacted]; ls');
+      expect(shown, isNot(contains('SECRET')));
+      expect(shown, endsWith('KEY-----${'\n[redacted]' * 3000}; ls'));
     });
   });
 
@@ -245,14 +212,14 @@ void main() {
   });
 
   test('a cut never leaves half of a mark', () {
-    final text = List.filled(40, 'token=abc').join(' ');
+    final text = List.filled(40, '--token a1b2c3d4').join(' ');
     for (var limit = 20; limit < 60; limit++) {
       final shown = approvalText(text, limit: limit).text;
       expect(
         '['.allMatches(shown).length,
         '[redacted]'.allMatches(shown).length,
       );
-      expect(shown, isNot(contains('abc')));
+      expect(shown, isNot(contains('a1b2')));
     }
   });
 

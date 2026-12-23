@@ -174,7 +174,7 @@ SessionEvent? projectOpenCodeToolEvent(
       (resident is ToolCall ? resident.kind.known : _kind(name)) ==
       ToolKind.shell;
   if (called) input = selectedInput(data['input']);
-  final approval = called && isShellTool
+  var approval = called && isShellTool
       ? openCodeApprovalCall(_object(data['input']), input)
       : null;
   if (success || (failed && data.containsKey('content'))) {
@@ -413,6 +413,7 @@ SessionEvent? projectOpenCodeToolEvent(
       final priorExtra = resident.source.extra?.value;
       if (priorExtra is Map<Object?, Object?>) {
         if (priorExtra['inputTruncated'] == true) inputTruncated = true;
+        approval = priorExtra[openCodeApprovalKey];
         if (priorExtra['inputRedacted'] == true) inputRedacted = true;
       }
     }

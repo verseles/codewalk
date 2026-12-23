@@ -115,9 +115,10 @@ class RequestDetails {
 }
 
 /// [text] of a request as a card shows it. In [prose], a title or a reason, a
-/// Windows line break and a typographic space are only that.
-String requestText(String text, {bool prose = false}) {
-  final redacted = redactApprovalText(text);
+/// Windows line break and a typographic space are only that. A question asks
+/// nothing to run, so its title is not redacted.
+String requestText(String text, {bool prose = false, bool redact = true}) {
+  final redacted = redact ? redactApprovalText(text) : text;
   return _visible(
     prose
         ? redacted.replaceAll('\r\n', '\n').replaceAll(_space, ' ')

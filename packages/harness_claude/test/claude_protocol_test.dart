@@ -310,7 +310,7 @@ void main() {
 
     test('a request shows its command and every other argument', () {
       final request = open('Bash', {
-        'command': 'curl -H "Authorization: Bearer abcdefghijkl" x',
+        'command': 'curl -H "Authorization: Bearer a1b2c3d4e5f6" x',
         'description': 'Not what the request is called',
         'dangerouslyDisableSandbox': true,
         'timeout': 5000,
@@ -361,7 +361,7 @@ void main() {
         'body': '${'x' * 100 * 1024}rm -rf ~',
         'to': 'someone@example.com',
         'path': '/etc/passwd',
-        'api_key': 'hunter2',
+        'api_key': 'hunter2h1u2n3',
       };
       final request = open('mcp__mail__send', input);
       expect(request.title, 'mcp__mail__send');

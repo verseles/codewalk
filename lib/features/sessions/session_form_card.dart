@@ -90,7 +90,11 @@ class _SessionFormCardState extends State<SessionFormCard> {
     _details = details != null && (details.hasBlocks || details.partial)
         ? details
         : null;
-    _title = requestText(request.title, prose: true);
+    _title = requestText(
+      request.title,
+      prose: true,
+      redact: request.form?.fields.isEmpty ?? true,
+    );
   }
 
   @override

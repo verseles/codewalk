@@ -151,22 +151,22 @@ void main() {
   group('credentials', () {
     test('are replaced in every part, and it says so', () {
       for (final subject in <Map<String, Object?>>[
-        {'command': 'curl --token hunter2hunter2'},
+        {'command': 'curl --token hunter2h1u2n3'},
         {
-          'input': {'password': 'hunter2hunter2'},
+          'input': {'password': 'hunter2h1u2n3'},
         },
         {
           'input': {
             'nested': [
-              {'githubToken': 'hunter2hunter2'},
+              {'githubToken': 'hunter2h1u2n3'},
             ],
           },
         },
         {
-          'resources': ['https://me:hunter2hunter2@host/x'],
+          'resources': ['https://me:hunter2h1u2n3@host/x'],
         },
-        {'command': 'ls', 'reason': 'password=hunter2hunter2'},
-        {'tool': 'token=hunter2hunter2', 'command': 'ls'},
+        {'command': 'ls', 'reason': 'password=hunter2h1u2n3'},
+        {'tool': 'token=hunter2h1u2n3', 'command': 'ls'},
       ]) {
         final details = _details(subject);
         final all = [
@@ -180,17 +180,17 @@ void main() {
         expect(all, contains('[redacted]'));
         expect(details.redacted, isTrue);
       }
-      final title = _details(const {}, title: 'password=hunter2hunter2');
+      final title = _details(const {}, title: 'password=hunter2h1u2n3');
       expect(title.title, 'password=[redacted]');
       expect(title.redacted, isTrue);
       expect(_details({'command': 'ls'}).redacted, isFalse);
     });
 
     test('across the cut of a long command leave nothing', () {
-      const secret = 'Zq9-very-long-private-credential-value';
+      const secret = 'Zq9x7Kp2Lm4Nv8Rt6Wy3Bc5';
       for (var at = 2900; at < 3010; at += 5) {
         final part = _details({
-          'command': '${'a' * at} password=$secret ${'b' * 3000}',
+          'command': '${'a' * at} --password $secret ${'b' * 3000}',
         }).command!;
         expect(part.text, isNot(contains('Zq9')));
         expect(part.preview, isNotNull);
@@ -438,11 +438,11 @@ void main() {
     await _pump(
       tester,
       _details({
-        'command': 'echo token=hunter2hunter2; rm -rf ~',
+        'command': 'echo --token hunter2h1u2n3; rm -rf ~',
         'partial': true,
       }),
     );
-    expect(_shown(tester, 'command'), 'echo token=[redacted]; rm -rf ~');
+    expect(_shown(tester, 'command'), 'echo --token [redacted]; rm -rf ~');
     expect(find.text(_l10n.livePermissionPartial), findsOneWidget);
     expect(find.text(_l10n.livePermissionRedacted), findsOneWidget);
   });
@@ -461,7 +461,7 @@ void main() {
         'input': {'k' * 60: 'v' * 200},
         'resources': ['write: /${'c' * 200}'],
         'partial': true,
-      }, title: 'token=hunter2hunter2 ${'long ' * 80}'),
+      }, title: 'token=hunter2h1u2n3 ${'long ' * 80}'),
       locale: const Locale('ar'),
       textScale: 2,
     );

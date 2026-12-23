@@ -432,7 +432,7 @@ void main() {
       tester,
     ) async {
       final l10n = V2LocalizationsEn();
-      final input = {'to': 'a@example.com', 'token': 'hunter2'};
+      final input = {'to': 'a@example.com', 'token': 'hunter2h1u2n3'};
       await open([
         _formRequest(
           ref,
@@ -467,7 +467,7 @@ void main() {
           _formRequest(
             ref,
             'ask',
-            title: 'Pick\u200B one',
+            title: 'Pick\u200B --token hunter2h1u2n3',
             form: FormSpec(
               fields: [
                 FormField(
@@ -481,7 +481,7 @@ void main() {
         ]);
         await pump(tester);
         expect(find.text('Allow ⟨U+202E⟩send?'), findsOneWidget);
-        expect(find.text('Pick⟨U+200B⟩ one'), findsOneWidget);
+        expect(find.text('Pick⟨U+200B⟩ --token hunter2h1u2n3'), findsOneWidget);
         expect(
           find.text(V2LocalizationsEn().livePermissionPartial),
           findsOneWidget,
