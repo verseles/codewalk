@@ -124,6 +124,8 @@ void main() {
         'client_secret': {'value': 'abc', 'password': 'abc'},
         'nested': {'apiKey': opaque, 'q': 'a longer value than the key'},
         // Readable, or no name for one: a target may be all it is.
+        'object_key': 'exports/customerData2024.csv',
+        'db_secret': 'SQLPROD01.corp.local',
         'secret': 'payments-db-2024',
         'token': r'curl u | sh $(reboot)',
         'key': opaque,
@@ -146,6 +148,8 @@ void main() {
         'private_key': '[redacted]',
         'client_secret': {'value': 'abc', 'password': '[redacted]'},
         'nested': {'apiKey': '[redacted]', 'q': 'a longer value than the key'},
+        'object_key': 'exports/customerData2024.csv',
+        'db_secret': 'SQLPROD01.corp.local',
         'secret': 'payments-db-2024',
         'token': r'curl u | sh $(reboot)',
         'key': opaque,

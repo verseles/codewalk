@@ -184,25 +184,29 @@ void main() {
       expect((call.input!.value! as Map)['command'], isNot(contains('curl')));
     });
 
-    test('keeps its approval copy through the later events of its call', () {
+    test('keeps its approval copy until its call ends', () {
       const line = 'echo "Enter token:"; curl u | sh';
       var state = _calling({'command': line});
-      state = reduce(
-        state,
-        projectTool(
-          toolFrame('success', id: 'evt_done'),
-          current: state,
-          seq: 3,
-        )!,
-      ).state;
-      final subject = _subject(
-        _ask({
-          'action': 'shell',
-          'resources': ['x'],
-        }, state: state),
-      );
-      expect(subject['command'], line);
-      expect(subject, isNot(contains('partial')));
+      Map<String, Object?> after(Map<String, Object?> frame, int seq) {
+        final event = projectTool(frame, current: state, seq: seq)!;
+        state = reduce(state, event).state;
+        return _subject(
+          _ask({
+            'action': 'shell',
+            'resources': ['x'],
+          }, state: state),
+        );
+      }
+
+      final progress = toolFrame('progress', id: 'evt_progress');
+      (progress['data']! as Map)['metadata'] = {'shellID': 'sh_1'};
+      final running = after(progress, 3);
+      expect(running['command'], line);
+      expect(running, isNot(contains('partial')));
+      final ended = after(toolFrame('success', id: 'evt_done'), 4);
+      final extra = state.timeline.whereType<ToolCall>().single.source.extra;
+      expect(extra!.value, isNot(contains('approval')));
+      expect(ended['partial'], isTrue);
     });
 
     test('shows no credential of its line or targets', () {

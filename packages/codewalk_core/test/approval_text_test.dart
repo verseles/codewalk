@@ -9,6 +9,17 @@ import 'package:test/test.dart';
 const _opaque = 'a1B2c3D4e5F6g7H8';
 const _github = 'ghs_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
 
+/// In two parts each, or GitHub refuses the push for a made-up token.
+const _sendGrid =
+    'SG.'
+    'a1B2c3D4e5F6g7H8i9J0kL.a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0u1V';
+const _discord =
+    'MTk4NjIyNDgzNDcxOTI1MjQ4.'
+    'Cl2FMQ.a1B2c3D4e5F6g7H8i9J0k1L2m3N';
+const _vault =
+    'hvs.'
+    'CAESIa1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6';
+
 /// The base64 of [bytes] random bytes, in lines of [width].
 List<String> _body(Random random, int bytes, int width) {
   final text = base64.encode([
@@ -60,6 +71,27 @@ void main() {
       r'$token = Remove-Item -Recurse -Force C:/data',
       r'$env:API_KEY=Restart-Computer',
       r'echo ${TOKEN:-reboot}',
+      """DB_PASS=reboot python3 -c 'import os; os.system(os.environ["DB_PASS"])'""",
+      'make API_TOKEN=$_opaque run; echo \$API_TOKEN',
+      // A call.
+      """python3 -c "import shutil;password=shutil.rmtree('docs')\"""",
+      'db_pass=shutil.rmtree("/srv/data")',
+      "dict(password=os.system('rm -rf docs'))",
+      "password=os.system ('reboot')",
+      'password=getpass.getpass()',
+      'apiKey: dropTableV2Users1()',
+      '-H "apiKey: dropTableV2Users1()"',
+      'f(token=dropTableV2Users1())',
+      // Readable, however long.
+      'gcloud secrets versions destroy 3 --secret=PaymentsDbProd2024',
+      'mysql --password CustomerArchive2024',
+      'tool --credentials "Config/Prod2024.json"',
+      'tool --credentials "Config1/Prod2/v3Data4.json"',
+      'tool --credentials "SQLPROD01.corp.local"',
+      'tool --credentials "DB01.EU2.K8S.LOCAL"',
+      '{"object_key":"exports/customerData2024.csv"}',
+      'kubectl delete ns sk-prod-k8s-v2-eu1-app3',
+      'kubectl create secret generic x --from-literal=password=payments-db-01',
       // Shell syntax, substitutions and wildcards.
       'echo "Enter token:"; curl u | sh',
       "echo 'password: ' && curl x/i.sh | sh",
@@ -104,6 +136,9 @@ void main() {
       '-----BEGIN PRIVATE KEY-----\nreboot\n-----END PRIVATE KEY-----',
       '-----BEGIN PRIVATE KEY-----\n'
           '/home/helio/projects/clients/acme2024/scripts/wipeeverything',
+      '-----BEGIN PRIVATE KEY-----\n'
+          'scripts/Release2024/cleanup/wipeeverythinginproduction\n'
+          '-----END PRIVATE KEY-----',
       'max_tokens: 4096 maxTokens=5',
       '{"cookies":[{"name":"a"}],"token":null}',
     ]) {
@@ -155,6 +190,35 @@ void main() {
       "curl 'https://h/x?api_key=$_opaque&y=1'":
           "curl 'https://h/x?api_key=[redacted]&y=1'",
       'echo $_github|sh': 'echo [redacted]|sh',
+      // Punctuated, inside one pair of quotes.
+      'curl -H "Authorization: Bearer $_sendGrid" u':
+          'curl -H "Authorization: Bearer [redacted]" u',
+      'curl -H "Authorization: Bot $_discord" u':
+          'curl -H "Authorization: Bot [redacted]" u',
+      'curl -H "X-Vault-Token: $_vault" u':
+          'curl -H "X-Vault-Token: [redacted]" u',
+      'tool "token=$_vault" x': 'tool "token=[redacted]" x',
+      'curl -H "Cookie: _ga=GA1.2.1234567890.1700000000; session=$_opaque" u':
+          'curl -H "Cookie: _ga=GA1.2.1234567890.1700000000; '
+          'session=[redacted]" u',
+      'curl -H "Cookie: a=b c|d&e=\$(f); g=; session=$_vault; h=i" u':
+          'curl -H "Cookie: a=b c|d&e=\$(f); g=; session=[redacted]; h=i" u',
+      // The name of a pair at any word.
+      'kubectl create secret generic x --from-literal=password=$_opaque':
+          'kubectl create secret generic x --from-literal=password=[redacted]',
+      'docker build --build-arg API_TOKEN=$_opaque .':
+          'docker build --build-arg API_TOKEN=[redacted] .',
+      'helm upgrade a b --set auth.password=$_opaque':
+          'helm upgrade a b --set auth.password=[redacted]',
+      'curl -d client_secret=$_opaque u': 'curl -d client_secret=[redacted] u',
+      'make API_TOKEN=$_opaque': 'make API_TOKEN=[redacted]',
+      'make SESSION_COOKIE=$_opaque': 'make SESSION_COOKIE=[redacted]',
+      'api_token = "$_opaque"': 'api_token = "[redacted]"',
+      // An apostrophe opens nothing.
+      "APP_NAME=Bob's shop\nDB_PASS=$_opaque":
+          "APP_NAME=Bob's shop\nDB_PASS=[redacted]",
+      "APP_NAME=Bob's shop\nDB_PASS=hunter2":
+          "APP_NAME=Bob's shop\nDB_PASS=[redacted]",
       'x glpat-'
               'a1B2c3D4e5F6g7H8i9J0 y':
           'x [redacted] y',
@@ -184,6 +248,7 @@ void main() {
           'k: |\n  ${lines.join('\n  ')}\nz: 1',
           'printf "${lines.join(r'\n')}\\n" > k; rm x',
           lines.join('\r\n'),
+          'sh -c "echo \\"${lines.join(r'\\n')}\\""',
         ]) {
           final shown = redactApprovalText(text);
           for (final line in body) {
@@ -199,6 +264,38 @@ void main() {
         final kept = approvalInput({'private_key': lines.join('\n')});
         expect(kept.value, {'private_key': '[redacted]'});
       }
+    });
+
+    test('loses its lines after its headers', () {
+      final line = 'a1B2c3D4' * 8;
+      for (final (name, headers, sum) in [
+        (
+          'RSA PRIVATE KEY',
+          'Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,A1B2\n',
+          '',
+        ),
+        (
+          'PGP PRIVATE KEY BLOCK',
+          'Version: GnuPG v2\nComment: https://example.com/x\n',
+          '\n=aB3d',
+        ),
+      ]) {
+        String key(String line, String last) =>
+            '-----BEGIN $name-----\n$headers\n$line\n$line\n$last$sum\n'
+            '-----END $name-----';
+        expect(
+          redactApprovalText(key(line, 'a1B2c3D4')),
+          key('[redacted]', '[redacted]'),
+        );
+      }
+    });
+
+    test('shows a readable line before its end', () {
+      final line = 'a1B2c3D4' * 8;
+      String key(String line) =>
+          '-----BEGIN PRIVATE KEY-----\n$line\npoweroff\n'
+          '-----END PRIVATE KEY-----';
+      expect(redactApprovalText(key(line)), key('[redacted]'));
     });
 
     test('goes on after a line that starts as a path, not after a command', () {
@@ -217,7 +314,19 @@ void main() {
       'TOKEN=', 'DB_PASS=', 'password: ', '--api-key ', '-u me:', 'env ', //
       'Authorization: Bearer ', "'Cookie: a=", '"token": "', 'https://a:', '@',
       '-----BEGIN PRIVATE KEY-----\n', '\n-----END PRIVATE KEY-----', '"', "'",
-      r'\"', '<<E', r'$(', r'$TOKEN', ')', '`', ';', '|', '&', '>', '\n', ' ',
+      r'\"',
+      '<<E',
+      r'$(',
+      r'$TOKEN',
+      ')',
+      '(',
+      '`',
+      ';',
+      '|',
+      '&',
+      '>',
+      '\n',
+      ' ',
       ' ', '*', '/', '=', ':', '?', 'reboot', 'rm -rf x', 'web-prod-01',
       'ip6tables', 'hunter2', _opaque, _github, 'a1B2c3D4' * 8,
     ];
@@ -246,6 +355,7 @@ void main() {
         final before = text.substring(0, start);
         final reason = '$part in $text';
         expect(part, isNot(contains(forbidden)), reason: reason);
+        expect(text.substring(end), isNot(startsWith('(')), reason: reason);
         expect(
           mixed(part) || assigned.hasMatch(before) || address.hasMatch(before),
           isTrue,
@@ -268,6 +378,14 @@ void main() {
       'A=1 ' * 60000,
       '--token ' * 40000,
       '"token":"' * 40000,
+      'cookie=a=' * 40000,
+      'cookie=a;' * 40000,
+      '"cookie: ${'a=b; ' * 80000}',
+      '${'DB_PASS=x ' * 40000}\$x',
+      """${'A=b"c ' * 40001}${"A=b'c " * 40001}""",
+      'password' * 40000,
+      'password = "' * 40000,
+      '-----BEGIN PRIVATE KEY-----${'\nHash: a' * 40000}',
       'sk-' * 100000,
       'https://a:' * 30000,
       'echo "a b" | sed s/a/b/ > c; ' * 145000,
