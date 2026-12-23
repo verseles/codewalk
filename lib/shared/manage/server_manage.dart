@@ -59,10 +59,31 @@ abstract interface class SavedApprovalsPort {
   Future<ManageResult> remove(SavedApproval approval);
 }
 
+/// The scheduled work of a server (#697).
+abstract interface class AutomationsPort {
+  /// Every automation of the server that it lists, those of a project
+  /// together: the project of [directory] first, and in each the active ones,
+  /// then the paused, then the finished. Without any, a project whose
+  /// automations are off is [ManageFailure.notAllowed]. Throws
+  /// [ManageException].
+  Future<List<Automation>> read(String directory);
+
+  Future<ManageResult> pause(Automation automation);
+
+  Future<ManageResult> resume(Automation automation);
+
+  /// Starts one run now. For [Automation.runHeld] the answer comes when the
+  /// run ends, and [ServerManageSource.close] waits for it.
+  Future<ManageResult> run(Automation automation);
+
+  Future<ManageResult> remove(Automation automation);
+}
+
 /// One server's management, bound to one address and credential. A port is
 /// null when its capability is unavailable, so nothing can be sent.
 abstract interface class ServerManageSource {
   SavedApprovalsPort? get approvals;
+  AutomationsPort? get automations;
 
   /// Stops the reads at once; an action already sent gets its answer first.
   void close();

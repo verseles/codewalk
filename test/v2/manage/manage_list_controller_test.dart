@@ -174,4 +174,108 @@ void main() {
     await removal;
     expect(manage.approvals.reads, hasLength(1));
   });
+
+  group('a list that moves', () {
+    late ManageListController<Automation> automations;
+
+    Future<void> start(WidgetTester tester) async {
+      automations = ManageListController(
+        hosts: hosts,
+        profile: manageProfile,
+        manage: manage,
+        version: '2.6.7',
+        read: (source) => source.automations!.read('/w'),
+        idOf: (row) => row.id,
+        nameOf: (row) => row.name,
+        moving: (row) => row.running,
+      );
+      unawaited(automations.refresh());
+      await tester.pump();
+    }
+
+    testWidgets('is read every 3 s while it moves, for 5 minutes at most', (
+      tester,
+    ) async {
+      final port = manage.automations..rows = [automation('1')];
+      await start(tester);
+      await tester.pump(const Duration(minutes: 1));
+      expect(port.reads, 1);
+
+      port.rows = [automation('1', running: true)];
+      unawaited(automations.refresh());
+      await tester.pump();
+      expect(port.reads, 2);
+      await tester.pump(const Duration(seconds: 9));
+      expect(port.reads, 5);
+
+      automations.setVisible(false);
+      await tester.pump(const Duration(minutes: 1));
+      expect(port.reads, 5);
+      automations.setVisible(true);
+      await tester.pump(const Duration(hours: 1));
+      expect(port.reads, inInclusiveRange(100, 107));
+
+      port.rows = [automation('1')];
+      final before = port.reads;
+      unawaited(automations.refresh());
+      await tester.pump(const Duration(minutes: 1));
+      expect(port.reads, before + 1);
+      automations.dispose();
+    });
+
+    testWidgets('a held run leaves the other actions free', (tester) async {
+      final row = automation('1', kind: AutomationKind.program);
+      final port = manage.automations..rows = [row];
+      final gate = port.gates['run'] = Completer();
+      await start(tester);
+      void run() => unawaited(
+        automations.act(
+          row,
+          (source) => source.automations!.run(row),
+          settled: (now) => (now?.runCount ?? 0) > row.runCount,
+          held: true,
+        ),
+      );
+      run();
+      run();
+      await tester.pump(const Duration(seconds: 40));
+      expect(port.sent, ['run 1']);
+      expect(automations.isHeld(row), isTrue);
+      expect(automations.canAct(row), isTrue);
+      unawaited(
+        automations.act(
+          row,
+          (source) => source.automations!.pause(row),
+          settled: (_) => true,
+        ),
+      );
+      await tester.pump();
+      expect(port.sent, ['run 1', 'pause 1']);
+      port.rows = [automation('1', kind: AutomationKind.program, runCount: 1)];
+      gate.complete(const ManageResult(ManageOutcome.done));
+      await tester.pump();
+      expect(automations.isHeld(row), isFalse);
+      expect(automations.problem, isNull);
+      automations.dispose();
+    });
+
+    testWidgets('a run whose automation vanished did not succeed', (
+      tester,
+    ) async {
+      final row = automation('1');
+      final port = manage.automations..rows = [row];
+      port.onAction = (_, _) => port.rows = const [];
+      await start(tester);
+      unawaited(
+        automations.act(
+          row,
+          (source) => source.automations!.run(row),
+          settled: (now) => now != null && now.runCount > row.runCount,
+        ),
+      );
+      await tester.pump();
+      expect(automations.problem!.kind, ManageProblemKind.gone);
+      automations.dispose();
+    });
+  });
 }

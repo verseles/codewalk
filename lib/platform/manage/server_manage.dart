@@ -13,10 +13,19 @@ typedef ManageTransportFactory =
 ServerManage createServerManage({ManageTransportFactory? transport}) =>
     _ServerManage(transport ?? _defaultTransport);
 
+/// The transport drops a request that waits longer than this for its answer,
+/// and a program an automation runs answers when it ends. Every request has a
+/// deadline of its own.
+const _headerTimeout = Duration(hours: 6);
+
 EndpointHttpTransport _defaultTransport(
   Uri endpoint,
   EndpointHeaders headers,
-) => createEndpointTransport(endpoint: endpoint, headers: headers);
+) => createEndpointTransport(
+  endpoint: endpoint,
+  headers: headers,
+  headerTimeout: _headerTimeout,
+);
 
 final class _ServerManage implements ServerManage {
   const _ServerManage(this._transport);
@@ -50,6 +59,7 @@ final class _ServerManage implements ServerManage {
       ),
     ),
     harness: HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+    version: version,
     capabilities: capabilities(profile, version: version),
   );
 }
@@ -57,11 +67,14 @@ final class _ServerManage implements ServerManage {
 final class _OpenCodeManageSource implements ServerManageSource {
   _OpenCodeManageSource(
     this._transport, {
-    required HarnessRef harness,
+    required this.harness,
+    required this.version,
     required this.capabilities,
   }) : _locations = OpenCodeLocationReader(_transport, harness: harness);
 
   final EndpointHttpTransport _transport;
+  final HarnessRef harness;
+  final String version;
   final OpenCodeLocationReader _locations;
   final Map<String, Capability> capabilities;
   final _closers = <void Function()>[];
@@ -77,6 +90,18 @@ final class _OpenCodeManageSource implements ServerManageSource {
     final client = OpenCodeSavedPermissionClient(_transport);
     _closers.add(client.dispose);
     return _SavedApprovals(this, client);
+  }();
+
+  @override
+  late final AutomationsPort? automations = () {
+    if (!_has(ManageCapabilities.automations)) return null;
+    final client = OpenCodeAutomationClient(
+      _transport,
+      harness: harness,
+      connectedVersion: version,
+    );
+    _closers.add(client.dispose);
+    return _Automations(this, client);
   }();
 
   /// The project the server attributes [directory] to.
@@ -172,4 +197,63 @@ final class _SavedApprovals implements SavedApprovalsPort {
   @override
   Future<ManageResult> remove(SavedApproval approval) =>
       _source.write(() async => _result(await _client.remove(approval.id)));
+}
+
+final class _Automations implements AutomationsPort {
+  const _Automations(this._source, this._client);
+
+  final _OpenCodeManageSource _source;
+  final OpenCodeAutomationClient _client;
+
+  @override
+  Future<List<Automation>> read(String directory) async {
+    final near = _near(directory);
+    final rows = await _source.read(() => _client.list(directory: directory));
+    final groups = <String>{
+      ?await near,
+      for (final row in rows) row.groupKey,
+    }.toList();
+    final places = [
+      for (final (index, row) in rows.indexed)
+        (groups.indexOf(row.groupKey), _rank(row), index, row),
+    ];
+    places.sort((a, b) {
+      if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+      return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
+    });
+    return [for (final place in places) place.$4];
+  }
+
+  static int _rank(Automation row) =>
+      row.status.known?.index ?? AutomationStatus.values.length;
+
+  /// The group of [directory]. The list is of the whole server, so it does
+  /// not fail with a folder that is gone.
+  Future<String?> _near(String directory) async {
+    try {
+      final project = await _source.project(directory);
+      return openCodeAutomationGroup(
+        project.upstreamProjectId,
+        project.canonicalDirectory,
+      );
+    } on ManageException {
+      return null;
+    }
+  }
+
+  @override
+  Future<ManageResult> pause(Automation automation) =>
+      _source.write(() async => _result(await _client.pause(automation.id)));
+
+  @override
+  Future<ManageResult> resume(Automation automation) =>
+      _source.write(() async => _result(await _client.resume(automation.id)));
+
+  @override
+  Future<ManageResult> run(Automation automation) =>
+      _source.write(() async => _result(await _client.run(automation.id)));
+
+  @override
+  Future<ManageResult> remove(Automation automation) =>
+      _source.write(() async => _result(await _client.remove(automation.id)));
 }

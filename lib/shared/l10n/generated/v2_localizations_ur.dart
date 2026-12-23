@@ -5086,4 +5086,152 @@ class V2LocalizationsUr extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return '$project کا یہ محفوظ اصول ہٹا دیا جاتا ہے اور پروجیکٹ کی کسی گفتگو میں اس کی اجازت نہیں دیتا۔ پھر سرور اپنی ترتیب پر چلتا ہے: کوئی دوسرا اصول یا خودکار منظوری اب بھی اس کی اجازت دے سکتی ہے۔';
   }
+
+  @override
+  String get manageAutomationsTitle => 'آٹومیشنز';
+
+  @override
+  String get manageAutomationsNote =>
+      'اس سرور پر جو کچھ طے شدہ ہے، پروجیکٹ کے لحاظ سے۔ جن پروجیکٹس میں سرور نے آٹومیشنز بند کر رکھی ہیں وہ یہاں درج نہیں۔';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'اس سرور پر کچھ طے شدہ نہیں۔ جن پروجیکٹس میں اس نے آٹومیشنز بند کر رکھی ہیں وہ یہاں درج نہیں۔';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'سرور نے $project کے لیے آٹومیشنز بند کر رکھی ہیں اور کسی دوسرے پروجیکٹ کی کوئی درج نہیں کرتا۔';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'پرامپٹ';
+
+  @override
+  String get manageAutomationProgram => 'پروگرام';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'اگلی بار: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'رکی ہوئی';
+
+  @override
+  String get manageAutomationFinished => 'مکمل';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'آخری بار: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'ابھی تک نہیں چلی';
+
+  @override
+  String get manageAutomationRan => 'چلی';
+
+  @override
+  String get manageAutomationRanLate => 'دیر سے چلی';
+
+  @override
+  String get manageAutomationSkipped => 'چھوڑ دی گئی';
+
+  @override
+  String get manageAutomationWereOff => 'آٹومیشنز بند تھیں';
+
+  @override
+  String get manageAutomationFailed => 'ناکام';
+
+  @override
+  String get manageAutomationExpired => 'میعاد ختم';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'ایک بار: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ہر $count منٹ',
+      one: 'ہر منٹ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ہر $count گھنٹے',
+      one: 'ہر گھنٹے',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ہر $count دن',
+      one: 'ہر روز',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'ہر $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'ہر روز $time بجے';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'پیر سے جمعہ $time بجے';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'ہر مہینے کی $day تاریخ کو $time بجے';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'جب $server کی طرف سے $event آئے';
+  }
+
+  @override
+  String get manageAutomationRun => 'ابھی چلائیں';
+
+  @override
+  String get manageAutomationOpen => 'گفتگو کھولیں';
+
+  @override
+  String get manageAutomationHeld =>
+      'یہ پروگرام صرف اس وقت تک چلتا ہے جب تک CodeWalk کھلا اور منسلک رہے: ایپ بند کرنے یا کنکشن ٹوٹنے سے یہ رک جاتا ہے۔';
+
+  @override
+  String get manageAutomationDeleteTitle => 'یہ آٹومیشن حذف کریں؟';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '”$name“ سرور سے حذف ہو جاتی ہے۔ جاری رن رک سکتا ہے۔ اسے واپس نہیں لایا جا سکتا۔';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'دوبارہ شروع کر کے ابھی چلائیں؟';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return '”$name“ کا وقت اس کے رکے رہنے کے دوران گزر گیا، اس لیے یہ دوبارہ شروع ہوتے ہی چلے گی۔';
+  }
 }

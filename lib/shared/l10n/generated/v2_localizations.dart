@@ -8865,6 +8865,204 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This saved rule of {project} is removed and stops allowing it in every conversation of the project. The server then follows its own configuration: another rule or Auto-approve may still allow it.'**
   String manageApprovalsStopBody(String project);
+
+  /// Menu entry and title: what the server runs by itself (#697)
+  ///
+  /// In en, this message translates to:
+  /// **'Automations'**
+  String get manageAutomationsTitle;
+
+  /// Above the automations of the whole server
+  ///
+  /// In en, this message translates to:
+  /// **'Everything scheduled on this server, by project. Projects where the server has automations turned off are not listed.'**
+  String get manageAutomationsNote;
+
+  /// The server lists no automation
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is scheduled on this server. Projects where it has automations turned off are not listed.'**
+  String get manageAutomationsEmpty;
+
+  /// The server's configuration turns automations off for the project it was opened from
+  ///
+  /// In en, this message translates to:
+  /// **'The server has automations turned off for {project}, and lists none of another project.'**
+  String manageAutomationsOff(String project);
+
+  /// Kind of an automation: a message to a conversation
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt'**
+  String get manageAutomationPrompt;
+
+  /// Kind of an automation: code that calls tools
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get manageAutomationProgram;
+
+  /// When an active automation runs next
+  ///
+  /// In en, this message translates to:
+  /// **'Next run {moment}'**
+  String manageAutomationNext(String moment);
+
+  /// State of an automation
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get manageAutomationPaused;
+
+  /// State of an automation that will not run again
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get manageAutomationFinished;
+
+  /// When an automation last ran; how it went follows after a dot
+  ///
+  /// In en, this message translates to:
+  /// **'Last run {moment}'**
+  String manageAutomationLast(String moment);
+
+  /// An automation that never ran
+  ///
+  /// In en, this message translates to:
+  /// **'Has not run yet'**
+  String get manageAutomationNeverRan;
+
+  /// How the last run went: normally
+  ///
+  /// In en, this message translates to:
+  /// **'ran'**
+  String get manageAutomationRan;
+
+  /// How the last run went: later than scheduled
+  ///
+  /// In en, this message translates to:
+  /// **'ran late'**
+  String get manageAutomationRanLate;
+
+  /// How the last run went: skipped by the server
+  ///
+  /// In en, this message translates to:
+  /// **'skipped'**
+  String get manageAutomationSkipped;
+
+  /// The last run did not happen: automations were turned off
+  ///
+  /// In en, this message translates to:
+  /// **'automations were off'**
+  String get manageAutomationWereOff;
+
+  /// How the last run went: with an error
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get manageAutomationFailed;
+
+  /// The automation passed its end date
+  ///
+  /// In en, this message translates to:
+  /// **'expired'**
+  String get manageAutomationExpired;
+
+  /// Schedule: one time only
+  ///
+  /// In en, this message translates to:
+  /// **'Once: {moment}'**
+  String manageAutomationOnce(String moment);
+
+  /// Schedule: an interval in minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
+  String manageAutomationEveryMinutes(int count);
+
+  /// Schedule: an interval in hours
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String manageAutomationEveryHours(int count);
+
+  /// Schedule: an interval in days
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String manageAutomationEveryDays(int count);
+
+  /// Schedule: an interval as the server wrote it, such as 90 seconds
+  ///
+  /// In en, this message translates to:
+  /// **'Every {interval}'**
+  String manageAutomationEvery(String interval);
+
+  /// Schedule: a time of every day; its time zone may follow
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}'**
+  String manageAutomationDaily(String time);
+
+  /// Schedule: a time from Monday to Friday; its time zone may follow
+  ///
+  /// In en, this message translates to:
+  /// **'Monday to Friday at {time}'**
+  String manageAutomationWeekdays(String time);
+
+  /// Schedule: a time of one day of each month; its time zone may follow
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of each month at {time}'**
+  String manageAutomationMonthly(int day, String time);
+
+  /// Schedule: when an MCP server sends an event
+  ///
+  /// In en, this message translates to:
+  /// **'When {server} sends {event}'**
+  String manageAutomationOnEvent(String server, String event);
+
+  /// Button that starts one run of an automation now
+  ///
+  /// In en, this message translates to:
+  /// **'Run now'**
+  String get manageAutomationRun;
+
+  /// Button that opens the conversation an automation writes to
+  ///
+  /// In en, this message translates to:
+  /// **'Open conversation'**
+  String get manageAutomationOpen;
+
+  /// Beside Run now of a program: its run ends with the connection
+  ///
+  /// In en, this message translates to:
+  /// **'This program runs only while CodeWalk stays open and connected: closing the app or losing the connection stops it.'**
+  String get manageAutomationHeld;
+
+  /// Question before deleting an automation
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this automation?'**
+  String get manageAutomationDeleteTitle;
+
+  /// What deleting the named automation does
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is deleted from the server. A run in progress may be stopped. This cannot be undone.'**
+  String manageAutomationDeleteBody(String name);
+
+  /// Question before resuming a one-time automation that is overdue
+  ///
+  /// In en, this message translates to:
+  /// **'Resume and run now?'**
+  String get manageAutomationResumeTitle;
+
+  /// Resuming the named automation runs it at once
+  ///
+  /// In en, this message translates to:
+  /// **'The time of “{name}” passed while it was paused, so it runs as soon as it resumes.'**
+  String manageAutomationResumeBody(String name);
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

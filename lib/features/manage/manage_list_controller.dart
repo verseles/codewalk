@@ -43,10 +43,12 @@ class ManageListController<T> extends ChangeNotifier {
     required String Function(T row) idOf,
     required String Function(T row) nameOf,
     int Function(T a, T b)? order,
+    bool Function(T row)? moving,
   }) : _readRows = read,
        _idOf = idOf,
        _nameOf = nameOf,
-       _order = order {
+       _order = order,
+       _moving = moving {
     hosts.addListener(_hostsChanged);
   }
 
@@ -62,11 +64,23 @@ class ManageListController<T> extends ChangeNotifier {
   /// put new ones last, so a tap never lands on a row that moved.
   final int Function(T a, T b)? _order;
 
+  /// Whether a row changes by itself in a way no event tells.
+  final bool Function(T row)? _moving;
+
+  /// The list is read again this often while something moves on it, only
+  /// while visible and at most this long after the user last did something
+  /// (v2-plan §6.14).
+  static const _pace = Duration(seconds: 3);
+  static const _longest = Duration(minutes: 5);
+  Timer? _next;
+  Timer? _limit;
+
   List<T>? _rows;
   ManageFailure? _failure;
   ManageProblem? _problem;
   _Action<T>? _last;
   final _busy = <String>{};
+  final _held = <String>{};
   EndpointCredential? _credential;
   ServerManageSource? _source;
   Future<bool>? _reading;
@@ -88,6 +102,10 @@ class ManageListController<T> extends ChangeNotifier {
   /// Whether an action on [row] waits for its answer and for the read that
   /// follows it.
   bool isBusy(T row) => _busy.contains(_idOf(row));
+
+  /// Whether an action on [row] that lasts as long as what it started is on
+  /// its way; the row takes other actions meanwhile.
+  bool isHeld(T row) => _held.contains(_idOf(row));
 
   bool canAct(T row) => current && !isBusy(row);
 
@@ -112,6 +130,8 @@ class ManageListController<T> extends ChangeNotifier {
     _problem = null;
     _last = null;
     _busy.clear();
+    _held.clear();
+    _rest();
     _failure = ManageFailure.authenticationRequired;
   }
 
@@ -136,7 +156,29 @@ class ManageListController<T> extends ChangeNotifier {
   Future<void> refresh() {
     _problem = null;
     _last = null;
+    _watch();
     return reload();
+  }
+
+  /// Starts the time in which a moving list is read again by itself.
+  void _watch() {
+    _rest();
+    if (_moving == null || !_visible) return;
+    _limit = Timer(_longest, _rest);
+  }
+
+  void _rest() {
+    _next?.cancel();
+    _limit?.cancel();
+    _next = _limit = null;
+  }
+
+  void _follow() {
+    _next?.cancel();
+    _next = null;
+    if (_limit == null || _reading != null) return;
+    if (_held.isEmpty && !(_rows?.any(_moving!) ?? false)) return;
+    _next = Timer(_pace, () => unawaited(reload()));
   }
 
   /// Reads the list again; a read in flight answers for this one too.
@@ -148,7 +190,12 @@ class ManageListController<T> extends ChangeNotifier {
   void setVisible(bool visible) {
     if (_disposed || visible == _visible) return;
     _visible = visible;
-    if (visible) unawaited(reload());
+    if (visible) {
+      _watch();
+      unawaited(reload());
+    } else {
+      _rest();
+    }
   }
 
   Future<bool> _startRead() {
@@ -183,6 +230,7 @@ class ManageListController<T> extends ChangeNotifier {
       _rows = _placed(read);
       _judge(read: true);
     }
+    _follow();
     notifyListeners();
     return read != null;
   }
@@ -203,18 +251,23 @@ class ManageListController<T> extends ChangeNotifier {
 
   /// Sends one action on [row], once, then reads the list. [settled] tells
   /// from the row as it is then, or null when it is no longer listed, whether
-  /// what the user wanted is the case, whoever did it.
+  /// what the user wanted is the case, whoever did it. A [held] action lasts
+  /// as long as what it started, and the row takes others meanwhile.
   Future<void> act(
     T row,
     Future<ManageResult> Function(ServerManageSource source) send, {
     required bool Function(T? now) settled,
+    bool held = false,
   }) async {
     final source = _source;
     if (_disposed || source == null || !canAct(row)) return;
     final id = _idOf(row);
-    _busy.add(id);
+    final waiting = held ? _held : _busy;
+    if (!waiting.add(id)) return;
     _problem = null;
     _last = null;
+    _watch();
+    _follow();
     notifyListeners();
     ManageResult result;
     try {
@@ -228,7 +281,7 @@ class ManageListController<T> extends ChangeNotifier {
     final read = await _startRead();
     if (_disposed || !identical(source, _source)) return;
     if (!read) _judge(read: false);
-    _busy.remove(id);
+    waiting.remove(id);
     notifyListeners();
   }
 
@@ -261,6 +314,7 @@ class ManageListController<T> extends ChangeNotifier {
     _disposed = true;
     hosts.removeListener(_hostsChanged);
     _generation++;
+    _rest();
     _source?.close();
     super.dispose();
   }

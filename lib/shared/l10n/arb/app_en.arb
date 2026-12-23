@@ -6181,5 +6181,213 @@
         "type": "String"
       }
     }
+  },
+  "manageAutomationsTitle": "Automations",
+  "@manageAutomationsTitle": {
+    "description": "Menu entry and title: what the server runs by itself (#697)"
+  },
+  "manageAutomationsNote": "Everything scheduled on this server, by project. Projects where the server has automations turned off are not listed.",
+  "@manageAutomationsNote": {
+    "description": "Above the automations of the whole server"
+  },
+  "manageAutomationsEmpty": "Nothing is scheduled on this server. Projects where it has automations turned off are not listed.",
+  "@manageAutomationsEmpty": {
+    "description": "The server lists no automation"
+  },
+  "manageAutomationsOff": "The server has automations turned off for {project}, and lists none of another project.",
+  "@manageAutomationsOff": {
+    "description": "The server's configuration turns automations off for the project it was opened from",
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationPrompt": "Prompt",
+  "@manageAutomationPrompt": {
+    "description": "Kind of an automation: a message to a conversation"
+  },
+  "manageAutomationProgram": "Program",
+  "@manageAutomationProgram": {
+    "description": "Kind of an automation: code that calls tools"
+  },
+  "manageAutomationNext": "Next run {moment}",
+  "@manageAutomationNext": {
+    "description": "When an active automation runs next",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationPaused": "Paused",
+  "@manageAutomationPaused": {
+    "description": "State of an automation"
+  },
+  "manageAutomationFinished": "Finished",
+  "@manageAutomationFinished": {
+    "description": "State of an automation that will not run again"
+  },
+  "manageAutomationLast": "Last run {moment}",
+  "@manageAutomationLast": {
+    "description": "When an automation last ran; how it went follows after a dot",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationNeverRan": "Has not run yet",
+  "@manageAutomationNeverRan": {
+    "description": "An automation that never ran"
+  },
+  "manageAutomationRan": "ran",
+  "@manageAutomationRan": {
+    "description": "How the last run went: normally"
+  },
+  "manageAutomationRanLate": "ran late",
+  "@manageAutomationRanLate": {
+    "description": "How the last run went: later than scheduled"
+  },
+  "manageAutomationSkipped": "skipped",
+  "@manageAutomationSkipped": {
+    "description": "How the last run went: skipped by the server"
+  },
+  "manageAutomationWereOff": "automations were off",
+  "@manageAutomationWereOff": {
+    "description": "The last run did not happen: automations were turned off"
+  },
+  "manageAutomationFailed": "failed",
+  "@manageAutomationFailed": {
+    "description": "How the last run went: with an error"
+  },
+  "manageAutomationExpired": "expired",
+  "@manageAutomationExpired": {
+    "description": "The automation passed its end date"
+  },
+  "manageAutomationOnce": "Once: {moment}",
+  "@manageAutomationOnce": {
+    "description": "Schedule: one time only",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
+  "@manageAutomationEveryMinutes": {
+    "description": "Schedule: an interval in minutes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "manageAutomationEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@manageAutomationEveryHours": {
+    "description": "Schedule: an interval in hours",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "manageAutomationEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@manageAutomationEveryDays": {
+    "description": "Schedule: an interval in days",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "manageAutomationEvery": "Every {interval}",
+  "@manageAutomationEvery": {
+    "description": "Schedule: an interval as the server wrote it, such as 90 seconds",
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationDaily": "Every day at {time}",
+  "@manageAutomationDaily": {
+    "description": "Schedule: a time of every day; its time zone may follow",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationWeekdays": "Monday to Friday at {time}",
+  "@manageAutomationWeekdays": {
+    "description": "Schedule: a time from Monday to Friday; its time zone may follow",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationMonthly": "Day {day} of each month at {time}",
+  "@manageAutomationMonthly": {
+    "description": "Schedule: a time of one day of each month; its time zone may follow",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationOnEvent": "When {server} sends {event}",
+  "@manageAutomationOnEvent": {
+    "description": "Schedule: when an MCP server sends an event",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationRun": "Run now",
+  "@manageAutomationRun": {
+    "description": "Button that starts one run of an automation now"
+  },
+  "manageAutomationOpen": "Open conversation",
+  "@manageAutomationOpen": {
+    "description": "Button that opens the conversation an automation writes to"
+  },
+  "manageAutomationHeld": "This program runs only while CodeWalk stays open and connected: closing the app or losing the connection stops it.",
+  "@manageAutomationHeld": {
+    "description": "Beside Run now of a program: its run ends with the connection"
+  },
+  "manageAutomationDeleteTitle": "Delete this automation?",
+  "@manageAutomationDeleteTitle": {
+    "description": "Question before deleting an automation"
+  },
+  "manageAutomationDeleteBody": "“{name}” is deleted from the server. A run in progress may be stopped. This cannot be undone.",
+  "@manageAutomationDeleteBody": {
+    "description": "What deleting the named automation does",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAutomationResumeTitle": "Resume and run now?",
+  "@manageAutomationResumeTitle": {
+    "description": "Question before resuming a one-time automation that is overdue"
+  },
+  "manageAutomationResumeBody": "The time of “{name}” passed while it was paused, so it runs as soon as it resumes.",
+  "@manageAutomationResumeBody": {
+    "description": "Resuming the named automation runs it at once",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

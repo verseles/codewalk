@@ -178,7 +178,7 @@ class _ManageScreenState<T> extends State<ManageScreen<T>>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(widget.controller.reload());
+    unawaited(widget.controller.refresh());
   }
 
   @override

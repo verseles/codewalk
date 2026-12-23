@@ -5044,4 +5044,161 @@ class V2LocalizationsAr extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'تُزال هذه القاعدة المحفوظة من $project ولا تعود تسمح بذلك في أي من محادثات المشروع. يتبع الخادم بعدها إعداداته الخاصة: قد تسمح به قاعدة أخرى أو الموافقة التلقائية.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'الأتمتة';
+
+  @override
+  String get manageAutomationsNote =>
+      'كل ما هو مجدول على هذا الخادم، حسب المشروع. لا تظهر المشاريع التي أوقف الخادم الأتمتة فيها.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'لا شيء مجدول على هذا الخادم. لا تظهر المشاريع التي أوقف الأتمتة فيها.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'أوقف الخادم الأتمتة للمشروع $project، ولا يعرض أي أتمتة من مشروع آخر.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'موجّه';
+
+  @override
+  String get manageAutomationProgram => 'برنامج';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'التشغيل التالي: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'متوقفة مؤقتًا';
+
+  @override
+  String get manageAutomationFinished => 'انتهت';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'آخر تشغيل: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'لم تعمل بعد';
+
+  @override
+  String get manageAutomationRan => 'عملت';
+
+  @override
+  String get manageAutomationRanLate => 'عملت متأخرة';
+
+  @override
+  String get manageAutomationSkipped => 'تم تخطيها';
+
+  @override
+  String get manageAutomationWereOff => 'كانت الأتمتة متوقفة';
+
+  @override
+  String get manageAutomationFailed => 'فشلت';
+
+  @override
+  String get manageAutomationExpired => 'انتهت صلاحيتها';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'مرة واحدة: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كل $count دقيقة',
+      many: 'كل $count دقيقة',
+      few: 'كل $count دقائق',
+      two: 'كل دقيقتين',
+      one: 'كل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كل $count ساعة',
+      many: 'كل $count ساعة',
+      few: 'كل $count ساعات',
+      two: 'كل ساعتين',
+      one: 'كل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كل $count يوم',
+      many: 'كل $count يومًا',
+      few: 'كل $count أيام',
+      two: 'كل يومين',
+      one: 'كل يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'كل $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'كل يوم في $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'من الاثنين إلى الجمعة في $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'يوم $day من كل شهر في $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'عندما يرسل $server الحدث $event';
+  }
+
+  @override
+  String get manageAutomationRun => 'تشغيل الآن';
+
+  @override
+  String get manageAutomationOpen => 'فتح المحادثة';
+
+  @override
+  String get manageAutomationHeld =>
+      'يعمل هذا البرنامج فقط ما دام CodeWalk مفتوحًا ومتصلًا: إغلاق التطبيق أو فقدان الاتصال يوقفه.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'هل تريد حذف هذه الأتمتة؟';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return 'تُحذف ”$name“ من الخادم. قد يتوقف تشغيل جارٍ. لا يمكن التراجع عن ذلك.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'استئناف وتشغيل الآن؟';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'فات موعد ”$name“ أثناء إيقافها مؤقتًا، لذا ستعمل فور استئنافها.';
+  }
 }

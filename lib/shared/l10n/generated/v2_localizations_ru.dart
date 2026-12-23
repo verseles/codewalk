@@ -5130,4 +5130,155 @@ class V2LocalizationsRu extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'Это сохранённое правило проекта $project удаляется и больше не разрешает это ни в одном разговоре проекта. Дальше сервер следует своей конфигурации: другое правило или Автоодобрение всё ещё могут это разрешить.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'Автоматизации';
+
+  @override
+  String get manageAutomationsNote =>
+      'Всё, что запланировано на этом сервере, по проектам. Проекты, для которых автоматизации на сервере выключены, не показаны.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'На этом сервере ничего не запланировано. Проекты, для которых автоматизации выключены, не показаны.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'На сервере выключены автоматизации для $project, и он не показывает ни одной из другого проекта.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'Промпт';
+
+  @override
+  String get manageAutomationProgram => 'Программа';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'Следующий запуск: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'На паузе';
+
+  @override
+  String get manageAutomationFinished => 'Завершена';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'Последний запуск: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'Ещё не запускалась';
+
+  @override
+  String get manageAutomationRan => 'выполнена';
+
+  @override
+  String get manageAutomationRanLate => 'выполнена с опозданием';
+
+  @override
+  String get manageAutomationSkipped => 'пропущена';
+
+  @override
+  String get manageAutomationWereOff => 'автоматизации были выключены';
+
+  @override
+  String get manageAutomationFailed => 'ошибка';
+
+  @override
+  String get manageAutomationExpired => 'срок истёк';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'Один раз: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Раз в $count минут',
+      few: 'Раз в $count минуты',
+      one: 'Раз в $count минуту',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Раз в $count часов',
+      few: 'Раз в $count часа',
+      one: 'Раз в $count час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Раз в $count дней',
+      few: 'Раз в $count дня',
+      one: 'Раз в $count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'Интервал: $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'Каждый день в $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'С понедельника по пятницу в $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return '$day-го числа каждого месяца в $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'Когда $server отправляет $event';
+  }
+
+  @override
+  String get manageAutomationRun => 'Запустить сейчас';
+
+  @override
+  String get manageAutomationOpen => 'Открыть разговор';
+
+  @override
+  String get manageAutomationHeld =>
+      'Эта программа работает, только пока CodeWalk открыт и подключён: закрытие приложения или потеря связи остановит её.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'Удалить эту автоматизацию?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '«$name» удаляется с сервера. Текущий запуск может быть прерван. Это нельзя отменить.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'Продолжить и запустить сейчас?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'Время «$name» прошло, пока она была на паузе, поэтому она запустится сразу после возобновления.';
+  }
 }

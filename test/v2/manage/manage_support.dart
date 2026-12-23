@@ -28,12 +28,18 @@ Future<(HostsController, MemoryProfiles)> manageHosts() async {
 /// sources it opened.
 class FakeManage implements ServerManage {
   FakeManage({
-    this.offered = const {ManageCapabilities.savedApprovals},
+    this.offered = const {
+      ManageCapabilities.savedApprovals,
+      ManageCapabilities.automations,
+    },
     FakeApprovals? approvals,
-  }) : approvals = approvals ?? FakeApprovals();
+    FakeAutomations? automations,
+  }) : approvals = approvals ?? FakeApprovals(),
+       automations = automations ?? FakeAutomations();
 
   Set<String> offered;
   final FakeApprovals approvals;
+  final FakeAutomations automations;
   final sources = <FakeManageSource>[];
 
   @override
@@ -70,6 +76,9 @@ class FakeManageSource implements ServerManageSource {
 
   @override
   SavedApprovalsPort? get approvals => manage.approvals;
+
+  @override
+  AutomationsPort? get automations => manage.automations;
 
   @override
   void close() => closed = true;
@@ -110,6 +119,89 @@ class FakeApprovals implements SavedApprovalsPort {
     return result;
   }
 }
+
+class FakeAutomations implements AutomationsPort {
+  FakeAutomations([this.rows = const []]);
+
+  List<Automation> rows;
+  Object? readError;
+
+  /// `action id` of each request, in order.
+  final sent = <String>[];
+  int reads = 0;
+
+  /// Holds each action, by its name, until the test completes it.
+  final gates = <String, Completer<ManageResult>>{};
+
+  /// What the server does with an action it accepts.
+  void Function(String action, Automation row)? onAction;
+
+  @override
+  Future<List<Automation>> read(String directory) async {
+    reads++;
+    if (readError case final error?) throw error;
+    return rows;
+  }
+
+  Future<ManageResult> _send(String action, Automation row) async {
+    sent.add('$action ${row.id}');
+    final result =
+        await (gates[action]?.future ??
+            Future.value(const ManageResult(ManageOutcome.done)));
+    if (result.outcome == ManageOutcome.done) onAction?.call(action, row);
+    return result;
+  }
+
+  @override
+  Future<ManageResult> pause(Automation row) => _send('pause', row);
+  @override
+  Future<ManageResult> resume(Automation row) => _send('resume', row);
+  @override
+  Future<ManageResult> run(Automation row) => _send('run', row);
+  @override
+  Future<ManageResult> remove(Automation row) => _send('delete', row);
+}
+
+Automation automation(
+  String id, {
+  String? name,
+  String group = 'a',
+  String directory = '/work/alpha',
+  AutomationTrigger trigger = const AutomationEvery(
+    '5 minutes',
+    interval: Duration(minutes: 5),
+  ),
+  AutomationKind kind = AutomationKind.prompt,
+  String work = 'Check the build',
+  AutomationStatus status = AutomationStatus.active,
+  bool running = false,
+  bool? canRunNow,
+  int runCount = 0,
+  DateTime? nextRunAt,
+  DateTime? lastRunAt,
+  AutomationOutcome? outcome,
+  String? output,
+  SessionRef? conversation,
+}) => Automation(
+  id: id,
+  name: name ?? 'Job $id',
+  groupKey: group,
+  directory: directory,
+  trigger: trigger,
+  timeZone: 'America/Sao_Paulo',
+  kind: OpenValue.known(kind),
+  work: work,
+  status: OpenValue.known(status),
+  running: running,
+  nextRunAt: nextRunAt,
+  runCount: runCount,
+  lastRunAt: lastRunAt,
+  lastOutcome: outcome == null ? null : OpenValue.known(outcome),
+  lastOutput: output,
+  conversation: conversation,
+  canRunNow: canRunNow ?? status == AutomationStatus.active && !running,
+  runHeld: kind == AutomationKind.program,
+);
 
 SavedApproval rule(
   String id, {

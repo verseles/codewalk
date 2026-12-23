@@ -5139,4 +5139,152 @@ class V2LocalizationsPt extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'Esta regra salva de $project é removida e deixa de permitir isto em todas as conversas do projeto. O servidor passa a seguir a própria configuração: outra regra ou a Aprovação automática ainda podem permitir.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'Automações';
+
+  @override
+  String get manageAutomationsNote =>
+      'Tudo o que está agendado neste servidor, por projeto. Projetos em que o servidor está com as automações desligadas não aparecem.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'Nada está agendado neste servidor. Projetos em que ele está com as automações desligadas não aparecem.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'O servidor está com as automações desligadas para $project e não lista nenhuma de outro projeto.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'Prompt';
+
+  @override
+  String get manageAutomationProgram => 'Programa';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'Próxima execução: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'Pausada';
+
+  @override
+  String get manageAutomationFinished => 'Concluída';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'Última execução: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'Ainda não rodou';
+
+  @override
+  String get manageAutomationRan => 'rodou';
+
+  @override
+  String get manageAutomationRanLate => 'rodou atrasada';
+
+  @override
+  String get manageAutomationSkipped => 'pulada';
+
+  @override
+  String get manageAutomationWereOff => 'as automações estavam desligadas';
+
+  @override
+  String get manageAutomationFailed => 'falhou';
+
+  @override
+  String get manageAutomationExpired => 'expirou';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'Uma vez: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count minutos',
+      one: 'A cada minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count horas',
+      one: 'A cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A cada $count dias',
+      one: 'Todos os dias',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'A cada $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'Todos os dias às $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'De segunda a sexta às $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'Dia $day de cada mês às $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'Quando $server envia $event';
+  }
+
+  @override
+  String get manageAutomationRun => 'Rodar agora';
+
+  @override
+  String get manageAutomationOpen => 'Abrir conversa';
+
+  @override
+  String get manageAutomationHeld =>
+      'Este programa só roda enquanto o CodeWalk fica aberto e conectado: fechar o app ou perder a conexão o interrompe.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'Excluir esta automação?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name” é excluída do servidor. Uma execução em andamento pode ser interrompida. Não dá para desfazer.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'Retomar e rodar agora?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'O horário de “$name” passou enquanto ela estava pausada, então ela roda assim que for retomada.';
+  }
 }

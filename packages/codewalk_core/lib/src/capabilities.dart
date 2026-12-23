@@ -83,7 +83,11 @@ abstract final class ManageCapabilities {
   /// Listing and revoking the approvals saved for a project (#680).
   static const savedApprovals = 'approval.saved';
 
-  static const keys = <String>[savedApprovals];
+  /// Listing the server's scheduled work, and pausing, resuming, starting and
+  /// deleting it (#697). Whether one can be started now is said by each.
+  static const automations = 'automations.manage';
+
+  static const keys = <String>[savedApprovals, automations];
 }
 
 /// Canonical capability keys for work controls (#638).

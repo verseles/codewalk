@@ -165,4 +165,47 @@ void main() {
       ManageOutcome.notSent,
     );
   });
+
+  test('automations come by project, the one asked from first', () async {
+    Map<String, Object?> row(String id, String project, String status) => {
+      'id': id,
+      'projectID': project,
+      'directory': '/$project',
+      'status': status,
+    };
+    final source = open(
+      (request) => request.path.startsWith('api/location')
+          ? location(request)
+          : _json({
+              'data': [
+                row('1', 'prj_2', 'done'),
+                row('2', 'prj_1', 'paused'),
+                row('3', 'prj_2', 'active'),
+                row('4', 'global', 'active'),
+                row('5', 'prj_1', 'active'),
+                row('6', 'prj_1', 'strange'),
+              ],
+            }),
+    );
+    final rows = await source.automations!.read('/work');
+    expect([for (final row in rows) row.id], ['5', '2', '6', '3', '1', '4']);
+  });
+
+  test('a folder that is gone does not hide the automations', () async {
+    final source = open(
+      (request) => request.path.startsWith('api/location')
+          ? _json({}, 404)
+          : _json({
+              'data': [
+                {'id': '1'},
+              ],
+            }),
+    );
+    expect(await source.automations!.read('/gone'), hasLength(1));
+  });
+
+  test('automations need 2.4.0', () {
+    expect(open(location, version: '2.3.9').automations, isNull);
+    expect(open(location, version: '2.4.0').automations, isNotNull);
+  });
 }

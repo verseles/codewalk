@@ -102,6 +102,50 @@ Future<void> _closeApp(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('an automation opens its conversation (#697)', (tester) async {
+    final manage = FakeManage(
+      automations: FakeAutomations([
+        automation(
+          '1',
+          conversation: const SessionRef(
+            HostId('profile_a'),
+            HarnessInstanceId('profile_a'),
+            'ses_one',
+          ),
+        ),
+      ]),
+    );
+    final (dependencies, _, _) = await _open(tester, manage: manage);
+    final hosts = dependencies.hosts;
+    hosts.observeAssessment(
+      hosts.profiles.single,
+      hosts.credentialFor(hosts.profiles.single)!,
+      const EndpointAssessment(EndpointStatus.compatible, version: '2.6.7'),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(
+      find.byKey(const ValueKey('project-context-/work/alpha')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('project-automations-/work/alpha')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Job 1'));
+    await tester.pumpAndSettle();
+    final open = find.byKey(const ValueKey('manage-automation-open-1'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(dependencies.router.state.uri.path, '/s/profile_a/ses_one');
+    expect(find.text('Job 1'), findsNothing);
+    expect(sessionListDrawerOpen(tester), isFalse);
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
   testWidgets('the project menu opens what the server lets manage (#680)', (
     tester,
   ) async {
@@ -138,6 +182,7 @@ void main() {
         .customSemanticsActionIds!
         .map((id) => CustomSemanticsAction.getAction(id)!.label);
     expect(actions, [
+      l10n.manageAutomationsTitle,
       l10n.manageApprovalsTitle,
       l10n.chatCloseProject('alpha'),
     ]);

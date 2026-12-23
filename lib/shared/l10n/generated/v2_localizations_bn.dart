@@ -5080,4 +5080,152 @@ class V2LocalizationsBn extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return '$project-এর এই সংরক্ষিত নিয়মটি সরানো হয় এবং প্রকল্পের কোনো কথোপকথনে আর এটির অনুমতি দেয় না। এরপর সার্ভার নিজের কনফিগারেশন মেনে চলে: অন্য কোনো নিয়ম বা স্বয়ংক্রিয় অনুমোদন এখনও অনুমতি দিতে পারে।';
   }
+
+  @override
+  String get manageAutomationsTitle => 'অটোমেশন';
+
+  @override
+  String get manageAutomationsNote =>
+      'এই সার্ভারে যা কিছু নির্ধারিত আছে, প্রকল্প অনুযায়ী। যেসব প্রকল্পে সার্ভার অটোমেশন বন্ধ রেখেছে সেগুলো তালিকায় নেই।';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'এই সার্ভারে কিছুই নির্ধারিত নেই। যেসব প্রকল্পে এটি অটোমেশন বন্ধ রেখেছে সেগুলো তালিকায় নেই।';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'সার্ভার $project-এর জন্য অটোমেশন বন্ধ রেখেছে এবং অন্য কোনো প্রকল্পের অটোমেশনও দেখাচ্ছে না।';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'প্রম্পট';
+
+  @override
+  String get manageAutomationProgram => 'প্রোগ্রাম';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'পরবর্তী রান: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'বিরতিতে';
+
+  @override
+  String get manageAutomationFinished => 'সমাপ্ত';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'শেষ রান: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'এখনও চলেনি';
+
+  @override
+  String get manageAutomationRan => 'চলেছে';
+
+  @override
+  String get manageAutomationRanLate => 'দেরিতে চলেছে';
+
+  @override
+  String get manageAutomationSkipped => 'বাদ দেওয়া হয়েছে';
+
+  @override
+  String get manageAutomationWereOff => 'অটোমেশন বন্ধ ছিল';
+
+  @override
+  String get manageAutomationFailed => 'ব্যর্থ';
+
+  @override
+  String get manageAutomationExpired => 'মেয়াদ শেষ';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'একবার: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'প্রতি $count মিনিটে',
+      one: 'প্রতি মিনিটে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'প্রতি $count ঘণ্টায়',
+      one: 'প্রতি ঘণ্টায়',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'প্রতি $count দিনে',
+      one: 'প্রতিদিন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'প্রতি $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'প্রতিদিন $time-এ';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'সোমবার থেকে শুক্রবার $time-এ';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'প্রতি মাসের $day তারিখে $time-এ';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'যখন $server থেকে $event আসে';
+  }
+
+  @override
+  String get manageAutomationRun => 'এখনই চালান';
+
+  @override
+  String get manageAutomationOpen => 'কথোপকথন খুলুন';
+
+  @override
+  String get manageAutomationHeld =>
+      'CodeWalk খোলা ও সংযুক্ত থাকা পর্যন্তই এই প্রোগ্রাম চলে: অ্যাপ বন্ধ করলে বা সংযোগ হারালে এটি থেমে যায়।';
+
+  @override
+  String get manageAutomationDeleteTitle => 'এই অটোমেশনটি মুছবেন?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name” সার্ভার থেকে মুছে যায়। চলমান রান থেমে যেতে পারে। এটি ফেরানো যায় না।';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'আবার শুরু করে এখনই চালাবেন?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return '“$name” বিরতিতে থাকার সময় এর নির্ধারিত সময় পেরিয়ে গেছে, তাই আবার শুরু হলেই এটি চলবে।';
+  }
 }

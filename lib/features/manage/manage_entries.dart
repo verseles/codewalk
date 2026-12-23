@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,8 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/manage/server_manage.dart';
 import '../hosts/hosts_controller.dart';
 import '../sessions/project_context_list.dart';
+import '../sessions/session_tab_strip.dart' show sessionTabLocation;
+import 'automations_page.dart';
 import 'manage_screen.dart';
 import 'saved_approvals_page.dart';
 
@@ -35,6 +38,26 @@ List<ProjectRowAction> Function(String directory) manageProjectActions(
   }
 
   return (directory) => [
+    if (offers(ManageCapabilities.automations))
+      (
+        key: 'automations',
+        icon: Symbols.schedule,
+        label: l10n.manageAutomationsTitle,
+        onTap: () => open(
+          AutomationsPage(
+            hosts: hosts,
+            manage: manage,
+            profile: profile,
+            version: version,
+            directory: directory,
+            onOpenConversation: (conversation) {
+              if (!context.mounted) return;
+              Scaffold.maybeOf(context)?.closeDrawer();
+              context.go(sessionTabLocation(conversation));
+            },
+          ),
+        ),
+      ),
     if (offers(ManageCapabilities.savedApprovals))
       (
         key: 'approvals',

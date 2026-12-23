@@ -796,13 +796,28 @@ description of this code.
 
 - **Given** the selected server's version is known and it offers something to manage (#680)
 - **When** the user picks its entry in the menu of any open project, in the drawer or the pane
-- **Then** its screen opens over the page, full screen on a compact window and in a dialog of at most 720x760 otherwise, naming the server and the project; every request goes to that server only
-- **Then** an entry shows only while its capability is available for the version last seen: Always allowed (`approval.saved`) on OpenCode 2.0.20 and later; Codex, Claude Code, Antigravity and a server not yet reached have none
-- **Then** the list is read on open, on pull, on Refresh, when the app returns to the front and after every action; rows keep their places and new ones go last, so a tap never lands on a row that moved
+- **Then** its screen opens over the page, full screen on a compact window and in a dialog of at most 720x760 otherwise, naming the server and, unless it is about the whole server, the project; every request goes to that server only
+- **Then** an entry shows only while its capability is available for the version last seen: Automations (`automations.manage`) on OpenCode 2.4.0 and later, Always allowed (`approval.saved`) on 2.0.20 and later; Codex, Claude Code, Antigravity and a server not yet reached have none
+- **Then** the list is read on open, on pull, on Refresh, when the app returns to the front and after every action; rows keep their places and new ones go last, so a tap never lands on a row that moved; while a run is in progress it is also read every 3 s, only while visible and for 5 minutes at most after the user last did something there
 - **Then** one tap sends one request, never sent again, and its row waits for the answer and the read that follows: that read decides, so the wanted state counts as done also after a refusal or a lost answer; otherwise a line names the row and says that the server refused it, with its reason if any, that it was not sent, that the row is no longer listed, or that it is not known whether the server got it and its state should be checked first
 - **Then** actions work only while the last read succeeded; a failed read says why (offline, too slow, too many requests, password, not allowed, no such route, folder gone, unreadable answer), offers Retry and keeps the rows already read, marked as previous results
 - **Then** the screen, and a question open over it, closes when the app goes to another conversation or page, also through a notification or a link, and the question then does nothing; if the server is removed or its address or password changes, the rows are dropped and it asks to check the password
 - **Then** a question is never confirmed by Enter; secrets are removed from each whole text before anything is cut, and nothing of these screens is saved on the device or logged
+
+### V2 automations
+
+- **Given** the menu entry Automations of any project (#697)
+- **When** its screen opens
+- **Then** every automation the server lists shows, whatever its project, grouped by project: the project of the menu first, and in each group the active ones, then the paused, then the finished; folders outside a repository are groups of their own, and an automation of another folder of the group, such as a worktree, names it
+- **Then** a line says that projects where the server has automations turned off are not listed, since it leaves them out in silence; when nothing is listed and they are off for the project of the menu, the screen says so
+- **Then** each row has its name, what it runs (prompt, program or command), its schedule, then Running, its next run, Paused or Finished, then its last run with how it went, or that it has not run yet; times are this device's
+- **Then** the schedule is in words for one time, every N minutes, hours or days, a time of every day, of Monday to Friday or of one day of the month, and an event of an MCP server; any other is shown as written, and a cron or a time without an offset names its own time zone
+- **When** the user taps a row
+- **Then** it opens in place with what it runs and its last output, whole or by their start and end with Show more, and with Pause or Resume, Run now, Open conversation (where its last message went, else the one it writes to, else the one that created it) and Delete; opening the conversation closes the screen and the drawer
+- **Then** Delete asks first, naming it and saying that a run in progress may be stopped; Resume asks only for a one-time automation whose time passed while it was paused, because the server runs it at once; Pause and Run now do not ask
+- **Then** Run now is offered only on OpenCode 2.4.5 and later, for an active automation started by time that is not running; the row, read again, shows what came of it, and an automation no longer listed says so; after a lost answer it stays off until a read succeeds; before 2.5.0 the server does not tell what is running, so it can refuse a second run
+- **Then** a program answers when it ends and the server stops it when its request goes away, so its request is held for up to 6 hours, also after the screen closed or another server was chosen; meanwhile the row reads Running and keeps Pause and Delete, and says that closing the app or losing the connection stops the program
+- **Then** automations are not created or edited here; a program's arguments and saved state are never read out of the answer
 
 ### V2 saved approvals
 

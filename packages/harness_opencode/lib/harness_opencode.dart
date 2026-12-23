@@ -46,6 +46,7 @@ export 'src/fixed_shell_client.dart'
         OpenCodeFixedShellException,
         OpenCodeFixedShellFailure,
         OpenCodeFixedShellRun;
+export 'src/automation_client.dart';
 export 'src/credential_client.dart';
 export 'src/session_rules.dart';
 export 'src/shell_client.dart';

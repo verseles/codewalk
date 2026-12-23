@@ -5093,4 +5093,152 @@ class V2LocalizationsHi extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return '$project का यह सहेजा गया नियम हटा दिया जाता है और प्रोजेक्ट की किसी भी बातचीत में इसकी अनुमति नहीं देता। फिर सर्वर अपने कॉन्फ़िगरेशन पर चलता है: कोई दूसरा नियम या स्वतः अनुमोदन अब भी इसकी अनुमति दे सकता है।';
   }
+
+  @override
+  String get manageAutomationsTitle => 'ऑटोमेशन';
+
+  @override
+  String get manageAutomationsNote =>
+      'इस सर्वर पर जो भी निर्धारित है, प्रोजेक्ट के अनुसार। जिन प्रोजेक्ट में सर्वर ने ऑटोमेशन बंद किए हैं, वे सूची में नहीं हैं।';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'इस सर्वर पर कुछ भी निर्धारित नहीं है। जिन प्रोजेक्ट में इसने ऑटोमेशन बंद किए हैं, वे सूची में नहीं हैं।';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'सर्वर ने $project के लिए ऑटोमेशन बंद किए हैं और किसी दूसरे प्रोजेक्ट का कोई नहीं दिखाता।';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'प्रॉम्प्ट';
+
+  @override
+  String get manageAutomationProgram => 'प्रोग्राम';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'अगली बार: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'रुका हुआ';
+
+  @override
+  String get manageAutomationFinished => 'पूरा';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'पिछली बार: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'अभी तक नहीं चला';
+
+  @override
+  String get manageAutomationRan => 'चला';
+
+  @override
+  String get manageAutomationRanLate => 'देर से चला';
+
+  @override
+  String get manageAutomationSkipped => 'छोड़ा गया';
+
+  @override
+  String get manageAutomationWereOff => 'ऑटोमेशन बंद थे';
+
+  @override
+  String get manageAutomationFailed => 'विफल';
+
+  @override
+  String get manageAutomationExpired => 'समय-सीमा समाप्त';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'एक बार: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'हर $count मिनट',
+      one: 'हर मिनट',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'हर $count घंटे',
+      one: 'हर घंटे',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'हर $count दिन',
+      one: 'हर दिन',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'हर $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'हर दिन $time बजे';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'सोमवार से शुक्रवार $time बजे';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'हर महीने की $day तारीख को $time बजे';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'जब $server की ओर से $event आए';
+  }
+
+  @override
+  String get manageAutomationRun => 'अभी चलाएँ';
+
+  @override
+  String get manageAutomationOpen => 'बातचीत खोलें';
+
+  @override
+  String get manageAutomationHeld =>
+      'यह प्रोग्राम तभी तक चलता है जब तक CodeWalk खुला और जुड़ा रहे: ऐप बंद करने या कनेक्शन टूटने पर यह रुक जाता है।';
+
+  @override
+  String get manageAutomationDeleteTitle => 'यह ऑटोमेशन हटाएँ?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name” सर्वर से हटा दिया जाता है। चल रहा रन रुक सकता है। इसे वापस नहीं लाया जा सकता।';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'फिर शुरू करके अभी चलाएँ?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return '“$name” का समय इसके रुके रहने के दौरान निकल गया, इसलिए यह फिर शुरू होते ही चलेगा।';
+  }
 }

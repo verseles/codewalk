@@ -15,6 +15,14 @@ void main() {
       expect(offered(version), isEmpty, reason: '$version');
     }
     expect(offered('2.0.20'), {ManageCapabilities.savedApprovals});
+    expect(offered('2.3.9'), {ManageCapabilities.savedApprovals});
+    expect(offered('2.4.0'), contains(ManageCapabilities.automations));
     expect(offered('2.6.7'), ManageCapabilities.keys.toSet());
+  });
+
+  test('an automation runs on request from 2.4.5 on', () {
+    expect(openCodeRunsAutomationsNow(null), isFalse);
+    expect(openCodeRunsAutomationsNow('2.4.4'), isFalse);
+    expect(openCodeRunsAutomationsNow('2.4.5'), isTrue);
   });
 }

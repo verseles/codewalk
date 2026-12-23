@@ -5176,4 +5176,152 @@ class V2LocalizationsIt extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'Questa regola salvata di $project viene rimossa e non lo consente più in nessuna conversazione del progetto. Il server segue poi la propria configurazione: un’altra regola o l’Approvazione automatica possono ancora consentirlo.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'Automazioni';
+
+  @override
+  String get manageAutomationsNote =>
+      'Tutto ciò che è pianificato su questo server, per progetto. I progetti in cui il server ha disattivato le automazioni non sono elencati.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'Niente è pianificato su questo server. I progetti in cui ha disattivato le automazioni non sono elencati.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'Il server ha disattivato le automazioni per $project e non ne elenca di altri progetti.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'Prompt';
+
+  @override
+  String get manageAutomationProgram => 'Programma';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'Prossima esecuzione: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'In pausa';
+
+  @override
+  String get manageAutomationFinished => 'Terminata';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'Ultima esecuzione: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'Non ancora eseguita';
+
+  @override
+  String get manageAutomationRan => 'eseguita';
+
+  @override
+  String get manageAutomationRanLate => 'eseguita in ritardo';
+
+  @override
+  String get manageAutomationSkipped => 'saltata';
+
+  @override
+  String get manageAutomationWereOff => 'le automazioni erano disattivate';
+
+  @override
+  String get manageAutomationFailed => 'non riuscita';
+
+  @override
+  String get manageAutomationExpired => 'scaduta';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'Una volta: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ogni $count minuti',
+      one: 'Ogni minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ogni $count ore',
+      one: 'Ogni ora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ogni $count giorni',
+      one: 'Ogni giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'Ogni $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'Ogni giorno alle $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'Dal lunedì al venerdì alle $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'Il giorno $day di ogni mese alle $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'Quando $server invia $event';
+  }
+
+  @override
+  String get manageAutomationRun => 'Esegui ora';
+
+  @override
+  String get manageAutomationOpen => 'Apri conversazione';
+
+  @override
+  String get manageAutomationHeld =>
+      'Questo programma viene eseguito solo finché CodeWalk resta aperto e connesso: chiudere l’app o perdere la connessione lo interrompe.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'Eliminare questa automazione?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name” viene eliminata dal server. Un’esecuzione in corso può essere interrotta. Non si può annullare.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'Riprendere ed eseguire ora?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'L’ora di “$name” è passata mentre era in pausa, quindi viene eseguita appena riprende.';
+  }
 }

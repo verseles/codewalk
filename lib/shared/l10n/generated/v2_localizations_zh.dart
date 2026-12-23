@@ -4788,4 +4788,150 @@ class V2LocalizationsZh extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return '$project 的这条已保存规则将被移除，项目的任何对话都不再因它而获准。之后服务器遵循自身配置：其他规则或自动批准仍可能允许。';
   }
+
+  @override
+  String get manageAutomationsTitle => '自动化';
+
+  @override
+  String get manageAutomationsNote => '此服务器上安排的所有内容，按项目列出。服务器已关闭自动化的项目不会列出。';
+
+  @override
+  String get manageAutomationsEmpty => '此服务器上没有安排任何内容。服务器已关闭自动化的项目不会列出。';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return '服务器已为 $project 关闭自动化，也没有列出其他项目的自动化。';
+  }
+
+  @override
+  String get manageAutomationPrompt => '提示词';
+
+  @override
+  String get manageAutomationProgram => '程序';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return '下次运行：$moment';
+  }
+
+  @override
+  String get manageAutomationPaused => '已暂停';
+
+  @override
+  String get manageAutomationFinished => '已结束';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return '上次运行：$moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => '尚未运行';
+
+  @override
+  String get manageAutomationRan => '已运行';
+
+  @override
+  String get manageAutomationRanLate => '延迟运行';
+
+  @override
+  String get manageAutomationSkipped => '已跳过';
+
+  @override
+  String get manageAutomationWereOff => '自动化当时已关闭';
+
+  @override
+  String get manageAutomationFailed => '失败';
+
+  @override
+  String get manageAutomationExpired => '已过期';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return '一次：$moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 分钟',
+      one: '每分钟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时',
+      one: '每小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 天',
+      one: '每天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return '每 $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return '每天 $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return '周一至周五 $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return '每月 $day 日 $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return '当 $server 发送 $event 时';
+  }
+
+  @override
+  String get manageAutomationRun => '立即运行';
+
+  @override
+  String get manageAutomationOpen => '打开对话';
+
+  @override
+  String get manageAutomationHeld =>
+      '此程序仅在 CodeWalk 保持打开并连接时运行：关闭应用或断开连接会使其停止。';
+
+  @override
+  String get manageAutomationDeleteTitle => '删除此自动化？';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name”将从服务器删除。正在进行的运行可能会停止。此操作无法撤销。';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => '继续并立即运行？';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return '“$name”的时间在暂停期间已过，因此继续后会立即运行。';
+  }
 }

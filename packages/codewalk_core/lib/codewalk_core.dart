@@ -7,6 +7,7 @@ export 'src/approval_input.dart';
 export 'src/approval_text.dart' show redactApprovalText;
 export 'src/attachments.dart';
 export 'src/authentication.dart';
+export 'src/automation.dart';
 export 'src/capabilities.dart';
 export 'src/catalog.dart';
 export 'src/changes.dart';

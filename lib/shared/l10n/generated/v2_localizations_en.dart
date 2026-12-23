@@ -5099,4 +5099,152 @@ class V2LocalizationsEn extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'This saved rule of $project is removed and stops allowing it in every conversation of the project. The server then follows its own configuration: another rule or Auto-approve may still allow it.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'Automations';
+
+  @override
+  String get manageAutomationsNote =>
+      'Everything scheduled on this server, by project. Projects where the server has automations turned off are not listed.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'Nothing is scheduled on this server. Projects where it has automations turned off are not listed.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'The server has automations turned off for $project, and lists none of another project.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'Prompt';
+
+  @override
+  String get manageAutomationProgram => 'Program';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'Next run $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'Paused';
+
+  @override
+  String get manageAutomationFinished => 'Finished';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'Last run $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'Has not run yet';
+
+  @override
+  String get manageAutomationRan => 'ran';
+
+  @override
+  String get manageAutomationRanLate => 'ran late';
+
+  @override
+  String get manageAutomationSkipped => 'skipped';
+
+  @override
+  String get manageAutomationWereOff => 'automations were off';
+
+  @override
+  String get manageAutomationFailed => 'failed';
+
+  @override
+  String get manageAutomationExpired => 'expired';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'Once: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count minutes',
+      one: 'Every minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count hours',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'Every $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'Every day at $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'Monday to Friday at $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'Day $day of each month at $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'When $server sends $event';
+  }
+
+  @override
+  String get manageAutomationRun => 'Run now';
+
+  @override
+  String get manageAutomationOpen => 'Open conversation';
+
+  @override
+  String get manageAutomationHeld =>
+      'This program runs only while CodeWalk stays open and connected: closing the app or losing the connection stops it.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'Delete this automation?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '“$name” is deleted from the server. A run in progress may be stopped. This cannot be undone.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'Resume and run now?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'The time of “$name” passed while it was paused, so it runs as soon as it resumes.';
+  }
 }

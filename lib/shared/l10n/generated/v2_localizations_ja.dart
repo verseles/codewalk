@@ -4865,4 +4865,152 @@ class V2LocalizationsJa extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return '$project のこの保存されたルールを削除し、プロジェクトのどの会話でも許可しなくなります。その後サーバーは自身の設定に従います。別のルールや自動承認が引き続き許可する場合があります。';
   }
+
+  @override
+  String get manageAutomationsTitle => 'オートメーション';
+
+  @override
+  String get manageAutomationsNote =>
+      'このサーバーで予定されているすべてのものを、プロジェクトごとに表示します。サーバーがオートメーションをオフにしているプロジェクトは表示されません。';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'このサーバーに予定はありません。サーバーがオートメーションをオフにしているプロジェクトは表示されません。';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'サーバーは $project のオートメーションをオフにしており、他のプロジェクトのものも表示していません。';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'プロンプト';
+
+  @override
+  String get manageAutomationProgram => 'プログラム';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return '次回の実行: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => '一時停止中';
+
+  @override
+  String get manageAutomationFinished => '終了';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return '前回の実行: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'まだ実行されていません';
+
+  @override
+  String get manageAutomationRan => '実行済み';
+
+  @override
+  String get manageAutomationRanLate => '遅れて実行';
+
+  @override
+  String get manageAutomationSkipped => 'スキップ';
+
+  @override
+  String get manageAutomationWereOff => 'オートメーションがオフでした';
+
+  @override
+  String get manageAutomationFailed => '失敗';
+
+  @override
+  String get manageAutomationExpired => '期限切れ';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return '1 回のみ: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分ごと',
+      one: '毎分',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 時間ごと',
+      one: '毎時',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 日ごと',
+      one: '毎日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return '$interval ごと';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return '毎日 $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return '月曜から金曜の $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return '毎月 $day 日の $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return '$server が $event を送信したとき';
+  }
+
+  @override
+  String get manageAutomationRun => '今すぐ実行';
+
+  @override
+  String get manageAutomationOpen => '会話を開く';
+
+  @override
+  String get manageAutomationHeld =>
+      'このプログラムは CodeWalk が開いていて接続されている間だけ実行されます。アプリを閉じるか接続が切れると停止します。';
+
+  @override
+  String get manageAutomationDeleteTitle => 'このオートメーションを削除しますか?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '「$name」をサーバーから削除します。実行中の処理が停止されることがあります。元に戻すことはできません。';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => '再開して今すぐ実行しますか?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return '「$name」の時刻は一時停止中に過ぎたため、再開するとすぐに実行されます。';
+  }
 }

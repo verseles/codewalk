@@ -5193,4 +5193,152 @@ class V2LocalizationsDe extends V2Localizations {
   String manageApprovalsStopBody(String project) {
     return 'Diese gespeicherte Regel von $project wird entfernt und erlaubt es in keiner Unterhaltung des Projekts mehr. Der Server folgt dann seiner eigenen Konfiguration: Eine andere Regel oder die Automatische Genehmigung können es weiterhin erlauben.';
   }
+
+  @override
+  String get manageAutomationsTitle => 'Automatisierungen';
+
+  @override
+  String get manageAutomationsNote =>
+      'Alles, was auf diesem Server geplant ist, nach Projekt. Projekte, für die der Server Automatisierungen ausgeschaltet hat, stehen nicht hier.';
+
+  @override
+  String get manageAutomationsEmpty =>
+      'Auf diesem Server ist nichts geplant. Projekte, für die er Automatisierungen ausgeschaltet hat, stehen nicht hier.';
+
+  @override
+  String manageAutomationsOff(String project) {
+    return 'Der Server hat Automatisierungen für $project ausgeschaltet und nennt keine eines anderen Projekts.';
+  }
+
+  @override
+  String get manageAutomationPrompt => 'Prompt';
+
+  @override
+  String get manageAutomationProgram => 'Programm';
+
+  @override
+  String manageAutomationNext(String moment) {
+    return 'Nächster Lauf: $moment';
+  }
+
+  @override
+  String get manageAutomationPaused => 'Pausiert';
+
+  @override
+  String get manageAutomationFinished => 'Beendet';
+
+  @override
+  String manageAutomationLast(String moment) {
+    return 'Letzter Lauf: $moment';
+  }
+
+  @override
+  String get manageAutomationNeverRan => 'Noch nicht gelaufen';
+
+  @override
+  String get manageAutomationRan => 'gelaufen';
+
+  @override
+  String get manageAutomationRanLate => 'verspätet gelaufen';
+
+  @override
+  String get manageAutomationSkipped => 'übersprungen';
+
+  @override
+  String get manageAutomationWereOff => 'Automatisierungen waren ausgeschaltet';
+
+  @override
+  String get manageAutomationFailed => 'fehlgeschlagen';
+
+  @override
+  String get manageAutomationExpired => 'abgelaufen';
+
+  @override
+  String manageAutomationOnce(String moment) {
+    return 'Einmal: $moment';
+  }
+
+  @override
+  String manageAutomationEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Minuten',
+      one: 'Jede Minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Stunden',
+      one: 'Jede Stunde',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count Tage',
+      one: 'Jeden Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String manageAutomationEvery(String interval) {
+    return 'Alle $interval';
+  }
+
+  @override
+  String manageAutomationDaily(String time) {
+    return 'Jeden Tag um $time';
+  }
+
+  @override
+  String manageAutomationWeekdays(String time) {
+    return 'Montag bis Freitag um $time';
+  }
+
+  @override
+  String manageAutomationMonthly(int day, String time) {
+    return 'Am $day. jedes Monats um $time';
+  }
+
+  @override
+  String manageAutomationOnEvent(String server, String event) {
+    return 'Wenn $server $event sendet';
+  }
+
+  @override
+  String get manageAutomationRun => 'Jetzt ausführen';
+
+  @override
+  String get manageAutomationOpen => 'Unterhaltung öffnen';
+
+  @override
+  String get manageAutomationHeld =>
+      'Dieses Programm läuft nur, solange CodeWalk geöffnet und verbunden bleibt: Wird die App geschlossen oder die Verbindung getrennt, stoppt es.';
+
+  @override
+  String get manageAutomationDeleteTitle => 'Diese Automatisierung löschen?';
+
+  @override
+  String manageAutomationDeleteBody(String name) {
+    return '„$name“ wird vom Server gelöscht. Ein laufender Durchlauf kann gestoppt werden. Das lässt sich nicht rückgängig machen.';
+  }
+
+  @override
+  String get manageAutomationResumeTitle => 'Fortsetzen und jetzt ausführen?';
+
+  @override
+  String manageAutomationResumeBody(String name) {
+    return 'Der Zeitpunkt von „$name“ ist während der Pause verstrichen, daher läuft sie, sobald sie fortgesetzt wird.';
+  }
 }
