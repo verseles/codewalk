@@ -881,6 +881,32 @@ void main() {
       expect(find.text(l10n.liveSubagentsUnknown), findsWidgets);
     },
   );
+  test('an unchanged command is redacted once (#658)', () {
+    const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
+    ShellRun run(String id, String command) => ShellRun(
+      meta: liveMeta(ref, id),
+      command: command,
+      shellId: id,
+      shellStatus: const OpenValue.known(ShellStatus.exited),
+      exitCode: 0,
+    );
+    final kept = run('sh_1', 'export API_TOKEN=supersecretvalue');
+    List<String> commands(List<TimelineItem> items) => [
+      for (final entry in sessionShellEntries(
+        liveState(ref, items: items),
+        canObserveShells: true,
+      ))
+        entry.command,
+    ];
+    final first = commands([kept]);
+    final next = commands([kept, run('sh_2', 'ls')]);
+    expect(first.single, contains('[redacted]'));
+    expect(first.single, isNot(contains('supersecretvalue')));
+    expect(next.first, same(first.single));
+    // The same shell reported again with another command is another item.
+    expect(commands([run('sh_1', 'pwd')]), ['pwd']);
+  });
+
   test('a reported end outranks a live record still running (#557)', () {
     const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
     DateTime at(int second) => DateTime.utc(2026, 11, 19, 1, 0, second);

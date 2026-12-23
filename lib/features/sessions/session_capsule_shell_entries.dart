@@ -60,16 +60,21 @@ String? _timelineShellId(TimelineItem item) => switch (item) {
   _ => null,
 };
 
+/// The redacted command of each item or live shell. Both are immutable, and
+/// the entries are read again on every update of a conversation (#658).
+final _redacted = Expando<String>();
+
+String _redact(Object owner, String command) =>
+    _redacted[owner] ??= redactCredentialText(command).trim();
+
 String _timelineShellCommand(TimelineItem item) => switch (item) {
-  ShellRun(:final command) => redactCredentialText(command).trim(),
+  ShellRun(:final command) => _redact(item, command),
   Notice(:final shellReport?) =>
-    shellReport.command == null
-        ? ''
-        : redactCredentialText(shellReport.command!).trim(),
+    shellReport.command == null ? '' : _redact(item, shellReport.command!),
   ToolCall(:final input) => () {
     final map = input?.value;
     if (map is Map && map['command'] is String) {
-      return redactCredentialText(map['command'] as String).trim();
+      return _redact(item, map['command'] as String);
     }
     return '';
   }(),
@@ -301,7 +306,7 @@ List<CapsuleShellEntry> sessionShellEntries(
       final prior = byKey[shell.id];
       final twin = prior?.timelineItem;
       final command = shell.command.trim().isNotEmpty
-          ? redactCredentialText(shell.command).trim()
+          ? _redact(shell, shell.command)
           : (twin != null ? _timelineShellCommand(twin) : '');
       final knownStatus = shell.status.known;
       // A reported end is final, whether its run, its tool call or its

@@ -87,6 +87,7 @@ Object? _freeze(Object? value, Set<Object> ancestors) {
 }
 
 bool _equal(Object? a, Object? b) {
+  if (identical(a, b)) return true;
   if (a is List && b is List) {
     return a.length == b.length &&
         Iterable<int>.generate(a.length).every((i) => _equal(a[i], b[i]));

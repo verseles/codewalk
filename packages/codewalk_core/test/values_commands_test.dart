@@ -167,6 +167,26 @@ void main() {
         expect(CanonicalValue({'a': null}), isNot(CanonicalValue({})));
       },
     );
+    test('values are equal by content, shared or not', () {
+      Map<String, Object?> json() => {
+        'a': [
+          1,
+          {'b': null},
+        ],
+      };
+      final value = CanonicalValue(json());
+      expect(value, value);
+      expect(value, CanonicalValue(json()));
+      expect(CanonicalValue(value.value), value);
+      expect(
+        value,
+        isNot(
+          CanonicalValue({
+            'a': [1, <String, Object?>{}],
+          }),
+        ),
+      );
+    });
     test('cycles, nonfinite numbers and non-JSON values fail at runtime', () {
       final cycle = <Object?>[];
       cycle.add(cycle);
