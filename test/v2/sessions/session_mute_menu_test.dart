@@ -11,6 +11,7 @@ import 'package:codewalk/platform/sessions/session_mute_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/attention/attention.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
@@ -74,6 +75,7 @@ Future<_App> _open(
   Size size = const Size(1280, 900),
   bool tabs = true,
   String shown = 'one',
+  String? childOf,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -104,6 +106,11 @@ Future<_App> _open(
   });
   final app = _App(tester, graph, rig, actions, backend);
   await app.settle();
+  if (childOf != null) {
+    app.source.activityAnswer = SessionActivity(
+      parents: {app.ref(shown): app.ref(childOf)},
+    );
+  }
   app.source.respond([
     app.source.row('one', title: 'One', directory: '/work/a'),
     app.source.row('two', title: 'Two', directory: '/work/a'),
@@ -172,6 +179,14 @@ void main() {
     await app.openMenu(app.tab('one'));
     await app.choose(app.entry('one'));
     expect(app.graph.attention!.isMuted(app.ref('one')), isTrue);
+  });
+
+  testWidgets('a sub-agent\'s own tab has no entry', (tester) async {
+    // No row tells its parent; the server's activity does.
+    final app = await _open(tester, shown: 'lone', childOf: 'one');
+    await app.openMenu(app.tab('lone'));
+    expect(find.text(app.l10n.sessionTabChangeIconAction), findsOneWidget);
+    expect(app.entry('lone'), findsNothing);
   });
 
   testWidgets('the title has it too', (tester) async {

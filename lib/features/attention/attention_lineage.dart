@@ -53,21 +53,27 @@ final class AttentionLineage {
       _parents[ref] ?? info(ref)?.lineage.parent;
 
   /// The root conversation of [ref], and whether that is sure. A session that
-  /// cannot be read is taken for its own root, and asked for again later.
-  ({SessionRef root, bool resolved}) root(SessionRef ref) {
+  /// cannot be read is taken for its own root, and asked for again at [retry].
+  ({SessionRef root, bool resolved, DateTime? retry}) root(SessionRef ref) {
     var at = ref;
     for (var level = 0; level < _depth; level++) {
       final parent = this.parent(at);
       if (parent == null && info(at) == null) {
         final failed = _failed[at];
-        if (failed != null && now().difference(failed) < _retry) break;
+        if (failed != null && now().difference(failed) < _retry) {
+          return (root: at, resolved: true, retry: failed.add(_retry));
+        }
         _start(at);
-        return (root: at, resolved: failed != null);
+        return (
+          root: at,
+          resolved: failed != null,
+          retry: failed == null ? null : now().add(_retry),
+        );
       }
       if (parent == null) break;
       at = parent;
     }
-    return (root: at, resolved: true);
+    return (root: at, resolved: true, retry: null);
   }
 
   void _start(SessionRef ref) {

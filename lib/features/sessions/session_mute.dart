@@ -9,10 +9,13 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 
 /// Whether [session] is muted here (#701), or null where nothing can notify
-/// and there is nothing to mute.
+/// and there is nothing to mute, as for a sub-agent, which follows its
+/// conversation.
 bool? watchSessionMuted(BuildContext context, SessionRef session) {
   final attention = context.watch<AttentionController?>();
-  return attention != null && attention.available
+  return attention != null &&
+          attention.available &&
+          !attention.isSubagent(session)
       ? attention.isMuted(session)
       : null;
 }

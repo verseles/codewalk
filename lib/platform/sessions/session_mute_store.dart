@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -13,27 +14,44 @@ final class SessionMuteStore extends ChangeNotifier {
 
   static const key = 'cw2.sessions.muted';
   static const maxMuted = 512;
+
+  /// How long a read that failed waits to be tried again.
+  static const retry = Duration(seconds: 15);
   final V2MetadataStore _store;
   final _queue = KeySerialExecutor();
   Set<SessionRef> _muted = const {};
   bool _loaded = false;
   bool _unreadable = false;
   bool _disposed = false;
+  Timer? _again;
 
-  /// Whether the saved choices were read, or could not be.
+  /// Whether the saved record was read, one this version cannot use included;
+  /// false while its read fails, which is tried again.
   bool get loaded => _loaded;
 
   bool isMuted(SessionRef ref) => _muted.contains(ref);
 
+  /// Whether some conversation of [host] is muted.
+  bool mutesOn(HostId host) => _muted.any((ref) => ref.host == host);
+
   Future<void> initialize() => _queue.run(key, () async {
-    if (_loaded) return;
-    await _read();
-    _notify();
+    if (!_loaded) await _read();
   });
 
   Future<void> _read() async {
+    final Object? value;
     try {
-      final value = await _store.read(key);
+      value = await _store.read(key);
+    } on Object {
+      _unreadable = true;
+      if (!_loaded && !_disposed) {
+        _again?.cancel();
+        _again = Timer(retry, () => unawaited(initialize()));
+      }
+      return;
+    }
+    _again?.cancel();
+    try {
       if (value == null) {
         _muted = const {};
       } else {
@@ -51,9 +69,12 @@ final class SessionMuteStore extends ChangeNotifier {
       _unreadable = false;
     } on Object {
       // Kept as it is: a record of a later version is not this one's to lose.
+      // It mutes nothing here.
       _unreadable = true;
     }
+    if (_loaded) return;
     _loaded = true;
+    _notify();
   }
 
   /// Silences [ref] or lets it notify again; false when that was not saved,
@@ -112,6 +133,7 @@ final class SessionMuteStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _again?.cancel();
     super.dispose();
   }
 }

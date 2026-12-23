@@ -82,13 +82,15 @@ final class AttentionController extends ChangeNotifier {
   Timer? _pass;
   Timer? _due;
   DateTime? _lastPass;
+
+  /// When a sub-agent held in this pass is read again.
+  DateTime? _retryAt;
   String? _profile;
   SessionRef? _shown;
   AppLifecycleState? _lifecycle;
   AttentionPermission? _permission;
   String? _prepared;
   Future<void>? _asking;
-  bool _askWhenAttended = false;
   bool _hidden = false;
   bool _started = false;
   bool _disposed = false;
@@ -114,7 +116,7 @@ final class AttentionController extends ChangeNotifier {
     if (_started || _disposed) return null;
     _started = true;
     _hidden = preferences.attentionHideContent;
-    unawaited(mutes.initialize().then((_) => _forgetRemoved()));
+    unawaited(mutes.initialize());
     _lifecycle = WidgetsBinding.instance.lifecycleState;
     final launch = _launch().then<String?>(
       (route) => route,
@@ -187,7 +189,6 @@ final class AttentionController extends ChangeNotifier {
 
   Future<void> _request() async {
     if (_disposed) return;
-    _askWhenAttended = false;
     try {
       final permission = await port.request();
       if (_disposed) return;
@@ -250,21 +251,30 @@ final class AttentionController extends ChangeNotifier {
     _follow();
     if (profile == null) return;
     unawaited(_guard(_prepare));
+    _retryAt = null;
+    // Learned before any request is placed.
+    catalog.attentionActivity?.activity.parents.forEach(_lineage.learn);
     final views = [
       for (final live in _observed)
         if (live.session.host.value == profile) ?_view(live),
     ];
     final now = _now().toUtc();
-    final resumed = health.resumedAt;
+    final resumed = _attended ? health.resumedAt : null;
     final step = _tracker.advance(
       now,
       views: views,
       list: _list(),
       open: _open,
+      aside: {
+        for (final live in _observed)
+          if (live.canRetry) live,
+      },
       quiet: _quiet,
       hold: _hold,
       gone: _gone,
-      grace: resumed != null && now.isBefore(resumed.add(liveResumeGrace)),
+      resumed: resumed != null && now.isBefore(resumed.add(liveResumeGrace))
+          ? resumed
+          : null,
     );
     for (final id in step.withdraw) {
       unawaited(_guard(() => port.withdraw(id)));
@@ -272,14 +282,17 @@ final class AttentionController extends ChangeNotifier {
     for (final item in step.raise) {
       unawaited(_show(item));
     }
-    if (_attended &&
-        (_askWhenAttended || views.any((view) => view.root && view.working))) {
+    if (_attended && views.any((view) => view.root && view.working)) {
       _askOnce();
     }
     _due?.cancel();
-    _due = step.nextDue == null
+    final due = [?step.nextDue, ?_retryAt];
+    _due = due.isEmpty
         ? null
-        : Timer(step.nextDue!.difference(now), _changed);
+        : Timer(
+            due.reduce((a, b) => a.isBefore(b) ? a : b).difference(now),
+            _changed,
+          );
   }
 
   void _follow() {
@@ -307,6 +320,22 @@ final class AttentionController extends ChangeNotifier {
 
   String _title(SessionRef ref) => _lineage.info(ref)?.title ?? '';
 
+  /// Whether [ref] is known to be a sub-agent, which follows its conversation.
+  bool isSubagent(SessionRef ref) =>
+      _lineage.parent(ref) != null ||
+      (catalog.attentionActivity?.activity.parents.containsKey(ref) ?? false);
+
+  /// The conversation of a session that asks, and whether it is sure. One
+  /// whose parent cannot be read may be a sub-agent of a muted conversation.
+  ({SessionRef root, bool resolved}) _rootOf(SessionRef asker) {
+    final (:root, :resolved, :retry) = _lineage.root(asker);
+    if (retry == null || !mutes.mutesOn(asker.host)) {
+      return (root: root, resolved: resolved);
+    }
+    if (_retryAt == null || retry.isBefore(_retryAt!)) _retryAt = retry;
+    return (root: root, resolved: false);
+  }
+
   AttentionView? _view(SessionLiveController live) {
     final view = live.view;
     final state = view?.state;
@@ -317,7 +346,7 @@ final class AttentionController extends ChangeNotifier {
         !view.stale &&
         state != null;
     // One that failed leaves its conversation to the list.
-    if (live.failure != null) return null;
+    if (live.canRetry) return null;
     if (current) _lived[live] = true;
     if (_lived[live] != true) return null;
     final session = live.session;
@@ -340,10 +369,11 @@ final class AttentionController extends ChangeNotifier {
       final owner = request.owner;
       if (owner is! SessionOwner) continue;
       final asker = owner.session;
-      if (asker != session && children.add(asker)) {
+      if (asker != session) {
+        children.add(asker);
         _lineage.learn(asker, session);
       }
-      final (:root, :resolved) = _lineage.root(session);
+      final (:root, :resolved) = _rootOf(session);
       asks.add(
         AttentionAsk(
           asker: asker,
@@ -422,8 +452,10 @@ final class AttentionController extends ChangeNotifier {
     if (activity.asks case final pending?) {
       asks = [];
       pending.forEach((asker, list) {
-        final (:root, :resolved) = _lineage.root(asker);
-        final project = _lineage.info(asker)?.project?.canonicalDirectory;
+        final (:root, :resolved) = _rootOf(asker);
+        final project = (_lineage.info(asker) ?? _lineage.info(root))
+            ?.project
+            ?.canonicalDirectory;
         for (final ask in list) {
           final directory = ask.directory ?? project;
           // The server may tell of a project that is not open here.
@@ -493,13 +525,15 @@ final class AttentionController extends ChangeNotifier {
         (shown == item.asker || shown == _lineage.parent(item.asker));
   }
 
-  /// Whether [item] waits: for the permission and the mutes to be known, and
-  /// a finished turn for the sub-agents its conversation still runs.
+  /// Whether [item] waits: for the permission and the mutes to be known, for
+  /// somebody who can answer the question about the permission, and a finished
+  /// turn for the sub-agents its conversation still runs.
   bool _hold(AttentionItem item) {
     if (_permission == null || !mutes.loaded) return true;
+    if (permission == AttentionPermission.askable && !_attended) return true;
     if (item.kind != AttentionKind.finished) return false;
     final live = _observed
-        .where((live) => live.session == item.session)
+        .where((live) => live.session == item.session && !live.canRetry)
         .firstOrNull;
     final state = live?.state;
     if (state != null &&
@@ -513,7 +547,7 @@ final class AttentionController extends ChangeNotifier {
     var held = false;
     for (final ref in running) {
       if (ref == item.session) continue;
-      final (:root, :resolved) = _lineage.root(ref);
+      final (:root, :resolved, retry: _) = _lineage.root(ref);
       if (!resolved || root == item.session) held = true;
     }
     return held;
@@ -549,6 +583,7 @@ final class AttentionController extends ChangeNotifier {
   void _mutesChanged() {
     if (_disposed) return;
     notifyListeners();
+    _forgetRemoved();
     _changed();
   }
 
@@ -581,11 +616,7 @@ final class AttentionController extends ChangeNotifier {
 
   Future<void> _show(AttentionItem item) async {
     if (permission == AttentionPermission.askable) {
-      // The first one comes with the question, when somebody can answer it.
-      if (!_attended) {
-        _askWhenAttended = true;
-        return;
-      }
+      // The first one comes with the question.
       await requestPermission();
     }
     await _guard(() async {
@@ -621,8 +652,9 @@ final class AttentionController extends ChangeNotifier {
   /// open tells only its title.
   String? _detail(AttentionItem item) {
     for (final live in _observed) {
-      if (live.session != item.asker &&
-          live.session != _lineage.parent(item.asker)) {
+      if (live.canRetry ||
+          live.session != item.asker &&
+              live.session != _lineage.parent(item.asker)) {
         continue;
       }
       if (attentionDetail(item, live.state) case final detail?) return detail;

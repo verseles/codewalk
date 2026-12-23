@@ -83,6 +83,29 @@ void main() {
     expect(store.isMuted(_ref('1')), isFalse);
   });
 
+  testWidgets('a read that fails is not an answer, and is tried again', (
+    tester,
+  ) async {
+    await open().set(_ref('1'), muted: true);
+    backend.failRead = true;
+    final store = open();
+    var told = 0;
+    store.addListener(() => told++);
+    await store.initialize();
+    expect(store.loaded, isFalse);
+    expect(await store.set(_ref('2'), muted: true), isFalse);
+    await tester.pump(SessionMuteStore.retry);
+    expect((store.loaded, told), (false, 0));
+    backend.failRead = false;
+    await tester.pump(SessionMuteStore.retry);
+    expect((store.loaded, told), (true, 1));
+    expect(store.isMuted(_ref('1')), isTrue);
+    // Once known, a read that fails later forgets nothing.
+    backend.failRead = true;
+    expect(await store.set(_ref('1'), muted: false), isFalse);
+    expect((store.loaded, store.isMuted(_ref('1'))), (true, true));
+  });
+
   test('an unreadable record is kept and mutes nothing', () async {
     for (final record in [
       '{',
@@ -98,6 +121,7 @@ void main() {
       await store.initialize();
       expect(await store.set(_ref('1'), muted: true), isFalse);
       expect(store.isMuted(_ref('1')), isFalse);
+      expect(store.loaded, isTrue);
       expect(backend.values[SessionMuteStore.key], record);
     }
   });

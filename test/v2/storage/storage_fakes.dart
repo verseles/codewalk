@@ -9,6 +9,9 @@ final class FakeMetadataBackend implements MetadataBackend {
   final List<String> removals = [];
   String? failWrite;
   bool failRead = false;
+
+  /// The one key whose read fails.
+  String? failReadOf;
   bool failRemove = false;
   String? blockedKey;
   Completer<void>? entered;
@@ -16,7 +19,7 @@ final class FakeMetadataBackend implements MetadataBackend {
 
   @override
   Future<Object?> read(String key) async {
-    if (failRead) throw StateError('read failure');
+    if (failRead || key == failReadOf) throw StateError('read failure');
     return values[key];
   }
 

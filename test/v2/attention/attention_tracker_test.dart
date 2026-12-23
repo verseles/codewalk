@@ -16,12 +16,24 @@ InteractionRequest _request(
   SessionRef? asker,
   String title = 'bash',
   String command = 'ls',
+  String? question,
 }) => InteractionRequest(
   id: InteractionId(id),
   owner: SessionOwner(asker ?? _root),
   kind: const OpenValue.known(InteractionKind.permission),
   title: title,
   subject: CanonicalValue({'command': command}),
+  form: question == null
+      ? null
+      : FormSpec(
+          fields: [
+            FormField(
+              key: 'q',
+              kind: const OpenValue.known(FormFieldKind.string),
+              title: question,
+            ),
+          ],
+        ),
 );
 
 AttentionAsk _ask(
@@ -30,6 +42,7 @@ AttentionAsk _ask(
   SessionRef? session,
   AttentionKind kind = AttentionKind.approval,
   String command = 'ls',
+  String? question,
   String? directory = _dir,
   String? scope = _dir,
   bool settled = true,
@@ -38,7 +51,9 @@ AttentionAsk _ask(
   asker: asker ?? _root,
   session: session ?? _root,
   kind: kind,
-  request: id == null ? null : _request(id, asker: asker, command: command),
+  request: id == null
+      ? null
+      : _request(id, asker: asker, command: command, question: question),
   title: 'Title',
   directory: directory,
   scope: scope,
@@ -117,7 +132,8 @@ final class _Rig {
     bool Function(AttentionItem item)? quiet,
     bool Function(AttentionItem item)? hold,
     bool Function(AttentionItem item)? gone,
-    bool grace = false,
+    DateTime? resumed,
+    Set<Object> aside = const {},
   }) => tracker.advance(
     now,
     views: views,
@@ -126,7 +142,8 @@ final class _Rig {
     quiet: quiet,
     hold: hold,
     gone: gone,
-    grace: grace,
+    resumed: resumed,
+    aside: aside,
   );
 
   /// The kinds shown once what a pass tells has lasted long enough.
@@ -375,11 +392,115 @@ void main() {
       expect(rig.settled(list: two), isEmpty);
     });
 
-    test('a return from the background shows nothing new', () {
+    test('a return silences what is new then, not what waited before', () {
       final rig = _Rig()..pass(list: _list());
+      final before = _list(asks: [_ask('a')]);
+      rig
+        ..pass(list: before)
+        ..wait(1);
+      final resumed = rig.now;
+      final both = _list(asks: [_ask('a'), _ask('b')]);
+      rig
+        ..pass(list: both, resumed: resumed)
+        ..wait(1);
+      final shown = rig.pass(list: both, resumed: resumed).raise.single;
+      expect(shown.request!.id.value, 'a');
+      expect(rig.settled(list: both), isEmpty);
+    });
+
+    test('a view back from a gap has a moment to list what it asked', () {
+      for (final asked in [false, true]) {
+        final rig = _Rig();
+        rig
+          ..pass(views: [rig.live()])
+          ..wait(5);
+        final view = [
+          rig.live(asks: [_ask('1|a')]),
+        ];
+        expect(rig.settled(views: view), hasLength(1));
+        rig
+          ..wait(5)
+          ..pass(views: [rig.live(current: false)]);
+        final back = rig.pass(views: [rig.live()]);
+        expect(back.withdraw, isEmpty);
+        expect(back.nextDue, rig.now.add(AttentionTracker.delay));
+        rig.wait(1);
+        if (asked) {
+          // The server asks again, on the new connection.
+          final again = [
+            rig.live(asks: [_ask('2|a')]),
+          ];
+          expect(rig.settled(views: again), isEmpty);
+          expect(rig.pass(views: again).withdraw, isEmpty);
+          expect(rig.pass(views: [rig.live()]).withdraw, hasLength(1));
+        } else {
+          rig.wait(1);
+          expect(rig.pass(views: [rig.live()]).withdraw, hasLength(1));
+        }
+      }
+    });
+
+    test('one not shown yet is not claimed before the view lists it', () {
+      final rig = _Rig();
+      rig
+        ..pass(views: [rig.live()])
+        ..wait(5)
+        ..pass(
+          views: [
+            rig.live(asks: [_ask('a')]),
+          ],
+        )
+        ..pass(views: [rig.live(current: false)])
+        ..wait(3);
+      expect(rig.pass(views: [rig.live()]).raise, isEmpty);
+      rig.wait();
+      final over = rig.pass(views: [rig.live()]);
+      expect(over.raise, isEmpty);
+      expect(rig.tracker.items, isEmpty);
+    });
+
+    test('another question asked during a gap is a new one', () {
+      final rig = _Rig();
+      rig.pass(views: [rig.live()]);
+      expect(
+        rig.settled(
+          views: [
+            rig.live(asks: [_ask('1', question: 'Which name?')]),
+          ],
+        ),
+        hasLength(1),
+      );
+      rig.pass(views: [rig.live(current: false)]);
+      expect(
+        rig.settled(
+          views: [
+            rig.live(asks: [_ask('2', question: 'Which color?')]),
+          ],
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('a view set aside covers nothing, and its return is no baseline', () {
+      final rig = _Rig();
+      rig.pass(views: [rig.live()], list: _list());
       final list = _list(asks: [_ask('a')]);
-      rig.pass(list: list, grace: true);
-      expect(rig.settled(list: list), isEmpty);
+      final shown = <String>[];
+      for (var i = 0; i < 2; i++) {
+        final step = rig.pass(list: list, aside: {rig.view});
+        shown.addAll([for (final item in step.raise) item.request!.id.value]);
+        rig.wait();
+      }
+      expect(shown, ['a']);
+      expect(
+        rig.settled(
+          views: [
+            rig.live(asks: [_ask('a'), _ask('b')]),
+          ],
+          list: list,
+        ),
+        hasLength(1),
+      );
     });
   });
 
@@ -588,6 +709,29 @@ void main() {
         ),
         hasLength(1),
       );
+    });
+
+    test('a first end read before the activity shows once', () {
+      final other = _ref('other');
+      final rig = _Rig()
+        ..pass(list: _list(rows: [_row(null, running: true)]))
+        // Another conversation ends later in the same read.
+        ..pass(
+          list: _list(
+            rows: [
+              _row(1, running: true),
+              _row(2, session: other, unread: false),
+            ],
+          ),
+        );
+      final ended = _list(
+        rows: [
+          _row(1),
+          _row(2, session: other, unread: false),
+        ],
+      );
+      expect(rig.settled(list: ended), [AttentionKind.finished]);
+      expect(rig.settled(list: ended), isEmpty);
     });
 
     test('viewed on another device takes it back, a stale mark does not', () {

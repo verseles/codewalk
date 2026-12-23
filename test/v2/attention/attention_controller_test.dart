@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:codewalk/platform/sessions/session_mute_store.dart';
 import 'package:codewalk/shared/attention/attention.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_activity.dart';
@@ -276,6 +277,87 @@ void main() {
     expect(rig.port.onScreen, isEmpty);
   });
 
+  testWidgets('a sub-agent its conversation already shows leads there', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final child = _ref('child');
+    final handle = await rig.open(rig.row('one'));
+    rig.show(
+      handle,
+      work: [_work(handle.session, child, WorkStatus.running)],
+      asks: [askOf(child, 'per_1', origin: handle.session, title: 'git push')],
+    );
+    await rig.wait();
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
+    expect(rig.port.shown.single.body, 'Needs your approval: git push');
+    rig.attention.locationChanged('/s/profile_a/ses_one');
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+  });
+
+  testWidgets('a sub-agent the activity names asks once, for its parent', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final child = _ref('child');
+    await rig.activity(
+      running: {child},
+      parents: {child: one},
+      asks: {
+        child: [const SessionAsk(InteractionKind.permission)],
+      },
+    );
+    await rig.wait(5);
+    expect(rig.port.shown.single.title, 'Title of one');
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
+    expect(rig.attention.pending.values.single.asker, child);
+    expect(
+      rig.attention.pending.values.single.directory,
+      AttentionRig.work,
+      reason: 'it leaves with the project',
+    );
+    expect(rig.attention.isSubagent(child), isTrue);
+  });
+
+  testWidgets('one that cannot be read waits while a conversation is muted', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final lost = _ref('lost');
+    await rig.attention.setMuted(one, muted: true);
+    await rig.activity(
+      asks: {
+        lost: [_listed(lost, 'per_1')],
+      },
+    );
+    Iterable<ReadTask> open() => [
+      for (final (ref, read) in rig.source.reads)
+        if (ref == lost && !read.completion.isCompleted) read,
+    ];
+    Future<void> fail() async {
+      for (final read in open()) {
+        read.completion.completeError(
+          const SessionCatalogException(SessionCatalogFailure.connection),
+        );
+      }
+      await rig.wait(5);
+    }
+
+    await fail();
+    await fail();
+    expect(rig.port.shown, isEmpty);
+    expect(open(), isEmpty);
+    // Nothing else happens, and it is read again after the pause.
+    await rig.wait(61);
+    expect(open(), hasLength(1));
+    open().single.completion.complete(rig.row('lost', parent: 'one'));
+    await rig.wait(5);
+    expect(rig.port.shown, isEmpty);
+  });
+
   testWidgets('one that cannot be read asks for itself', (tester) async {
     final rig = await start(tester);
     final lost = _ref('lost');
@@ -519,6 +601,38 @@ void main() {
     expect(rig.port.asked, 0);
   });
 
+  testWidgets('one due while nobody can answer the question waits for it', (
+    tester,
+  ) async {
+    final port = FakeNoticePort(
+      surface: AttentionSurface.android,
+      state: AttentionPermission.askable,
+    );
+    final rig = await start(tester, port: port);
+    final one = _ref('one');
+    final two = _ref('two');
+    rig.attention.lifecycle(AppLifecycleState.hidden);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+        two: [_listed(two, 'per_2')],
+      },
+    );
+    await rig.wait(5);
+    // One of them is answered meanwhile.
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(port.asked, 0);
+    rig.attention.lifecycle(AppLifecycleState.resumed);
+    await rig.wait(1);
+    expect(port.asked, 1);
+    expect(port.shown.single.title, 'Title of one');
+  });
+
   testWidgets('the first one due asks, and shows once allowed', (tester) async {
     final port = FakeNoticePort(
       surface: AttentionSurface.macOS,
@@ -585,6 +699,66 @@ void main() {
     rig.show(handle, items: [...ended, outcomeOf(handle.session, 'b')]);
     await rig.wait(9);
     expect(rig.port.shown, hasLength(1));
+  });
+
+  testWidgets('a short return silences nothing that comes after it', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    rig.health
+      ..setForeground(false)
+      ..setForeground(true);
+    await rig.wait(1);
+    rig.health.setForeground(false);
+    rig.attention.lifecycle(AppLifecycleState.hidden);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+  });
+
+  testWidgets('a view that degraded leaves its conversation to the lists', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, phase: SessionLivePhase.degraded, stale: true);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+    // Back again: only what it asks anew is told.
+    rig.show(handle, asks: [askOf(one, 'per_1'), askOf(one, 'per_2')]);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(2));
+  });
+
+  testWidgets('nothing shows before the mutes could be read', (tester) async {
+    final rig = AttentionRig(tester);
+    addTearDown(rig.dispose);
+    final one = _ref('one');
+    await SessionMuteStore(store: rig.metadata).set(one, muted: true);
+    rig.backend.failReadOf = SessionMuteStore.key;
+    await rig.start((rig) => [rig.row('one'), rig.row('two')]);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+        _ref('two'): [_listed(_ref('two'), 'per_2')],
+      },
+    );
+    await rig.wait(5);
+    expect(rig.port.shown, isEmpty);
+    rig.backend.failReadOf = null;
+    await rig.wait(16);
+    expect(rig.port.shown.single.title, 'Title of two');
   });
 
   testWidgets('a system that refuses never reaches the app', (tester) async {

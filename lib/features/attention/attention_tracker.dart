@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../shared/attention/attention.dart';
 
@@ -151,6 +152,9 @@ final class _Held {
 
   /// The row was unread since this end, so a later view of it is a new one.
   bool unreadSeen = false;
+
+  /// Since when the view that last listed it tells without a gap.
+  DateTime? told;
 }
 
 final class _Conversation {
@@ -158,6 +162,10 @@ final class _Conversation {
   bool working = false;
   final outcomes = <String>{};
   DateTime? idleAt;
+
+  /// Its first idle time was read before it could count as an end: the
+  /// project's own baseline does not answer for it any more.
+  bool awaited = false;
 
   /// A run was seen since [idleAt].
   bool ran = false;
@@ -187,6 +195,9 @@ final class AttentionTracker {
 
   /// Those that told nothing for a while, until they do again.
   final _gaps = <Object>{};
+
+  /// When each view began to tell, or did again after a gap.
+  final _returned = <Object, DateTime>{};
 
   /// The latest idle transition of each project whose rows were read.
   final _projects = <String, DateTime?>{};
@@ -219,26 +230,30 @@ final class AttentionTracker {
     _conversations.clear();
     _views.clear();
     _gaps.clear();
+    _returned.clear();
     _projects.clear();
     _asksRead.clear();
   }
 
   /// One pass. [views] holds the open views that were live once and did not
-  /// fail; [list] is null while the lists are not current. [open] are the
-  /// projects watched.
+  /// fail, and [aside] those that failed: they cover nothing, but what they
+  /// ask on their return is not taken for what was there before. [list] is
+  /// null while the lists are not current. [open] are the projects watched.
   ///
   /// [quiet] handles an item for good: it is on screen, muted or turned off.
   /// [hold] keeps one from showing for now, and [gone] says its conversation
-  /// no longer exists. During [grace] what is new is only marked in the app.
+  /// no longer exists. What appeared since [resumed], when the user came back,
+  /// is only marked in the app; null once that is over or nobody looks.
   AttentionStep advance(
     DateTime now, {
     required List<AttentionView> views,
     required AttentionList? list,
     required Set<String> open,
+    Set<Object> aside = const {},
     bool Function(AttentionItem item)? quiet,
     bool Function(AttentionItem item)? hold,
     bool Function(AttentionItem item)? gone,
-    bool grace = false,
+    DateTime? resumed,
   }) {
     final withdraw = <String>{};
     void drop(_Held held) {
@@ -248,9 +263,17 @@ final class AttentionTracker {
     _projects.removeWhere((directory, _) => !open.contains(directory));
     _asksRead.removeWhere((directory) => !open.contains(directory));
     _views.removeWhere(
-      (identity, _) => !views.any((view) => view.identity == identity),
+      (identity, _) =>
+          !aside.contains(identity) &&
+          !views.any((view) => view.identity == identity),
     );
-    _gaps.removeWhere((identity) => !_views.containsKey(identity));
+    _gaps
+      ..addAll(aside.where(_views.containsKey))
+      ..removeWhere((identity) => !_views.containsKey(identity));
+    _returned.removeWhere((identity, _) => !_views.containsKey(identity));
+    for (final view in views) {
+      if (view.current && _gapOf(view)) _returned[view.identity] = now;
+    }
     final viewed = {for (final view in views) view.session: view};
     AttentionView? covering(SessionRef asker) {
       if (viewed[asker] case final own?) return own;
@@ -279,6 +302,10 @@ final class AttentionTracker {
 
     final raise = <AttentionItem>[];
     DateTime? nextDue;
+    void later(DateTime due) {
+      if (nextDue == null || due.isBefore(nextDue!)) nextDue = due;
+    }
+
     void settle(_Held held, {required bool ask}) {
       final item = held.item;
       final view = ask ? covering(item.asker) : viewed[item.session];
@@ -299,8 +326,12 @@ final class AttentionTracker {
         drop(held);
         held.raised = false;
       }
+      if (ask && view != null && _untold(view, held, now)) {
+        // It may be over: the view says so soon.
+        return later(_returned[view.identity]!.add(delay));
+      }
       if (held.handled || held.raised) return;
-      if (grace) {
+      if (resumed != null && !held.since.isBefore(resumed)) {
         held.handled = true;
         return;
       }
@@ -309,10 +340,7 @@ final class AttentionTracker {
       if (!held.resolved || (hold?.call(item) ?? false)) return;
       final settled = held.settled && (view != null || list!.settled);
       final due = held.since.add(settled ? delay : delay + unsettledDelay);
-      if (now.isBefore(due)) {
-        if (nextDue == null || due.isBefore(nextDue!)) nextDue = due;
-        return;
-      }
+      if (now.isBefore(due)) return later(due);
       held.raised = true;
       raise.add(item);
     }
@@ -342,11 +370,7 @@ final class AttentionTracker {
       for (final view in views)
         if (view.current)
           for (final ask in view.asks)
-            (
-              ask: ask,
-              known: !_views.containsKey(view.identity),
-              gap: _gapOf(view),
-            ),
+            (ask: ask, known: !_views.containsKey(view.identity), view: view),
       for (final ask in listed ?? const <AttentionAsk>[])
         if (covering(ask.asker) == null)
           (
@@ -355,12 +379,12 @@ final class AttentionTracker {
               final directory? => firstRead.contains(directory),
               null => firstRead.isNotEmpty,
             },
-            gap: false,
+            view: null,
           ),
     ];
-    final keys = {for (final (:ask, known: _, gap: _) in seen) ask.key};
+    final keys = {for (final (:ask, known: _, view: _) in seen) ask.key};
     final kept = <_Held>{};
-    for (final (:ask, :known, :gap) in seen) {
+    for (final (:ask, :known, :view) in seen) {
       final same = _asks.values.where(
         (held) => held.item.asker == ask.asker && held.item.kind == ask.kind,
       );
@@ -379,9 +403,9 @@ final class AttentionTracker {
                 !keys.contains(held.key) &&
                 !kept.contains(held) &&
                 (held.item.request == null ||
-                    (gap &&
-                        held.item.request!.title == ask.request!.title &&
-                        held.item.request!.subject == ask.request!.subject)),
+                    (view != null &&
+                        _untold(view, held, now) &&
+                        _alike(held.item.request!, ask.request!))),
           )
           .firstOrNull;
       if (held == null) {
@@ -402,6 +426,7 @@ final class AttentionTracker {
       }
       _asks[held.key] = held;
       _update(held, ask);
+      if (view != null) held.told = _returned[view.identity];
       kept.add(held);
     }
     for (final held in _asks.values.toList()) {
@@ -409,7 +434,7 @@ final class AttentionTracker {
       final view = covering(held.item.asker);
       final where = held.scope ?? held.item.directory;
       final answered = view != null
-          ? view.current
+          ? view.current && !_untold(view, held, now)
           : listed != null && (where == null || list!.asksRead.contains(where));
       if (!answered) continue;
       drop(held);
@@ -421,6 +446,27 @@ final class AttentionTracker {
   /// Whether [view] tells again after it told nothing for a while.
   bool _gapOf(AttentionView view) =>
       _gaps.contains(view.identity) || !_views.containsKey(view.identity);
+
+  /// Whether [view] began to tell too lately to have listed [held]: some
+  /// servers ask again, or replay, only after the view is back.
+  bool _untold(AttentionView view, _Held held, DateTime now) {
+    final since = _returned[view.identity];
+    return view.current &&
+        since != null &&
+        now.isBefore(since.add(delay)) &&
+        !identical(held.told, since);
+  }
+
+  /// Whether a reconnect may have asked [a] again as [b], under another id.
+  static bool _alike(InteractionRequest a, InteractionRequest b) {
+    List<String?> fields(InteractionRequest request) => [
+      for (final field in request.form?.fields ?? const <FormField>[])
+        field.title,
+    ];
+    return a.title == b.title &&
+        a.subject == b.subject &&
+        listEquals(fields(a), fields(b));
+  }
 
   void _update(_Held held, AttentionAsk ask) {
     final item = held.item;
@@ -543,7 +589,9 @@ final class AttentionTracker {
         ..idleAt = idleAt
         ..ran = running;
 
-      final before = conversation.idleAt ?? _projects[row.directory];
+      final before =
+          conversation.idleAt ??
+          (conversation.awaited ? null : _projects[row.directory]);
       final firstRead = !_projects.containsKey(row.directory);
       if (firstRead || (before != null && !idleAt.isAfter(before))) {
         if (conversation.idleAt == null || firstRead) record();
@@ -554,10 +602,16 @@ final class AttentionTracker {
         if (view.current) {
           record();
           if (conversation.viewAhead > -1) conversation.viewAhead--;
+        } else {
+          conversation.awaited = true;
         }
         continue;
       }
-      if (row.running != false || row.unread == null) continue;
+      if (row.running != false || row.unread == null) {
+        // The rows are read before the activity: the next pass tells more.
+        conversation.awaited = true;
+        continue;
+      }
       final silent =
           conversation.viewAhead > 0 ||
           row.unread == false ||
@@ -589,6 +643,8 @@ final class AttentionTracker {
       for (final row in list.rows) {
         final idleAt = row.idleAt;
         if (row.directory != directory || idleAt == null) continue;
+        final conversation = _conversations[row.session];
+        if (conversation!.idleAt == null && conversation.awaited) continue;
         if (latest == null || idleAt.isAfter(latest)) latest = idleAt;
       }
       _projects[directory] = latest;

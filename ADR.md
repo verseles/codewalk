@@ -4747,10 +4747,10 @@ A conversation can wait for the user, fail or finish while the app is behind ano
 ### Decision
 
 1. **Evidence, not events.** A pure tracker compares what the open views and the lists tell now with what it holds. A cause is held while it lasts and is shown once; what is unknown changes nothing. There is no new subscription or feed.
-2. **One source for a conversation at a time.** Its open view, once live, also through a reconnect; the lists without one, or when it failed. The first state of each source is a baseline and silent.
+2. **One source for a conversation at a time.** Its open view, once live, also through a reconnect; the lists without one, or when it failed. The first state of each source is a baseline and silent; a view that comes back after it failed is not a first one.
 3. **An end needs proof.** In a view, a last `TurnOutcome` not seen before; after a gap, only if the turn was running before it. In a list, an unread idle time later than the last one known on a session that does not run, and, where the row carries no outcome, a run that was seen. A live process is not a turn.
 4. **A request clears only where it was read.** `SessionAsk.directory` names the location that told it; a location whose read failed keeps what it told.
-5. **The lineage is resolved before anything shows.** The lists hold roots, so an unknown sub-agent is read once, up to eight levels; one that cannot be read stands for itself.
+5. **The lineage is resolved before anything shows.** The lists hold roots, so an unknown sub-agent is read once, up to eight levels; one that cannot be read stands for itself, unless a conversation of its server is muted: then it is held and read again.
 6. **A neutral port.** `AttentionNoticePort` has no plugin type. `flutter_local_notifications` 22.3.3 implements it on Android, Linux, macOS and Windows; the browser has its own over `package:web`, because the plugin's worker does not bring the tab to the front. Payloads carry ids and a route, never content.
 7. **Built only where a port exists.** Tests and iOS have none, so nothing of it runs there.
 
