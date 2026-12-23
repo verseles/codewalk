@@ -601,10 +601,22 @@
     {
       "at": "2026-12-23T13:52:35Z",
       "text": "14:05 UTC. v2.53.0 PUBLICADA NA FILA (#683, #681; issues fechadas). 658 a9e946376: gate completo VERDE no neo; r2 em curso. 668 FINAL 93ca594c7: diff conferido, gate e CI em curso -> v2.54.0 (notas plans/668/notes-release.md, issue 668). 678 32a80eeb2: r2 em curso (obrigatorio, defeito critico corrigido), gate na fila. flaky: 8 ajustes com ad165a35, sem r2. 670: 11 correcoes com a815560b, depois r2. arquivos 26ccc4778: r2 em curso. precisa: handoff fechado, falta so o dissent do opus-max."
+    },
+    {
+      "at": "2026-12-23T13:58:18Z",
+      "text": "14:10 UTC. v2.54.0 PUBLICADA NA FILA (#668, issue fechada). Faixas novas sobre lane-i670 (d829eda12): lista (#673 #684 #685, senior a3464dd6) e avisos (#309 #700 #701, senior aed7aa0c). 670 r2 em curso (a5b7d2c4, afd20102, aba68900, a18c25e7, a5816ca2, af4a310d), gate b4k7t98zp, CI cw-gate-670. arquivos r2 julgado: 10 ajustes com a912ca66, sem r3; depois juntar ao main, ensaio de release e tag. 658 r2: faltam opus-max e sonnet-max. 678 r2: 6 em curso."
+    },
+    {
+      "at": "2026-12-23T14:06:44Z",
+      "text": "14:12 UTC. PLANO gestao (#697 #698 #680) despachado: opus-max a9ea69bf, opus-xhigh a3bf90f3, sonnet-max a3433ff1, sonnet-xhigh a1bf315e, haiku-max a68facf0, haiku-xhigh af4495a0. 658 r2 julgado: 6 ajustes com senior NOVO a2628956 (o antigo nao religa), base 72407980b, sem r3. arquivos 7a13d27cd: gate brqnsbsix + CI; flaky 439e7a856: gate b1uhlho0l. 670 d829eda12: gate VERDE, r2 falta opus-max e haiku-max. 678: gate VERDE, r2 falta opus-max. HB 87 recriado ae779eb4."
+    },
+    {
+      "at": "2026-12-23T14:16:31Z",
+      "text": "14:22 UTC. v2.53.0 PUBLICADA (14:12 UTC, 7 arquivos). main = a7be00547: flaky + arquivos JA NO MAIN sem tag; ensaio de release run 51353522454 (bg bjl11mhfo). 670 d93ffc621: diff final conferido, gate bzyvewfal. v2.55.0 = arquivos + trava Claude + 670: notas em plans/v2.55.0-notes.md, issues 689 690 692 670."
     }
   ],
-  "generation": 52,
-  "next_action": "cwland i668 2.54.0 quando o gate passar; julgar r2 da 658, 678 e arquivos",
+  "generation": 55,
+  "next_action": "com ensaio e gate verdes: cwland i670 2.55.0 /home/ubuntu/cw/plans/v2.55.0-notes.md \"689 690 692 670\". Depois rebase --onto de lista e avisos (base d829eda12) sobre o main",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -635,7 +647,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T13:52:35Z",
+  "updated_at": "2026-12-23T14:16:31Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
