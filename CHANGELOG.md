@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.51.0 - 2026-12-23
+
+> 📣 Recent conversations are easier to use: taller rows, the open one stays in the list and is highlighted, and each has the full menu without opening it first.
+
+### Recent conversations
+
+- **Taller rows:** each row is easier to hit, on the phone and on the computer, and shows the same state icon as the project lists.
+- **The open conversation stays:** it no longer disappears from Recent when you open it. It is highlighted there and in its project.
+- **Full menu:** a long press, or a right click on the computer, opens the conversation's menu for any open project: rename, continue in a copy, delete, pin, mark as viewed and history.
+- **Tabs follow:** when you rename or delete a conversation of another project from there, its tab changes too.
+
 ## v2.50.0 - 2026-12-23
 
 > 📣 The usage limits panel is faster and easier to read: each service appears as soon as it answers, with its own logo, color and bars made of blocks.
