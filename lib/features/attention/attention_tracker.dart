@@ -197,6 +197,14 @@ final class AttentionTracker {
     for (final held in _held()) held.item.id: held.item,
   };
 
+  /// Handles what is on screen for good: it is taken away and not shown again.
+  void dismissShown() {
+    for (final held in _held()) {
+      if (held.raised) held.handled = true;
+      held.raised = false;
+    }
+  }
+
   bool isRaised(String id) =>
       _held().any((held) => held.item.id == id && held.raised);
 

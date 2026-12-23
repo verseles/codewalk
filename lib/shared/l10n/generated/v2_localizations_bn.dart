@@ -4690,4 +4690,32 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get attentionOpen => 'খুলুন';
+
+  @override
+  String get attentionHideContent => 'বিষয়বস্তু লুকান';
+
+  @override
+  String get attentionHideContentDescription =>
+      'বিজ্ঞপ্তিতে কেবল “CodeWalk” ও কী ঘটেছে তা দেখায়, শিরোনাম বা লেখা নয়। এটি বন্ধ থাকলে লক স্ক্রিনে কী দেখাবে তা সিস্টেম ঠিক করে।';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => 'একটি কথোপকথনের আপনার অনুমোদন দরকার';
+
+  @override
+  String get attentionHiddenQuestion =>
+      'একটি কথোপকথনে আপনার জন্য একটি প্রশ্ন আছে';
+
+  @override
+  String get attentionHiddenFailed => 'একটি কথোপকথন ত্রুটির কারণে থেমে গেছে';
+
+  @override
+  String get attentionHiddenFinished => 'একটি কথোপকথন সম্পূর্ণ হয়েছে';
+
+  @override
+  String get attentionHiddenEnded => 'একটি কথোপকথনের পালা শেষ হয়েছে';
 }

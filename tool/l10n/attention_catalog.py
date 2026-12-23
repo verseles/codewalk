@@ -1,4 +1,4 @@
-"""System notifications and their settings (#309)."""
+"""System notifications and their settings (#309, #700)."""
 
 NEW_KEYS = (
     "attentionTitle",
@@ -28,4 +28,12 @@ NEW_KEYS = (
     "attentionFinished",
     "attentionTurnEnded",
     "attentionOpen",
+    "attentionHideContent",
+    "attentionHideContentDescription",
+    "attentionWithDetail",
+    "attentionHiddenApproval",
+    "attentionHiddenQuestion",
+    "attentionHiddenFailed",
+    "attentionHiddenFinished",
+    "attentionHiddenEnded",
 )

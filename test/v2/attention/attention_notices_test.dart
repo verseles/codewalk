@@ -88,6 +88,7 @@ void main() {
     expect(approval.importance, Importance.high);
     expect(approval.playSound, isTrue);
     expect(approval.tag, 'a');
+    expect(approval.visibility, NotificationVisibility.private);
     expect(
       details(_notice('a', kind: AttentionKind.finished)).importance,
       Importance.defaultImportance,

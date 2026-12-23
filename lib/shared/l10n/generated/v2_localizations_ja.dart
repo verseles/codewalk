@@ -4496,4 +4496,31 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get attentionOpen => '開く';
+
+  @override
+  String get attentionHideContent => '内容を隠す';
+
+  @override
+  String get attentionHideContentDescription =>
+      '通知には「CodeWalk」と何が起きたかだけが表示され、タイトルや本文は表示されません。オフの場合、ロック画面に何を表示するかはシステムが決めます。';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said：$detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => '承認が必要な会話があります';
+
+  @override
+  String get attentionHiddenQuestion => '質問のある会話があります';
+
+  @override
+  String get attentionHiddenFailed => 'エラーで停止した会話があります';
+
+  @override
+  String get attentionHiddenFinished => '完了した会話があります';
+
+  @override
+  String get attentionHiddenEnded => 'ターンが終わった会話があります';
 }

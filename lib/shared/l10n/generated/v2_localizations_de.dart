@@ -4794,4 +4794,35 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get attentionOpen => 'Öffnen';
+
+  @override
+  String get attentionHideContent => 'Inhalt verbergen';
+
+  @override
+  String get attentionHideContentDescription =>
+      'Benachrichtigungen zeigen nur „CodeWalk“ und was passiert ist, ohne Titel und Text. Ist dies aus, entscheidet das System, was der Sperrbildschirm zeigt.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval =>
+      'Eine Unterhaltung braucht deine Freigabe';
+
+  @override
+  String get attentionHiddenQuestion =>
+      'Eine Unterhaltung hat eine Frage an dich';
+
+  @override
+  String get attentionHiddenFailed =>
+      'Eine Unterhaltung wurde mit einem Fehler angehalten';
+
+  @override
+  String get attentionHiddenFinished => 'Eine Unterhaltung ist fertig';
+
+  @override
+  String get attentionHiddenEnded =>
+      'Der Durchgang einer Unterhaltung ist beendet';
 }

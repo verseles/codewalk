@@ -4779,4 +4779,34 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get attentionOpen => 'Ouvrir';
+
+  @override
+  String get attentionHideContent => 'Masquer le contenu';
+
+  @override
+  String get attentionHideContentDescription =>
+      'Les notifications affichent seulement « CodeWalk » et ce qui s’est passé, sans titre ni texte. Si cette option est désactivée, le système décide de ce que montre l’écran de verrouillage.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said : $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval =>
+      'Une conversation attend votre approbation';
+
+  @override
+  String get attentionHiddenQuestion =>
+      'Une conversation a une question pour vous';
+
+  @override
+  String get attentionHiddenFailed =>
+      'Une conversation s’est arrêtée sur une erreur';
+
+  @override
+  String get attentionHiddenFinished => 'Une conversation est terminée';
+
+  @override
+  String get attentionHiddenEnded => 'Le tour d’une conversation est terminé';
 }

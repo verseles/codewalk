@@ -8229,6 +8229,54 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get attentionOpen;
+
+  /// Setting that keeps titles and text out of notifications (#700)
+  ///
+  /// In en, this message translates to:
+  /// **'Hide content'**
+  String get attentionHideContent;
+
+  /// What Hide content does, and that a lock screen follows the system without it
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications show only “CodeWalk” and what happened, without titles or text. With this off, the system decides what a lock screen shows.'**
+  String get attentionHideContentDescription;
+
+  /// Text of a notification: what happened, then the command, question, error or answer
+  ///
+  /// In en, this message translates to:
+  /// **'{said}: {detail}'**
+  String attentionWithDetail(String said, String detail);
+
+  /// Whole text of a notification with hidden content: approval
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation needs your approval'**
+  String get attentionHiddenApproval;
+
+  /// Whole text of a notification with hidden content: question
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation has a question for you'**
+  String get attentionHiddenQuestion;
+
+  /// Whole text of a notification with hidden content: error
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation stopped with an error'**
+  String get attentionHiddenFailed;
+
+  /// Whole text of a notification with hidden content: finished
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation finished'**
+  String get attentionHiddenFinished;
+
+  /// Whole text of a notification with hidden content: the server did not say how the turn ended
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation’s turn ended'**
+  String get attentionHiddenEnded;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

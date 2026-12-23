@@ -103,6 +103,9 @@ void main() {
         matching: find.text('Silent'),
       ),
     );
+    final hide = find.byKey(const ValueKey('settings_attention_hide_content'));
+    await tester.ensureVisible(hide);
+    await tester.tap(hide);
     await tester.pumpAndSettle();
     await graph.preferences.flush();
     final again = createAppDependencies(metadataStore: store).preferences;
@@ -119,6 +122,7 @@ void main() {
         AttentionKind.finished: AttentionMode.silent,
       },
     );
+    expect(again.attentionHideContent, isTrue);
   });
 
   testWidgets('Android asks, then sends a refusal to its settings', (

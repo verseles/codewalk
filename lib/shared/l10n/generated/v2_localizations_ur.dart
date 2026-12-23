@@ -4698,4 +4698,31 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get attentionOpen => 'کھولیں';
+
+  @override
+  String get attentionHideContent => 'مواد چھپائیں';
+
+  @override
+  String get attentionHideContentDescription =>
+      'اطلاعات میں صرف “CodeWalk” اور جو ہوا وہ نظر آتا ہے، عنوان یا متن نہیں۔ یہ بند ہو تو لاک اسکرین پر کیا نظر آئے، یہ سسٹم طے کرتا ہے۔';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => 'ایک گفتگو کو آپ کی منظوری درکار ہے';
+
+  @override
+  String get attentionHiddenQuestion => 'ایک گفتگو میں آپ کے لیے ایک سوال ہے';
+
+  @override
+  String get attentionHiddenFailed => 'ایک گفتگو خرابی کے باعث رک گئی';
+
+  @override
+  String get attentionHiddenFinished => 'ایک گفتگو مکمل ہو گئی';
+
+  @override
+  String get attentionHiddenEnded => 'ایک گفتگو کی باری ختم ہو گئی';
 }

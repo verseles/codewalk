@@ -4661,4 +4661,31 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get attentionOpen => 'فتح';
+
+  @override
+  String get attentionHideContent => 'إخفاء المحتوى';
+
+  @override
+  String get attentionHideContentDescription =>
+      'لا تعرض الإشعارات سوى «CodeWalk» وما حدث، من دون عناوين أو نص. عند إيقاف هذا الخيار، يقرر النظام ما تعرضه شاشة القفل.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => 'محادثة تحتاج إلى موافقتك';
+
+  @override
+  String get attentionHiddenQuestion => 'محادثة لديها سؤال لك';
+
+  @override
+  String get attentionHiddenFailed => 'توقفت محادثة بسبب خطأ';
+
+  @override
+  String get attentionHiddenFinished => 'اكتملت محادثة';
+
+  @override
+  String get attentionHiddenEnded => 'انتهى الدور في محادثة';
 }

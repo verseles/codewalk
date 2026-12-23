@@ -342,6 +342,59 @@ void main() {
     expect(rig.port.onScreen, isEmpty);
   });
 
+  testWidgets('an open view adds what it asks; a list never does', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final two = _ref('two');
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, asks: [askOf(handle.session, 'per_1', title: 'git push')]);
+    await rig.activity(
+      asks: {
+        two: [_listed(two, 'per_2')],
+      },
+    );
+    await rig.wait();
+    expect(
+      {for (final notice in rig.port.shown) notice.title: notice.body},
+      {
+        'Title of one': 'Needs your approval: git push',
+        'Title of two': 'Needs your approval',
+      },
+    );
+  });
+
+  testWidgets('Hide content takes the shown away and names nothing after', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    final first = askOf(handle.session, 'per_1', title: 'git push');
+    rig.show(handle, asks: [first]);
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    rig.preferences.setAttentionHideContent(true);
+    await rig.wait();
+    expect(rig.port.onScreen, isEmpty);
+    expect(rig.port.shown, hasLength(1), reason: 'the shown one is over');
+    rig.show(
+      handle,
+      asks: [
+        first,
+        askOf(handle.session, 'per_2', title: 'rm'),
+      ],
+    );
+    await rig.wait();
+    final hidden = rig.port.onScreen.values.single;
+    expect(hidden.title, 'CodeWalk');
+    expect(hidden.body, 'A conversation needs your approval');
+    expect(hidden.route, '/s/profile_a/ses_one');
+    // Turned off again, it replays nothing.
+    rig.preferences.setAttentionHideContent(false);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(2));
+  });
+
   testWidgets('the permission is asked once, at the first turn seen running', (
     tester,
   ) async {

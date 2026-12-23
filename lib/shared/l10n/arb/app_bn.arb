@@ -3265,5 +3265,45 @@
   "attentionOpen": "খুলুন",
   "@attentionOpen": {
     "description": "Name of the action a tap on a notification runs"
+  },
+  "attentionHideContent": "বিষয়বস্তু লুকান",
+  "@attentionHideContent": {
+    "description": "Setting that keeps titles and text out of notifications (#700)"
+  },
+  "attentionHideContentDescription": "বিজ্ঞপ্তিতে কেবল “CodeWalk” ও কী ঘটেছে তা দেখায়, শিরোনাম বা লেখা নয়। এটি বন্ধ থাকলে লক স্ক্রিনে কী দেখাবে তা সিস্টেম ঠিক করে।",
+  "@attentionHideContentDescription": {
+    "description": "What Hide content does, and that a lock screen follows the system without it"
+  },
+  "attentionWithDetail": "{said}: {detail}",
+  "@attentionWithDetail": {
+    "description": "Text of a notification: what happened, then the command, question, error or answer",
+    "placeholders": {
+      "said": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "attentionHiddenApproval": "একটি কথোপকথনের আপনার অনুমোদন দরকার",
+  "@attentionHiddenApproval": {
+    "description": "Whole text of a notification with hidden content: approval"
+  },
+  "attentionHiddenQuestion": "একটি কথোপকথনে আপনার জন্য একটি প্রশ্ন আছে",
+  "@attentionHiddenQuestion": {
+    "description": "Whole text of a notification with hidden content: question"
+  },
+  "attentionHiddenFailed": "একটি কথোপকথন ত্রুটির কারণে থেমে গেছে",
+  "@attentionHiddenFailed": {
+    "description": "Whole text of a notification with hidden content: error"
+  },
+  "attentionHiddenFinished": "একটি কথোপকথন সম্পূর্ণ হয়েছে",
+  "@attentionHiddenFinished": {
+    "description": "Whole text of a notification with hidden content: finished"
+  },
+  "attentionHiddenEnded": "একটি কথোপকথনের পালা শেষ হয়েছে",
+  "@attentionHiddenEnded": {
+    "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   }
 }

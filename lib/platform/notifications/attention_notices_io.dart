@@ -41,6 +41,8 @@ NotificationDetails attentionNoticeDetails(
       playSound: notice.sound,
       enableVibration: notice.sound,
       styleInformation: BigTextStyleInformation(notice.body),
+      // A locked screen that hides sensitive content shows only the app.
+      visibility: NotificationVisibility.private,
       tag: notice.id,
     ),
   ),

@@ -3265,5 +3265,45 @@
   "attentionOpen": "開く",
   "@attentionOpen": {
     "description": "Name of the action a tap on a notification runs"
+  },
+  "attentionHideContent": "内容を隠す",
+  "@attentionHideContent": {
+    "description": "Setting that keeps titles and text out of notifications (#700)"
+  },
+  "attentionHideContentDescription": "通知には「CodeWalk」と何が起きたかだけが表示され、タイトルや本文は表示されません。オフの場合、ロック画面に何を表示するかはシステムが決めます。",
+  "@attentionHideContentDescription": {
+    "description": "What Hide content does, and that a lock screen follows the system without it"
+  },
+  "attentionWithDetail": "{said}：{detail}",
+  "@attentionWithDetail": {
+    "description": "Text of a notification: what happened, then the command, question, error or answer",
+    "placeholders": {
+      "said": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "attentionHiddenApproval": "承認が必要な会話があります",
+  "@attentionHiddenApproval": {
+    "description": "Whole text of a notification with hidden content: approval"
+  },
+  "attentionHiddenQuestion": "質問のある会話があります",
+  "@attentionHiddenQuestion": {
+    "description": "Whole text of a notification with hidden content: question"
+  },
+  "attentionHiddenFailed": "エラーで停止した会話があります",
+  "@attentionHiddenFailed": {
+    "description": "Whole text of a notification with hidden content: error"
+  },
+  "attentionHiddenFinished": "完了した会話があります",
+  "@attentionHiddenFinished": {
+    "description": "Whole text of a notification with hidden content: finished"
+  },
+  "attentionHiddenEnded": "ターンが終わった会話があります",
+  "@attentionHiddenEnded": {
+    "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   }
 }

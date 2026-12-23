@@ -4777,4 +4777,35 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get attentionOpen => 'Apri';
+
+  @override
+  String get attentionHideContent => 'Nascondi il contenuto';
+
+  @override
+  String get attentionHideContentDescription =>
+      'Le notifiche mostrano solo “CodeWalk” e cosa è successo, senza titoli né testo. Se disattivato, è il sistema a decidere cosa mostra la schermata di blocco.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval =>
+      'Una conversazione richiede la tua approvazione';
+
+  @override
+  String get attentionHiddenQuestion =>
+      'Una conversazione ha una domanda per te';
+
+  @override
+  String get attentionHiddenFailed =>
+      'Una conversazione si è fermata con un errore';
+
+  @override
+  String get attentionHiddenFinished => 'Una conversazione è completata';
+
+  @override
+  String get attentionHiddenEnded =>
+      'Il turno di una conversazione è terminato';
 }

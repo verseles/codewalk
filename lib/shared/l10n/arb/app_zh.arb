@@ -3265,5 +3265,45 @@
   "attentionOpen": "打开",
   "@attentionOpen": {
     "description": "Name of the action a tap on a notification runs"
+  },
+  "attentionHideContent": "隐藏内容",
+  "@attentionHideContent": {
+    "description": "Setting that keeps titles and text out of notifications (#700)"
+  },
+  "attentionHideContentDescription": "通知只显示“CodeWalk”和发生了什么，不显示标题或文本。关闭时，由系统决定锁屏上显示的内容。",
+  "@attentionHideContentDescription": {
+    "description": "What Hide content does, and that a lock screen follows the system without it"
+  },
+  "attentionWithDetail": "{said}：{detail}",
+  "@attentionWithDetail": {
+    "description": "Text of a notification: what happened, then the command, question, error or answer",
+    "placeholders": {
+      "said": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "attentionHiddenApproval": "有对话需要你的批准",
+  "@attentionHiddenApproval": {
+    "description": "Whole text of a notification with hidden content: approval"
+  },
+  "attentionHiddenQuestion": "有对话向你提问",
+  "@attentionHiddenQuestion": {
+    "description": "Whole text of a notification with hidden content: question"
+  },
+  "attentionHiddenFailed": "有对话因错误而停止",
+  "@attentionHiddenFailed": {
+    "description": "Whole text of a notification with hidden content: error"
+  },
+  "attentionHiddenFinished": "有对话已完成",
+  "@attentionHiddenFinished": {
+    "description": "Whole text of a notification with hidden content: finished"
+  },
+  "attentionHiddenEnded": "有对话的本轮已结束",
+  "@attentionHiddenEnded": {
+    "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   }
 }

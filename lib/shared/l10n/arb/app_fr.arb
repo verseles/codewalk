@@ -3265,5 +3265,45 @@
   "attentionOpen": "Ouvrir",
   "@attentionOpen": {
     "description": "Name of the action a tap on a notification runs"
+  },
+  "attentionHideContent": "Masquer le contenu",
+  "@attentionHideContent": {
+    "description": "Setting that keeps titles and text out of notifications (#700)"
+  },
+  "attentionHideContentDescription": "Les notifications affichent seulement « CodeWalk » et ce qui s’est passé, sans titre ni texte. Si cette option est désactivée, le système décide de ce que montre l’écran de verrouillage.",
+  "@attentionHideContentDescription": {
+    "description": "What Hide content does, and that a lock screen follows the system without it"
+  },
+  "attentionWithDetail": "{said} : {detail}",
+  "@attentionWithDetail": {
+    "description": "Text of a notification: what happened, then the command, question, error or answer",
+    "placeholders": {
+      "said": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "attentionHiddenApproval": "Une conversation attend votre approbation",
+  "@attentionHiddenApproval": {
+    "description": "Whole text of a notification with hidden content: approval"
+  },
+  "attentionHiddenQuestion": "Une conversation a une question pour vous",
+  "@attentionHiddenQuestion": {
+    "description": "Whole text of a notification with hidden content: question"
+  },
+  "attentionHiddenFailed": "Une conversation s’est arrêtée sur une erreur",
+  "@attentionHiddenFailed": {
+    "description": "Whole text of a notification with hidden content: error"
+  },
+  "attentionHiddenFinished": "Une conversation est terminée",
+  "@attentionHiddenFinished": {
+    "description": "Whole text of a notification with hidden content: finished"
+  },
+  "attentionHiddenEnded": "Le tour d’une conversation est terminé",
+  "@attentionHiddenEnded": {
+    "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   }
 }

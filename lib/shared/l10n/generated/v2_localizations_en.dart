@@ -4710,4 +4710,31 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get attentionOpen => 'Open';
+
+  @override
+  String get attentionHideContent => 'Hide content';
+
+  @override
+  String get attentionHideContentDescription =>
+      'Notifications show only “CodeWalk” and what happened, without titles or text. With this off, the system decides what a lock screen shows.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => 'A conversation needs your approval';
+
+  @override
+  String get attentionHiddenQuestion => 'A conversation has a question for you';
+
+  @override
+  String get attentionHiddenFailed => 'A conversation stopped with an error';
+
+  @override
+  String get attentionHiddenFinished => 'A conversation finished';
+
+  @override
+  String get attentionHiddenEnded => 'A conversation’s turn ended';
 }

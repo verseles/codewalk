@@ -4741,4 +4741,31 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get attentionOpen => 'Открыть';
+
+  @override
+  String get attentionHideContent => 'Скрывать содержимое';
+
+  @override
+  String get attentionHideContentDescription =>
+      'Уведомления показывают только «CodeWalk» и что произошло, без названий и текста. Если это выключено, система решает, что видно на экране блокировки.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => 'Разговору нужно ваше одобрение';
+
+  @override
+  String get attentionHiddenQuestion => 'В разговоре есть вопрос к вам';
+
+  @override
+  String get attentionHiddenFailed => 'Разговор остановлен с ошибкой';
+
+  @override
+  String get attentionHiddenFinished => 'Разговор завершён';
+
+  @override
+  String get attentionHiddenEnded => 'Ход в разговоре завершён';
 }

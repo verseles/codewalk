@@ -538,6 +538,16 @@ class AppPreferencesController extends ChangeNotifier {
     _changed(_attentionKey(kind));
   }
 
+  /// Whether notifications leave out titles and text, everywhere (#700).
+  bool _attentionHideContent = false;
+  bool get attentionHideContent => _attentionHideContent;
+
+  void setAttentionHideContent(bool value) {
+    if (_disposed || _attentionHideContent == value) return;
+    _attentionHideContent = value;
+    _changed('attentionHideContent');
+  }
+
   /// Whether the system was asked for the permission to notify: it is asked
   /// once by itself.
   bool _attentionAsked = false;
@@ -687,6 +697,7 @@ class AppPreferencesController extends ChangeNotifier {
       _attentionKey(kind): attentionMode(kind) == AttentionMode.sound
           ? null
           : attentionMode(kind).name,
+    'attentionHideContent': _attentionHideContent ? true : null,
     'attentionAsked': _attentionAsked ? true : null,
     // Shortcut JSON is serialized after hydration, preserving unknown fields.
     'shortcuts': null,
@@ -914,6 +925,8 @@ class AppPreferencesController extends ChangeNotifier {
             .firstOrNull;
         if (mode != null) _attentionModes[kind] = mode;
       }
+      final hide = value('attentionHideContent');
+      if (hide is bool) _attentionHideContent = hide;
       final asked = value('attentionAsked');
       if (asked is bool) _attentionAsked = asked;
       _loggingHydrated = true;

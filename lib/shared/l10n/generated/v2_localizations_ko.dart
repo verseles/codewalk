@@ -4499,4 +4499,31 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get attentionOpen => '열기';
+
+  @override
+  String get attentionHideContent => '내용 숨기기';
+
+  @override
+  String get attentionHideContentDescription =>
+      '알림에 “CodeWalk”와 무슨 일이 있었는지만 표시하고 제목과 본문은 표시하지 않습니다. 끄면 잠금 화면에 표시할 내용은 시스템이 결정합니다.';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said: $detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => '승인이 필요한 대화가 있습니다';
+
+  @override
+  String get attentionHiddenQuestion => '질문이 있는 대화가 있습니다';
+
+  @override
+  String get attentionHiddenFailed => '오류로 중지된 대화가 있습니다';
+
+  @override
+  String get attentionHiddenFinished => '완료된 대화가 있습니다';
+
+  @override
+  String get attentionHiddenEnded => '턴이 끝난 대화가 있습니다';
 }

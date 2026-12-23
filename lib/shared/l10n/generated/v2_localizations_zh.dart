@@ -4428,4 +4428,31 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get attentionOpen => '打开';
+
+  @override
+  String get attentionHideContent => '隐藏内容';
+
+  @override
+  String get attentionHideContentDescription =>
+      '通知只显示“CodeWalk”和发生了什么，不显示标题或文本。关闭时，由系统决定锁屏上显示的内容。';
+
+  @override
+  String attentionWithDetail(String said, String detail) {
+    return '$said：$detail';
+  }
+
+  @override
+  String get attentionHiddenApproval => '有对话需要你的批准';
+
+  @override
+  String get attentionHiddenQuestion => '有对话向你提问';
+
+  @override
+  String get attentionHiddenFailed => '有对话因错误而停止';
+
+  @override
+  String get attentionHiddenFinished => '有对话已完成';
+
+  @override
+  String get attentionHiddenEnded => '有对话的本轮已结束';
 }

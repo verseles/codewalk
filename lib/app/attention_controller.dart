@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 
+import '../features/attention/attention_detail.dart';
 import '../features/attention/attention_lineage.dart';
 import '../features/attention/attention_text.dart';
 import '../features/attention/attention_tracker.dart';
@@ -81,6 +82,7 @@ final class AttentionController extends ChangeNotifier {
   String? _prepared;
   Future<void>? _asking;
   bool _askWhenAttended = false;
+  bool _hidden = false;
   bool _started = false;
   bool _disposed = false;
 
@@ -104,6 +106,7 @@ final class AttentionController extends ChangeNotifier {
   Future<String?> start() async {
     if (_started || _disposed) return null;
     _started = true;
+    _hidden = preferences.attentionHideContent;
     _lifecycle = WidgetsBinding.instance.lifecycleState;
     final launch = _launch().then<String?>(
       (route) => route,
@@ -227,6 +230,14 @@ final class AttentionController extends ChangeNotifier {
       _tracker.reset();
       _lineage.reset();
       _listed.clear();
+    }
+    if (_hidden != preferences.attentionHideContent) {
+      _hidden = preferences.attentionHideContent;
+      if (_hidden) {
+        // What is on screen shows content still.
+        _tracker.dismissShown();
+        unawaited(_guard(port.withdrawAll));
+      }
     }
     _follow();
     if (profile == null) return;
@@ -540,6 +551,8 @@ final class AttentionController extends ChangeNotifier {
         localizations.current,
         item,
         target: _target(item),
+        detail: preferences.attentionHideContent ? null : _detail(item),
+        hidden: preferences.attentionHideContent,
         sound: preferences.attentionMode(item.kind) == AttentionMode.sound,
       );
       try {
@@ -557,6 +570,19 @@ final class AttentionController extends ChangeNotifier {
       item.asker == item.session || _lineage.parent(item.asker) == item.session
       ? item.session
       : item.asker;
+
+  /// What the open view of [item] shows of it; a conversation that is not
+  /// open tells only its title.
+  String? _detail(AttentionItem item) {
+    for (final live in _observed) {
+      if (live.session != item.asker &&
+          live.session != _lineage.parent(item.asker)) {
+        continue;
+      }
+      if (attentionDetail(item, live.state) case final detail?) return detail;
+    }
+    return null;
+  }
 
   /// Runs [action] after the ones before it; a system that refuses one
   /// loses only that one.

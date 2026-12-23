@@ -354,7 +354,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           l.attentionTitle,
           '${l.attentionDescription} ${l.attentionKindApproval} '
           '${l.attentionKindQuestion} ${l.attentionKindFailed} '
-          '${l.attentionKindFinished}',
+          '${l.attentionKindFinished} ${l.attentionHideContent}',
           l.settingsNavigationGroupExperience,
         );
     // Only where some voice service can run: never on the Web for now.

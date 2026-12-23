@@ -73,6 +73,16 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
                 ),
               ),
               const SizedBox(height: 12),
+              Card(
+                child: SwitchListTile.adaptive(
+                  key: const ValueKey('settings_attention_hide_content'),
+                  title: Text(l.attentionHideContent),
+                  subtitle: Text(l.attentionHideContentDescription),
+                  value: preferences.attentionHideContent,
+                  onChanged: preferences.setAttentionHideContent,
+                ),
+              ),
+              const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
