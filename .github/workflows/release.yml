@@ -22,11 +22,12 @@ on:
 permissions:
   contents: read
 
-# One publication at a time across refs, so two never race; dry runs queue
-# separately and never hold up a publication.
+# One publication at a time across refs, so two never race, and every tag waits
+# its turn instead of replacing a pending one; dry runs queue separately and
+# never hold up a publication.
 concurrency:
   group: codewalk-v2-release-${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && 'dry-run' || 'publish' }}
-  cancel-in-progress: false
+  queue: max
 
 env:
   FLUTTER_VERSION: "3.50.1"

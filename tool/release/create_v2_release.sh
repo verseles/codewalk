@@ -89,6 +89,15 @@ if first.startswith("> 📣"):
         raise SystemExit("Invalid release announcement")
 ' "$body"
 
+# A rerun can publish an older tag after a newer one; latest never moves back.
+if [ "$make_latest" = true ]; then
+  current="$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null || true)"
+  if [[ "$current" =~ ^v2\.[0-9]+\.[0-9]+$ ]] && [ "$current" != "$tag" ] \
+    && [ "$(printf '%s\n%s\n' "$current" "$tag" | sort -V | tail -n 1)" = "$current" ]; then
+    make_latest="false"
+  fi
+fi
+
 id="$(gh api --method POST "repos/$repo/releases" \
   -f tag_name="$tag" -f name="$tag" -f body="$body" \
   -F draft=false -F prerelease="$prerelease" -f make_latest="$make_latest" \

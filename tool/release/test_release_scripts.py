@@ -144,6 +144,18 @@ class CreateV2ReleaseTests(unittest.TestCase):
                 else:
                     self.assertEqual(calls, "")
 
+    def test_a_late_stable_release_never_takes_latest_from_a_newer_one(self):
+        changelog = "# Changelog\n\n## v2.9.0 - 2026-12-01\n\n- Notes\n"
+        for current, expected in [("v2.10.0", "false"), ("v2.8.3", "true"), ("v2.9.0", "true"),
+                                  ("v1.300.0", "true"), ("", "true")]:
+            with self.subTest(current=current), tempfile.TemporaryDirectory() as directory:
+                self._init_repo(directory, "CHANGELOG.md", changelog, "v2.9.0")
+                stub = f'case "$2" in */releases/latest) echo "{current}";; --method) echo 7;; esac\n'
+                with mock.patch.dict(os.environ, {"GIT_DIR": str(Path(directory) / ".git")}):
+                    code, calls = self.run_create(stub, tag="v2.9.0", kind="stable")
+                self.assertEqual(code, 0)
+                self.assertIn(f"make_latest={expected}", calls)
+
     def test_beta_creates_a_prerelease_that_is_never_latest_then_uploads(self):
         code, calls = self.run_create('case "$1" in api) echo 1;; esac\n', tag=BETA_TAG, kind="beta")
         self.assertEqual(code, 0)

@@ -62,6 +62,7 @@ def check_release(text: str) -> None:
     steps = [publish.find(script) for script in
              ("require_tag_at_commit.sh", "require_new_release.sh", "create_v2_release.sh")]
     assert min(steps) >= 0 and steps == sorted(steps), "publish rechecks before creating"
+    assert RELEASE_CONCURRENCY in text, "tags publish in order and never replace a pending one"
     for name, job in found.items():
         write = "contents: write" in job
         assert write == (name == "publish"), f"only publish may write ({name})"
@@ -75,6 +76,10 @@ def check_release(text: str) -> None:
         assert forbidden not in text, f"release contains {forbidden!r}"
 
 
+RELEASE_CONCURRENCY = ("concurrency:\n"
+                       "  group: codewalk-v2-release-${{ github.event_name == 'workflow_dispatch'"
+                       " && github.ref_type == 'branch' && 'dry-run' || 'publish' }}\n"
+                       "  queue: max\n")
 WEB_TRIGGERS = ("  workflow_run:\n    workflows: [CI]\n    types: [completed]\n    branches: [main]\n"
                 "  workflow_dispatch:\n")
 WEB_IF = ("(github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'"
@@ -199,6 +204,7 @@ class PublicationPathTests(unittest.TestCase):
             text.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n", 1),
             text.replace("bash tool/release/create_v2_release.sh", "uses: softprops/action-gh-release@v2 #"),
             text.replace('FLUTTER_SWIFT_PACKAGE_MANAGER: "false"', 'FLUTTER_SWIFT_PACKAGE_MANAGER: "true"'),
+            text.replace("  queue: max\n", "  cancel-in-progress: false\n"),
             text.replace("python3 tool/release/smoke_v2_linux_release.py", "true #", 1),
             text.replace("        if: always()\n", "", 1),
         ):

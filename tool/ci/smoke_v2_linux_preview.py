@@ -162,8 +162,13 @@ def smoke(archive_path, evidence):
             run(["import", "-silent", "-window", window, str(filename)])
             return recognize_screenshot(filename, evidence)
 
-        def expect(window, labels, name, *, absent=()):
-            deadline = time.monotonic() + 15
+        def expect(window, labels, name, *, absent=(), clicking=None):
+            # The X server can drop a synthetic click under load (CI on
+            # 93cc9cdc stayed on App Logs), so the control that opens this
+            # state, [clicking], is clicked again, and counted, while it is
+            # missing.
+            deadline = time.monotonic() + (15 if clicking is None else 30)
+            again = time.monotonic() + 8
             while time.monotonic() < deadline:
                 if process is None or process.poll() is not None:
                     raise RuntimeError(f"Native preview exited while verifying {name}.")
@@ -172,6 +177,14 @@ def smoke(archive_path, evidence):
                     shutil.copyfile(snapshot, evidence / f"{name}.png")
                     report["checks"].append(name)
                     return words
+                position = None if clicking is None else locate(words, clicking, prefer_exact=True)
+                if position is not None and time.monotonic() >= again:
+                    report["repeated_clicks"] = report.get("repeated_clicks", []) + [name]
+                    # Not synced: a synced move to where the pointer already is never returns.
+                    run(["xdotool", "mousemove", "--window", window, str(position[0]), str(position[1])])
+                    time.sleep(0.1)
+                    run(["xdotool", "click", "--clearmodifiers", "1"])
+                    again = time.monotonic() + 8
                 time.sleep(0.2)
             shutil.copyfile(snapshot, evidence / f"{name}-failure.png")
             raise RuntimeError(f"Expected native UI state absent: {name}, {labels}")
@@ -232,6 +245,18 @@ def smoke(archive_path, evidence):
             return float(run(["convert", str(snapshot), "-gravity", "north", "-crop", "32x32+0+8",
                               "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]))
 
+        def settled_luminance(window, reached):
+            # The theme change animates: a fast host samples the middle of it,
+            # so a value counts only once two reads in a row agree.
+            deadline = time.monotonic() + 10
+            value = luminance(window)
+            while time.monotonic() < deadline:
+                time.sleep(0.2)
+                previous, value = value, luminance(window)
+                if reached(value) and abs(value - previous) < 0.01:
+                    break
+            return value
+
         try:
             window = start()
             # The app opens into the workspace: the list beside the actionable
@@ -239,7 +264,7 @@ def smoke(archive_path, evidence):
             expect(window, ["CodeWalk", "Conversations", "No server configured yet"], "01-initial")
             # The empty workspace's setup action ("Set up server", 3f27b60e) opens the same Servers page.
             click(window, "Set up server")
-            expect(window, ["Servers", "No servers found"], "02-hosts")
+            expect(window, ["Servers", "No servers found"], "02-hosts", clicking="Set up server")
             # One Add Server action opens the add screen (#506), a dialog at
             # this width that opens on the pairing link. Its filled button can
             # escape OCR, so it opens by keyboard order when OCR misses it.
@@ -251,7 +276,7 @@ def smoke(archive_path, evidence):
                 run(["xdotool", "key", "--clearmodifiers", "Return"])
             # The list's "Add Server" stays visible under the dialog, so only
             # labels unique to the add screen prove it opened.
-            expect(window, ["Harness", "Pairing link", "Confirm and pair"], "03-pairing")
+            expect(window, ["Harness", "Pairing link", "Confirm and pair"], "03-pairing", clicking="Add Server")
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
             # A fresh release's What's new card tops the rail and pushes
             # Shortcuts below the window, so the page is awaited first and the
@@ -260,11 +285,7 @@ def smoke(archive_path, evidence):
             reveal(window, "Shortcuts")
             expect(window, ["Appearance", "Shortcuts"], "04-settings-wide")
             click(window, "Light")
-            deadline = time.monotonic() + 10
-            light = luminance(window)
-            while light < 0.65 and time.monotonic() < deadline:
-                time.sleep(0.2)
-                light = luminance(window)
+            light = settled_luminance(window, lambda value: value >= 0.65)
             click(window, "Dark")
             deadline = time.monotonic() + 10
             preference = None
@@ -279,11 +300,7 @@ def smoke(archive_path, evidence):
                 time.sleep(0.2)
             if preference is None:
                 raise RuntimeError("Dark appearance did not persist through the real plugin.")
-            deadline = time.monotonic() + 10
-            dark = luminance(window)
-            while dark >= 0.45 and time.monotonic() < deadline:
-                time.sleep(0.2)
-                dark = luminance(window)
+            dark = settled_luminance(window, lambda value: value < 0.45)
             # Captured once the window has repainted, so the evidence shows dark.
             expect(window, ["Appearance", "Dark"], "05-dark")
             preview.stop_owned(process, timeout=30)
@@ -298,15 +315,15 @@ def smoke(archive_path, evidence):
             # The restart reopens settings at the top, under the same card.
             reveal(window, "Shortcuts")
             click(window, "Shortcuts")
-            expect(window, ["Search shortcuts"], "07-shortcuts")
+            expect(window, ["Search shortcuts"], "07-shortcuts", clicking="Shortcuts")
             reveal(window, "App Logs")
             click(window, "App Logs")
-            expect(window, ["Enable app logging", "Logging is disabled"], "08-logs")
+            expect(window, ["Enable app logging", "Logging is disabled"], "08-logs", clicking="App Logs")
             reveal(window, "Version and updates")
             click(window, "Version and updates")
             # The button label renders on screen but the OCR passes cannot read it under the
             # default renderer; "Update channel" is a control unique to this page.
-            expect(window, ["Update channel"], "08b-updates")
+            expect(window, ["Update channel"], "08b-updates", clicking="Version and updates")
             scroll_detail(window, ["Release history", "Refresh"])
             expect(window, ["Release history", "Refresh"], "09-history")
             report["public_changelog_read"] = "section shown under Version and updates; fixed public read-only source; loaded notes not claimed"
