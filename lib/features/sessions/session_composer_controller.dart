@@ -149,6 +149,7 @@ class SessionComposerController extends ChangeNotifier {
 
   bool get canSend =>
       _outbox != null &&
+      !live.givingBack &&
       !unreadable &&
       !sending &&
       !live.endpointOffline &&
@@ -454,16 +455,41 @@ class SessionComposerController extends ChangeNotifier {
 
   /// This device's text and attachments of the waiting prompt [id], when
   /// this device sent it (#502).
-  ({String text, List<AttachmentRef> attachments})? sentHere(ItemId id) {
+  ({String text, List<AttachmentRef> attachments})? sentHere(ItemId id) =>
+      switch (sentEntry(id)) {
+        final entry? => (text: entry.shownText, attachments: entry.attachments),
+        null => null,
+      };
+
+  /// This device's entry of the prompt [id], while the ledger keeps it.
+  OutboxEntry? sentEntry(ItemId id) {
     final native = live.nativeMessageOf(id);
     if (native == null) return null;
     for (final entry in entries) {
       if (entry.source == OutboxSource.current && entry.messageId == native) {
-        return (text: entry.shownText, attachments: entry.attachments);
+        return entry;
       }
     }
     return null;
   }
+
+  /// Whether the field holds nothing and nothing is on its way out of it or
+  /// into it, so a stopped prompt can take it (#682).
+  bool get fieldFree =>
+      !_disposed &&
+      live.draftSettled &&
+      live.draft.text.trim().isEmpty &&
+      live.attachments.isEmpty &&
+      !live.attachments.picking &&
+      !sending &&
+      !_owesTakenBack &&
+      unseenPrompts(live.state).isEmpty &&
+      !entries.any(
+        (entry) =>
+            entry.source == OutboxSource.current &&
+            (entry.state == SubmissionKind.sending ||
+                entry.state == SubmissionKind.uncertain),
+      );
 
   /// The messages already here when each accepted `/` command was sent, and
   /// the outcomes when it was accepted: the first message that is not among
@@ -558,6 +584,7 @@ class SessionComposerController extends ChangeNotifier {
   /// Whether a harness `/` slash command can be dispatched right now (#292).
   bool get canSendCommand =>
       !sending &&
+      !live.givingBack &&
       !live.endpointOffline &&
       !live.stopping &&
       !live.selectionState.holdsSend &&

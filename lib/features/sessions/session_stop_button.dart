@@ -8,8 +8,11 @@ import 'composer_input.dart';
 import 'session_live_controller.dart';
 
 class SessionStopButton extends StatelessWidget {
-  const SessionStopButton({super.key, required this.live});
+  const SessionStopButton({super.key, required this.live, this.fieldFree});
   final SessionLiveController live;
+
+  /// See [SessionLiveController.stopCurrentTurn].
+  final bool Function()? fieldFree;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,9 @@ class SessionStopButton extends StatelessWidget {
       child: IconButton.filled(
         key: const ValueKey('live-stop'),
         tooltip: l10n.liveStop,
-        onPressed: live.canStop ? live.stopCurrentTurn : null,
+        onPressed: live.canStop
+            ? () => live.stopCurrentTurn(fieldFree: fieldFree)
+            : null,
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
           fixedSize: const Size.square(composerActionSize),

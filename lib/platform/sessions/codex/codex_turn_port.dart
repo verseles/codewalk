@@ -8,7 +8,8 @@ import 'codex_slot.dart';
 /// Going back and summing up on one Codex thread. Codex goes back at once and
 /// keeps nothing of what it cut, so nothing is ever staged and there is no
 /// redo; files stay as they are.
-final class CodexTurnPort implements SessionTurnActionPort {
+final class CodexTurnPort
+    implements SessionTurnActionPort, SessionConversationRevert {
   CodexTurnPort(this._slot, this._ref, this._open);
   final CodexSlot _slot;
   final SessionRef _ref;
@@ -96,6 +97,27 @@ final class CodexTurnPort implements SessionTurnActionPort {
               createdAt: first.createdAt,
             ),
     );
+  }
+
+  /// The whole turn goes, for good: only when [boundary] is all that was said
+  /// in it, read again here because a steer may have joined it meanwhile.
+  @override
+  Future<SessionTurnResult> stageConversation(
+    ItemId boundary, {
+    required CommandId id,
+  }) async {
+    final said = (_slot.sessions.store.peek(_ref)?.timeline ?? const [])
+        .whereType<UserInput>();
+    final turn = said
+        .where((item) => item.id == boundary)
+        .map(codexTurnOf)
+        .firstOrNull;
+    if (turn == null || said.where((i) => codexTurnOf(i) == turn).length > 1) {
+      return const SessionTurnResult(
+        unavailable: SessionTurnUnavailable.targetUnknown,
+      );
+    }
+    return stage(boundary, id: id);
   }
 
   @override

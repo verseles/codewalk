@@ -303,6 +303,51 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       live.rig.dispose();
     });
+    testWidgets('a stop with no answer goes to no answer before it (#682)', (
+      tester,
+    ) async {
+      List<TimelineItem> items(SessionRef ref) => [
+        AssistantText(
+          meta: liveMeta(ref, 'a1'),
+          text: 'a long answer ' * 200,
+          complete: true,
+        ),
+        UserInput(
+          meta: liveMeta(ref, 'u1'),
+          text: 'and then?',
+          delivery: _delivered,
+          confirmed: true,
+        ),
+      ];
+      final live = await _openLive(tester, items, settled: false);
+      final controller = _controller(tester);
+      expect(controller.offset, controller.position.maxScrollExtent);
+      live.handle.emit(
+        SessionLiveView(
+          session: live.ref,
+          phase: SessionLivePhase.live,
+          state: liveState(
+            live.ref,
+            items: [
+              ...items(live.ref),
+              TurnOutcome(
+                meta: liveMeta(live.ref, 'e1'),
+                kind: const OpenValue.known(OutcomeKind.interrupted),
+              ),
+            ],
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.idle),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.offset, controller.position.maxScrollExtent);
+      expect(find.text('and then?').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      live.rig.dispose();
+    });
+
     testWidgets('an arrival under a revealed answer offers the first control', (
       tester,
     ) async {

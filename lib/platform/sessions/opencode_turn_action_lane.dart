@@ -224,8 +224,9 @@ final class OpenCodeTurnActionLane {
     SessionRef ref,
     ItemId boundary,
     CommandId id,
-    bool Function() leaseCurrent,
-  ) {
+    bool Function() leaseCurrent, {
+    bool files = true,
+  }) {
     final target = confirmedSessionTurns(
       view(ref).state,
     ).where((turn) => turn.id == boundary).firstOrNull;
@@ -245,6 +246,7 @@ final class OpenCodeTurnActionLane {
       leaseCurrent,
       target: target,
       operation: MutationOperation.revertStage,
+      files: files,
     );
   }
 
@@ -307,6 +309,7 @@ final class OpenCodeTurnActionLane {
     bool Function() leaseCurrent, {
     required MutationOperation operation,
     UserInput? target,
+    bool files = true,
   }) {
     final entry = _entries[ref];
     final refusal = unavailable(ref, action);
@@ -383,6 +386,7 @@ final class OpenCodeTurnActionLane {
         id,
         target: target,
         action: action,
+        files: files,
         callerCurrent: leaseCurrent,
       );
       if (!_current(ref, entry) || !leaseCurrent()) {
@@ -452,6 +456,7 @@ final class OpenCodeTurnActionLane {
     CommandId id, {
     UserInput? target,
     SessionTurnAction? action,
+    bool files = true,
     required bool Function() callerCurrent,
   }) async {
     final canonical = view(ref).state!;
@@ -517,7 +522,7 @@ final class OpenCodeTurnActionLane {
       attempt = await switch (operation) {
         MutationOperation.revertStage => client.stage(
           session: ref,
-          request: RevertRequest(boundary: target!.id, includeFiles: true),
+          request: RevertRequest(boundary: target!.id, includeFiles: files),
           id: id,
           cancellation: entry.cancellation,
         ),
@@ -1074,7 +1079,8 @@ final class _TurnEntry {
   bool checkingAdmission = false;
 }
 
-final class _TurnPort implements SessionTurnActionPort {
+final class _TurnPort
+    implements SessionTurnActionPort, SessionConversationRevert {
   _TurnPort(this.lane, this.ref, this.current);
   final OpenCodeTurnActionLane lane;
   final SessionRef ref;
@@ -1089,6 +1095,11 @@ final class _TurnPort implements SessionTurnActionPort {
   @override
   Future<SessionTurnResult> stage(ItemId boundary, {required CommandId id}) =>
       lane.stage(ref, boundary, id, current);
+  @override
+  Future<SessionTurnResult> stageConversation(
+    ItemId boundary, {
+    required CommandId id,
+  }) => lane.stage(ref, boundary, id, current, files: false);
   @override
   Future<SessionTurnResult> redoNext({required CommandId id}) =>
       lane.redoNext(ref, id, current);

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/dictation_mark.dart';
+import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_turn_actions.dart' as shared;
 import '../../shared/widgets/app_snack_bar.dart';
 import 'session_builtin_commands.dart' as builtin;
@@ -129,8 +130,29 @@ class SessionTurnController extends ChangeNotifier
     notifyListeners();
   }
 
+  /// The attachments that came back with [_restoredText] (#682): they leave
+  /// with it.
+  List<StagedAttachment> _restoredFiles = const [];
+
+  /// Takes the draft, which a stop wrote with [text] and [files] and whose
+  /// message is now a staged cut, for a restored one: Redo takes it away.
+  void adoptRestored(String text, List<StagedAttachment> files) {
+    if (_disposed) return;
+    _restoredText = text;
+    _restoredRevision = _revision;
+    _restoredFiles = files;
+    notifyListeners();
+  }
+
+  void _dropRestoredFiles() {
+    final files = _restoredFiles;
+    _restoredFiles = const [];
+    if (files.isNotEmpty) unawaited(live.attachments.clearSent(files));
+  }
+
   void _setRestoredDraft(String restored) {
     if (_disposed) return;
+    _dropRestoredFiles();
     final (:dictated, :text, mentions: _) = splitDictated(restored);
     _restoredText = text;
     _lastDraftText = text;
@@ -146,6 +168,7 @@ class SessionTurnController extends ChangeNotifier
 
   void _clearRestoredDraft() {
     if (_disposed) return;
+    _dropRestoredFiles();
     _restoredText = null;
     _restoredRevision = null;
     _lastDraftText = '';

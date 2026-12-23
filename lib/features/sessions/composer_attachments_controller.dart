@@ -232,8 +232,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
     );
     _notify();
     try {
-      await _persist(storeOverride: storeOverride);
-      return true;
+      return await _persist(storeOverride: storeOverride);
     } on Object {
       return false;
     }
@@ -284,23 +283,24 @@ class ComposerAttachmentsController extends ChangeNotifier {
     await (storeOverride ?? _store)?.clear(scopeKey);
   }
 
-  Future<void> _persist({
+  /// Whether the list is saved; true where none is kept.
+  Future<bool> _persist({
     AttachmentStagingStore? storeOverride,
     int? expectedGeneration,
   }) async {
     if (_disposed ||
         (expectedGeneration != null && expectedGeneration != _loadGeneration)) {
-      return;
+      return false;
     }
     final key = _scopeKey;
     final store = storeOverride ?? _store;
-    if (key == null || store == null) return;
+    if (key == null || store == null) return true;
     final snapshot = _items;
     if (snapshot.isEmpty) {
       await store.clear(key);
-    } else {
-      await store.save(key, snapshot);
+      return true;
     }
+    return store.save(key, snapshot);
   }
 
   @override

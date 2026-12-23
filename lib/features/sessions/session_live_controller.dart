@@ -40,6 +40,7 @@ import 'session_live_usage_cache.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
 import 'session_shell_recorder.dart';
+import 'session_stopped_prompt.dart';
 import 'session_subagent_capsule.dart';
 import 'session_timeline_search.dart';
 import 'session_title_actions.dart';
@@ -545,10 +546,20 @@ class SessionLiveController extends ChangeNotifier
       } &&
       (_handle?.canStop ?? false);
 
-  Future<void> stopCurrentTurn() async {
+  /// Gives a prompt stopped before its answer back to the field (#682).
+  late final _stopped = SessionStoppedPrompt(
+    this,
+    commandIds: _commandIds,
+    changed: _notify,
+  );
+  bool get givingBack => _stopped.givingBack;
+
+  /// [fieldFree] is the composer's: without it nothing comes back.
+  Future<void> stopCurrentTurn({bool Function()? fieldFree}) async {
     final handle = _handle;
     if (!canStop || handle == null) return;
     final generation = _generation;
+    _stopped.pressed(fieldFree);
     final stopping = handle.stop(id: _commandIds());
     _notify();
     await stopping;
@@ -1191,6 +1202,7 @@ class SessionLiveController extends ChangeNotifier
     if (_disposed) return;
     _runDeferredPick();
     syncQuiet.follow(current: _liveCurrent);
+    _stopped.consider();
     notifyListeners();
   }
 
@@ -1198,6 +1210,7 @@ class SessionLiveController extends ChangeNotifier
 
   void _detach() {
     _generation++;
+    _stopped.forget();
     _awaitingHosts = false;
     _reloadWhileOpening = false;
     _awaitingCredential = null;

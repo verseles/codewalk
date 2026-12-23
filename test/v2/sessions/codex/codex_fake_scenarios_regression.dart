@@ -17,10 +17,8 @@ void _fakeCodexRegression() {
     List<UserInput> turns() =>
         handle.current.state!.timeline.whereType<UserInput>().toList();
     expect(turns().last.text, 'message 25');
-    final first = await handle.turnActions!.stage(
-      turns().last.id,
-      id: mintCommandId(),
-    );
+    final first = await (handle.turnActions! as SessionConversationRevert)
+        .stageConversation(turns().last.id, id: mintCommandId());
     expect(first.applied, isTrue);
     expect(first.restored!.text, 'message 25');
     await _waitFor(
@@ -52,6 +50,37 @@ void _fakeCodexRegression() {
     expect(turns().last.text, 'message 23');
   });
 
+  test(
+    'a turn stopped with no answer can go back to the field (#682)',
+    () async {
+      final fake = FakeCodex();
+      addTearDown(fake.stop);
+      final rig = _Rig(fake);
+      addTearDown(rig.close);
+      final handle = await _create(rig);
+      await _send(handle, 'SCRIPT:ask');
+      SessionState state() => handle.current.state!;
+      await until(
+        () => stoppedPrompt(state(), ended: false)?.text == 'SCRIPT:ask',
+        'running',
+      );
+      expect(stoppedPrompt(state(), ended: true), isNull);
+      await handle.stop(id: mintCommandId());
+      await until(
+        () => stoppedPrompt(state(), ended: true) != null && !handle.canStop,
+        'stopped',
+      );
+      final cut = await (handle.turnActions! as SessionConversationRevert)
+          .stageConversation(
+            stoppedPrompt(state(), ended: true)!.id,
+            id: mintCommandId(),
+          );
+      expect(cut.applied, isTrue);
+      expect(handle.turnActions!.state.staged, isFalse);
+      expect(state().timeline.whereType<UserInput>(), isEmpty);
+    },
+  );
+
   test('undo restores every text of a turn with a steer', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);
@@ -80,6 +109,16 @@ void _fakeCodexRegression() {
 
     final handle = await steered();
     final target = handle.current.state!.timeline.whereType<UserInput>().first;
+    // The cut a Stop asks for takes no other prompt along (#682).
+    final rows = _rows(handle);
+    for (final said
+        in handle.current.state!.timeline.whereType<UserInput>().toList()) {
+      final kept = await (handle.turnActions! as SessionConversationRevert)
+          .stageConversation(said.id, id: mintCommandId());
+      expect(kept.applied, isFalse);
+      expect(kept.unavailable, SessionTurnUnavailable.targetUnknown);
+    }
+    expect(_rows(handle), rows);
     final result = await handle.turnActions!.stage(
       target.id,
       id: mintCommandId(),

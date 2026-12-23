@@ -1059,10 +1059,17 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       SessionItemRow(prompt, messageHeader: false),
   ];
 
-  /// The index of the row of the last assistant answer.
+  /// The index of the row of the last assistant answer; null when the last
+  /// prompt has none, as after a stop: an older one is not what settled.
   int? _lastAnswerIndex(List<SessionTimelineRow> rows) {
     for (var i = rows.length - 1; i >= 0; i--) {
-      if (rows[i] case SessionItemRow(item: AssistantText())) return i;
+      switch (rows[i]) {
+        case SessionItemRow(item: AssistantText()):
+          return i;
+        case SessionItemRow(item: UserInput(confirmed: true)):
+          return null;
+        default:
+      }
     }
     return null;
   }

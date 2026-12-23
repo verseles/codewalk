@@ -281,6 +281,22 @@ void main() {
     });
   });
 
+  test('a conversation cut leaves the files alone (#682)', () async {
+    final rig = _Rig();
+    addTearDown(rig.dispose);
+    final port = await rig.open();
+    final result = await (port as SessionConversationRevert).stageConversation(
+      _turn('msg_2').id,
+      id: _id,
+    );
+    expect(result.applied, isTrue);
+    expect(port.state.revert!.anchor, _staged('msg_2').anchor);
+    expect(jsonDecode(utf8.decode(rig.wire.mutations.single.body!)), {
+      'messageID': 'msg_2',
+      'files': false,
+    });
+  });
+
   test(
     'shared queue orders stage, commit, replacement prompt across outboxes',
     () async {

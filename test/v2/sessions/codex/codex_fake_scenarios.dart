@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:codewalk/features/sessions/session_live_controller.dart';
+import 'package:codewalk/features/sessions/session_stopped_prompt.dart';
 import 'package:codewalk/features/sessions/workspace_draft_controller.dart';
 import 'package:codewalk/features/sessions/workspace_first_prompt.dart';
 import 'package:codewalk/platform/quotas/codex_quota_source.dart';
@@ -35,6 +36,7 @@ import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/sessions/session_title.dart';
+import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';

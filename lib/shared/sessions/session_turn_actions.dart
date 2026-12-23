@@ -80,6 +80,17 @@ abstract interface class SessionTurnActionPort {
   Future<void> refresh();
 }
 
+/// Optional capability of a [SessionTurnActionPort]: takes [boundary] and all
+/// that follows out of the conversation and leaves the project's files as they
+/// are (#682). It refuses when that would take another of the user's prompts,
+/// from before [boundary], along. A port without it keeps the message.
+abstract interface class SessionConversationRevert {
+  Future<SessionTurnResult> stageConversation(
+    ItemId boundary, {
+    required CommandId id,
+  });
+}
+
 /// Optional capability: read-only and other harness handles need not expose
 /// turn mutations or invent an implementation for them.
 abstract interface class SessionTurnActionSource {

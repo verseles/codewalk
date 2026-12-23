@@ -262,7 +262,7 @@ class _SessionComposerState extends State<SessionComposer> {
         now - previous <= const Duration(milliseconds: 500)) {
       _escapeAt = null;
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-      widget.controller.live.stopCurrentTurn();
+      widget.controller.live.stopCurrentTurn(fieldFree: _fieldFree());
     } else {
       showAppSnackBar(
         ScaffoldMessenger.maybeOf(context),
@@ -271,6 +271,22 @@ class _SessionComposerState extends State<SessionComposer> {
       );
     }
     return KeyEventResult.handled;
+  }
+
+  /// Tells whether a prompt stopped now may take this field (#682), later
+  /// too: the session's draft outlives this composer.
+  bool Function() _fieldFree() {
+    final controller = widget.controller;
+    final shell = _shellMode;
+    return () =>
+        controller.fieldFree &&
+        !shell.active &&
+        (!mounted ||
+            !identical(widget.controller, controller) ||
+            !_dictating &&
+                !(_voice.currentState?.busy ?? false) &&
+                !_quick.runner.running &&
+                !_countdown.running);
   }
 
   KeyEventResult _arrow({required bool up}) {
@@ -1097,7 +1113,10 @@ class _SessionComposerState extends State<SessionComposer> {
                               (c.live.canStop &&
                                   _text.text.trim().isEmpty &&
                                   c.live.attachments.isEmpty)
-                        ? SessionStopButton(live: c.live)
+                        ? SessionStopButton(
+                            live: c.live,
+                            fieldFree: _fieldFree(),
+                          )
                         // Holding Send, or a right click there, chooses how a
                         // prompt sent while the assistant works goes; the keys
                         // do the same from the composer (#470).
