@@ -1,0 +1,258 @@
+import 'dart:async';
+
+import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
+import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+Future<void> _settle() =>
+    Future<void>.delayed(const Duration(milliseconds: 20));
+
+SessionRef _ref(String id) => SessionRef(
+  const HostId('profile_a'),
+  const HarnessInstanceId('profile_a'),
+  'ses_$id',
+);
+
+/// What a conversation shows of the sub-agents below it (#685).
+void main() {
+  final source = CatalogSource(profile('a'));
+  SessionSummary row(String id, {String? parent, DateTime? archivedAt}) =>
+      source.row(
+        id,
+        directory: '/work/a',
+        parent: parent,
+        archivedAt: archivedAt,
+      );
+
+  group('an activity rolled up', () {
+    final rows = [
+      row('root'),
+      row('kid', parent: 'root'),
+      row('grandkid', parent: 'kid'),
+      row('other'),
+    ];
+
+    test('counts every session above, through one that is idle', () {
+      final told = SessionActivity(
+        running: {_ref('grandkid')},
+        waiting: {_ref('kid')},
+        directories: const {'/work/a'},
+      );
+      final shown = told.withAncestors(rows);
+      expect(shown.running, {_ref('grandkid'), _ref('kid'), _ref('root')});
+      expect(shown.waiting, {_ref('kid'), _ref('root')});
+      expect(shown.directories, told.directories);
+      expect(told.running, {_ref('grandkid')}, reason: 'the answer stays');
+    });
+
+    test('takes the parents the answer names', () {
+      final shown = SessionActivity(
+        running: {_ref('hidden')},
+        parents: {_ref('hidden'): _ref('kid')},
+      ).withAncestors(rows);
+      expect(shown.running, {_ref('hidden'), _ref('kid'), _ref('root')});
+      expect(shown.waiting, isNull, reason: 'unknown stays unknown');
+    });
+
+    test('a fork, an unknown parent and an archived child mark nothing', () {
+      final fork = SessionSummary(
+        info: SessionInfo(
+          ref: _ref('fork'),
+          title: 'fork',
+          ownership: const OwnershipInfo.unknown(reason: 'test'),
+          lineage: SessionLineage(fork: ForkLineage(_ref('root'))),
+        ),
+      );
+      final running = {_ref('fork'), _ref('stray'), _ref('archived')};
+      final shown = SessionActivity(running: running).withAncestors([
+        ...rows,
+        fork,
+        row('archived', parent: 'root', archivedAt: DateTime.utc(2026)),
+      ]);
+      expect(shown.running, running);
+    });
+
+    test('a cycle ends', () {
+      final shown = SessionActivity(
+        running: {_ref('a')},
+      ).withAncestors([row('a', parent: 'b'), row('b', parent: 'a')]);
+      expect(shown.running, {_ref('a'), _ref('b')});
+    });
+
+    test('leaves out what an exception waits for, not a sibling', () {
+      final both = SessionActivity(
+        running: {_ref('kid')},
+        waiting: {_ref('kid'), _ref('sibling')},
+      );
+      final all = [...rows, row('sibling', parent: 'root')];
+      expect(both.withAncestors(all, except: {_ref('kid')}).waiting, {
+        _ref('sibling'),
+        _ref('root'),
+      });
+      final one = SessionActivity(
+        running: {_ref('kid')},
+        waiting: {_ref('kid')},
+      ).withAncestors(all, except: {_ref('kid')});
+      expect(one.waiting, isEmpty);
+      expect(one.running, {_ref('kid'), _ref('root')});
+    });
+  });
+
+  group('the list', () {
+    late CatalogRig rig;
+    CatalogSource source() => rig.sources.single;
+    SessionSummary held(String id) => rig.sessions.findSession(_ref(id))!;
+
+    /// /work/a, shown, holds `root` and its `kid`, and /work/b, open too,
+    /// `far` and its `farkid`.
+    Future<void> open({
+      SessionActivity activity = const SessionActivity(),
+      FakeActionSource? actions,
+    }) async {
+      rig = CatalogRig(actions: actions);
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      await _settle();
+      final read = rig.sessions.selectProfile('profile_a');
+      final from = source()..activityAnswer = activity;
+      from.respond([
+        from.row('root', directory: '/work/a'),
+        from.row('kid', directory: '/work/a', parent: 'root'),
+        from.row('far', directory: '/work/b'),
+        from.row('farkid', directory: '/work/b', parent: 'far'),
+      ]);
+      await read;
+      rig.sessions
+        ..setOpenDirectories(['/work/a', '/work/b'])
+        ..setDirectory('/work/a');
+      await _settle();
+    }
+
+    Future<void> tell(SessionActivity activity) async {
+      source().activityAnswer = activity;
+      rig.feed.emit(const SessionActivityChanged());
+      await _settle();
+    }
+
+    test('marks a conversation until its last sub-agent ends', () async {
+      final actions = FakeActionSource(
+        viewStates: {_ref('kid').storageKey: SessionViewState.unread},
+      );
+      await open(
+        actions: actions,
+        activity: SessionActivity(
+          running: {_ref('kid'), _ref('farkid')},
+          waiting: {_ref('farkid')},
+        ),
+      );
+      // Unread is the sub-agent's own.
+      expect(rig.sessions.activityMarks(held('root')), [
+        SessionActivityMark.running,
+      ]);
+      expect(rig.sessions.busy(held('root')), isTrue);
+      expect(rig.sessions.waitsForUser(held('root')), isFalse);
+      expect(rig.sessions.listMarks(held('far')), [
+        SessionActivityMark.needsYou,
+        SessionActivityMark.running,
+      ]);
+      expect(rig.sessions.waitsForUser(held('far')), isTrue);
+      expect(
+        rig.sessions.waitsForUser(held('far'), except: {_ref('farkid')}),
+        isFalse,
+      );
+      expect(rig.sessions.waitsForUser(held('far')), isTrue);
+
+      await tell(const SessionActivity(running: {}, waiting: {}));
+      expect(rig.sessions.activityMarks(held('root')), isEmpty);
+      expect(rig.sessions.busy(held('root')), isFalse);
+      expect(rig.sessions.waitsForUser(held('far')), isFalse);
+    });
+
+    test('a sub-agent that loads later marks at once', () async {
+      await open(activity: SessionActivity(running: {_ref('late')}));
+      expect(rig.sessions.activityMarks(held('root')), isEmpty);
+      final from = source()..autoContexts = false;
+      from.activityGate = Completer<void>();
+      rig.sessions.refresh().ignore();
+      await _settle();
+      final shown = from.queries.lastIndexWhere(
+        (query) => query.project?.canonicalDirectory == '/work/a',
+      );
+      from.tasks[shown].completion.complete(
+        Page(
+          items: [
+            from.row('root', directory: '/work/a'),
+            from.row('late', directory: '/work/a', parent: 'root'),
+          ],
+        ),
+      );
+      await _settle();
+      expect(rig.sessions.activityMarks(held('root')), [
+        SessionActivityMark.running,
+      ]);
+      from.activityGate!.complete();
+      await _settle();
+    });
+
+    test('one no row holds is read once and tells its parent', () async {
+      await open(activity: SessionActivity(waiting: {_ref('deep')}));
+      expect(rig.sessions.waitsForUser(held('far')), isFalse);
+      final (ref, task) = source().reads.single;
+      expect(ref, _ref('deep'));
+      task.completion.complete(
+        source().row('deep', directory: '/work/b', parent: 'far'),
+      );
+      await _settle();
+      expect(rig.sessions.waitsForUser(held('far')), isTrue);
+      // The parent it raised is not asked for.
+      await tell(SessionActivity(waiting: {_ref('deep')}));
+      expect(source().reads, hasLength(1));
+    });
+
+    test('one whose parent the answer names is not read', () async {
+      await open(
+        activity: SessionActivity(
+          waiting: {_ref('hidden')},
+          parents: {_ref('hidden'): _ref('far')},
+        ),
+      );
+      expect(source().reads, isEmpty);
+      expect(rig.sessions.waitsForUser(held('far')), isTrue);
+    });
+
+    test('nothing from before a drop shows after it', () async {
+      await open(
+        activity: SessionActivity(
+          running: {_ref('kid')},
+          waiting: {_ref('kid')},
+        ),
+      );
+      rig.feed.emit(const SessionCatalogConnection(true));
+      await _settle();
+      expect(rig.sessions.activityMarks(held('root')), hasLength(2));
+      rig.feed.emit(const SessionCatalogConnection(false));
+      await _settle();
+      expect(rig.sessions.activityMarks(held('root')), isEmpty);
+
+      final gate = source().activityGate = Completer<void>();
+      source().activityAnswer = const SessionActivity(running: {}, waiting: {});
+      rig.feed.emit(const SessionCatalogConnection(true));
+      await _settle();
+      // The rows are current again; the activity is not known yet.
+      expect(rig.sessions.behind, isFalse);
+      for (final id in ['root', 'kid']) {
+        expect(rig.sessions.activityMarks(held(id)), isEmpty);
+        expect(rig.sessions.waitsForUser(held(id)), isFalse);
+        expect(rig.sessions.busy(held(id)), isNull);
+      }
+      gate.complete();
+      await _settle();
+      expect(rig.sessions.busy(held('root')), isFalse);
+    });
+  });
+}

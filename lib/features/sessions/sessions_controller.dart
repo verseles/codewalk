@@ -306,14 +306,12 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// The loaded row of [ref], in the shown rows or in another open
   /// context's rows, so a session of another project opens without a read.
   @override
-  SessionSummary? findSession(SessionRef ref) {
-    for (final rows in [_sessions, for (final s in _snapshots.values) s.rows]) {
-      for (final row in rows) {
-        if (row.info.ref == ref) return row;
-      }
-    }
-    return null;
-  }
+  SessionSummary? findSession(SessionRef ref) =>
+      heldRows.where((row) => row.info.ref == ref).firstOrNull;
+
+  @override
+  Iterable<SessionSummary> get heldRows =>
+      _sessions.followedBy(_snapshots.values.expand((context) => context.rows));
 
   SessionCatalogTask _readContext(String directory) {
     final source = _source;
@@ -1121,6 +1119,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
     _changes = null;
     feed.close();
     _behind = true;
+    activityLost();
     // The next feed has not connected yet: its own report decides.
     _liveConnected = false;
     // A feed that stayed live for a while ended normally; one that dies soon
@@ -1162,6 +1161,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
           _contextRefresh.changed();
         } else {
           _behind = true;
+          activityLost();
           _notify();
         }
     }

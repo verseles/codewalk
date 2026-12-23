@@ -391,6 +391,25 @@ void main() {
     });
   }
 
+  test('an idle tab stays while a sub-agent works (#685)', () async {
+    await rig.openTabs(['main', 'shown']);
+    final rows = [
+      _at(rig.source.row('main', directory: '/p'), 0.5),
+      _at(rig.source.row('shown', directory: '/p'), 0.5),
+      _at(rig.source.row('kid', directory: '/p', parent: 'main'), 0.5),
+    ];
+    rig.clock = _noon.add(const Duration(hours: 25));
+    rig.source.activityAnswer = SessionActivity(
+      running: {rows.last.info.ref},
+      waiting: const {},
+    );
+    await rig.reread(rows);
+    expect(rig.ids, ['main', 'shown']);
+    rig.source.activityAnswer = const SessionActivity(running: {}, waiting: {});
+    await rig.reread(rows);
+    expect(rig.ids, ['shown']);
+  });
+
   test('showing a project after an hour away changes no tab (#668)', () async {
     await rig.openTabs(['p1', 'p2'], other: ['q1', 'q2']);
     expect(rig.ids, ['p1', 'p2', 'q1', 'q2']);

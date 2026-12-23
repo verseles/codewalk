@@ -183,7 +183,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
           title: row.info.title,
         );
       }
-      if (catalog.waitsForUser(row, live: tabs.liveExecution(row.info.ref))) {
+      if (_waits(row)) {
         needsInput ??= _needsInput(row);
       } else if (unread == null && marks.contains(SessionActivityMark.unread)) {
         final view = row.view;
@@ -216,6 +216,14 @@ final class WorkspaceChromeController extends ChangeNotifier {
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
   }
 
+  /// Whether [row] or a sub-agent below it waits for the user, the sub-agent
+  /// on screen left out: its request is there (#685).
+  bool _waits(SessionSummary row) => catalog.waitsForUser(
+    row,
+    live: tabs.liveExecution(row.info.ref),
+    except: {?currentSession},
+  );
+
   WorkspaceBadge _needsInput(SessionSummary row) => WorkspaceBadge(
     WorkspaceBadgeKind.needsInput,
     session: row.info.ref,
@@ -233,7 +241,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
       ]) {
         if (isListedSummary(row) &&
             row.info.ref != currentSession &&
-            catalog.waitsForUser(row, live: tabs.liveExecution(row.info.ref))) {
+            _waits(row)) {
           return _needsInput(row);
         }
       }

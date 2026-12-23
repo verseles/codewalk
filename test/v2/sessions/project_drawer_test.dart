@@ -12,6 +12,7 @@ import 'package:codewalk/platform/sessions/project_workspace_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -123,6 +124,36 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
+  testWidgets('a conversation shows its sub-agents at work (#685)', (
+    tester,
+  ) async {
+    final (dependencies, rig, _) = await _open(
+      tester,
+      rows: (source) {
+        SessionSummary now(SessionSummary row) =>
+            SessionSummary(info: row.info, updatedAt: DateTime.now().toUtc());
+        final kid = source.row('kid', directory: '/work/alpha', parent: 'one');
+        source.activityAnswer = SessionActivity(running: {kid.info.ref});
+        return [
+          now(source.row('one', directory: '/work/alpha', title: 'One')),
+          now(kid),
+        ];
+      },
+    );
+    final key = rig.sources.single.row('one').info.ref.storageKey;
+    expect(find.byKey(ValueKey('session-running-$key')), findsOneWidget);
+    expect(find.byKey(ValueKey('recent-running-$key')), findsOneWidget);
+    rig.sources.single.activityAnswer = SessionActivity(
+      running: const {},
+      waiting: {rig.sources.single.row('kid').info.ref},
+    );
+    await dependencies.sessions!.refresh();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('session-needs-you-$key')), findsOneWidget);
+    expect(find.byKey(ValueKey('recent-needs-you-$key')), findsOneWidget);
     await _closeApp(tester);
   });
 

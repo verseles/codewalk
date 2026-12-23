@@ -27,6 +27,9 @@ mixin SessionWaiting on ChangeNotifier {
   bool get quietRefreshing;
   bool lists(SessionRef ref);
   SessionSummary? findSession(SessionRef ref);
+
+  /// Every loaded row, those of the open projects not shown included.
+  Iterable<SessionSummary> get heldRows;
   SessionViewState viewState(SessionSummary row);
 
   /// A read of the rows is in flight, and whether the shown rows are previous
@@ -66,6 +69,48 @@ mixin SessionWaiting on ChangeNotifier {
   /// Those whose read failed since the last answer, which asks again.
   final _unlistedFailed = <SessionRef>{};
 
+  /// [activityReader]'s answer rolled up to the sessions above (#685), kept
+  /// until the answer or the rows change, and the same without what the
+  /// sessions last left out wait for.
+  SessionActivity? _raised;
+  (Set<SessionRef>, SessionActivity)? _raisedExcept;
+  SessionActivity? _raisedFrom;
+
+  /// The activity the lists show. What the sessions of [except] wait for
+  /// counts for nobody.
+  SessionActivity _shownActivity([Set<SessionRef> except = const {}]) {
+    final told = activityReader.activity;
+    if (!identical(told, _raisedFrom)) {
+      _raisedFrom = told;
+      _raised = _raisedExcept = null;
+    }
+    final rows = heldRows.followedBy(_unlisted.values.nonNulls);
+    final left = except.intersection(told.waiting ?? const {});
+    if (left.isEmpty) return _raised ??= told.withAncestors(rows);
+    if (_raisedExcept case (
+      final last,
+      final activity,
+    ) when setEquals(last, left)) {
+      return activity;
+    }
+    final activity = told.withAncestors(rows, except: left);
+    _raisedExcept = (left, activity);
+    return activity;
+  }
+
+  /// Every change of the rows ends here, so a child that loads after the
+  /// activity marks its main conversation without another read.
+  @override
+  void notifyListeners() {
+    _raised = _raisedExcept = null;
+    super.notifyListeners();
+  }
+
+  /// The feed dropped: what the last answer said is not known any more, so it
+  /// does not show again between the reread of the rows and the next answer.
+  @protected
+  void activityLost() => activityReader.activity = const SessionActivity();
+
   /// Forgets what the last answer said; a read in flight still answers.
   @protected
   void clearActivity() {
@@ -90,9 +135,11 @@ mixin SessionWaiting on ChangeNotifier {
   /// The marks of a row, each from its own observed source: the pending
   /// lists of the row's own location, the endpoint's active map and its
   /// unread marker. A part that was not observed adds no mark, and a list
-  /// that is not the endpoint's current answer claims no activity.
+  /// that is not the endpoint's current answer claims no activity. A session
+  /// whose sub-agent, at any depth, runs or waits does too (#685); unread is
+  /// its own.
   List<SessionActivityMark> activityMarks(SessionSummary row) =>
-      activityReader.activity.marks(
+      _shownActivity().marks(
         row,
         current: !stale && !behind,
         unread: viewState(row) == SessionViewState.unread,
@@ -107,10 +154,11 @@ mixin SessionWaiting on ChangeNotifier {
           activityPending ||
           activityReader.reading);
 
-  /// Whether [row] runs or waits for the user, or null while the endpoint's
-  /// relevant activity is not known: an unknown activity is not idle.
+  /// Whether [row], or a sub-agent below it, runs or waits for the user, or
+  /// null while the endpoint's relevant activity is not known: an unknown
+  /// activity is not idle.
   bool? busy(SessionSummary row) =>
-      _activityCurrent ? activityReader.activity.busy(row) : null;
+      _activityCurrent ? _shownActivity().busy(row) : null;
 
   /// Whether [row], of any open project, waits for the user (#668): the
   /// pending lists of its location name it, or its execution waits. [live],
@@ -118,10 +166,18 @@ mixin SessionWaiting on ChangeNotifier {
   /// and a row tells only in the shown list and where the pending lists did
   /// not answer: an answered request re-reads those, not the rows.
   ///
+  /// A sub-agent that waits, at any depth, makes the sessions above it wait
+  /// (#685), unless it is one of [except], such as the one on screen, whose
+  /// request the user sees already.
+  ///
   /// Unlike [activityMarks], it holds while the list reads again, as on a
   /// project switch; a failed read or a dropped feed proves nothing.
-  bool waitsForUser(SessionSummary row, {ExecutionState? live}) {
-    final activity = activityReader.activity;
+  bool waitsForUser(
+    SessionSummary row, {
+    ExecutionState? live,
+    Set<SessionRef> except = const {},
+  }) {
+    final activity = _shownActivity(except);
     final current = !behind && (!stale || (loading && !readFailing));
     if (current && activity.waits(row)) return true;
     return const {
@@ -187,14 +243,17 @@ mixin SessionWaiting on ChangeNotifier {
 
   /// Reads the rows of the waiting sessions no loaded row holds: once an
   /// answer named them, once newer rows took their place, and as the ones
-  /// before them settle.
+  /// before them settle. A sub-agent whose parent the answer names needs no
+  /// row.
   @protected
   void readUnlistedWaiting() {
     final source = activitySource;
     if (source == null) return;
+    final SessionActivity(:waiting, :parents) = activityReader.activity;
     final unheld = [
-      for (final ref in activityReader.activity.waiting ?? const <SessionRef>{})
+      for (final ref in waiting ?? const <SessionRef>{})
         if (!_unlisted.containsKey(ref) &&
+            !parents.containsKey(ref) &&
             !_unlistedFailed.contains(ref) &&
             findSession(ref) == null)
           ref,

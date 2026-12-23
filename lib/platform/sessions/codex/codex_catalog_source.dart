@@ -187,9 +187,10 @@ final class CodexCatalogSource
   static const _activityPages = 3;
 
   /// What the server told since it connected, over what it lists now: the
-  /// root threads of [directories] updated last. A thread outside those pages
-  /// is told as waiting only when the server said so since it connected, and
-  /// its own row says what it is.
+  /// threads of [directories] updated last, sub-agents included, whose parents
+  /// it names, as no list shows them. A thread outside those pages is told as
+  /// waiting only when the server said so since it connected, and its own row
+  /// says what it is.
   @override
   Future<SessionActivity> activity({
     Set<String> directories = const {},
@@ -198,7 +199,8 @@ final class CodexCatalogSource
     try {
       final server = _server();
       final kinds = <String, ExecutionKind>{};
-      final roots = <String>{};
+      final asked = <String>{};
+      final parents = <SessionRef, SessionRef>{};
       String? cursor;
       for (var page = 0; page < _activityPages; page++) {
         final answer = await _call('thread/list', {
@@ -206,7 +208,7 @@ final class CodexCatalogSource
           'cursor': ?cursor,
           if (directories.isNotEmpty) 'cwd': directories.toList(),
           'sortKey': 'updated_at',
-          'sourceKinds': _rootKinds,
+          'sourceKinds': codexSourceKinds,
           'useStateDbOnly': true,
         });
         for (final thread in jsonObjects(answer['data'])) {
@@ -215,9 +217,9 @@ final class CodexCatalogSource
           kinds[id] =
               codexExecution(jsonObject(thread['status']))?.kind.known ??
               ExecutionKind.idle;
-          if (thread['parentThreadId'] == null &&
-              directories.contains(thread['cwd'])) {
-            roots.add(id);
+          if (directories.contains(thread['cwd'])) asked.add(id);
+          if (codexParentThread(thread) case final parent?) {
+            parents[server.ref(id)] = server.ref(parent);
           }
         }
         cursor = jsonText(answer['nextCursor']);
@@ -235,9 +237,10 @@ final class CodexCatalogSource
           for (final MapEntry(key: id, value: kind) in kinds.entries)
             if ((kind == ExecutionKind.waitingForApproval ||
                     kind == ExecutionKind.waitingForInput) &&
-                (roots.contains(id) || !listed.contains(id)))
+                (asked.contains(id) || !listed.contains(id)))
               server.ref(id),
         },
+        parents: parents,
       );
     } on SessionCatalogException {
       return const SessionActivity();

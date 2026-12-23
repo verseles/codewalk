@@ -1,7 +1,7 @@
 part of 'codex_fake_scenarios.dart';
 
 void _fakeCodexSurfaces() {
-  test('activity asks for the open projects and tells their roots', () async {
+  test('activity asks for the open projects, sub-agents included', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);
     final rig = _Rig(fake);
@@ -12,8 +12,13 @@ void _fakeCodexSurfaces() {
       waiting: true,
       updatedAfter: const Duration(days: 9),
     );
+    final child = fake.seedThread(
+      fake.project,
+      waiting: true,
+      parent: old,
+      updatedAfter: const Duration(days: 9),
+    );
     fake
-      ..seedThread(fake.project, waiting: true, parent: old)
       ..seedThread('/fake/other', waiting: true)
       ..advanceTime(const Duration(days: 1));
     final second = fake.seedThread('/fake/second', waiting: true);
@@ -24,14 +29,23 @@ void _fakeCodexSurfaces() {
     final before = fake.receivedCount('thread/list');
     final open = {fake.project, '/fake/second'};
     final activity = await rig.catalog.activity(directories: open);
-    expect(activity.waiting!.map((ref) => ref.nativeId).toSet(), {old, second});
+    expect(activity.waiting!.map((ref) => ref.nativeId).toSet(), {
+      old,
+      child,
+      second,
+    });
+    // No list shows a sub-agent, so the answer names its parent (#685).
+    expect(
+      activity.parents.map((ref, up) => MapEntry(ref.nativeId, up.nativeId)),
+      {child: old},
+    );
     expect(activity.directories, open);
-    expect(activity.running, hasLength(2));
+    expect(activity.running, hasLength(3));
     final asked = [
       for (final frame in fake.framesOf('thread/list').skip(before))
         frame['params']! as Map<String, Object?>,
     ];
-    expect(asked, hasLength(3), reason: '112 threads, 50 a page');
+    expect(asked, hasLength(3), reason: '113 threads, 50 a page');
     expect(asked.first['cwd'], open.toList());
     expect(asked.first['sortKey'], 'updated_at');
 
@@ -42,11 +56,15 @@ void _fakeCodexSurfaces() {
     final later = await rig.catalog.activity(directories: open);
     expect(fake.receivedCount('thread/list'), before + 6);
     // Beyond them, only what the server said since it connected tells.
-    expect(later.waiting!.map((ref) => ref.nativeId).toSet(), {old});
+    expect(later.waiting!.map((ref) => ref.nativeId).toSet(), {old, child});
     fake.tellStatus(second);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final told = await rig.catalog.activity(directories: open);
-    expect(told.waiting!.map((ref) => ref.nativeId).toSet(), {old, second});
+    expect(told.waiting!.map((ref) => ref.nativeId).toSet(), {
+      old,
+      child,
+      second,
+    });
   });
 
   test('a handle exposes its whole open and closed surface', () async {

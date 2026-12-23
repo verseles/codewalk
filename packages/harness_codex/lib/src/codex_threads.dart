@@ -52,7 +52,7 @@ SessionInfo codexInfo(
   };
   final self = ref(thread['id']);
   if (self == null) throw const FormatException('Thread without identity.');
-  final parent = ref(thread['parentThreadId']);
+  final parent = ref(codexParentThread(thread));
   final fork = ref(thread['forkedFromId']);
   final directory = jsonText(thread['cwd']);
   return SessionInfo(
@@ -81,11 +81,20 @@ SessionInfo codexInfo(
   );
 }
 
+/// The thread a sub-agent's [thread] works for. A list the server answers from
+/// its index can leave `parentThreadId` out and name it only in the source
+/// (seen on 0.173 and 0.180).
+String? codexParentThread(Json thread) {
+  final kind = jsonObject(jsonObject(thread['source'])?['subAgent']);
+  return jsonText(thread['parentThreadId']) ??
+      jsonText(jsonObject(kind?['thread_spawn'])?['parent_thread_id']);
+}
+
 /// The name the user gave it, a sub-agent's own, or how it began.
 String codexTitle(Json thread) {
   final text =
       jsonText(thread['name']) ??
-      (thread['parentThreadId'] == null
+      (codexParentThread(thread) == null
           ? null
           : jsonText(thread['agentNickname'])) ??
       jsonText(thread['preview']) ??

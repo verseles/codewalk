@@ -9,6 +9,7 @@ final class SessionActivity {
     this.running,
     this.directories = const {},
     this.waiting,
+    this.parents = const {},
   });
 
   /// The sessions the endpoint runs now.
@@ -21,6 +22,44 @@ final class SessionActivity {
   /// The sessions of [directories] that wait for the user. It is one set for
   /// all of them: a session's project is the one of its own row.
   final Set<SessionRef>? waiting;
+
+  /// The parent of each sub-agent this read names, for a harness whose lists
+  /// omit them (#685).
+  final Map<SessionRef, SessionRef> parents;
+
+  /// This activity as the lists show it (#685): a session that runs or waits
+  /// counts for each known session above it too, by [parents] and the lineage
+  /// of [rows]; an archived row counts for none. What the sessions of [except]
+  /// wait for is left out, for them and for those above.
+  SessionActivity withAncestors(
+    Iterable<SessionSummary> rows, {
+    Set<SessionRef> except = const {},
+  }) {
+    final above = {
+      ...parents,
+      for (final row in rows)
+        if (row.archivedAt == null) row.info.ref: ?row.info.lineage.parent,
+    };
+    Set<SessionRef>? raised(Iterable<SessionRef>? refs) {
+      if (refs == null) return null;
+      final all = {...refs};
+      for (final ref in refs) {
+        // One already counted ends the climb, a cycle included.
+        var up = above[ref];
+        while (up != null && all.add(up)) {
+          up = above[up];
+        }
+      }
+      return all;
+    }
+
+    return SessionActivity(
+      running: raised(running),
+      directories: directories,
+      waiting: raised(waiting?.where((ref) => !except.contains(ref))),
+      parents: parents,
+    );
+  }
 
   /// Whether the pending lists of [row]'s own location answered, so they say
   /// whether it waits.

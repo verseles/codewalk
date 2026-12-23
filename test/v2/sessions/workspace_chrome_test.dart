@@ -660,7 +660,13 @@ void main() {
       await settle();
     }
 
+    // A sub-agent's request badges its main conversation (#685).
     source.activityAnswer = SessionActivity(waiting: {child.info.ref});
+    await show([rig.current, own, child, waiting]);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, waiting.info.ref);
+    expect(rig.chrome.badge.title, waiting.info.title);
+    source.activityAnswer = const SessionActivity(waiting: {});
     await show([rig.current, own, child, waiting]);
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
 
@@ -697,6 +703,65 @@ void main() {
     await settle();
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
     expect(rig.chrome.badge.session, deep.info.ref);
+    rig.dispose();
+  });
+
+  testWidgets('a sub-agent badges its main conversation, not on screen '
+      '(#685)', (tester) async {
+    final rig = _Rig(tester);
+    await rig.start(tester);
+    final source = rig.catalog.sources.single;
+    final main = source.row('main', directory: '/work/a');
+    final [kid, sibling, grandkid] = [
+      for (final (id, parent) in [
+        ('kid', 'main'),
+        ('sibling', 'main'),
+        ('grandkid', 'kid'),
+      ])
+        source.row(id, directory: '/work/a', parent: parent),
+    ];
+    final failed = SessionSummary(
+      info: source.row('failed', directory: '/work/a', parent: 'main').info,
+      execution: const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.idle),
+        lastOutcome: ExecutionOutcome(
+          OpenValue.known(ExecutionOutcomeKind.failed),
+        ),
+      ),
+    );
+    Future<void> waits(Set<SessionSummary> rows) async {
+      source.activityAnswer = SessionActivity(
+        waiting: {for (final row in rows) row.info.ref},
+      );
+      final read = rig.catalog.sessions.refresh();
+      source.respond([rig.current, main, kid, sibling, grandkid, failed]);
+      await read;
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    // Neither its failure nor its unread mark rises.
+    rig.actions.viewStates[kid.info.ref.storageKey] = SessionViewState.unread;
+    await waits({});
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+
+    await waits({grandkid});
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, main.info.ref);
+    // Its request is on screen, there or in its main conversation.
+    rig.chrome.locationChanged('/s/profile_a/ses_grandkid');
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    rig.chrome.locationChanged('/s/profile_a/ses_main');
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+
+    // A sibling's request is not.
+    await waits({kid, sibling});
+    rig.chrome.locationChanged('/s/profile_a/ses_kid');
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, main.info.ref);
+    await waits({kid});
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
     rig.dispose();
   });
 

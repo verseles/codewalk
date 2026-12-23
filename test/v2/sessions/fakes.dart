@@ -165,6 +165,7 @@ class CatalogSource
           ? directories
           : activityAnswer.directories,
       waiting: activityAnswer.waiting,
+      parents: activityAnswer.parents,
     );
   }
 

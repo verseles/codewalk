@@ -211,6 +211,19 @@ final class _FakeThread {
   String? preview;
   String? forkedFromId;
   String? parentThreadId;
+
+  Object get source => parentThreadId == null
+      ? 'vscode'
+      : {
+          'subAgent': {
+            'thread_spawn': {'parent_thread_id': parentThreadId, 'depth': 1},
+          },
+        };
+
+  /// A list not asked for the children of [parent] tells it in [source] only.
+  Map<String, Object?> indexed(Object? parent) => {
+    if (parent == null) 'parentThreadId': null,
+  };
   bool archived = false;
   bool deleted = false;
   bool rolledOut = false;

@@ -29,6 +29,23 @@ void main() {
     expect(codexTitleAnswer(null), isNull);
   });
 
+  test('a sub-agent names its parent in either place', () {
+    const spawn = {
+      'subAgent': {
+        'thread_spawn': {'parent_thread_id': 'up', 'depth': 1},
+      },
+    };
+    expect(codexParentThread({'parentThreadId': 'p', 'source': spawn}), 'p');
+    expect(codexParentThread({'parentThreadId': null, 'source': spawn}), 'up');
+    expect(codexParentThread({'source': 'vscode'}), isNull);
+    expect(
+      codexParentThread({
+        'source': {'subAgent': 'review'},
+      }),
+      isNull,
+    );
+  });
+
   test('a thread named by a dictated message is shown without the mark', () {
     expect(
       codexTitle({'preview': '\u{1F399}\uFE0F Fix the login'}),

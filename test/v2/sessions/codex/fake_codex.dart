@@ -320,7 +320,7 @@ final class FakeCodex implements CodexUnderTest {
     'cwd': t.cwd,
     'cliVersion': version,
     'originator': 'codewalk',
-    'source': 'vscode',
+    'source': t.source,
     'canAcceptDirectInput': true,
     'threadSource': null,
     'gitInfo': null,
@@ -598,7 +598,8 @@ final class FakeCodex implements CodexUnderTest {
         : null;
     _reply(conn, id, {
       'data': [
-        for (final t in rows) {..._threadJson(t), 'preview': t.preview ?? ''},
+        for (final t in rows)
+          {..._threadJson(t), 'preview': t.preview ?? '', ...t.indexed(parent)},
       ],
       'nextCursor': next,
       'backwardsCursor': null,
