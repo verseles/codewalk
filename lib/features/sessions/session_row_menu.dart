@@ -15,28 +15,40 @@ import 'session_actions_menu.dart';
 import 'session_history_launcher.dart';
 import 'sessions_controller.dart';
 
-/// The tabs-off toolbar title's session-row actions, without selecting or
-/// navigating the shown session merely to open the menu.
-class SessionTitleActionsMenu extends StatefulWidget {
-  const SessionTitleActionsMenu({
+/// The session-row actions of a surface without a menu button, the tabs-off
+/// toolbar title and a Recent row (#666): a long press, a secondary click, the
+/// Menu key, Shift+F10 or the semantic action open them, without selecting or
+/// navigating to the session merely to open the menu.
+class SessionRowMenu extends StatefulWidget {
+  const SessionRowMenu({
     super.key,
     required this.catalog,
     required this.contexts,
     required this.row,
+    required this.commands,
+    required this.containerKey,
+    this.focusable = false,
     required this.child,
   });
 
   final SessionsController catalog;
   final ProjectContextsController contexts;
   final SessionSummary row;
+
+  /// See [SessionActionsMenu.commands] and [SessionActionsMenu.containerKey].
+  final bool commands;
+  final Key containerKey;
+
+  /// Whether the surface takes the focus itself; a [child] that already does
+  /// stays the only focus stop.
+  final bool focusable;
   final Widget child;
 
   @override
-  State<SessionTitleActionsMenu> createState() =>
-      _SessionTitleActionsMenuState();
+  State<SessionRowMenu> createState() => _SessionRowMenuState();
 }
 
-class _SessionTitleActionsMenuState extends State<SessionTitleActionsMenu> {
+class _SessionRowMenuState extends State<SessionRowMenu> {
   final _menu = GlobalKey<PopupMenuButtonState>();
   final _anchor = GlobalKey();
   Offset _offset = Offset.zero;
@@ -85,8 +97,7 @@ class _SessionTitleActionsMenuState extends State<SessionTitleActionsMenu> {
     final historyAvailable =
         context.watch<SessionHistoryFactory?>() != null &&
         context.watch<SessionLiveDirectory?>() != null;
-    final commands = catalog.lists(row.info.ref);
-    if (!commands && !canPin && !historyAvailable) return widget.child;
+    if (!widget.commands && !canPin && !historyAvailable) return widget.child;
     final historyEnabled =
         !_openingHistory &&
         !catalog.loading &&
@@ -96,9 +107,9 @@ class _SessionTitleActionsMenuState extends State<SessionTitleActionsMenu> {
       controller: catalog,
       row: row,
       menuKey: _menu,
-      containerKey: const ValueKey('workspace-session-title-actions'),
+      containerKey: widget.containerKey,
       pinned: widget.contexts.isPinned(row),
-      commands: commands,
+      commands: widget.commands,
       onPin: canPin
           ? (pin) => unawaited(widget.contexts.setPinned(row, pinned: pin))
           : null,
@@ -106,6 +117,35 @@ class _SessionTitleActionsMenuState extends State<SessionTitleActionsMenu> {
       historyEnabled: historyEnabled,
       offset: _offset,
       child: const SizedBox(width: 1, height: 1),
+    );
+    final surface = Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: context.v2L10n.sessionsActionsMenu): () =>
+            _open(haptic: true),
+      },
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: SizedBox(
+                  key: _anchor,
+                  width: 1,
+                  height: 1,
+                  child: ExcludeSemantics(
+                    child: ExcludeFocus(
+                      excluding: !widget.focusable,
+                      child: control,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -116,34 +156,7 @@ class _SessionTitleActionsMenuState extends State<SessionTitleActionsMenu> {
           const SingleActivator(LogicalKeyboardKey.contextMenu): _open,
           const SingleActivator(LogicalKeyboardKey.f10, shift: true): _open,
         },
-        child: Focus(
-          child: Semantics(
-            customSemanticsActions: {
-              CustomSemanticsAction(
-                label: context.v2L10n.sessionsActionsMenu,
-              ): () =>
-                  _open(haptic: true),
-            },
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                widget.child,
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Center(
-                      child: SizedBox(
-                        key: _anchor,
-                        width: 1,
-                        height: 1,
-                        child: ExcludeSemantics(child: control),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: widget.focusable ? Focus(child: surface) : surface,
       ),
     );
   }

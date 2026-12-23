@@ -690,8 +690,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     if (!settled || owner == null) return [?read, ?forward];
     final catalog = context.read<SessionsController?>();
     final row = catalog?.findSession(c.session);
-    // Only a session the list shows can fork, as the command checks; and
-    // not while an undo is staged, whose hidden turns a fork would copy.
+    // Fork is offered only for a session the list shows, and not while an
+    // undo is staged, whose hidden turns a fork would copy.
     final canFork =
         row != null &&
         catalog!.actionSupport.available &&

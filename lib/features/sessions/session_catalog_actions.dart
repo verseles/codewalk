@@ -13,6 +13,8 @@ final class SessionCatalogActions {
     required this.listCurrent,
     required this.createCurrent,
     required this.runCurrent,
+    required this.outside,
+    required this.answered,
     required this.notify,
     required this.supportChanged,
   });
@@ -22,6 +24,13 @@ final class SessionCatalogActions {
   final bool Function() listCurrent;
   final bool Function() createCurrent;
   final bool Function(SessionRef ref) runCurrent;
+
+  /// Whether a row belongs to an open project the list does not show.
+  final bool Function(SessionRef ref) outside;
+
+  /// Told once a sent command is answered, whatever the answer, with whether
+  /// its row was [outside] when it was sent.
+  final void Function(SessionRef ref, {required bool wasOutside}) answered;
   final void Function() notify;
   final void Function() supportChanged;
 
@@ -117,16 +126,30 @@ final class SessionCatalogActions {
   Future<int?> childCount(SessionSummary row) async =>
       commands.source?.childCount(row);
 
-  /// Runs one command on [row] while the profile, the credential and the
-  /// rows are current and still list it; see [SessionCommands.run].
+  /// Runs one command on [row] while the profile and the credential are
+  /// current and [runCurrent] confirms the row; see [SessionCommands.run].
   Future<SessionActionOutcome> run(
     SessionSummary row,
     Future<SessionActionOutcome> Function(SessionActionSource source) command, {
     bool quiet = false,
-  }) => commands.run(
-    row,
-    command,
-    quiet: quiet,
-    current: () => runCurrent(row.info.ref),
-  );
+  }) async {
+    final ref = row.info.ref;
+    final source = commands.source;
+    final wasOutside = outside(ref);
+    var sent = false;
+    final outcome = await commands.run(
+      row,
+      (source) {
+        sent = true;
+        return command(source);
+      },
+      quiet: quiet,
+      current: () => runCurrent(ref),
+    );
+    // Another server's answer says nothing about this one's rows.
+    if (sent && alive() && identical(source, commands.source)) {
+      answered(ref, wasOutside: wasOutside);
+    }
+    return outcome;
+  }
 }

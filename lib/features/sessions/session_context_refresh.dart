@@ -18,6 +18,9 @@ final class SessionContextSnapshot {
   /// Whether they are from an earlier run of the app, not read in this one
   /// (#452): they show, and decide nothing.
   final bool kept;
+
+  /// Whether [ref] is a row read in this run.
+  bool holds(SessionRef ref) => !kept && rows.any((row) => row.info.ref == ref);
 }
 
 enum _PassOutcome { ok, interrupted, passing, stopped }

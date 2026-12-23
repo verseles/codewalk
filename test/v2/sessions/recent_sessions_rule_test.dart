@@ -55,7 +55,7 @@ void main() {
     },
   );
 
-  test('leaves out the session on screen and puts attention first', () {
+  test('keeps the session on screen in its order and puts attention first', () {
     final rows = [
       _row('a', hoursAgo: 0.1),
       _row('b', hoursAgo: 0.2),
@@ -70,8 +70,40 @@ void main() {
           needsAttention: (row) => row.info.ref.nativeId == 'c',
         ),
       ),
-      ['c', 'b'],
+      ['c', 'a', 'b'],
     );
+  });
+
+  test('lists the session on screen whatever its age (#666)', () {
+    SessionRef ref(String id) => SessionRef(_host, _harness, id);
+    final rows = [
+      _row('fresh', hoursAgo: 0.5),
+      _row('open', hoursAgo: 9),
+      _row('archived', hoursAgo: 9, archived: true),
+      _row('child', hoursAgo: 9, parent: 'open'),
+    ];
+    List<String> listed(String current) =>
+        _ids(recentSessionsOf(rows, now: _noon, current: ref(current)));
+    expect(listed('open'), ['fresh', 'open']);
+    // The rule of #610 still leaves these out.
+    expect(listed('archived'), ['fresh']);
+    expect(listed('child'), ['fresh']);
+    expect(listed('unknown'), ['fresh']);
+  });
+
+  test('the session on screen is never the one cut (#666)', () {
+    final rows = [
+      for (var i = 0; i < 8; i++) _row('s$i', hoursAgo: 0.1 * (i + 1)),
+    ];
+    List<String> listed(String current) => _ids(
+      recentSessionsOf(
+        rows,
+        now: _noon,
+        current: SessionRef(_host, _harness, current),
+      ),
+    );
+    expect(listed('s7'), ['s0', 's1', 's2', 's3', 's7']);
+    expect(listed('s4'), ['s0', 's1', 's2', 's3', 's4']);
   });
 
   test('lists at most five, the most recent first', () {

@@ -226,19 +226,22 @@ class CatalogRig {
     Duration liveDebounce = Duration.zero,
     Duration liveMinInterval = Duration.zero,
     bool withFeed = true,
-    SessionActionSource? actions,
+    this.actions,
   }) {
     hosts = HostsController(repository: repository, prober: FakeProber());
     sessions = SessionsController(
       hosts: hosts,
       sourceFactory: create,
       changesFactory: withFeed ? (_, _) => _openFeed() : null,
-      actionFactory: actions == null ? null : (_, _) => actions,
+      actionFactory: actions == null ? null : (_, _) => actions!,
       now: now,
       liveDebounce: liveDebounce,
       liveMinInterval: liveMinInterval,
     );
   }
+
+  /// The session actions of the next server selected.
+  SessionActionSource? actions;
   final repository = GatedProfiles();
   late final HostsController hosts;
   late final SessionsController sessions;
@@ -349,11 +352,17 @@ final class FakeActionSource implements SessionActionSource {
   /// The outcome of every command, by its name.
   final outcomes = <String, SessionActionOutcome>{};
 
+  /// Holds the answer of a rename or a delete until the test completes it.
+  Completer<void>? answerGate;
+
   /// How long the create waits before it answers.
   Duration createDelay = Duration.zero;
 
   /// The commands the tests received, in order.
   final calls = <String>[];
+
+  /// The sessions the renames, deletes and forks named, in order.
+  final targets = <SessionRef>[];
 
   /// The session a fork answers with.
   SessionRef? forked;
@@ -414,19 +423,24 @@ final class FakeActionSource implements SessionActionSource {
   @override
   Future<SessionActionOutcome> rename(SessionSummary row, String title) async {
     calls.add('rename');
+    targets.add(row.info.ref);
     titles.add(title);
+    await answerGate?.future;
     return outcomes['rename'] ?? SessionActionOutcome.accepted;
   }
 
   @override
   Future<SessionActionOutcome> delete(SessionSummary row) async {
     calls.add('delete');
+    targets.add(row.info.ref);
+    await answerGate?.future;
     return outcomes['delete'] ?? SessionActionOutcome.accepted;
   }
 
   @override
   Future<SessionCreateResult> fork(SessionSummary row, {ItemId? before}) async {
     calls.add(before == null ? 'fork' : 'fork:${before.value}');
+    targets.add(row.info.ref);
     return SessionCreateResult(
       outcomes['fork'] ?? SessionActionOutcome.accepted,
       forked,

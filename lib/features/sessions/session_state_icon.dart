@@ -11,12 +11,20 @@ import '../../shared/sessions/session_activity.dart';
 /// endpoint's active map, its unread marker), the one that asks most of the
 /// user shows, and a screen reader hears them all.
 class SessionStateIcon extends StatelessWidget {
-  const SessionStateIcon({super.key, required this.row, required this.marks});
+  const SessionStateIcon({
+    super.key,
+    required this.row,
+    required this.marks,
+    this.keyPrefix = 'session',
+  });
 
   final SessionSummary row;
 
   /// At least one.
   final List<SessionActivityMark> marks;
+
+  /// Names the icon's key, for a session that two lists show at once.
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +75,7 @@ class SessionStateIcon extends StatelessWidget {
           child: Center(
             child: Icon(
               icon,
-              key: ValueKey('session-$id-${row.info.ref.storageKey}'),
+              key: ValueKey('$keyPrefix-$id-${row.info.ref.storageKey}'),
               size: size,
               fill: shown == SessionActivityMark.unread ? 1 : 0,
               color: color,

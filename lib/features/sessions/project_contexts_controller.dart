@@ -356,6 +356,17 @@ class ProjectContextsController extends ChangeNotifier {
     if (directory != null && _views.remove(directory) != null) _notify();
   }
 
+  /// A project not shown no longer comes back to [ref], a deleted session;
+  /// the shown project keeps what its route shows.
+  void forgetView(SessionRef ref) {
+    bool gone(String directory, SessionRef view) =>
+        directory != active && view == ref;
+    final before = _views.length + _lastViews.length;
+    _views.removeWhere(gone);
+    _lastViews.removeWhere(gone);
+    if (_views.length + _lastViews.length != before) _notify();
+  }
+
   /// One context transition at a time: a second waits for nothing and is
   /// dropped, as rapid repeated taps must not overlap.
   Future<bool> _transition(

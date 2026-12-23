@@ -11,6 +11,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import 'project_contexts_controller.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'sessions_page.dart' show sessionCatalogFailureText;
@@ -99,8 +100,9 @@ class SessionActionsMenu extends StatefulWidget {
   /// session-row key, such as the tabs-off toolbar title beside the sidebar.
   final Key? containerKey;
 
-  /// Whether the row is in the shown list, the only rows a server command can
-  /// run on; a row of another project offers only its local entries.
+  /// Whether the server commands are offered; without them the menu holds
+  /// only its local entries. Each runs only while the row is current; see
+  /// [SessionsController.rowCurrent].
   final bool commands;
 
   @override
@@ -115,7 +117,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
     final row = widget.row;
     final support = controller.actionSupport;
     final pending = controller.actionPending(row.info.ref);
-    final listCurrent = !controller.stale && !controller.behind;
+    final listCurrent = controller.rowCurrent(row.info.ref);
     // The menu stays usable while a re-read is pending; the dispatch refuses
     // a row that a pending change may have outdated.
     final enabled = support.available && listCurrent && !pending;
@@ -124,7 +126,11 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       support.reason,
       listCurrent: listCurrent,
       pending: pending,
-      failure: controller.failure,
+      failure: controller.lists(row.info.ref)
+          ? controller.failure
+          : controller.contextsFailing
+          ? SessionCatalogFailure.unavailable
+          : null,
     );
     final unread = controller.viewState(row) == SessionViewState.unread;
     final entries = _entries(
@@ -388,12 +394,14 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         outcome = await controller.fork(row);
       case SessionRowAction.delete:
         final tabs = context.read<SessionTabsController?>();
+        final contexts = context.read<ProjectContextsController?>();
         final confirmed = await _confirmDelete(context);
         if (!confirmed) return;
         // An accepted deletion drops the session's tab glyph even when it has
         // no open tab to learn of the deletion.
         outcome = await controller.delete(row);
         if (outcome == SessionActionOutcome.accepted) {
+          contexts?.forgetView(row.info.ref);
           await tabs?.forgetIcon(row.info.ref);
         }
       case SessionRowAction.changeIcon:

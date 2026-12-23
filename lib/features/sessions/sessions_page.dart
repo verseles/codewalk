@@ -36,6 +36,7 @@ import 'session_history_controller.dart';
 import 'session_history_page.dart';
 import 'session_list_projection.dart';
 import 'session_ownership.dart';
+import 'session_row_menu.dart';
 import 'session_search_section.dart';
 import 'session_state_icon.dart';
 import 'session_tab_strip.dart' show sessionTabLocation;
@@ -308,7 +309,7 @@ class _SessionsPageState extends State<SessionsPage> {
         if (isPrimarySummary(row)) row,
     ];
     // Attention is the header badge's own test (failed, waiting for the
-    // user, or an unread reply); the shown session is not listed.
+    // user, or an unread reply).
     final recent =
         context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
         ? recentSessionsOf(
@@ -343,28 +344,51 @@ class _SessionsPageState extends State<SessionsPage> {
               ),
       ),
     );
-    final builders = <WidgetBuilder>[
-      if (recent.isNotEmpty) ...[
-        (context) => SessionSectionTitle(
-          l10n.chatRecentSessions,
-          key: const ValueKey('recent-sessions-title'),
-        ),
-        for (final row in recent)
-          (context) => RecentSessionRow(
-            row: row,
-            running: controller
-                .activityMarks(row)
-                .contains(SessionActivityMark.running),
-            emphasized: unreadEmphasized(row, now: now, current: current),
-            onTap: available ? () => _openLive(context, controller, row) : null,
-            projectIcon: controller.projects.iconFor(row.info.project),
-          ),
-      ],
-    ];
+    final builders = <WidgetBuilder>[];
     // A keyed row is found again after a reorder; the header is index 0.
     void add(Key key, WidgetBuilder build) {
       builders.add((context) => KeyedSubtree(key: key, child: build(context)));
       _rowIndex[key] = builders.length;
+    }
+
+    if (recent.isNotEmpty) {
+      builders.add(
+        (context) => SessionSectionTitle(
+          l10n.chatRecentSessions,
+          key: const ValueKey('recent-sessions-title'),
+        ),
+      );
+    }
+    for (final row in recent) {
+      final key = row.info.ref.storageKey;
+      // Keyed by its session, so an open menu stays with it when the section
+      // reorders.
+      add(
+        ValueKey('drawer-recent-$key'),
+        (context) => SessionRowMenu(
+          catalog: controller,
+          contexts: contexts,
+          row: row,
+          commands: true,
+          containerKey: ValueKey('recent-actions-$key'),
+          child: RecentSessionRow(
+            row: row,
+            selected: row.info.ref == current,
+            state: switch (controller.activityMarks(row)) {
+              [] => null,
+              final marks => SessionStateIcon(
+                row: row,
+                marks: marks,
+                keyPrefix: 'recent',
+              ),
+            },
+            emphasized: unreadEmphasized(row, now: now, current: current),
+            onTap: available ? () => _openLive(context, controller, row) : null,
+            projectIcon: controller.projects.iconFor(row.info.project),
+            nameOnLongPress: false,
+          ),
+        ),
+      );
     }
 
     final searching = contexts.query.isNotEmpty;

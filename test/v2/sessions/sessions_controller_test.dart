@@ -1053,6 +1053,245 @@ void main() {
     });
   });
 
+  group('a session of another open project (#666)', () {
+    var clock = DateTime.utc(2026, 12, 23, 12);
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
+
+    /// The server's list shows /p while /q is open too, both read in this
+    /// run; from here on the test answers every read.
+    Future<(CatalogRig, CatalogSource, FakeActionSource)> open({
+      bool withFeed = false,
+    }) async {
+      final actions = FakeActionSource();
+      final rig = CatalogRig(
+        actions: actions,
+        withFeed: withFeed,
+        now: () => clock,
+      );
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final read = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      source.respond([
+        source.row('p1', directory: '/p'),
+        source.row('q1', directory: '/q'),
+      ]);
+      await read;
+      rig.sessions
+        ..setOpenDirectories(['/p', '/q'])
+        ..setDirectory('/p');
+      await settle();
+      if (withFeed) {
+        rig.feed.emit(const SessionCatalogConnection(true));
+        await settle();
+      }
+      source.autoContexts = false;
+      return (rig, source, actions);
+    }
+
+    int reads(CatalogSource source, String directory) => source.queries
+        .where((query) => query.project?.canonicalDirectory == directory)
+        .length;
+
+    void answer(CatalogSource source, String directory, List<String> ids) {
+      final last = source.queries.lastIndexWhere(
+        (query) => query.project?.canonicalDirectory == directory,
+      );
+      source.tasks[last].completion.complete(
+        Page(
+          items: [for (final id in ids) source.row(id, directory: directory)],
+        ),
+      );
+    }
+
+    test('takes a command while the shown list is not current', () async {
+      final (rig, source, actions) = await open(withFeed: true);
+      final sessions = rig.sessions;
+      final p1 = source.row('p1', directory: '/p');
+      final q1 = source.row('q1', directory: '/q');
+      expect(sessions.lists(q1.info.ref), isFalse);
+      expect(sessions.rowCurrent(q1.info.ref), isTrue);
+      expect(sessions.rowCurrent(p1.info.ref), isTrue);
+
+      // A change waits for its re-read: only the shown rows may be outdated.
+      rig.feed.emit(const SessionCatalogChanged());
+      await Future<void>.value();
+      expect(sessions.reconciling, isTrue);
+      expect(await sessions.rename(p1, 'P'), SessionActionOutcome.unavailable);
+      expect(actions.calls, isEmpty);
+      expect(await sessions.rename(q1, 'Q'), SessionActionOutcome.accepted);
+      expect(actions.targets, [q1.info.ref]);
+
+      // The shown rows are previous results until their read answers.
+      unawaited(sessions.refresh());
+      expect(sessions.stale, isTrue);
+      expect(sessions.rowCurrent(p1.info.ref), isFalse);
+      expect(sessions.rowCurrent(q1.info.ref), isTrue);
+      expect(await sessions.fork(p1), SessionActionOutcome.unavailable);
+      expect(await sessions.fork(q1), SessionActionOutcome.accepted);
+      expect(actions.calls, ['rename', 'fork']);
+    });
+
+    test('takes none on rows nothing vouches for', () async {
+      final (rig, source, actions) = await open(withFeed: true);
+      final sessions = rig.sessions;
+      final q1 = source.row('q1', directory: '/q');
+      final gone = source.row('gone', directory: '/q');
+      expect(sessions.rowCurrent(gone.info.ref), isFalse);
+      expect(await sessions.delete(gone), SessionActionOutcome.unavailable);
+
+      final gate = rig.repository.credentialGate =
+          Completer<EndpointCredential?>();
+      final reload = rig.hosts.load();
+      await flush();
+      expect(rig.hosts.loading, isTrue);
+      expect(sessions.rowCurrent(q1.info.ref), isFalse);
+      expect(await sessions.delete(q1), SessionActionOutcome.unavailable);
+      gate.complete(
+        EndpointCredential(kind: EndpointAuthKind.password, secret: 'fake-a'),
+      );
+      await reload;
+      expect(sessions.rowCurrent(q1.info.ref), isTrue);
+
+      // Without the feed no row is known to be current.
+      rig.feed.emit(const SessionCatalogConnection(false));
+      await flush();
+      expect(sessions.behind, isTrue);
+      expect(sessions.rowCurrent(q1.info.ref), isFalse);
+      expect(await sessions.delete(q1), SessionActionOutcome.unavailable);
+      expect(actions.calls, isEmpty);
+    });
+
+    test('takes none on the rows of an earlier run', () async {
+      final actions = FakeActionSource();
+      final rig = CatalogRig(actions: actions, withFeed: false)
+        ..kept = (source) => {
+          '/q': [source.row('q1', directory: '/q')],
+        };
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final read = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single..autoContexts = false;
+      source.respond([source.row('p1', directory: '/p')]);
+      await read;
+      rig.sessions
+        ..setOpenDirectories(['/p', '/q'])
+        ..setDirectory('/p');
+      await settle();
+      final q1 = source.row('q1', directory: '/q');
+      expect(rig.sessions.findSession(q1.info.ref), isNotNull);
+      expect(rig.sessions.rowCurrent(q1.info.ref), isFalse);
+      expect(await rig.sessions.delete(q1), SessionActionOutcome.unavailable);
+      expect(actions.calls, isEmpty);
+
+      answer(source, '/q', ['q1']);
+      await settle();
+      expect(rig.sessions.rowCurrent(q1.info.ref), isTrue);
+    });
+
+    for (final outcome in const [
+      SessionActionOutcome.accepted,
+      SessionActionOutcome.uncertain,
+      SessionActionOutcome.rejected,
+    ]) {
+      test('is read again once after a command ends ${outcome.name}', () async {
+        final (rig, source, actions) = await open();
+        actions.outcomes['delete'] = outcome;
+        final p1 = source.row('p1', directory: '/p');
+        final q1 = source.row('q1', directory: '/q');
+        expect(await rig.sessions.delete(p1), outcome);
+        await settle();
+        expect(reads(source, '/q'), 0, reason: 'a shown row is not its own');
+
+        expect(await rig.sessions.delete(q1), outcome);
+        await settle();
+        expect(reads(source, '/q'), 1);
+        answer(source, '/q', const []);
+        await settle();
+        expect(rig.sessions.findSession(q1.info.ref), isNull);
+        expect(reads(source, '/q'), 1);
+      });
+    }
+
+    test('is read again when its project is shown before a refusal', () async {
+      final (rig, source, actions) = await open();
+      actions.outcomes['rename'] = SessionActionOutcome.rejected;
+      final gate = actions.answerGate = Completer<void>();
+      final command = rig.sessions.rename(
+        source.row('q1', directory: '/q'),
+        'Q',
+      );
+      rig.sessions.setDirectory('/q');
+      await settle();
+      expect(reads(source, '/q'), 1, reason: 'the switch reads its head');
+      answer(source, '/q', ['q1']);
+      await settle();
+      gate.complete();
+      expect(await command, SessionActionOutcome.rejected);
+      await settle();
+      expect(reads(source, '/q'), 2);
+    });
+
+    test('is read again when the list left its project meanwhile', () async {
+      final (rig, source, actions) = await open();
+      actions.outcomes['rename'] = SessionActionOutcome.rejected;
+      final gate = actions.answerGate = Completer<void>();
+      final command = rig.sessions.rename(
+        source.row('p1', directory: '/p'),
+        'P',
+      );
+      rig.sessions.setDirectory('/q');
+      await settle();
+      answer(source, '/q', ['q1']);
+      await settle();
+      expect(reads(source, '/p'), 0);
+      gate.complete();
+      expect(await command, SessionActionOutcome.rejected);
+      await settle();
+      expect(reads(source, '/p'), 1);
+    });
+
+    test('a command of the server left behind reads nothing', () async {
+      final (rig, _, actions) = await open();
+      await rig.save('b');
+      await rig.hosts.load();
+      final a = rig.sources.single;
+      final gate = actions.answerGate = Completer<void>();
+      final command = rig.sessions.rename(a.row('q1', directory: '/q'), 'Q');
+      rig.actions = FakeActionSource();
+      final select = rig.sessions.selectProfile('profile_b');
+      final b = rig.sources.last;
+      b.respond([b.row('p1', directory: '/p'), b.row('q1', directory: '/q')]);
+      await select;
+      rig.sessions
+        ..setOpenDirectories(['/p', '/q'])
+        ..setDirectory('/p');
+      await settle();
+      final before = b.contextQueries.length;
+      gate.complete();
+      await command;
+      await settle();
+      expect(b.contextQueries, hasLength(before));
+    });
+
+    test('rows left before their re-read ended are read again', () async {
+      final (rig, source, _) = await open();
+      // Past the shortest interval between two passes.
+      clock = clock.add(const Duration(minutes: 1));
+      rig.sessions.setDirectory('/q');
+      await settle();
+      expect(reads(source, '/p'), 0, reason: 'its rows were current');
+      expect(rig.sessions.stale, isTrue);
+      // /q is left while its head is still being read.
+      rig.sessions.setDirectory('/p');
+      await settle();
+      expect(reads(source, '/q'), 2);
+    });
+  });
+
   testWidgets('a failing head read waits twice as long each time', (
     tester,
   ) async {

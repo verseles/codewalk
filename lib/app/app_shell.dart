@@ -17,9 +17,9 @@ import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/project_icon_view.dart';
 import '../features/sessions/project_picker_dialog.dart';
+import '../features/sessions/session_row_menu.dart';
 import '../features/sessions/session_tab_strip.dart';
 import '../features/sessions/session_tabs_controller.dart';
-import '../features/sessions/session_title_menu.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/sessions_page.dart';
 import '../features/sessions/workspace_draft_controller.dart';
@@ -602,10 +602,15 @@ class _ToolbarProjectTitle extends StatelessWidget {
                 Flexible(
                   child: row == null
                       ? titleText
-                      : SessionTitleActionsMenu(
+                      : SessionRowMenu(
                           catalog: catalog,
                           contexts: contexts,
                           row: row,
+                          commands: catalog.lists(row.info.ref),
+                          containerKey: const ValueKey(
+                            'workspace-session-title-actions',
+                          ),
+                          focusable: true,
                           child: titleText,
                         ),
                 ),

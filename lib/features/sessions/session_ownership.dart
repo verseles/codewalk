@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
@@ -57,6 +59,46 @@ Duration? ownershipLabelDelay(
   // A deadline that has already passed needs no wake-up: the label changed
   // with it, and a zero delay would re-arm the timer forever.
   return delay > Duration.zero ? delay : null;
+}
+
+/// The display deadline of the loaded rows' ownership proofs.
+///
+/// The label of a row shows its ownership only while the proof is fresh, and
+/// the list does not read the clock on its own. The timer wakes the list at
+/// the earliest deadline among [rows], without any server traffic, so a label
+/// never outlives its proof.
+final class SessionOwnershipDeadline {
+  SessionOwnershipDeadline({
+    required this.rows,
+    required this.now,
+    required this.notify,
+  });
+
+  final Iterable<SessionSummary> Function() rows;
+  final DateTime Function() now;
+  final void Function() notify;
+  Timer? _timer;
+
+  void arm() {
+    cancel();
+    Duration? delay;
+    for (final row in rows()) {
+      final candidate = ownershipLabelDelay(row.info.ownership, now: now());
+      if (candidate == null) continue;
+      if (delay == null || candidate < delay) delay = candidate;
+    }
+    if (delay == null) return;
+    _timer = Timer(delay, () {
+      _timer = null;
+      notify();
+      arm();
+    });
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+  }
 }
 
 /// The label of one ownership kind.

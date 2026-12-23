@@ -614,6 +614,38 @@ void main() {
     );
 
     test(
+      'a deleted session is forgotten where it is not shown (#666)',
+      () async {
+        rig = _Rig();
+        await rig.open(
+          (source) => [
+            source.row('p1', directory: '/p'),
+            source.row('q1', directory: '/q'),
+          ],
+        );
+        final p1 = rig.source.row('p1', directory: '/p');
+        final q1 = rig.source.row('q1', directory: '/q');
+        rig.contexts.recordView(q1);
+        await settle();
+        rig.contexts.recordView(p1);
+        await settle();
+        expect(rig.contexts.active, '/p');
+        expect(rig.contexts.recentViews, {p1.info.ref, q1.info.ref});
+        var told = 0;
+        rig.contexts.addListener(() => told++);
+        rig.contexts.forgetView(q1.info.ref);
+        expect(rig.contexts.viewOf('/q'), isNull);
+        expect(rig.contexts.recentViews, {p1.info.ref});
+        expect(told, 1);
+        // The shown project keeps what its route shows.
+        rig.contexts.forgetView(p1.info.ref);
+        expect(rig.contexts.viewOf('/p'), p1.info.ref);
+        rig.contexts.forgetView(q1.info.ref);
+        expect(told, 1);
+      },
+    );
+
+    test(
       'unreadable contexts are never written; the list reads it all',
       () async {
         rig = _Rig(unreadable: true);

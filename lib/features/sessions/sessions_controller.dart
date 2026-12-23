@@ -75,10 +75,11 @@ class SessionsController extends ChangeNotifier {
   StreamSubscription<SessionCatalogSignal>? _changesSubscription;
   Timer? _liveTimer;
   DateTime? _liveEarliestStart;
-  // The display deadline of the loaded rows' ownership proofs: the label of a
-  // row stops being shown when its proof goes stale, and the list does not
-  // read the clock on its own.
-  Timer? _ownershipTimer;
+  late final _ownershipDeadline = SessionOwnershipDeadline(
+    rows: () => _sessions,
+    now: _now,
+    notify: _notify,
+  );
   bool _livePending = false;
   // The activity the endpoint last reported: which sessions run and which of
   // the open project group wait for the user. It is read after the rows and
@@ -136,10 +137,10 @@ class SessionsController extends ChangeNotifier {
         !_quietRefreshing,
     runCurrent: (ref) =>
         _ready(createSource: false) &&
-        !stale &&
-        !behind &&
-        !_livePending &&
-        lists(ref),
+        rowCurrent(ref) &&
+        !(_livePending && lists(ref)),
+    outside: (ref) => !lists(ref),
+    answered: _commandAnswered,
     notify: _notify,
     supportChanged: _viewShown,
   );
@@ -188,6 +189,8 @@ class SessionsController extends ChangeNotifier {
   /// of the server.
   void setDirectory(String? directory) {
     if (_disposed || _profile == null || directory == _directory) return;
+    // Rows left before their re-read ended are read again as a context's.
+    final unsettled = stale || _livePending || _quietRefreshing;
     _stash();
     _invalidate();
     _directory = directory;
@@ -205,8 +208,9 @@ class SessionsController extends ChangeNotifier {
     failure = null;
     // The pending lists belong to the location of the shown context.
     _activity.activity = const SessionActivity();
-    _armOwnershipDeadline();
+    _ownershipDeadline.arm();
     _trackContexts();
+    if (unsettled) _contextRefresh.changed();
     _notify();
     unawaited(_refreshShown());
   }
@@ -273,9 +277,26 @@ class SessionsController extends ChangeNotifier {
       ? loaded && !stale && failure == null && _exhausted && !limited
       : _snapshots[directory]?.complete ?? false;
 
-  /// Whether [ref] is a row of the shown list, the only rows a command can
-  /// run on.
+  /// Whether [ref] is a row of the shown list; see [rowCurrent] for the rows
+  /// a command can run on.
   bool lists(SessionRef ref) => _sessions.any((row) => row.info.ref == ref);
+
+  /// Whether [ref] is a row a command can run on: one of the shown list while
+  /// it is current, or one read in this run for another open context (#666).
+  bool rowCurrent(SessionRef ref) =>
+      !behind &&
+      !hosts.loading &&
+      (lists(ref)
+          ? !stale
+          : _snapshots.values.any((context) => context.holds(ref)));
+
+  /// Reads again the rows a command on a session of another open context may
+  /// have changed, a refusal included: the session can be gone.
+  void _commandAnswered(SessionRef ref, {required bool wasOutside}) {
+    final shown = lists(ref);
+    if (wasOutside || !shown) _contextRefresh.refresh();
+    if (wasOutside && shown) _markLiveChange();
+  }
 
   /// The loaded row of [ref], in the shown rows or in another open
   /// context's rows, so a session of another project opens without a read.
@@ -606,8 +627,7 @@ class SessionsController extends ChangeNotifier {
 
   void _clear() {
     _commands.clear();
-    _ownershipTimer?.cancel();
-    _ownershipTimer = null;
+    _ownershipDeadline.cancel();
     _sessions = const [];
     _activity.activity = const SessionActivity();
     _selectedSession = null;
@@ -918,7 +938,7 @@ class SessionsController extends ChangeNotifier {
     if (failure == SessionCatalogFailure.authenticationRequired) return;
     _sessions = List.unmodifiable(rows);
     loaded = stale = _kept = true;
-    _armOwnershipDeadline();
+    _ownershipDeadline.arm();
     _notify();
   }
 
@@ -953,7 +973,7 @@ class SessionsController extends ChangeNotifier {
         page.items,
       );
       _sessions = merged.rows;
-      _armOwnershipDeadline();
+      _ownershipDeadline.arm();
       // The read reconciled whatever the last command left uncertain, and it
       // observes the endpoint's support again when the last observation was
       // not definitive.
@@ -1298,7 +1318,7 @@ class SessionsController extends ChangeNotifier {
       final rows = read.rows;
       final selected = _selectedSession;
       _sessions = List.unmodifiable(rows);
-      _armOwnershipDeadline();
+      _ownershipDeadline.arm();
       // The re-read reconciled whatever the last command left uncertain, and
       // it observes the endpoint's support again when the last observation
       // was not definitive.
@@ -1427,39 +1447,11 @@ class SessionsController extends ChangeNotifier {
 
   void close() => dispose();
 
-  /// Arms the display deadline of the loaded rows' ownership proofs.
-  ///
-  /// The label of a row shows its ownership only while the proof is fresh,
-  /// and the list is rebuilt by the controller's notifications. The timer
-  /// wakes the list at the earliest deadline among the loaded rows, without
-  /// any server traffic, so a label never outlives its proof.
-  void _armOwnershipDeadline() {
-    _ownershipTimer?.cancel();
-    _ownershipTimer = null;
-    Duration? delay;
-    for (final session in _sessions) {
-      final candidate = ownershipLabelDelay(
-        session.info.ownership,
-        now: _now(),
-      );
-      if (candidate == null) continue;
-      if (delay == null || candidate < delay) delay = candidate;
-    }
-    if (delay == null) return;
-    _ownershipTimer = Timer(delay, () {
-      _ownershipTimer = null;
-      if (_disposed) return;
-      _notify();
-      _armOwnershipDeadline();
-    });
-  }
-
   @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _ownershipTimer?.cancel();
-    _ownershipTimer = null;
+    _ownershipDeadline.cancel();
     hosts.removeListener(_hostsChanged);
     _invalidate(closeSource: true);
     _contextRefresh.cancel();
