@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.52.0 - 2026-12-23
+
+> 📣 Send a dictated message without touching the screen: finish with a word you chose, such as "over" or "pode enviar", and it goes after a 3-second countdown you can cancel.
+
+### Voice
+
+- **Send words:** in Settings > Voice input > Send words, pick suggested words or add your own, with at least four letters. When you finish a dictation with one of them, the message is sent by itself after a short countdown. Tap Cancel, press Escape, write something or leave the app to keep it in the field.
+- **Dictated messages are marked:** a message written with the microphone, in whole or in part, now reaches the agent with 🎙️ at the start, so it knows that a strange word may be a hearing slip. In the conversation you see a small microphone icon.
+- **Tell your agent:** the README block "Tell Your Agent What CodeWalk Shows" explains the mark. Copy it again to your `AGENTS.md` so your agent fixes small slips by itself and asks when something is unclear.
+
 ## v2.51.0 - 2026-12-23
 
 > 📣 Recent conversations are easier to use: taller rows, the open one stays in the list and is highlighted, and each has the full menu without opening it first.
