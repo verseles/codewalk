@@ -1031,6 +1031,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get messageForwarded => 'تمت إعادة التوجيه';
 
   @override
+  String get messageDictated => 'تم إملاؤها';
+
+  @override
   String get messageForwardTitle => 'إعادة توجيه إلى…';
 
   @override

@@ -723,6 +723,7 @@
   "@messageForwarded": {
     "description": "V2 Group 8 #555/#554"
   },
+  "messageDictated": "ডিকটেট করা",
   "messageForwardTitle": "এতে ফরওয়ার্ড…",
   "@messageForwardTitle": {
     "description": "V2 forward a message (#542)"

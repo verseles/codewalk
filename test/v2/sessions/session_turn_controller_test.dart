@@ -97,6 +97,39 @@ UserInput _turn(
 );
 
 void main() {
+  test('a dictated turn comes back clean and still marked (#659)', () async {
+    final rig = CatalogRig();
+    await rig.save('a');
+    await rig.sessions.initialize();
+    final directory = LiveDirectory();
+    final summary = CatalogSource(profile('a')).row('one');
+    final ref = summary.info.ref;
+    final live = SessionLiveController(
+      hosts: rig.hosts,
+      profile: profile('a'),
+      summary: summary,
+      directory: directory,
+    );
+    addTearDown(live.dispose);
+    final port = _FakePort();
+    final start = live.start();
+    directory.grant(ref, turnActions: port);
+    await start;
+
+    final target = _turn('msg_1', ref: ref, text: '🎙️ spoken');
+    // The same words in the field are nothing to lose: no question.
+    live.draft.text = 'spoken';
+    expect((await live.turn.stageUndo(target: target)).applied, isTrue);
+    expect(live.draft.text, 'spoken');
+    expect(live.draft.dictated, isTrue);
+    expect(live.turn.hasUntouchedRestoredText, isTrue);
+
+    port.nextRedoRestored = _turn('msg_2', ref: ref, text: 'typed');
+    await live.turn.redoNext();
+    expect(live.draft.text, 'typed');
+    expect(live.draft.dictated, isFalse);
+  });
+
   test(
     'stageUndo restores target text and tracks revision/provenance',
     () async {

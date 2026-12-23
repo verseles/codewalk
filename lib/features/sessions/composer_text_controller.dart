@@ -19,6 +19,18 @@ class ComposerTextController extends TextEditingController {
   /// itself, as the composer rebuilds whenever they change.
   List<MentionRef> mentions = const [];
 
+  /// Whether the mic wrote part of this draft (#659): its prompt is sent with
+  /// the dictation mark, which the field never shows. Setting it notifies
+  /// nobody, so it is set before the text it belongs to; a field left without
+  /// words forgets it.
+  bool dictated = false;
+
+  @override
+  set value(TextEditingValue newValue) {
+    if (newValue.text.trim().isEmpty) dictated = false;
+    super.value = newValue;
+  }
+
   /// Whether the field shows a picked mention now.
   bool get hasMentions => _painted(text).isNotEmpty;
 
@@ -95,6 +107,19 @@ class ComposerTextController extends TextEditingController {
 
   static TextStyle? _segmentStyle(TextStyle? mention, TextStyle? composing) =>
       mention == null ? composing : mention.merge(composing);
+}
+
+/// [ComposerTextController.dictated] for a field typed as a plain
+/// controller, which holds no such record.
+extension DictatedDraft on TextEditingController {
+  bool get hasDictation => switch (this) {
+    ComposerTextController(:final dictated) => dictated,
+    _ => false,
+  };
+
+  set hasDictation(bool dictated) {
+    if (this case final ComposerTextController field) field.dictated = dictated;
+  }
 }
 
 /// Draws the rounded tint of the mentions [controller] paints beneath the

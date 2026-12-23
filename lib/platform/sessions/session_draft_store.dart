@@ -9,6 +9,9 @@ import '../storage/metadata_store.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
 
+/// An unsent prompt, and whether the mic wrote part of it (#659).
+typedef SessionDraft = ({String text, bool dictated});
+
 /// The unsent prompt of each session, kept on this device so it survives
 /// leaving the session and the app being killed.
 ///
@@ -51,12 +54,12 @@ final class SessionDraftStore {
   final _executor = KeySerialExecutor();
 
   /// What each session's stored draft holds, as far as this store knows.
-  final _saved = <SessionRef, String>{};
+  final _saved = <SessionRef, SessionDraft>{};
 
   /// Sessions whose stored draft could not be read: never written over
   /// until a later read finds it readable or gone.
   final _blocked = <SessionRef>{};
-  final _pending = <SessionRef, String>{};
+  final _pending = <SessionRef, SessionDraft>{};
 
   /// Sessions written whose place in the index is still being recorded: an
   /// eviction chosen from the index before that leaves their draft alone.
@@ -69,24 +72,28 @@ final class SessionDraftStore {
   /// Writes started and not finished yet: a flush waits for them too.
   final _writing = <Future<void>>{};
 
+  /// The text of [session]'s stored draft, see [readDraft].
+  Future<String?> read(SessionRef session) async =>
+      (await readDraft(session))?.text;
+
   /// The stored draft of [session], or null when it has none or it could not
   /// be read; in that case it is kept and never written over.
-  Future<String?> read(SessionRef session) {
+  Future<SessionDraft?> readDraft(SessionRef session) {
     final key = keyFor(session);
     return _executor.run(key, () => _load(session, key));
   }
 
   /// Reads [session]'s stored draft within its turn, blocking the session
   /// while a stored record cannot be read and unblocking it once it can.
-  Future<String?> _load(SessionRef session, String key) async {
+  Future<SessionDraft?> _load(SessionRef session, String key) async {
     try {
       if (await _payloads.contains(key)) {
         final raw = await _payloads.read(key);
-        final text = decode(raw, session);
-        if (text != null) {
+        final draft = decode(raw, session);
+        if (draft != null) {
           _blocked.remove(session);
-          _saved[session] = text;
-          return text;
+          _saved[session] = draft;
+          return draft;
         }
         // A record the payload store discarded as corrupt is gone, so
         // nothing is left to keep; any other one is kept.
@@ -120,15 +127,15 @@ final class SessionDraftStore {
     if (_owners[session] == forgotten) _owners.remove(session);
   }
 
-  /// Records the text of [session]'s draft. An empty text removes the stored
+  /// Records [session]'s draft. An empty text removes the stored
   /// draft at once; any other text is written within [delay].
-  void save(SessionRef session, String text) {
+  void save(SessionRef session, String text, {bool dictated = false}) {
     if (text.isEmpty) {
       _pending.remove(session);
       unawaited(_remove(session));
       return;
     }
-    _pending[session] = text;
+    _pending[session] = (text: text, dictated: dictated);
     // The wait is not restarted by every key, so a long burst of typing is
     // still saved every [delay].
     _timer ??= Timer(delay, () {
@@ -140,7 +147,7 @@ final class SessionDraftStore {
   /// Removes [session]'s draft while it still holds [text]: a prompt that
   /// was sent after the session's screen closed.
   void forget(SessionRef session, String text) {
-    if (_pending[session] == text) _pending.remove(session);
+    if (_pending[session]?.text == text) _pending.remove(session);
     unawaited(_remove(session, only: text));
   }
 
@@ -190,24 +197,24 @@ final class SessionDraftStore {
     if (_writing.isNotEmpty) await Future.wait([..._writing]);
   }
 
-  Future<void> _write(SessionRef session, String text) async {
+  Future<void> _write(SessionRef session, SessionDraft draft) async {
     final key = keyFor(session);
     final written = await _executor.run(key, () async {
       if (!await _writable(session, key)) {
         // Kept for the next flush, which reads the record again; a newer
         // text queued meanwhile wins.
-        _pending.putIfAbsent(session, () => text);
+        _pending.putIfAbsent(session, () => draft);
         return false;
       }
-      if (_saved[session] == text) return false;
-      if (utf8.encode(text).length > maxDraftBytes) return false;
+      if (_saved[session] == draft) return false;
+      if (utf8.encode(draft.text).length > maxDraftBytes) return false;
       try {
-        final result = await _payloads.write(key, encode(session, text));
+        final result = await _payloads.write(key, encode(session, draft));
         if (result == PayloadWriteResult.refusedOversized) return false;
       } on Object {
         return false;
       }
-      _saved[session] = text;
+      _saved[session] = draft;
       _tracking[session] = (_tracking[session] ?? 0) + 1;
       return true;
     });
@@ -231,7 +238,7 @@ final class SessionDraftStore {
     final removed = await _executor.run(key, () async {
       if (!await _writable(session, key)) return false;
       final saved = _saved[session];
-      if (saved == null || (only != null && saved != only)) return false;
+      if (saved == null || (only != null && saved.text != only)) return false;
       try {
         await _payloads.remove(key);
       } on Object {
@@ -308,16 +315,18 @@ final class SessionDraftStore {
   }
 
   @visibleForTesting
-  static String encode(SessionRef session, String text) => jsonEncode({
+  static String encode(SessionRef session, SessionDraft draft) => jsonEncode({
     'version': version,
     'session': session.storageKey,
-    'text': text,
+    'text': draft.text,
+    // Left out when false and ignored by older builds.
+    if (draft.dictated) 'dictated': true,
   });
 
-  /// The text of a stored draft of [session], or null when it is not one
+  /// A stored draft of [session], or null when it is not one
   /// this version reads or it belongs to another session.
   @visibleForTesting
-  static String? decode(String? raw, SessionRef session) {
+  static SessionDraft? decode(String? raw, SessionRef session) {
     if (raw == null) return null;
     try {
       final json = jsonDecode(raw);
@@ -327,7 +336,9 @@ final class SessionDraftStore {
         return null;
       }
       final text = json['text'];
-      return text is String && text.isNotEmpty ? text : null;
+      return text is String && text.isNotEmpty
+          ? (text: text, dictated: json['dictated'] == true)
+          : null;
     } on FormatException {
       return null;
     }

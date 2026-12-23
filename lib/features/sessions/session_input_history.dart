@@ -1,6 +1,8 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../shared/sessions/dictation_mark.dart';
+
 /// The prompts the user sent in a session, oldest first: the text of each of
 /// its own [UserInput] items, trimmed, without the empty ones, and at most
 /// [limit] of the newest. A prompt sent twice is there twice, as in v1.
@@ -31,13 +33,19 @@ List<String> sessionInputHistory(
 /// saved draft; an edit ends the browsing and the edited text is the draft
 /// from then on.
 final class SessionInputRecall {
-  SessionInputRecall({required this.show});
+  SessionInputRecall({required this.show, this.dictated});
 
-  final void Function(TextEditingValue value) show;
+  /// Shows a text in the field; [dictated] says whether its prompt carries
+  /// the dictation mark (#659), null for a move of the caret alone.
+  final void Function(TextEditingValue value, {bool? dictated}) show;
+
+  /// Whether the draft in the field is a dictated one.
+  final bool Function()? dictated;
 
   List<String>? _history;
   int? _fromNewest;
   TextEditingValue? _stash;
+  bool _stashDictated = false;
   String? _shown;
 
   bool get browsing => _fromNewest != null;
@@ -64,6 +72,7 @@ final class SessionInputRecall {
       if (prompts.isEmpty) return false;
       _history = List.unmodifiable(prompts);
       _stash = current;
+      _stashDictated = dictated?.call() ?? false;
       _apply(0);
       return true;
     }
@@ -90,13 +99,15 @@ final class SessionInputRecall {
     }
     final stash = _stash!;
     end();
-    show(stash.copyWith(composing: TextRange.empty));
+    show(stash.copyWith(composing: TextRange.empty), dictated: _stashDictated);
     return true;
   }
 
   void _apply(int fromNewest) {
     final history = _history!;
-    final text = history[history.length - 1 - fromNewest];
+    final (:dictated, :text, mentions: _) = splitDictated(
+      history[history.length - 1 - fromNewest],
+    );
     _fromNewest = fromNewest;
     _shown = text;
     show(
@@ -104,6 +115,7 @@ final class SessionInputRecall {
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
       ),
+      dictated: dictated,
     );
   }
 

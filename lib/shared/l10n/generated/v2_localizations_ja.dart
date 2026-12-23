@@ -995,6 +995,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get messageForwarded => '転送済み';
 
   @override
+  String get messageDictated => '音声入力';
+
+  @override
   String get messageForwardTitle => '転送先…';
 
   @override

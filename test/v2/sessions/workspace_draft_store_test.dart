@@ -191,6 +191,34 @@ void main() {
       expect(entry.status, WorkspaceDraftStatus.ready);
     });
 
+    test('a dictated draft stays one through its attempt (#659)', () async {
+      final device = _Device();
+      final key = _key('/work/alpha');
+      final store = device.store();
+      store.save(key, 'spoken', dictated: true);
+      expect((await store.read(key))?.dictated, isTrue, reason: 'pending');
+      await store.flush();
+      expect((await device.store().read(key))?.dictated, isTrue);
+
+      expect(
+        await store.setAttemptFence(
+          key,
+          commandId: 'attempt',
+          text: 'spoken',
+          dictated: true,
+        ),
+        isTrue,
+      );
+      expect((await store.read(key))?.dictated, isTrue);
+      // Typed over while the send settled: a fresh draft, with its own record.
+      store.save(key, 'typed');
+      await store.finishAttempt(key, 'attempt', 'spoken');
+      final left = await device.store().read(key);
+      expect(left?.text, 'typed');
+      expect(left?.dictated, isFalse);
+      expect(left, isNot(left?.copyWith(dictated: true)));
+    });
+
     test('project contexts are isolated', () async {
       final device = _Device();
       final keyA = _key('/work/project-a');

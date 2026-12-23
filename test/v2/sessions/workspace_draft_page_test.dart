@@ -355,6 +355,59 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   });
 
+  /// Sends the draft's first prompt with [send] and returns what reached the
+  /// new session's outbox.
+  Future<FakeOutbox> firstPrompt(
+    WidgetTester tester,
+    Future<void> Function() send,
+  ) async {
+    await tester.pump(const Duration(milliseconds: 300));
+    if (!source.tasks.last.completion.isCompleted) {
+      source.respond([source.row('old', directory: '/work/alpha')]);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    final summary = source.row('created', directory: '/work/alpha');
+    actions.createdSessionRef = summary.info.ref;
+    await send();
+    await waitFor(tester, () => source.reads.isNotEmpty);
+    source.reads.last.$2.completion.complete(summary);
+    await waitFor(tester, () => directory.opens.isNotEmpty);
+    final outbox = FakeOutbox();
+    directory
+        .grant(summary.info.ref, outbox: outbox)
+        .emit(
+          SessionLiveView(
+            session: summary.info.ref,
+            phase: SessionLivePhase.live,
+            state: liveState(summary.info.ref),
+            lastSyncedAt: DateTime.utc(2026, 12, 23),
+          ),
+        );
+    await waitFor(tester, () => outbox.drafts.isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 300));
+    return outbox;
+  }
+
+  testWidgets('a dictated first prompt is sent with the mark (#659)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    await open(tester, dictation: dictation);
+    await tester.pump(ComposerFrame.voiceTakeDelay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-voice-button')));
+    await tester.pump();
+    dictation.words!('start here', true);
+    dictation.end!(SpeechDictationEnd.finished);
+    await tester.pumpAndSettle();
+    final outbox = await firstPrompt(
+      tester,
+      () => tester.tap(find.byKey(const ValueKey('workspace-draft-send'))),
+    );
+    expect(outbox.drafts.single.text, '🎙️ start here');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('draft text opens the composer without the keyboard (#637)', (
     tester,
   ) async {

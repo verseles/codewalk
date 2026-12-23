@@ -997,6 +997,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get messageForwarded => '전달됨';
 
   @override
+  String get messageDictated => '음성으로 입력됨';
+
+  @override
   String get messageForwardTitle => '전달 대상…';
 
   @override

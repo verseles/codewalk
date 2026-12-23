@@ -8,6 +8,7 @@ import 'package:markdown/markdown.dart' as md;
 
 import '../theme/app_shapes.dart';
 import '../theme/opencode_theme_presets.dart';
+import 'dictation_icon.dart';
 import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
@@ -58,6 +59,7 @@ class MarkdownContent extends StatefulWidget {
     this.trailingStyle,
     this.onTapTrailing,
     this.trailingSemanticsLabel,
+    this.dictationIcon = false,
   });
 
   final String source;
@@ -100,6 +102,10 @@ class MarkdownContent extends StatefulWidget {
 
   /// What a screen reader announces for [trailingText].
   final String? trailingSemanticsLabel;
+
+  /// Whether a dictation mark at the start of [source] shows as the app's
+  /// microphone (#659): a message of the user, without a [trailingText].
+  final bool dictationIcon;
 
   @override
   State<MarkdownContent> createState() => _MarkdownContentState();
@@ -441,6 +447,16 @@ class _MarkdownContentState extends State<MarkdownContent> {
         ...extensionSet.inlineSyntaxes,
       ]);
     }
+    final dictated = widget.dictationIcon && trailing == null
+        ? dictationIconSource(widget.source)
+        : null;
+    if (dictated != null) {
+      builders[DictationIconSyntax.tag] = DictationIconBuilder();
+      extensionSet = md.ExtensionSet(extensionSet.blockSyntaxes, [
+        DictationIconSyntax(),
+        ...extensionSet.inlineSyntaxes,
+      ]);
+    }
     if (widget.onCopyInlineCode != null || widget.onReply != null) {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: widget.onCopyInlineCode == null ? null : _codeTap,
@@ -480,7 +496,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
             )),
       data: inline
           ? '${widget.source.trimRight()} $_trailingMark'
-          : widget.source,
+          : dictated ?? widget.source,
       extensionSet: extensionSet,
       styleSheet: styleSheet,
       builders: builders,

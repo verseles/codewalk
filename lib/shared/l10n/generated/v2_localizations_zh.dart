@@ -978,6 +978,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get messageForwarded => '已转发';
 
   @override
+  String get messageDictated => '语音输入';
+
+  @override
   String get messageForwardTitle => '转发到…';
 
   @override

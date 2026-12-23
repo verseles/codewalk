@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/voice/read_aloud.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
@@ -50,7 +51,10 @@ MessageAction? readAloudAction(
   final controller = Provider.of<ReadAloudController?>(context);
   if (controller == null || !controller.offered) return null;
   final text = switch (item) {
-    UserInput(:final text, :final confirmed) when confirmed => text,
+    // Its dictation mark is not spoken (#659).
+    UserInput(:final text, :final confirmed) when confirmed => splitDictated(
+      text,
+    ).text,
     AssistantText(:final text, :final complete, :final prefixMissing)
         when complete && !prefixMissing =>
       text,

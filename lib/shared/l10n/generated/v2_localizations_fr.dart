@@ -1055,6 +1055,9 @@ class V2LocalizationsFr extends V2Localizations {
   String get messageForwarded => 'Transféré';
 
   @override
+  String get messageDictated => 'Dicté';
+
+  @override
   String get messageForwardTitle => 'Transférer à…';
 
   @override

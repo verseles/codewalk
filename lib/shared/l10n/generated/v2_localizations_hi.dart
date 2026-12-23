@@ -1040,6 +1040,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get messageForwarded => 'अग्रेषित';
 
   @override
+  String get messageDictated => 'बोलकर लिखा गया';
+
+  @override
   String get messageForwardTitle => 'इसमें फ़ॉरवर्ड करें…';
 
   @override

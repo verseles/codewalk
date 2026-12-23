@@ -599,6 +599,7 @@ class SessionTimelineTile extends StatelessWidget {
                 key: ValueKey('timeline-content-${item.id.value}'),
                 source: text,
                 complete: true,
+                dictationIcon: true,
                 allowBasicHtml: false,
                 bodyStyle: conversationBodyStyle(context),
                 onTapLink: onTapLink,

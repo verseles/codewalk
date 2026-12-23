@@ -43,6 +43,8 @@ final class _Device {
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 40));
 
+const SessionDraft _notYours = (text: 'not yours', dictated: false);
+
 void main() {
   test('a draft survives a new store on the same device', () async {
     final device = _Device();
@@ -260,11 +262,38 @@ void main() {
     },
   );
 
+  test('a dictated draft stays one, with its text as typed (#659)', () async {
+    final device = _Device();
+    final ref = _ref('s1');
+    final store = device.store();
+    store.save(ref, 'spoken', dictated: true);
+    await store.flush();
+    expect(await device.store().readDraft(ref), (
+      text: 'spoken',
+      dictated: true,
+    ));
+
+    // The same text, no longer a dictated one, is written too.
+    store.save(ref, 'spoken');
+    await store.flush();
+    expect(device.raw(ref), isNot(contains('dictated')));
+    expect(await device.store().readDraft(ref), (
+      text: 'spoken',
+      dictated: false,
+    ));
+
+    store.save(ref, 'spoken', dictated: true);
+    await store.flush();
+    store.forget(ref, 'spoken');
+    await _settle();
+    expect(device.raw(ref), isNull);
+  });
+
   test('a draft of another session under the key is not shown', () async {
     final device = _Device();
     final ref = _ref('s1');
     device.backend.values[SessionDraftStore.keyFor(ref)] =
-        SessionDraftStore.encode(_ref('s2'), 'not yours');
+        SessionDraftStore.encode(_ref('s2'), _notYours);
     expect(await device.store().read(ref), isNull);
   });
 

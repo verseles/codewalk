@@ -723,6 +723,7 @@
   "@messageForwarded": {
     "description": "V2 Group 8 #555/#554"
   },
+  "messageDictated": "음성으로 입력됨",
   "messageForwardTitle": "전달 대상…",
   "@messageForwardTitle": {
     "description": "V2 forward a message (#542)"

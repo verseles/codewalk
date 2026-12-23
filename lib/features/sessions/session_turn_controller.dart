@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/command_ids.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_turn_actions.dart' as shared;
 import '../../shared/widgets/app_snack_bar.dart';
 import 'session_builtin_commands.dart' as builtin;
@@ -128,12 +129,14 @@ class SessionTurnController extends ChangeNotifier
     notifyListeners();
   }
 
-  void _setRestoredDraft(String text) {
+  void _setRestoredDraft(String restored) {
     if (_disposed) return;
+    final (:dictated, :text, mentions: _) = splitDictated(restored);
     _restoredText = text;
     _lastDraftText = text;
     _revision++;
     _restoredRevision = _revision;
+    live.draft.dictated = dictated;
     live.draft.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -232,7 +235,7 @@ class SessionTurnController extends ChangeNotifier
       final needsConfirm =
           currentDraft.trim().isNotEmpty &&
           !isUntouched &&
-          currentDraft != target.text;
+          currentDraft != splitDictated(target.text).text;
 
       if (needsConfirm) {
         final confirmFn = confirm ?? confirmReplaceDraft;

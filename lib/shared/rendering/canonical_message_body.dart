@@ -35,6 +35,7 @@ class CanonicalMessageBody extends StatelessWidget {
     this.trailingStyle,
     this.onTapTrailing,
     this.trailingSemanticsLabel,
+    this.dictationIcon = false,
   });
 
   final String source;
@@ -60,6 +61,10 @@ class CanonicalMessageBody extends StatelessWidget {
   final TextStyle? trailingStyle;
   final VoidCallback? onTapTrailing;
   final String? trailingSemanticsLabel;
+
+  /// See [MarkdownContent.dictationIcon]; a source over the rich budget keeps
+  /// the emoji.
+  final bool dictationIcon;
 
   Widget _rich(BuildContext context, String verbatimSource) {
     return MarkdownContent(
@@ -92,6 +97,7 @@ class CanonicalMessageBody extends StatelessWidget {
       trailingStyle: trailingStyle,
       onTapTrailing: onTapTrailing,
       trailingSemanticsLabel: trailingSemanticsLabel,
+      dictationIcon: dictationIcon,
     );
   }
 

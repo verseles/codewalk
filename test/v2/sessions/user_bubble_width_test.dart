@@ -136,6 +136,33 @@ void main() {
     }
   });
 
+  testWidgets('a dictated message shrinks to its words and icon (#659)', (
+    tester,
+  ) async {
+    _setSurfaceSize(tester, 390);
+    await tester.pumpWidget(
+      _surface(
+        Column(
+          children: [
+            SessionTimelineTile(item: _user('plain', 'Oi')),
+            SessionTimelineTile(item: _user('marked', '🎙️ Oi')),
+          ],
+        ),
+      ),
+    );
+    final plain = tester.getRect(
+      find.byKey(const ValueKey('message-bubble-width/plain')),
+    );
+    final marked = tester.getRect(
+      find.byKey(const ValueKey('message-bubble-width/marked')),
+    );
+    expect(marked.width, greaterThan(plain.width));
+    expect(marked.width, lessThan(plain.width + 40));
+    expect(marked.height, plain.height);
+    expect(marked.right, closeTo(390, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('short user bubble with clock header still shrink-wraps', (
     tester,
   ) async {

@@ -1038,6 +1038,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get messageForwarded => 'آگے بھیجی گئی';
 
   @override
+  String get messageDictated => 'بول کر لکھی گئی';
+
+  @override
   String get messageForwardTitle => 'اس میں آگے بھیجیں…';
 
   @override

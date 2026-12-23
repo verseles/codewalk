@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/command_ids.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
@@ -331,14 +332,19 @@ class SessionComposerController extends ChangeNotifier {
       }
       if (_restoring.add(entry.commandId)) {
         final existingText = live.draft.text;
-        live.takeBackDraft(
+        final (:dictated, :text, :mentions) = splitDictated(
           entry.shownText,
-          restoredAttachments: entry.attachments,
+          entry.mentions,
         );
-        if (entry.mentions.isNotEmpty) {
+        live.takeBackDraft(
+          text,
+          restoredAttachments: entry.attachments,
+          dictated: dictated,
+        );
+        if (mentions.isNotEmpty) {
           final offset = existingText.isEmpty ? 0 : existingText.length + 1;
           final shifted = [
-            for (final m in entry.mentions)
+            for (final m in mentions)
               if (m.start != null && m.end != null)
                 m.withRange(m.start! + offset, m.end! + offset)
               else
@@ -609,7 +615,8 @@ class SessionComposerController extends ChangeNotifier {
   /// Returns whether the field may be cleared: only once the prompt belongs
   /// to a recorded admitted or uncertain entry. A [fromDraft] false send,
   /// such as a continue, takes nothing from the draft, so a session closed
-  /// meanwhile keeps its saved draft even when it reads the same.
+  /// meanwhile keeps its saved draft even when it reads the same. A
+  /// [dictated] prompt goes with the dictation mark (#659), added here alone.
   Future<bool> send(
     String text, {
     List<AttachmentRef> attachments = const [],
@@ -618,6 +625,7 @@ class SessionComposerController extends ChangeNotifier {
     CommandId? commandId,
     bool Function()? isCurrent,
     bool fromDraft = true,
+    bool dictated = false,
   }) async {
     final outbox = _outbox;
     if (!canSend ||
@@ -627,12 +635,16 @@ class SessionComposerController extends ChangeNotifier {
     }
     // Only steer and queue are the user's to choose.
     final as = delivery == Delivery.queue ? Delivery.queue : Delivery.steer;
+    final prompt = dictated
+        ? markDictated(text, mentions)
+        : (text: text, mentions: mentions);
     return _submit(
       outbox,
-      text,
+      prompt.text,
       as,
+      draftText: text,
       attachments: attachments,
-      mentions: mentions,
+      mentions: prompt.mentions,
       fromDraft: fromDraft,
       commandId: commandId,
       isCurrent: isCurrent,
@@ -640,11 +652,13 @@ class SessionComposerController extends ChangeNotifier {
   }
 
   /// Sending lasts until the automatic check of an uncertain send ends, so
-  /// the text still in the field cannot be sent twice meanwhile.
+  /// the text still in the field cannot be sent twice meanwhile. The field
+  /// holds [draftText], which is [text] without its dictation mark.
   Future<bool> _submit(
     PromptOutbox outbox,
     String text,
     Delivery as, {
+    required String draftText,
     List<AttachmentRef> attachments = const [],
     List<MentionRef> mentions = const [],
     bool fromDraft = true,
@@ -692,7 +706,7 @@ class SessionComposerController extends ChangeNotifier {
         // come back as its draft.
         if (result.entry case final entry?
             when fromDraft && entry.state != SubmissionKind.rejected) {
-          live.forgetDraft(text);
+          live.forgetDraft(draftText);
         }
         return false;
       }
@@ -713,7 +727,7 @@ class SessionComposerController extends ChangeNotifier {
         if (current) await _refresh();
         return false;
       }
-      if (!current) return _sent(text, fromDraft);
+      if (!current) return _sent(draftText, fromDraft);
       if (entry.state == SubmissionKind.uncertain) {
         notice = ComposerNotice.unconfirmed;
         await _refresh();
@@ -725,14 +739,14 @@ class SessionComposerController extends ChangeNotifier {
           await _refresh();
           return false;
         }
-        return _sent(text, fromDraft);
+        return _sent(draftText, fromDraft);
       }
       await _refresh();
       // Tracked once the ledger read holds it, so the page can show it.
       if (inGrace && _entry(entry.commandId) != null) {
         _sentInGrace.add(entry.commandId);
       }
-      return _sent(text, fromDraft);
+      return _sent(draftText, fromDraft);
     } finally {
       sending = false;
       _notify();
@@ -897,10 +911,12 @@ class SessionComposerController extends ChangeNotifier {
       }
       // Forgotten from a lease that was reopened meanwhile: never sent.
       if (!identical(outbox, _outbox)) return old.shownText;
+      final split = splitDictated(old.shownText, old.mentions);
       final sent = await _submit(
         outbox,
         old.shownText,
         old.delivery,
+        draftText: split.text,
         attachments: old.attachments,
         mentions: old.mentions,
       );
@@ -908,8 +924,8 @@ class SessionComposerController extends ChangeNotifier {
         if (old.attachments.isNotEmpty) {
           unawaited(live.attachments.restoreFromRefs(old.attachments));
         }
-        if (old.mentions.isNotEmpty && live.draft.text.isEmpty) {
-          restoreDraftMentions(old.mentions);
+        if (split.mentions.isNotEmpty && live.draft.text.isEmpty) {
+          restoreDraftMentions(split.mentions);
         }
       }
       return sent || _disposed ? null : old.shownText;

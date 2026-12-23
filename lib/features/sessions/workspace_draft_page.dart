@@ -198,6 +198,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   Future<void> _send(
     WorkspaceDraftController c, {
     bool Function()? isCurrent,
+    bool? dictated,
   }) async {
     _voice.currentState?.cancel();
     final sent = c.draft.text;
@@ -248,16 +249,23 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
         ),
       );
     }
-    return _sendPrompt(c, isCurrent: isCurrent, mentions: _completion.mentions);
+    return _sendPrompt(
+      c,
+      isCurrent: isCurrent,
+      dictated: dictated,
+      mentions: _completion.mentions,
+    );
   }
 
   Future<void> _sendPrompt(
     WorkspaceDraftController c, {
     bool Function()? isCurrent,
+    bool? dictated,
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
   }) => c.sendFirstPrompt(
     isCurrent: isCurrent,
+    dictated: dictated,
     mentions: mentions,
     serverCommand: serverCommand,
     onBound: (ref, _, _) {

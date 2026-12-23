@@ -1,3 +1,4 @@
+import 'package:codewalk/features/sessions/message_action_bar.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/features/settings/read_aloud_settings_page.dart';
 import 'package:codewalk/features/voice/read_aloud_actions.dart';
@@ -119,6 +120,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.active, isNull);
     expect(find.byKey(const ValueKey('read-aloud-pill')), findsNothing);
+  });
+
+  testWidgets('a dictated message is read without its mark (#659)', (
+    tester,
+  ) async {
+    MessageAction? read;
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) {
+            read = readAloudAction(
+              context,
+              _session,
+              UserInput(
+                meta: _agent('').meta,
+                text: '🎙️ Hello there',
+                delivery: const OpenValue.known(DeliveryState.delivered),
+                confirmed: true,
+              ),
+            );
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    read!.onSelected(tester.element(find.byType(SizedBox).first));
+    await tester.pumpAndSettle();
+    expect(synth.requests.single.text, 'Hello there');
+    await controller.stop();
   });
 
   testWidgets('switched off, messages offer no Read aloud', (tester) async {

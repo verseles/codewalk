@@ -20,6 +20,7 @@ import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/markdown_image_scope.dart';
 import '../../shared/rendering/markdown_link_opener.dart';
 import '../../shared/rendering/reply_code.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -765,7 +766,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     // Without the new session's name, the list shows it once it reads it.
     if (ref == null) return;
     if (drafts != null && draft != null && draft.isNotEmpty) {
-      drafts.save(ref, draft);
+      final (:dictated, :text, mentions: _) = splitDictated(draft);
+      drafts.save(ref, text, dictated: dictated);
       await drafts.flush();
     }
     // The workspace shows a session through its route, as a list row does;

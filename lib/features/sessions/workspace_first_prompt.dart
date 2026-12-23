@@ -69,6 +69,7 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
     if (!mounted || identical(_attempted, intent) || !w.owns(intent)) return;
     _attempted = intent;
     if (live.draft.text.isEmpty && intent.text.isNotEmpty) {
+      live.draft.dictated = intent.dictated;
       live.draft.text = intent.text;
     }
     if (!w.owns(intent)) return;
@@ -101,6 +102,7 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
       intent.text,
       attachments: intent.attachments,
       mentions: intent.mentions,
+      dictated: intent.dictated,
       commandId: intent.commandId,
       isCurrent: () => w.owns(intent),
     );

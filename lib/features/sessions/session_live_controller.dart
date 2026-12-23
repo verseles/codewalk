@@ -275,11 +275,13 @@ class SessionLiveController extends ChangeNotifier
   Future<void> _restoreDraft() async {
     final drafts = this.drafts;
     if (drafts == null) return;
-    final text = await drafts.read(session);
+    final stored = await drafts.readDraft(session);
     _draftRead = true;
     if (_disposed) return;
-    if (!_draftEdited && text != null && draft.text.isEmpty) {
+    if (!_draftEdited && stored != null && draft.text.isEmpty) {
+      final (:text, :dictated) = stored;
       _applyingDraft = true;
+      draft.dictated = dictated;
       draft.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -299,7 +301,7 @@ class SessionLiveController extends ChangeNotifier
     _draftEdited = true;
     // Saved before the stored draft is read too: the store reads first and
     // never writes over a record it could not read.
-    drafts?.save(session, text);
+    drafts?.save(session, text, dictated: draft.dictated);
   }
 
   /// A prompt sent after an earlier screen of this session closed was shown
@@ -329,12 +331,15 @@ class SessionLiveController extends ChangeNotifier
   }
 
   /// Puts the text (and any staged attachments) of a waiting message the user
-  /// took back to edit (#486) into the draft, after anything already there.
+  /// took back to edit (#486) into the draft, after anything already there;
+  /// [dictated] when it was sent with the dictation mark (#659).
   void takeBackDraft(
     String text, {
     List<AttachmentRef> restoredAttachments = const [],
+    bool dictated = false,
   }) {
     if (text.isNotEmpty) {
+      draft.dictated |= dictated;
       final current = draft.text;
       final next = current.isEmpty ? text : '$current\n$text';
       draft.value = TextEditingValue(
@@ -356,8 +361,10 @@ class SessionLiveController extends ChangeNotifier
   /// so a tab shown again is still where it was. A recalled prompt is not
   /// saved as the draft: the saved draft stays what the user was writing.
   late final recall = SessionInputRecall(
-    show: (value) {
+    dictated: () => draft.dictated,
+    show: (value, {dictated}) {
       _applyingDraft = true;
+      if (dictated != null) draft.dictated = dictated;
       draft.value = value;
       _applyingDraft = false;
     },

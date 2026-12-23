@@ -1046,6 +1046,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get messageForwarded => 'Переслано';
 
   @override
+  String get messageDictated => 'Продиктовано';
+
+  @override
   String get messageForwardTitle => 'Переслать в…';
 
   @override

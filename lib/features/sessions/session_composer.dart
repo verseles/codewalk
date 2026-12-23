@@ -14,7 +14,9 @@ import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/goal_seen_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/dictation_icon.dart';
 import '../../shared/sessions/composer_mentions.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
@@ -371,7 +373,10 @@ class _SessionComposerState extends State<SessionComposer> {
   Future<void> _sendAgain(CommandId id) async {
     final draft = _text;
     final text = await widget.controller.sendAgain(id);
-    if (text != null && draft.text.isEmpty) draft.text = text;
+    if (text == null || draft.text.isNotEmpty) return;
+    final split = splitDictated(text);
+    draft.hasDictation = split.dictated;
+    draft.text = split.text;
   }
 
   void _textChanged() => setState(() {});
@@ -459,7 +464,7 @@ class _SessionComposerState extends State<SessionComposer> {
 
   /// [isCurrent] withdraws a send nobody pressed Send for, up to the moment
   /// the prompt is recorded (#620).
-  Future<void> _send({bool Function()? isCurrent}) async {
+  Future<void> _send({bool Function()? isCurrent, bool? dictated}) async {
     // A dictation in flight ends first, so nothing it hears lands after the
     // text is read.
     _voice.currentState?.cancel();
@@ -544,6 +549,7 @@ class _SessionComposerState extends State<SessionComposer> {
       mentions: sentMentions,
       delivery: delivery,
       isCurrent: isCurrent,
+      dictated: dictated ?? draft.hasDictation,
     );
     // Text or attachments added while the send was pending stay untouched.
     if (clear) {
@@ -697,17 +703,25 @@ class _SessionComposerState extends State<SessionComposer> {
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
-            child: Text(
+            child: Text.rich(
               () {
-                final text = _preview(entry.shownText);
+                final (:dictated, text: shown, mentions: _) = splitDictated(
+                  entry.shownText,
+                );
+                final text = _preview(shown);
                 final summary = entry.attachments.isEmpty
                     ? text
                     : text.isEmpty
                     ? l10n.attachmentCountLabel(entry.attachments.length)
                     : '$text · ${l10n.attachmentCountLabel(entry.attachments.length)}';
-                return entry.forwarded
-                    ? '${l10n.messageForwarded} · $summary · $status'
-                    : '$summary · $status';
+                return TextSpan(
+                  children: [
+                    if (entry.forwarded)
+                      TextSpan(text: '${l10n.messageForwarded} · '),
+                    if (dictated) dictationIconSpan(),
+                    TextSpan(text: '$summary · $status'),
+                  ],
+                );
               }(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

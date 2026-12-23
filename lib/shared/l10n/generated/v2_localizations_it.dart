@@ -1052,6 +1052,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get messageForwarded => 'Inoltrato';
 
   @override
+  String get messageDictated => 'Dettato';
+
+  @override
   String get messageForwardTitle => 'Inoltra a…';
 
   @override

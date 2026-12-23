@@ -1048,6 +1048,9 @@ class V2LocalizationsPt extends V2Localizations {
   String get messageForwarded => 'Encaminhada';
 
   @override
+  String get messageDictated => 'Ditada';
+
+  @override
   String get messageForwardTitle => 'Encaminhar para…';
 
   @override

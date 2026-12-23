@@ -1985,6 +1985,12 @@ abstract class V2Localizations {
   /// **'Forwarded'**
   String get messageForwarded;
 
+  /// What a screen reader says for the mark of a dictated message (#659)
+  ///
+  /// In en, this message translates to:
+  /// **'Dictated'**
+  String get messageDictated;
+
   /// V2 forward a message (#542)
   ///
   /// In en, this message translates to:

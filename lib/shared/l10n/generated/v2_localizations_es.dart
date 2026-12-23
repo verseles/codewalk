@@ -1053,6 +1053,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get messageForwarded => 'Reenviado';
 
   @override
+  String get messageDictated => 'Dictado';
+
+  @override
   String get messageForwardTitle => 'Reenviar a…';
 
   @override

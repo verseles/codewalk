@@ -924,6 +924,17 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Given** a draft while the server is offline or a send is in flight
 - **Then** the mic stays off and keeps the "Voice input" tooltip
 
+### V2 dictated messages
+
+- **Given** the composer's mic wrote part of a draft (#659), with any recognizer, by tap, hold or Quote speaking, in a conversation or a new chat
+- **Then** the draft remembers it through later edits, relaunches and its saved copy, and shows nothing of it; a dictation that wrote nothing, or took its words back, leaves the draft as it was, and a field left without words, or replaced by a quick reply, forgets it (Undo brings it back); the system keyboard's own dictation is not seen
+- **When** that draft is sent
+- **Then** the message starts with 🎙️ (U+1F399 U+FE0F), which tells the agent, in plain text on every harness, that some words may be misheard: on the same line before running text, on a line of its own before a quote, a list, a heading, a code fence or any other Markdown block; mentions stay on their words
+- **Then** a `/` command (local, the server's or unknown), the `!` shell, Continue, a tapped reply and a message of attachments alone never carry it
+- **Then** a message that goes back to the field (taken back, a failed Send again, rewind or redo, Up and Down, a fork before a prompt, a new chat's first prompt) comes without the 🎙️, which returns once, at the start, with the next send
+- **Then** the user's bubble, live or in history, and the line of a send that failed or is not confirmed show the app's outlined microphone in the emoji's place, in the text's color and size, and a screen reader says "Dictated"; a 🎙️ from another app shows the same, with or without U+FE0F, but one anywhere else in the text, or alone, stays an emoji, as does one in a message too long to render rich
+- **Then** Copy all and Forward keep the 🎙️, a selection copies only the words, and Read aloud leaves it out; a session title a harness takes from the message keeps it
+
 ### V2 conversation status bar
 
 - **Given** an open conversation, whether or not it can send prompts, a sub-agent's included

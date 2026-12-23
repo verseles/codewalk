@@ -90,6 +90,7 @@ final class WorkspaceDraftEntry {
     required this.key,
     required this.text,
     this.mentions = const [],
+    this.dictated = false,
     this.status = WorkspaceDraftStatus.ready,
     this.fenceCommandId,
     this.createdSession,
@@ -98,6 +99,9 @@ final class WorkspaceDraftEntry {
   final WorkspaceDraftKey key;
   final String text;
   final List<MentionRef> mentions;
+
+  /// Whether the mic wrote part of [text] (#659).
+  final bool dictated;
   final WorkspaceDraftStatus status;
   final String? fenceCommandId;
   final SessionRef? createdSession;
@@ -105,6 +109,7 @@ final class WorkspaceDraftEntry {
   WorkspaceDraftEntry copyWith({
     String? text,
     List<MentionRef>? mentions,
+    bool? dictated,
     WorkspaceDraftStatus? status,
     String? fenceCommandId,
     SessionRef? createdSession,
@@ -112,6 +117,7 @@ final class WorkspaceDraftEntry {
     key: key,
     text: text ?? this.text,
     mentions: mentions ?? this.mentions,
+    dictated: dictated ?? this.dictated,
     status: status ?? this.status,
     fenceCommandId: status == WorkspaceDraftStatus.ready
         ? null
@@ -128,6 +134,7 @@ final class WorkspaceDraftEntry {
           other.key == key &&
           other.text == text &&
           listEquals(other.mentions, mentions) &&
+          other.dictated == dictated &&
           other.status == status &&
           other.fenceCommandId == fenceCommandId &&
           other.createdSession == createdSession;
@@ -137,6 +144,7 @@ final class WorkspaceDraftEntry {
     key,
     text,
     Object.hashAll(mentions),
+    dictated,
     status,
     fenceCommandId,
     createdSession,
@@ -171,6 +179,7 @@ final class WorkspaceDraftStore {
   final _blocked = <WorkspaceDraftKey>{};
   final _pending = <WorkspaceDraftKey, String>{};
   final _pendingMentions = <WorkspaceDraftKey, List<MentionRef>>{};
+  final _pendingDictated = <WorkspaceDraftKey, bool>{};
   final _owners = <WorkspaceDraftKey, void Function(String text)>{};
   Timer? _timer;
 
@@ -187,6 +196,7 @@ final class WorkspaceDraftStore {
             : (stored ?? WorkspaceDraftEntry(key: key, text: pending)).copyWith(
                 text: pending,
                 mentions: pendingMentions,
+                dictated: _pendingDictated[key],
               );
       });
 
@@ -239,9 +249,11 @@ final class WorkspaceDraftStore {
     WorkspaceDraftKey key,
     String text, {
     List<MentionRef> mentions = const [],
+    bool dictated = false,
   }) {
     _pending[key] = text;
     _pendingMentions[key] = List<MentionRef>.unmodifiable(mentions);
+    _pendingDictated[key] = dictated;
     _timer ??= Timer(delay, () {
       _timer = null;
       unawaited(flush());
@@ -252,6 +264,7 @@ final class WorkspaceDraftStore {
     if (_pending[key] == text) {
       _pending.remove(key);
       _pendingMentions.remove(key);
+      _pendingDictated.remove(key);
     }
     unawaited(
       _executor.run(indexKey, () async {
@@ -267,19 +280,23 @@ final class WorkspaceDraftStore {
     _timer = null;
     final batch = Map.of(_pending);
     final mentionBatch = Map.of(_pendingMentions);
+    final dictatedBatch = Map.of(_pendingDictated);
     await Future.wait([
       for (final MapEntry(:key, :value) in batch.entries)
         _executor.run(indexKey, () async {
           final mentions = mentionBatch[key] ?? const <MentionRef>[];
+          final dictated = dictatedBatch[key] ?? false;
           // Reads ahead of this write must still see the pending edit. A
           // newer edit made while the batch waited belongs to the next write.
           if (_pending[key] == value) {
             _pending.remove(key);
             _pendingMentions.remove(key);
+            _pendingDictated.remove(key);
           }
           if (!await _writable(key)) {
             _pending.putIfAbsent(key, () => value);
             _pendingMentions.putIfAbsent(key, () => mentions);
+            _pendingDictated.putIfAbsent(key, () => dictated);
             return;
           }
           final current = _saved[key];
@@ -290,10 +307,11 @@ final class WorkspaceDraftStore {
             return;
           }
           final entry = (current ?? WorkspaceDraftEntry(key: key, text: value))
-              .copyWith(text: value, mentions: mentions);
+              .copyWith(text: value, mentions: mentions, dictated: dictated);
           if (!await _reserve(key) || !await _persist(entry)) {
             _pending.putIfAbsent(key, () => value);
             _pendingMentions.putIfAbsent(key, () => mentions);
+            _pendingDictated.putIfAbsent(key, () => dictated);
           }
         }),
     ]);
@@ -305,6 +323,7 @@ final class WorkspaceDraftStore {
     required String commandId,
     required String text,
     List<MentionRef> mentions = const [],
+    bool dictated = false,
   }) async {
     await flush();
     return _executor.run(indexKey, () async {
@@ -320,6 +339,7 @@ final class WorkspaceDraftStore {
           key: key,
           text: text,
           mentions: List<MentionRef>.unmodifiable(mentions),
+          dictated: dictated,
           status: WorkspaceDraftStatus.creating,
           fenceCommandId: commandId,
         ),
@@ -355,17 +375,24 @@ final class WorkspaceDraftStore {
     final edited = _pending[key] ?? current.text;
     if (edited == text) {
       _pending.remove(key);
+      _pendingMentions.remove(key);
+      _pendingDictated.remove(key);
       await _remove(key);
       _owners[key]?.call(text);
     } else {
       await _persist(
-        current.copyWith(text: edited, status: WorkspaceDraftStatus.ready),
+        current.copyWith(
+          text: edited,
+          dictated: _pendingDictated[key],
+          status: WorkspaceDraftStatus.ready,
+        ),
       );
     }
   });
   Future<void> clear(WorkspaceDraftKey key) {
     _pending.remove(key);
     _pendingMentions.remove(key);
+    _pendingDictated.remove(key);
     return _executor.run(indexKey, () async {
       if (await _writable(key)) await _remove(key);
     });
@@ -465,6 +492,7 @@ final class WorkspaceDraftStore {
     'text': entry.text,
     if (entry.mentions.isNotEmpty)
       'mentions': encodeMentionRefs(entry.mentions),
+    if (entry.dictated) 'dictated': true,
     'status': entry.status.name,
     if (entry.fenceCommandId != null) 'fenceCommandId': entry.fenceCommandId,
     if (entry.createdSession != null)
@@ -510,6 +538,7 @@ final class WorkspaceDraftStore {
         key: key,
         text: json['text'] as String,
         mentions: decodeMentionRefs(json['mentions']),
+        dictated: json['dictated'] == true,
         status: status,
         fenceCommandId: fence,
         createdSession: ref,

@@ -520,6 +520,35 @@ void main() {
     expect(rig.controller.status, WorkspaceDraftStatus.bound);
   });
 
+  test('a dictated draft hands its first prompt off as one (#659)', () async {
+    await rig.setupServerAndProjects();
+    final c = rig.controller;
+    await c.openDraft(directory: '/work/project-a');
+    c.draft
+      ..dictated = true
+      ..text = 'spoken';
+    await c.openDraft(directory: '/work/project-b');
+    expect(c.draft.dictated, isFalse);
+    await c.openDraft(directory: '/work/project-a');
+    expect(c.draft.text, 'spoken');
+    expect(c.draft.dictated, isTrue);
+
+    rig.actions.createdSessionRef = const SessionRef(
+      HostId('profile_srv1'),
+      HarnessInstanceId('profile_srv1'),
+      'ses_created',
+    );
+    final pending = c.sendFirstPrompt(onBound: (_, _, _) {});
+    await rig.completeCreatedRead();
+    expect(await pending, isTrue);
+    expect(c.entry?.dictated, isTrue);
+    expect(c.entry?.text, 'spoken');
+    c.locationChanged('/s/profile_srv1/ses_created');
+    final handoff = c.firstPromptFor(c.entry!.createdSession!);
+    expect(handoff?.text, 'spoken');
+    expect(handoff?.dictated, isTrue);
+  });
+
   test(
     'refresh during draft: background catalog reload does not exit draft',
     () async {

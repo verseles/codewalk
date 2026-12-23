@@ -1033,6 +1033,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get messageForwarded => 'ফরওয়ার্ড করা';
 
   @override
+  String get messageDictated => 'ডিকটেট করা';
+
+  @override
   String get messageForwardTitle => 'এতে ফরওয়ার্ড…';
 
   @override

@@ -1058,6 +1058,9 @@ class V2LocalizationsDe extends V2Localizations {
   String get messageForwarded => 'Weitergeleitet';
 
   @override
+  String get messageDictated => 'Diktiert';
+
+  @override
   String get messageForwardTitle => 'Weiterleiten an…';
 
   @override

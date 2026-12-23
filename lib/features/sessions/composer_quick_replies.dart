@@ -16,6 +16,7 @@ import 'composer_completion_controller.dart';
 import 'composer_extras.dart';
 import 'composer_extras_panel.dart';
 import 'composer_goal.dart';
+import 'composer_text_controller.dart';
 import 'quick_reply_editor.dart';
 import 'quick_reply_runner.dart';
 import 'session_selection_host.dart';
@@ -130,13 +131,16 @@ final class ComposerQuickReplies {
     extras.dispose();
   }
 
-  /// The field and its mentions as the last reply found them.
-  (TextEditingValue, List<MentionRef>)? _before;
+  /// The field, its mentions and whether it was dictated as the last reply
+  /// found them.
+  (TextEditingValue, List<MentionRef>, bool)? _before;
 
   void _insert(QuickReply reply) {
     endDictation();
     final field = text();
-    _before = (field.value, List.of(completion().mentions));
+    _before = (field.value, List.of(completion().mentions), field.hasDictation);
+    // Nothing dictated is left in a replaced draft (#659).
+    if (reply.insert == QuickReplyInsert.replace) field.hasDictation = false;
     writing(() => field.value = insertQuickReply(field.value, reply));
     if (reply.insert == QuickReplyInsert.replace) {
       completion().clearMentions();
@@ -191,6 +195,7 @@ final class ComposerQuickReplies {
                     field.text != left) {
                   return;
                 }
+                field.hasDictation = before.$3;
                 writing(() => field.value = before.$1);
                 completion()
                   ..replaceMentions(before.$2)

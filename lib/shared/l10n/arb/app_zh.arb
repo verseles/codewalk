@@ -723,6 +723,7 @@
   "@messageForwarded": {
     "description": "V2 Group 8 #555/#554"
   },
+  "messageDictated": "语音输入",
   "messageForwardTitle": "转发到…",
   "@messageForwardTitle": {
     "description": "V2 forward a message (#542)"

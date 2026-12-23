@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show TextEditingValue, TextSelection;
 
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
+import '../../platform/sessions/session_draft_store.dart';
 import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/session_actions.dart';
@@ -36,6 +37,7 @@ final class WorkspaceFirstPrompt {
     required this.profile,
     this.attachments = const [],
     this.mentions = const [],
+    this.dictated = false,
     this.serverCommand,
   });
   final WorkspaceDraftKey key;
@@ -45,6 +47,9 @@ final class WorkspaceFirstPrompt {
   final EndpointProfile profile;
   final List<AttachmentRef> attachments;
   final List<MentionRef> mentions;
+
+  /// Whether the prompt goes with the dictation mark (#659).
+  final bool dictated;
   final ({String name, String arguments, int argumentsOffset})? serverCommand;
   SessionRef get session => summary.info.ref;
   String get location =>
@@ -93,7 +98,7 @@ class WorkspaceDraftController extends ChangeNotifier {
   final ComposerAttachmentsController attachments;
   final _activeDraftContexts = <WorkspaceDraftKey>{};
   final _unscopedProfiles = <String>{};
-  final _unscopedText = <String, String>{};
+  final _unscopedText = <String, SessionDraft>{};
   WorkspaceDraftKey? _currentKey;
   WorkspaceDraftEntry? _entry;
   WorkspaceDraftNotice _notice = WorkspaceDraftNotice.none;
@@ -131,7 +136,12 @@ class WorkspaceDraftController extends ChangeNotifier {
     _mentions = List<MentionRef>.unmodifiable(next);
     final key = _currentKey;
     if (key != null) {
-      _store.save(key, draft.text, mentions: _mentions);
+      _store.save(
+        key,
+        draft.text,
+        mentions: _mentions,
+        dictated: draft.dictated,
+      );
     }
   }
 
@@ -197,7 +207,9 @@ class WorkspaceDraftController extends ChangeNotifier {
 
   Future<void> openDraft({String? directory}) async {
     if (_disposed || _catalog.selectedProfile == null || _sending) return;
-    final carry = _currentKey == null ? draft.text : '';
+    final carry = _currentKey == null
+        ? (text: draft.text, dictated: draft.dictated)
+        : _noDraft;
     _intent++;
     _handoff = null;
     _restoreGeneration++;
@@ -334,7 +346,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     final key = _deriveKey();
     if (profile == _profile && key == _currentKey) return;
     if (_profile != null && _currentKey == null) {
-      _unscopedText[_profile!] = draft.text;
+      _unscopedText[_profile!] = (text: draft.text, dictated: draft.dictated);
     }
     unawaited(_store.flush());
     _intent++;
@@ -345,7 +357,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     _setCurrentKey(key);
     _entry = null;
     _notice = WorkspaceDraftNotice.none;
-    _setText(key == null ? _unscopedText[profile] ?? '' : '');
+    _setText(key == null ? _unscopedText[profile] ?? _noDraft : _noDraft);
     if (key != null && _activeDraftContexts.contains(key)) {
       _loading = true;
       unawaited(_restoreDraft(key));
@@ -355,8 +367,12 @@ class WorkspaceDraftController extends ChangeNotifier {
     _notify();
   }
 
-  void _setText(String text) {
+  static const SessionDraft _noDraft = (text: '', dictated: false);
+
+  void _setText(SessionDraft next) {
+    final text = next.text;
     _applyingDraft = true;
+    draft.dictated = next.dictated;
     draft.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -453,11 +469,14 @@ class WorkspaceDraftController extends ChangeNotifier {
 
   void _draftForgotten(String text) {
     if (_disposed || draft.text != text) return;
-    _setText('');
+    _setText(_noDraft);
     _notify();
   }
 
-  Future<void> _restoreDraft(WorkspaceDraftKey key, {String carry = ''}) async {
+  Future<void> _restoreDraft(
+    WorkspaceDraftKey key, {
+    SessionDraft carry = _noDraft,
+  }) async {
     final edit = _edit;
     final generation = _restoreGeneration;
     final entry = await _store.read(key);
@@ -468,11 +487,18 @@ class WorkspaceDraftController extends ChangeNotifier {
     _loading = false;
     if (edit == _edit) {
       _mentions = entry?.mentions ?? const [];
-      _setText(entry?.text ?? carry);
+      _setText(
+        entry == null ? carry : (text: entry.text, dictated: entry.dictated),
+      );
     }
     if (_store.isUnreadable(key)) _notice = WorkspaceDraftNotice.unreadable;
-    if (entry == null && carry.isNotEmpty) {
-      _store.save(key, carry, mentions: _mentions);
+    if (entry == null && carry.text.isNotEmpty) {
+      _store.save(
+        key,
+        carry.text,
+        mentions: _mentions,
+        dictated: carry.dictated,
+      );
     }
     _notify();
   }
@@ -485,9 +511,9 @@ class WorkspaceDraftController extends ChangeNotifier {
     _edit++;
     final key = _currentKey;
     if (key != null) {
-      _store.save(key, text, mentions: _mentions);
+      _store.save(key, text, mentions: _mentions, dictated: draft.dictated);
     } else if (_profile != null) {
-      _unscopedText[_profile!] = text;
+      _unscopedText[_profile!] = (text: text, dictated: draft.dictated);
     }
     _notify();
   }
@@ -512,6 +538,8 @@ class WorkspaceDraftController extends ChangeNotifier {
     _notify();
   }
 
+  /// [dictated] overrides the draft's own record, for a send that a spoken
+  /// word asked for (#669).
   Future<bool> sendFirstPrompt({
     required void Function(
       SessionRef session,
@@ -522,6 +550,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
     bool Function()? isCurrent,
+    bool? dictated,
   }) async {
     final key = _currentKey;
     final profile = _catalog.selectedProfile;
@@ -542,6 +571,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     // whole, and the draft stays as it was.
     bool going() => wanted() && (isCurrent?.call() ?? true);
     final text = draft.text;
+    final draftDictated = draft.dictated;
     final id = _commandIds();
     _sending = true;
     _notice = WorkspaceDraftNotice.none;
@@ -553,6 +583,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         commandId: id.value,
         text: text,
         mentions: sendMentions,
+        dictated: draftDictated,
       )) {
         if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
         return false;
@@ -653,6 +684,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         profile: profile,
         attachments: attachments.toAttachmentRefs(),
         mentions: sendMentions,
+        dictated: dictated ?? draftDictated,
         serverCommand: serverCommand,
       );
       _activeDraftContexts.remove(key);

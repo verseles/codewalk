@@ -1258,6 +1258,10 @@
   "@messageForwarded": {
     "description": "V2 Group 8 #555/#554"
   },
+  "messageDictated": "Dictated",
+  "@messageDictated": {
+    "description": "What a screen reader says for the mark of a dictated message (#659)"
+  },
   "messageForwardTitle": "Forward to…",
   "@messageForwardTitle": {
     "description": "V2 forward a message (#542)"

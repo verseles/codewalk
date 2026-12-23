@@ -21,8 +21,11 @@ final class _Field {
   _Field(this.history, [String text = '']) : value = _value(text);
   final List<String> history;
   TextEditingValue value;
+  bool dictated = false;
   late final SessionInputRecall recall = SessionInputRecall(
-    show: (next) {
+    dictated: () => dictated,
+    show: (next, {dictated}) {
+      if (dictated != null) this.dictated = dictated;
       value = next;
       recall.changed(next.text);
     },
@@ -90,6 +93,25 @@ void main() {
       field.up();
       expect(field.down(), isTrue);
       expect(field.value, _value('half', 2));
+    });
+
+    test('a dictated prompt comes back without its mark (#659)', () {
+      final field = _Field(['typed', '🎙️ spoken'], 'half')..dictated = true;
+      field.up();
+      expect(field.value, _value('spoken'));
+      expect(field.dictated, isTrue);
+      expect(field.recall.browsing, isTrue);
+      field
+        ..up()
+        ..up();
+      expect(field.value.text, 'typed');
+      expect(field.dictated, isFalse);
+      field
+        ..down()
+        ..down()
+        ..down();
+      expect(field.value.text, 'half');
+      expect(field.dictated, isTrue, reason: 'the draft was dictated');
     });
 
     test('nothing to recall leaves the key to the field', () {

@@ -623,6 +623,35 @@ void main() {
     expect(live.draft.text, isEmpty);
   });
 
+  testWidgets('a reply in place of a dictated draft is not dictated (#659)', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      replies: [
+        const QuickReply(
+          id: 'a',
+          text: 'Go on',
+          insert: QuickReplyInsert.replace,
+        ),
+      ],
+    );
+    live.draft
+      ..dictated = true
+      ..text = 'A long draft';
+    await plus(tester);
+    await tester.tap(find.byKey(_toggle));
+    await tester.pumpAndSettle();
+    await tester.tap(row('a'));
+    await tester.pumpAndSettle();
+    expect(live.draft.text, 'Go on');
+    expect(live.draft.dictated, isFalse);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(live.draft.text, 'A long draft');
+    expect(live.draft.dictated, isTrue);
+  });
+
   testWidgets('what a reply replaced can be brought back', (tester) async {
     await open(
       tester,

@@ -16,6 +16,7 @@ import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import 'composer_input.dart';
+import 'composer_text_controller.dart';
 
 /// The composer's mic (#307, native slice): a tap dictates into [text]
 /// through the recognizer chosen in Settings, a second tap stops; held down,
@@ -84,6 +85,9 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   String _before = '';
   String _after = '';
   String? _written;
+
+  /// Whether the draft had dictated words before this dictation (#659).
+  bool _wasDictated = false;
 
   /// The voice level: the latest target (0 to 1) and what is drawn, eased
   /// toward it each frame.
@@ -266,6 +270,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _before = value.text.substring(0, at);
     _after = value.text.substring(at);
     _written = value.text;
+    _wasDictated = widget.text.hasDictation;
     _target = 0;
     _level.value = 0;
     _floor = null;
@@ -307,6 +312,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _written = text;
     // Words heard: the device took the mic, so no refusal comes now.
     _onRefused = null;
+    widget.text.hasDictation = spoken.isNotEmpty || _wasDictated;
     widget.text.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: head.length),
