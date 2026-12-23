@@ -2601,6 +2601,22 @@ class V2LocalizationsUr extends V2Localizations {
       'اسسٹنٹ کے استدلال کے دوران گھومنے والی تجاویز دکھائیں یا چھپائیں۔';
 
   @override
+  String get settingsAppearanceQuotaBars => 'کوٹا بارز';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'کوٹا بارز کیسی دکھتی ہیں اور کیا گنتی ہیں۔';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'انداز';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'بلاکس';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'مسلسل';
+
+  @override
   String get settingsAppearanceSessionTabs => 'سیشن ٹیبز';
 
   @override

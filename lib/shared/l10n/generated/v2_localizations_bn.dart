@@ -2596,6 +2596,22 @@ class V2LocalizationsBn extends V2Localizations {
       'সহকারী যখন যুক্তি দিচ্ছে তখন ঘোরানো টিপস দেখান বা লুকান৷';
 
   @override
+  String get settingsAppearanceQuotaBars => 'কোটা বার';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'কোটা বার কেমন দেখায় এবং কী গণনা করে।';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'শৈলী';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'ব্লক';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'অবিচ্ছিন্ন';
+
+  @override
   String get settingsAppearanceSessionTabs => 'সেশন ট্যাব';
 
   @override

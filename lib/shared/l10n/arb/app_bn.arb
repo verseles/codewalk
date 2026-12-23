@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "চিন্তা করছে...",
   "settingsAppearanceComposerTips": "সুরকার টিপস",
   "settingsAppearanceComposerTipsDescription": "সহকারী যখন যুক্তি দিচ্ছে তখন ঘোরানো টিপস দেখান বা লুকান৷",
+  "settingsAppearanceQuotaBars": "কোটা বার",
+  "settingsAppearanceQuotaBarsDescription": "কোটা বার কেমন দেখায় এবং কী গণনা করে।",
+  "settingsAppearanceQuotaBarStyle": "শৈলী",
+  "settingsAppearanceQuotaBarBlocks": "ব্লক",
+  "settingsAppearanceQuotaBarContinuous": "অবিচ্ছিন্ন",
   "settingsAppearanceSessionTabs": "সেশন ট্যাব",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

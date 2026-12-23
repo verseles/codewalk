@@ -2649,6 +2649,22 @@ class V2LocalizationsFr extends V2Localizations {
       'Afficher ou masquer les conseils rotatifs pendant que l\'assistant réfléchit.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Barres de quota';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'Apparence des barres de quota et ce qu’elles comptent.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Style';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Blocs';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Continue';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Onglets de session';
 
   @override

@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "思考中...",
   "settingsAppearanceComposerTips": "コンポーザーヒント",
   "settingsAppearanceComposerTipsDescription": "アシスタントが推論中に回転表示されるヒントの表示/非表示を切り替えます。",
+  "settingsAppearanceQuotaBars": "クォータバー",
+  "settingsAppearanceQuotaBarsDescription": "クォータバーの見た目と、何を数えるかを設定します。",
+  "settingsAppearanceQuotaBarStyle": "スタイル",
+  "settingsAppearanceQuotaBarBlocks": "ブロック",
+  "settingsAppearanceQuotaBarContinuous": "連続",
   "settingsAppearanceSessionTabs": "セッションタブ",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

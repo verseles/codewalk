@@ -2579,6 +2579,22 @@ class V2LocalizationsAr extends V2Localizations {
       'إظهار أو إخفاء النصائح الدوارة أثناء استدلال المساعد.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'أشرطة الحصص';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'شكل أشرطة الحصص وما الذي تحسبه.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'النمط';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'كتل';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'متصل';
+
+  @override
   String get settingsAppearanceSessionTabs => 'تبويبات الجلسات';
 
   @override

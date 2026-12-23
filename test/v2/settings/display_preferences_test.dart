@@ -1,10 +1,13 @@
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
+import 'package:codewalk/features/settings/appearance_settings_page.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import '../storage/storage_fakes.dart';
 
@@ -70,6 +73,25 @@ void main() {
     expect(backend.values['cw2.settings.showRecentSessions'], isFalse);
   });
 
+  test('the quota bar choices are kept, the defaults unwritten', () async {
+    final backend = FakeMetadataBackend();
+    final first = controller(backend);
+    addTearDown(first.dispose);
+    await first.initialize();
+    expect(first.quotaBarBlocks, isTrue);
+    first.setQuotaBarBlocks(false);
+    await first.flush();
+    expect(backend.values['cw2.settings.quotaBarBlocks'], isFalse);
+
+    final second = controller(backend);
+    addTearDown(second.dispose);
+    await second.initialize();
+    expect(second.quotaBarBlocks, isFalse);
+    second.setQuotaBarBlocks(true);
+    await second.flush();
+    expect(backend.values.keys, isNot(contains('cw2.settings.quotaBarBlocks')));
+  });
+
   testWidgets('Settings > Appearance toggles the tab strip', (tester) async {
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1;
@@ -122,6 +144,43 @@ void main() {
     await tester.pumpAndSettle();
     await graph.preferences.flush();
     expect(backend.values['cw2.settings.showSessionTabs'], isFalse);
+  });
+
+  testWidgets('Settings > Appearance chooses the quota bars (#664)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = controller(FakeMetadataBackend());
+    addTearDown(preferences.dispose);
+    await preferences.initialize();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController>.value(
+        value: preferences,
+        child: const MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(body: AppearanceSettingsPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings_quota_bar_style')),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continuous'));
+    await tester.pumpAndSettle();
+    expect(preferences.quotaBarBlocks, isTrue);
+    await tester.tap(find.text('Continuous'));
+    await tester.pumpAndSettle();
+    expect(preferences.quotaBarBlocks, isFalse);
+    await tester.tap(find.text('Blocks'));
+    await tester.pumpAndSettle();
+    expect(preferences.quotaBarBlocks, isTrue);
   });
 
   test(

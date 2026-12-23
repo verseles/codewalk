@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "Nachdenken...",
   "settingsAppearanceComposerTips": "Composer-Tipps",
   "settingsAppearanceComposerTipsDescription": "Rotierende Tipps anzeigen oder ausblenden, während der Assistent nachdenkt.",
+  "settingsAppearanceQuotaBars": "Kontingentbalken",
+  "settingsAppearanceQuotaBarsDescription": "Wie die Kontingentbalken aussehen und was sie zählen.",
+  "settingsAppearanceQuotaBarStyle": "Stil",
+  "settingsAppearanceQuotaBarBlocks": "Blöcke",
+  "settingsAppearanceQuotaBarContinuous": "Durchgehend",
   "settingsAppearanceSessionTabs": "Sitzungs-Tabs",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

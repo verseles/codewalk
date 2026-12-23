@@ -2501,6 +2501,22 @@ class V2LocalizationsKo extends V2Localizations {
       '어시스턴트가 생각하는 동안 순환되는 팁의 표시 여부를 설정합니다.';
 
   @override
+  String get settingsAppearanceQuotaBars => '할당량 막대';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      '할당량 막대의 모양과 표시할 값을 설정합니다.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => '스타일';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => '블록';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => '연속';
+
+  @override
   String get settingsAppearanceSessionTabs => '세션 탭';
 
   @override

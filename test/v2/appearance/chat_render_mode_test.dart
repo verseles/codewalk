@@ -228,6 +228,8 @@ void main() {
               )
               .first,
         );
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey(key)));
         await tester.pumpAndSettle();
       }

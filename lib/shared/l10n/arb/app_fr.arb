@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "Réflexion...",
   "settingsAppearanceComposerTips": "Conseils de l''éditeur de message",
   "settingsAppearanceComposerTipsDescription": "Afficher ou masquer les conseils rotatifs pendant que l''assistant réfléchit.",
+  "settingsAppearanceQuotaBars": "Barres de quota",
+  "settingsAppearanceQuotaBarsDescription": "Apparence des barres de quota et ce qu’elles comptent.",
+  "settingsAppearanceQuotaBarStyle": "Style",
+  "settingsAppearanceQuotaBarBlocks": "Blocs",
+  "settingsAppearanceQuotaBarContinuous": "Continue",
   "settingsAppearanceSessionTabs": "Onglets de session",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

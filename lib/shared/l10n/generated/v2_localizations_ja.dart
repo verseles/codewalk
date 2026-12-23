@@ -2500,6 +2500,22 @@ class V2LocalizationsJa extends V2Localizations {
       'アシスタントが推論中に回転表示されるヒントの表示/非表示を切り替えます。';
 
   @override
+  String get settingsAppearanceQuotaBars => 'クォータバー';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'クォータバーの見た目と、何を数えるかを設定します。';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'スタイル';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'ブロック';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => '連続';
+
+  @override
   String get settingsAppearanceSessionTabs => 'セッションタブ';
 
   @override

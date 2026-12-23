@@ -17,6 +17,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_controller.dart';
 import 'provider_quota_brand.dart';
 import 'provider_quota_controller.dart';
+import 'quota_bar.dart';
 
 const _dash = '—';
 
@@ -361,6 +362,7 @@ class _WindowLine extends StatelessWidget {
     final l10n = context.v2L10n;
     final theme = Theme.of(context);
     final used = window.usedPercent;
+    final label = providerQuotaWindowLabel(window, l10n);
     final details = [
       if (window.unlimited) l10n.providerQuotaUnlimited,
       if (!window.unlimited && used != null)
@@ -375,19 +377,11 @@ class _WindowLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            providerQuotaWindowLabel(window, l10n),
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(label, style: theme.textTheme.bodySmall),
           if (used != null && !window.unlimited)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
-              child: LinearProgressIndicator(
-                value: (used / 100).clamp(0, 1).toDouble(),
-                minHeight: 4,
-                color: _usageColor(theme, used),
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
+              child: QuotaBar(used: used, label: label),
             ),
           Text(
             details.isEmpty ? _dash : details.join(' · '),
@@ -536,21 +530,21 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
       );
     }
     final used = tightest.usedPercent!;
+    final label = providerQuotaWindowLabel(tightest, l10n);
     final bar = Row(
       key: const ValueKey('provider-quota-group-bar'),
       children: [
         Expanded(
-          child: LinearProgressIndicator(
-            value: (used / 100).clamp(0, 1).toDouble(),
-            minHeight: 4,
-            color: _usageColor(theme, used),
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          ),
+          child: QuotaBar(used: used, label: label),
         ),
         const SizedBox(width: 8),
-        Text(
-          '${used.round()}% · ${providerQuotaWindowLabel(tightest, l10n)}',
-          style: muted,
+        // The longest window name fits on one line on a common phone; beyond
+        // that the text wraps, so the bar keeps a few blocks.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: min(280, MediaQuery.sizeOf(context).width - 104),
+          ),
+          child: Text('${used.round()}% · $label', style: muted),
         ),
       ],
     );
@@ -835,11 +829,4 @@ String _resetText(DateTime value, Locale locale) {
   } on ArgumentError {
     return DateFormat.MMMd('en').add_Hm().format(local);
   }
-}
-
-Color _usageColor(ThemeData theme, num used) {
-  final scheme = theme.colorScheme;
-  if (used >= 85) return scheme.error;
-  if (used >= 65) return scheme.tertiary;
-  return scheme.primary;
 }

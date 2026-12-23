@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "Pensando...",
   "settingsAppearanceComposerTips": "Consejos del compositor",
   "settingsAppearanceComposerTipsDescription": "Mostrar u ocultar consejos rotativos mientras el asistente razona.",
+  "settingsAppearanceQuotaBars": "Barras de cuota",
+  "settingsAppearanceQuotaBarsDescription": "Cómo se ven las barras de cuota y qué cuentan.",
+  "settingsAppearanceQuotaBarStyle": "Estilo",
+  "settingsAppearanceQuotaBarBlocks": "Bloques",
+  "settingsAppearanceQuotaBarContinuous": "Continua",
   "settingsAppearanceSessionTabs": "Pestañas de sesión",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

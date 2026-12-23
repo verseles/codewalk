@@ -4678,6 +4678,36 @@ abstract class V2Localizations {
   /// **'Show or hide rotating tips while the assistant is reasoning.'**
   String get settingsAppearanceComposerTipsDescription;
 
+  /// No description provided for @settingsAppearanceQuotaBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota bars'**
+  String get settingsAppearanceQuotaBars;
+
+  /// No description provided for @settingsAppearanceQuotaBarsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How provider quota bars look and what they count.'**
+  String get settingsAppearanceQuotaBarsDescription;
+
+  /// No description provided for @settingsAppearanceQuotaBarStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get settingsAppearanceQuotaBarStyle;
+
+  /// No description provided for @settingsAppearanceQuotaBarBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks'**
+  String get settingsAppearanceQuotaBarBlocks;
+
+  /// No description provided for @settingsAppearanceQuotaBarContinuous.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous'**
+  String get settingsAppearanceQuotaBarContinuous;
+
   /// Appearance toggle that shows the session tab strip
   ///
   /// In en, this message translates to:

@@ -3230,6 +3230,11 @@
     "description": "CodeWalk UI string — settingsAppearanceComposerTips"
   },
   "settingsAppearanceComposerTipsDescription": "Show or hide rotating tips while the assistant is reasoning.",
+  "settingsAppearanceQuotaBars": "Quota bars",
+  "settingsAppearanceQuotaBarsDescription": "How provider quota bars look and what they count.",
+  "settingsAppearanceQuotaBarStyle": "Style",
+  "settingsAppearanceQuotaBarBlocks": "Blocks",
+  "settingsAppearanceQuotaBarContinuous": "Continuous",
   "settingsAppearanceSessionTabs": "Session tabs",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

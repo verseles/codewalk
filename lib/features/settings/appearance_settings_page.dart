@@ -210,6 +210,20 @@ class AppearanceSettingsPage extends StatelessWidget {
                 onChanged: p.setConversationTextScale,
               ),
             ]),
+            _card(context, l.settingsAppearanceQuotaBars, [
+              Text(l.settingsAppearanceQuotaBarsDescription),
+              const SizedBox(height: 12),
+              _choice<bool>(
+                key: const ValueKey('settings_quota_bar_style'),
+                label: l.settingsAppearanceQuotaBarStyle,
+                value: p.quotaBarBlocks,
+                options: {
+                  true: l.settingsAppearanceQuotaBarBlocks,
+                  false: l.settingsAppearanceQuotaBarContinuous,
+                },
+                onChanged: p.setQuotaBarBlocks,
+              ),
+            ]),
             _card(context, l.settingsAppearanceMathRendering, [
               SwitchListTile.adaptive(
                 key: const ValueKey('settings_toggle_math_rendering'),

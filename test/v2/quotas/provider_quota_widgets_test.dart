@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_brand.dart';
 import 'package:codewalk/features/quotas/provider_quota_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_widgets.dart';
+import 'package:codewalk/features/quotas/quota_bar.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations_en.dart';
@@ -100,6 +102,7 @@ void main() {
   late HostsController hosts;
   late ProviderQuotaController quotas;
   late ScriptedSource source;
+  late AppPreferencesController preferences;
 
   setUp(() async {
     clock = at;
@@ -114,6 +117,10 @@ void main() {
     repository.secrets[profileId] = 'pw';
     hosts = HostsController(repository: repository, prober: FakeProber());
     await hosts.load();
+    preferences = AppPreferencesController(
+      store: V2MetadataStore(backend: FakeMetadataBackend()),
+    );
+    await preferences.initialize();
     source = ScriptedSource(
       (enabled) => ProviderQuotaFetch(
         availability: ProviderLoginAvailability.available,
@@ -158,7 +165,10 @@ void main() {
     );
   });
 
-  tearDown(() => quotas.dispose());
+  tearDown(() {
+    quotas.dispose();
+    preferences.dispose();
+  });
 
   Future<void> pump(
     WidgetTester tester,
@@ -171,6 +181,9 @@ void main() {
         providers: [
           ChangeNotifierProvider<HostsController>.value(value: hosts),
           ChangeNotifierProvider<ProviderQuotaController?>.value(value: quotas),
+          ChangeNotifierProvider<AppPreferencesController>.value(
+            value: preferences,
+          ),
         ],
         child: MaterialApp(
           localizationsDelegates: V2Localizations.localizationsDelegates,
@@ -228,7 +241,7 @@ void main() {
       find.text('Login expired; use the service in OpenCode to renew it'),
       findsOneWidget,
     );
-    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+    expect(find.byType(QuotaBar), findsNWidgets(2));
 
     await tester.tap(find.byKey(const ValueKey('provider-quota-refresh')));
     await tester.pumpAndSettle();
@@ -492,6 +505,74 @@ void main() {
     expect(find.text('\$12.50 left'), findsOneWidget);
   });
 
+  /// The panel and the picker's bar of the same service.
+  const bothSurfaces = Column(
+    children: [
+      ProviderQuotaSection(profileId: profileId),
+      ProviderQuotaGroupBar(profileId: profileId, modelProviderId: 'openai'),
+    ],
+  );
+
+  testWidgets('the bar style applies to the panel and the picker (#664)', (
+    tester,
+  ) async {
+    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+    await pump(tester, bothSurfaces);
+    expect(find.byType(QuotaBar), findsNWidgets(3));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    preferences.setQuotaBarBlocks(false);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+  });
+
+  testWidgets('a narrow picker with enlarged text keeps its bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+      reports: [
+        report(QuotaProvider.gemini, [
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.weekly,
+            scope: 'Claude and GPT models',
+            usedPercent: 71,
+          ),
+        ], modelProviderId: 'google'),
+      ],
+    );
+    await quotas.setEnabled(profileId, QuotaProvider.gemini, true);
+    await pump(
+      tester,
+      const MediaQuery(
+        data: MediaQueryData(
+          size: Size(320, 640),
+          textScaler: TextScaler.linear(1.6),
+        ),
+        child: Column(
+          children: [
+            ProviderQuotaWatch(profileId: profileId),
+            ProviderQuotaGroupBar(
+              profileId: profileId,
+              modelProviderId: 'google',
+              padding: EdgeInsets.symmetric(horizontal: 16),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('71% · Weekly · Claude and GPT models'), findsOneWidget);
+    // At least three whole blocks.
+    expect(
+      tester.getSize(find.byType(QuotaBar)).width,
+      greaterThanOrEqualTo(28),
+    );
+  });
+
   testWidgets(
     'only the model picker names the program that told a reading (#663)',
     (tester) async {
@@ -643,7 +724,7 @@ void main() {
         modelProviderId: 'openai',
       ),
     );
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(QuotaBar), findsNothing);
     expect(find.byType(Text), findsNothing);
   });
 

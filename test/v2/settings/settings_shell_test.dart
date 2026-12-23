@@ -319,6 +319,25 @@ void main() {
     },
   );
 
+  settingsTest('searching for the quota bars finds Appearance (#664)', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('settings_navigation_search')),
+      'quota bars',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings_destination_appearance')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings_destination_servers')),
+      findsNothing,
+    );
+  });
+
   settingsTest(
     'wide filtering keeps detail; shrinking preserves selection and back',
     (tester) async {

@@ -2650,6 +2650,22 @@ class V2LocalizationsIt extends V2Localizations {
       'Mostra o nascondi i suggerimenti a rotazione mentre l\'assistente sta ragionando.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Barre delle quote';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'Come appaiono le barre delle quote e cosa contano.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Stile';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Blocchi';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Continua';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Schede delle sessioni';
 
   @override

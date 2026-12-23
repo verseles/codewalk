@@ -2653,6 +2653,22 @@ class V2LocalizationsDe extends V2Localizations {
       'Rotierende Tipps anzeigen oder ausblenden, während der Assistent nachdenkt.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Kontingentbalken';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'Wie die Kontingentbalken aussehen und was sie zählen.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Stil';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Blöcke';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Durchgehend';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Sitzungs-Tabs';
 
   @override

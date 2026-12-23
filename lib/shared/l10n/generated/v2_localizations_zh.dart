@@ -2456,6 +2456,21 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceComposerTipsDescription => '在助手进行推理时显示或隐藏循环提示。';
 
   @override
+  String get settingsAppearanceQuotaBars => '配额条';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription => '配额条的外观以及显示的内容。';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => '样式';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => '分块';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => '连续';
+
+  @override
   String get settingsAppearanceSessionTabs => '会话标签页';
 
   @override

@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "सोच रहा है...",
   "settingsAppearanceComposerTips": "कंपोज़र युक्तियाँ",
   "settingsAppearanceComposerTipsDescription": "जब सहायक विचार कर रहा हो तो घूमती हुई युक्तियाँ दिखाएं या छिपाएं।",
+  "settingsAppearanceQuotaBars": "कोटा बार",
+  "settingsAppearanceQuotaBarsDescription": "कोटा बार कैसे दिखते हैं और वे क्या गिनते हैं।",
+  "settingsAppearanceQuotaBarStyle": "शैली",
+  "settingsAppearanceQuotaBarBlocks": "ब्लॉक",
+  "settingsAppearanceQuotaBarContinuous": "निरंतर",
   "settingsAppearanceSessionTabs": "सत्र टैब",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

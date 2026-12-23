@@ -2079,6 +2079,11 @@
   "chatStatusThinking": "جاري التفكير...",
   "settingsAppearanceComposerTips": "نصائح الملحِّن",
   "settingsAppearanceComposerTipsDescription": "إظهار أو إخفاء النصائح الدوارة أثناء استدلال المساعد.",
+  "settingsAppearanceQuotaBars": "أشرطة الحصص",
+  "settingsAppearanceQuotaBarsDescription": "شكل أشرطة الحصص وما الذي تحسبه.",
+  "settingsAppearanceQuotaBarStyle": "النمط",
+  "settingsAppearanceQuotaBarBlocks": "كتل",
+  "settingsAppearanceQuotaBarContinuous": "متصل",
   "settingsAppearanceSessionTabs": "تبويبات الجلسات",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

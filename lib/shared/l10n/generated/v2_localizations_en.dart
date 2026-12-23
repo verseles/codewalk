@@ -2608,6 +2608,22 @@ class V2LocalizationsEn extends V2Localizations {
       'Show or hide rotating tips while the assistant is reasoning.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Quota bars';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'How provider quota bars look and what they count.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Style';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Blocks';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Continuous';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Session tabs';
 
   @override

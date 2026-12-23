@@ -2607,6 +2607,22 @@ class V2LocalizationsHi extends V2Localizations {
       'जब सहायक विचार कर रहा हो तो घूमती हुई युक्तियाँ दिखाएं या छिपाएं।';
 
   @override
+  String get settingsAppearanceQuotaBars => 'कोटा बार';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'कोटा बार कैसे दिखते हैं और वे क्या गिनते हैं।';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'शैली';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'ब्लॉक';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'निरंतर';
+
+  @override
   String get settingsAppearanceSessionTabs => 'सत्र टैब';
 
   @override

@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "سوچ رہا ہے...",
   "settingsAppearanceComposerTips": "کمپوزر ٹپس",
   "settingsAppearanceComposerTipsDescription": "اسسٹنٹ کے استدلال کے دوران گھومنے والی تجاویز دکھائیں یا چھپائیں۔",
+  "settingsAppearanceQuotaBars": "کوٹا بارز",
+  "settingsAppearanceQuotaBarsDescription": "کوٹا بارز کیسی دکھتی ہیں اور کیا گنتی ہیں۔",
+  "settingsAppearanceQuotaBarStyle": "انداز",
+  "settingsAppearanceQuotaBarBlocks": "بلاکس",
+  "settingsAppearanceQuotaBarContinuous": "مسلسل",
   "settingsAppearanceSessionTabs": "سیشن ٹیبز",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

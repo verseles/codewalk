@@ -2641,6 +2641,22 @@ class V2LocalizationsEs extends V2Localizations {
       'Mostrar u ocultar consejos rotativos mientras el asistente razona.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Barras de cuota';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'Cómo se ven las barras de cuota y qué cuentan.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Estilo';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Bloques';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Continua';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Pestañas de sesión';
 
   @override

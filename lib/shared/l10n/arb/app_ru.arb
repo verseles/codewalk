@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "Размышление...",
   "settingsAppearanceComposerTips": "Подсказки в редакторе",
   "settingsAppearanceComposerTipsDescription": "Показывать или скрывать сменяющиеся подсказки, пока ассистент рассуждает.",
+  "settingsAppearanceQuotaBars": "Полосы квот",
+  "settingsAppearanceQuotaBarsDescription": "Как выглядят полосы квот и что они показывают.",
+  "settingsAppearanceQuotaBarStyle": "Стиль",
+  "settingsAppearanceQuotaBarBlocks": "Блоки",
+  "settingsAppearanceQuotaBarContinuous": "Сплошная",
   "settingsAppearanceSessionTabs": "Вкладки сессий",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

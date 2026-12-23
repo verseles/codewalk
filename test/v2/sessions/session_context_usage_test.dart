@@ -3,6 +3,7 @@ import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/app/workspace_chrome_controller.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_controller.dart';
+import 'package:codewalk/features/quotas/quota_bar.dart';
 import 'package:codewalk/features/sessions/session_context_usage.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
@@ -11,6 +12,7 @@ import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations_en.dart';
+import 'package:codewalk/shared/quotas/provider_quota_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
@@ -75,6 +77,49 @@ final class _FakeTurnPort implements SessionTurnActionPort {
 
   @override
   Future<void> refresh() async {}
+}
+
+/// Claude Code with two windows.
+final class _QuotaSource implements ProviderQuotaSource {
+  @override
+  ProviderQuotaTask read(
+    Set<QuotaProvider> enabled, {
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  }) => _QuotaTask();
+
+  @override
+  Future<ProviderDetection> detect() async =>
+      ProviderDetection(availability: ProviderLoginAvailability.available);
+
+  @override
+  void close() {}
+}
+
+final class _QuotaTask implements ProviderQuotaTask {
+  @override
+  Future<ProviderQuotaFetch> get result async => ProviderQuotaFetch(
+    availability: ProviderLoginAvailability.available,
+    fetchedAt: DateTime.now(),
+    reports: [
+      ProviderQuotaReport(
+        provider: QuotaProvider.anthropic,
+        status: ProviderQuotaStatus.ok,
+        observedAt: DateTime.now(),
+        windows: [
+          ProviderQuotaWindow(kind: QuotaWindowKind.weekly, usedPercent: 71),
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.rolling,
+            length: const Duration(hours: 5),
+            usedPercent: 12,
+          ),
+        ],
+      ),
+    ],
+  );
+  @override
+  Stream<ProviderQuotaReport> get reports => const Stream.empty();
+  @override
+  void cancel() {}
 }
 
 final class _UsageRig {
@@ -219,8 +264,13 @@ final class _UsageRig {
     final compact = width < 600;
     final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
     // Above the app, as the bootstrap provides it, so dialogs see it.
-    return ChangeNotifierProvider<ProviderQuotaController?>.value(
-      value: quotas,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ProviderQuotaController?>.value(value: quotas),
+        ChangeNotifierProvider<AppPreferencesController?>.value(
+          value: preferences,
+        ),
+      ],
       child: MaterialApp(
         locale: locale,
         theme: ThemeData(
@@ -232,9 +282,6 @@ final class _UsageRig {
         supportedLocales: V2Localizations.supportedLocales,
         home: MultiProvider(
           providers: [
-            ChangeNotifierProvider<AppPreferencesController?>.value(
-              value: preferences,
-            ),
             ChangeNotifierProvider<SessionsController?>.value(
               value: catalog.sessions,
             ),
@@ -656,6 +703,55 @@ void main() {
       find.text('Provider quotas are off for this server.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('quota bars fit the popover and leave the sheet a margin', (
+    tester,
+  ) async {
+    final rig = _UsageRig(
+      tester,
+      usageCapabilities: openCodeUsageCapabilities('2.0.22'),
+    );
+    addTearDown(rig.dispose);
+    await rig.start();
+    final quotas = rig.quotas = ProviderQuotaController(
+      hosts: rig.catalog.hosts,
+      store: V2MetadataStore(backend: FakeMetadataBackend()),
+      factory: (_, _) => _QuotaSource(),
+      foreground: () => true,
+    );
+    addTearDown(quotas.dispose);
+    await quotas.setEnabled('profile_a', QuotaProvider.anthropic, true);
+    rig.emitState();
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final (width, surface, margin) in [
+      (900.0, 'context-usage-popover', 14.0),
+      (360.0, 'context-usage-sheet', 16.0),
+    ]) {
+      tester.view.physicalSize = Size(width, 700);
+      await tester.pumpWidget(rig.buildApp(width: width));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+      );
+      await tester.pumpAndSettle();
+      // The popover takes its width from its content.
+      expect(tester.takeException(), isNull);
+      final bars = find.descendant(
+        of: find.byKey(ValueKey(surface)),
+        matching: find.byType(QuotaBar),
+      );
+      expect(bars, findsNWidgets(2));
+      final bar = tester.getRect(bars.first);
+      expect(bar.width, greaterThan(100));
+      if (width < 600) {
+        expect(bar.left, greaterThanOrEqualTo(margin));
+        expect(width - bar.right, greaterThanOrEqualTo(margin));
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets(

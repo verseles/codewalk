@@ -2623,6 +2623,22 @@ class V2LocalizationsRu extends V2Localizations {
       'Показывать или скрывать сменяющиеся подсказки, пока ассистент рассуждает.';
 
   @override
+  String get settingsAppearanceQuotaBars => 'Полосы квот';
+
+  @override
+  String get settingsAppearanceQuotaBarsDescription =>
+      'Как выглядят полосы квот и что они показывают.';
+
+  @override
+  String get settingsAppearanceQuotaBarStyle => 'Стиль';
+
+  @override
+  String get settingsAppearanceQuotaBarBlocks => 'Блоки';
+
+  @override
+  String get settingsAppearanceQuotaBarContinuous => 'Сплошная';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Вкладки сессий';
 
   @override

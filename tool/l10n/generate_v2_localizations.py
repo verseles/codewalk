@@ -170,6 +170,10 @@ SETTINGS_NEW_KEYS = (
     # Desktop timeline reading width (#578).
     "settingsBehaviorTimelineWidth", "settingsBehaviorTimelineWidthDescription",
     "settingsBehaviorTimelineWidthDefault",
+    # How the provider quota bars look (#664).
+    "settingsAppearanceQuotaBars", "settingsAppearanceQuotaBarsDescription",
+    "settingsAppearanceQuotaBarStyle", "settingsAppearanceQuotaBarBlocks",
+    "settingsAppearanceQuotaBarContinuous",
 )
 KEYS |= SETTINGS_KEYS | set(SETTINGS_NEW_KEYS)
 KEYS |= HOST_KEYS | set(HOST_NEW_KEYS)

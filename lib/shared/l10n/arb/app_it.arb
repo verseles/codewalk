@@ -2080,6 +2080,11 @@
   "chatStatusThinking": "Pensando...",
   "settingsAppearanceComposerTips": "Suggerimenti del composer",
   "settingsAppearanceComposerTipsDescription": "Mostra o nascondi i suggerimenti a rotazione mentre l''assistente sta ragionando.",
+  "settingsAppearanceQuotaBars": "Barre delle quote",
+  "settingsAppearanceQuotaBarsDescription": "Come appaiono le barre delle quote e cosa contano.",
+  "settingsAppearanceQuotaBarStyle": "Stile",
+  "settingsAppearanceQuotaBarBlocks": "Blocchi",
+  "settingsAppearanceQuotaBarContinuous": "Continua",
   "settingsAppearanceSessionTabs": "Schede delle sessioni",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
