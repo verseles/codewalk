@@ -653,6 +653,7 @@ class SessionTimelineScope extends InheritedWidget {
     super.key,
     required this.items,
     required this.onReaderToggle,
+    required this.onReaderResize,
     required super.child,
   });
 
@@ -664,6 +665,11 @@ class SessionTimelineScope extends InheritedWidget {
   /// with a context inside that row, so the timeline does not follow the
   /// growth that makes and keeps the row where it is.
   final ValueChanged<BuildContext> onReaderToggle;
+
+  /// The same for a long message that opens or closes at its end (#674):
+  /// [by] is how far the list has to move with it, and a follow the reader
+  /// leaves behind stops.
+  final void Function(BuildContext context, double by) onReaderResize;
 
   /// The scope above [context]; null outside the live timeline, as in the
   /// read-only history.

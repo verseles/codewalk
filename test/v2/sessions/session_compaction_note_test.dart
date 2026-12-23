@@ -51,6 +51,7 @@ Widget _host(
         child: SessionTimelineScope(
           items: ValueNotifier<List<TimelineItem>>(const []),
           onReaderToggle: (_) => onReaderToggle?.call(),
+          onReaderResize: (_, _) {},
           child: SizedBox(width: width, child: child),
         ),
       ),

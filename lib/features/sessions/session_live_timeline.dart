@@ -631,6 +631,17 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     }
   }
 
+  /// [_onReaderToggle] for the long message that shows [context], with the
+  /// place moved [by] with it.
+  void _onReaderResize(BuildContext context, double by) {
+    final row = _places.rowOf(context);
+    _onReaderToggle(row);
+    // A row still above the center keeps its end in place by itself.
+    final below = _rows.indexWhere((shown) => shown.key == row) >= _olderCount;
+    widget.scroll.holdResize(below ? by : 0);
+    _afterNextFrame(widget.scroll.leaveIfAway);
+  }
+
   /// The loaded rows from the first one on the screen on, as the last layout
   /// placed them; none when it no longer tells.
   List<TimelineRowPlace> _onScreen() {
@@ -1216,6 +1227,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                     items: _liveItems,
                     onReaderToggle: (context) =>
                         _onReaderToggle(_places.rowOf(context)),
+                    onReaderResize: _onReaderResize,
                     child: PageStorage(
                       bucket: _rowState,
                       child: SessionTimelineList(

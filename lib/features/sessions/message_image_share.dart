@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/message_image.dart';
+import '../../shared/rendering/reading_place.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 
 /// Draws [boundary] at [ratio] on [background], with the margin.
@@ -55,6 +56,24 @@ MessageImageMode messageImageMode(BuildContext context) =>
     Provider.of<MessageImageSink?>(context, listen: false)?.mode ??
     MessageImageMode.none;
 
+/// Tells what a message leaves out of sight, as a folded prompt, to draw it
+/// whole while its image is taken.
+class MessageImageScope extends InheritedNotifier<ValueNotifier<bool>> {
+  const MessageImageScope({
+    super.key,
+    required ValueNotifier<bool> super.notifier,
+    required super.child,
+  });
+
+  /// Whether the message of [context] is being drawn whole now.
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<MessageImageScope>()
+          ?.notifier!
+          .value ??
+      false;
+}
+
 /// Shares, or saves, the image of the message [context] is in: the nearest
 /// repaint boundary above it, which holds the message alone.
 Future<void> shareMessageImage(BuildContext context) async {
@@ -71,9 +90,16 @@ Future<void> shareMessageImage(BuildContext context) async {
     showAppSnackBar(messenger, l10n.messageImageFailed);
     return;
   }
-  // The bar that ran this is gone from the next frame on.
+  // The bar that ran this is gone from the next frame on, and the message is
+  // whole in that one, a growth no list follows.
+  const ReaderResizeNotification().dispatch(context);
+  final whole = context
+      .getInheritedWidgetOfExactType<MessageImageScope>()
+      ?.notifier;
+  whole?.value = true;
   await WidgetsBinding.instance.endOfFrame;
   if (!boundary.attached || !boundary.hasSize) {
+    if (context.mounted) whole?.value = false;
     showAppSnackBar(messenger, l10n.messageImageFailed);
     return;
   }
@@ -97,6 +123,7 @@ Future<void> shareMessageImage(BuildContext context) async {
     devicePixelRatio: devicePixelRatio,
   );
   if (ratio == null) {
+    if (context.mounted) whole?.value = false;
     showAppSnackBar(messenger, l10n.messageImageTooLong);
     return;
   }
@@ -110,11 +137,14 @@ Future<void> shareMessageImage(BuildContext context) async {
       : Rect.fromCenter(center: screen.center, width: 1, height: 1);
   Uint8List? png;
   try {
-    png = await captureMessageImage(
+    final capture = captureMessageImage(
       boundary,
       ratio: ratio,
       background: background,
     );
+    // What it draws was taken from the last frame before it first waits.
+    if (context.mounted) whole?.value = false;
+    png = await capture;
   } on Object {
     png = null;
   }

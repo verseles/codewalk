@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,6 +20,29 @@ SliverMultiBoxAdaptorParentData? lazyListPlace(RenderObject? box) {
     }
   }
   return null;
+}
+
+/// Whether the block of [context] starts above the visible part of the
+/// vertical list around it.
+bool startsAboveList(BuildContext context) {
+  final list = Scrollable.maybeOf(context, axis: Axis.vertical);
+  if (list == null) return false;
+  return ReadingPlace._top(
+        context.findRenderObject()! as RenderBox,
+        list.context.findRenderObject()! as RenderBox,
+      ) <
+      0;
+}
+
+/// Moves the vertical list around [context] by [offset], before the layout
+/// that a change of a height above the reader makes, so no frame shows
+/// another place and the row that shrinks is still laid out.
+void scrollListBy(BuildContext context, double offset) {
+  final position = Scrollable.maybeOf(context, axis: Axis.vertical)?.position;
+  if (position == null || offset == 0) return;
+  position.correctPixels(
+    max(position.minScrollExtent, position.pixels + offset),
+  );
 }
 
 /// Where a block sits on screen in each vertical list around it, taken

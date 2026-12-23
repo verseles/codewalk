@@ -217,6 +217,20 @@ final class SessionLiveScroll extends ChangeNotifier {
 
   bool _held = false;
 
+  /// Moves the place [by] with a long message the reader is about to open or
+  /// close (#674). A reader away from the newest content stays away, even
+  /// when closing brings it on the screen.
+  void holdResize(double by) {
+    if (!_following) holdFollow();
+    if (by != 0) shift(by);
+  }
+
+  /// Stops the follow when what the reader opened put the newest content out
+  /// of the screen, so the next arrival does not take the reader there.
+  void leaveIfAway() {
+    if (_following && !atBottom) markUserIntent();
+  }
+
   /// Ends [holdFollow] once the search no longer shows a match: at the
   /// bottom the follow resumes.
   void releaseHold() {

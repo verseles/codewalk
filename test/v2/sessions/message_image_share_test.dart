@@ -197,6 +197,70 @@ void main() {
     expect(decoded.getPixel(1, 1).a, 255);
   });
 
+  testWidgets('a folded prompt shares whole and folds again (#674)', (
+    tester,
+  ) async {
+    UserInput prompt(String text) => UserInput(
+      meta: _meta('u'),
+      text: text,
+      delivery: const OpenValue.known(DeliveryState.delivered),
+    );
+    tester.view.physicalSize = const Size(2400, 3600);
+    addTearDown(tester.view.reset);
+    final text = [for (var i = 1; i <= 30; i++) 'line $i'].join('  \n');
+    final button = find.byKey(const ValueKey('prompt-fold'));
+    final bubble = find.byKey(const ValueKey('message-bubble-test/u'));
+    Future<void> share() async {
+      await tester.tapAt(
+        tester.getTopLeft(find.textContaining('line 1')) + const Offset(9, 9),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(_shareButton);
+      await tester.pump();
+    }
+
+    for (final open in [false, true]) {
+      final sink = _Sink(MessageImageMode.share);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pump(tester, sink, SessionTimelineTile(item: prompt(text)));
+      final folded = tester.getSize(bubble).height;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      final whole = tester.getSize(bubble).height;
+      if (!open) {
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+      await share();
+      final (png, _, _) = await _delivered(tester, sink);
+      await tester.pumpAndSettle();
+      final ratio = tester.view.devicePixelRatio.clamp(0, 3);
+      expect(
+        img.decodePng(png)!.height,
+        // Without the button's room.
+        closeTo((whole - 48 + 2 * messageImagePadding) * ratio, 2),
+        reason: 'open: $open',
+      );
+      expect(tester.getSize(bubble).height, open ? whole : folded);
+      expect(button, findsOneWidget);
+    }
+    // Judged on the whole of it, not on what shows.
+    final sink = _Sink(MessageImageMode.share);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pump(
+      tester,
+      sink,
+      SessionTimelineTile(item: prompt('$text  \n' * 30)),
+    );
+    final folded = tester.getSize(bubble).height;
+    await share();
+    await tester.pumpAndSettle();
+    expect(find.text('Too long to share as an image'), findsOneWidget);
+    expect(sink.delivered.isCompleted, isFalse);
+    expect(tester.getSize(bubble).height, folded);
+  });
+
   testWidgets('where files cannot be shared, the image is saved', (
     tester,
   ) async {

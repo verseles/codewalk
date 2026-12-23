@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/reading_place.dart';
+import 'message_image_share.dart';
 import 'session_quote.dart';
 
 /// The actions a message bar offers, in the bar's order (#539).
@@ -178,6 +179,8 @@ class _MessageActionHostState extends State<MessageActionHost>
   // Inside the message's own repaint boundary: actions run from here, so a
   // share can find the boundary that holds the message alone (#540).
   final _capture = GlobalKey();
+  // Whether the message is drawn whole, for its image (#674).
+  final _whole = ValueNotifier(false);
   final _link = LayerLink();
   final _portal = OverlayPortalController();
   final _firstButton = FocusNode(debugLabel: 'message bar');
@@ -258,6 +261,7 @@ class _MessageActionHostState extends State<MessageActionHost>
   void dispose() {
     _messageFocus.removeListener(_syncHighlight);
     _selectionFocus.dispose();
+    _whole.dispose();
     _scrolling?.removeListener(_scrollChanged);
     _hoverTimer?.cancel();
     _settling?.cancel();
@@ -748,7 +752,10 @@ class _MessageActionHostState extends State<MessageActionHost>
             : const BoxDecoration(),
         // The message alone, without the focus outline or the bar.
         child: RepaintBoundary(
-          child: KeyedSubtree(key: _capture, child: widget.child),
+          child: MessageImageScope(
+            notifier: _whole,
+            child: KeyedSubtree(key: _capture, child: widget.child),
+          ),
         ),
       ),
     );

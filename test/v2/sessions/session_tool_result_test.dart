@@ -392,6 +392,7 @@ void main() {
           body: SessionTimelineScope(
             items: live,
             onReaderToggle: (_) {},
+            onReaderResize: (_, _) {},
             child: ListView(
               children: [
                 SessionTimelineTile(item: short),

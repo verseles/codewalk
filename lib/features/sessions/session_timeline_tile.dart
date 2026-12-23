@@ -18,6 +18,7 @@ import 'session_attachment_strip.dart';
 import 'session_compaction_note.dart';
 import 'session_error_card.dart';
 import 'session_message_info.dart';
+import 'session_prompt_fold.dart';
 import 'session_quote.dart';
 import 'session_reasoning_body.dart';
 import 'session_switch_note.dart';
@@ -595,17 +596,23 @@ class SessionTimelineTile extends StatelessWidget {
       case UserInput(:final text, :final attachments):
         final messageBody = text.isEmpty
             ? null
-            : CanonicalMessageBody(
-                key: ValueKey('timeline-content-${item.id.value}'),
-                source: text,
-                complete: true,
-                dictationIcon: true,
-                allowBasicHtml: false,
-                bodyStyle: conversationBodyStyle(context),
-                onTapLink: onTapLink,
-                onTapFilePath: onTapFilePath,
-                onCopyCode: onCopyCode,
-                onCopyInlineCode: (code) => copyConversationText(context, code),
+            : SessionPromptFold(
+                storageKey: 'prompt-${item.id.value}',
+                style: conversationBodyStyle(context),
+                autoExpand: highlighted,
+                child: CanonicalMessageBody(
+                  key: ValueKey('timeline-content-${item.id.value}'),
+                  source: text,
+                  complete: true,
+                  dictationIcon: true,
+                  allowBasicHtml: false,
+                  bodyStyle: conversationBodyStyle(context),
+                  onTapLink: onTapLink,
+                  onTapFilePath: onTapFilePath,
+                  onCopyCode: onCopyCode,
+                  onCopyInlineCode: (code) =>
+                      copyConversationText(context, code),
+                ),
               );
         if (attachments.isEmpty) {
           return messageBody ??

@@ -324,6 +324,30 @@ void main() {
       expect(live.scroll.following, isTrue);
     });
 
+    testWidgets('a match opens the long prompt that holds it (#674)', (
+      tester,
+    ) async {
+      final live = await open(
+        tester,
+        items: [asked('u1', '${'filler  \n' * 20}the deep needle')],
+      );
+      final l10n = V2Localizations.of(
+        tester.element(find.byType(SessionLivePage)),
+      );
+      expect(find.text(l10n.chatMessageShowMore), findsOneWidget);
+      live.search.show();
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('live-search-field')),
+        'needle',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.chatMessageShowLess), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('live-search-close')));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.chatMessageShowLess), findsOneWidget);
+    });
+
     testWidgets('no match says so and leaves the arrows off', (tester) async {
       final live = await open(tester);
       expect(
