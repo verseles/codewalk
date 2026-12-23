@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.62.0 - 2026-12-23
+
+> 📣 See which project needs you, and answer a sub-agent however deep it is, from the main conversation.
+
+### Projects
+
+- **Who needs you, in any project:** the project list marks every open project with a conversation that waits for your approval or an answer, and the conversation itself, without opening the project.
+
+### Sub-agents
+
+- **Nothing gets stuck out of sight:** when a sub-agent starts another one and it asks for something, the request now shows in the main conversation too, and you answer it there. On OpenCode.
+- **Auto-approve looks at the whole chain:** an "Ask" set on any conversation above a sub-agent is respected, also when you open the sub-agent by itself.
+
 ## v2.61.0 - 2026-12-23
 
 > 📣 See what changed in your project: every changed file and its diff, without leaving the conversation.
