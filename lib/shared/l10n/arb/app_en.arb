@@ -1603,6 +1603,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "Large microphone",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "One large button speaks and sends, with the message field always open. What you dictate goes after 3 seconds, unless you cancel.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "Read answers aloud",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

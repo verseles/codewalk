@@ -1293,6 +1293,13 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceModeTextSize => 'এই মোডে লেখার আকার';
 
   @override
+  String get voiceModeLargeMic => 'বড় মাইক';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'বলা ও পাঠানোর জন্য একটি বড় বোতাম, বার্তার ঘর সব সময় খোলা। বাতিল না করলে আপনার বলা কথা ৩ সেকেন্ড পরে যায়।';
+
+  @override
   String get voiceModeRead => 'উত্তর জোরে পড়ুন';
 
   @override

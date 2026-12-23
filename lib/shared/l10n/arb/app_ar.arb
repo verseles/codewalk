@@ -1064,6 +1064,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "ميكروفون كبير",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "زر كبير واحد للتحدث والإرسال، مع بقاء حقل الرسالة مفتوحًا. يُرسل ما تمليه بعد 3 ثوانٍ ما لم تلغِ.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "قراءة الإجابات بصوت عالٍ",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

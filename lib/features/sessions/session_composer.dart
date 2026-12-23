@@ -21,16 +21,19 @@ import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
 import '../voice/read_aloud_actions.dart';
+import '../voice/voice_mode_controller.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
 import 'composer_goal.dart';
 import 'composer_input.dart';
+import 'composer_large_actions.dart';
 import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
 import 'composer_send_countdown.dart';
@@ -681,6 +684,53 @@ class _SessionComposerState extends State<SessionComposer> {
     if (!_desktop && mounted) _focus.unfocus();
   }
 
+  /// The mic, wherever it stands; [large] in the car and voice mode (#667).
+  Widget _mic({
+    required bool enabled,
+    bool large = false,
+    double size = composerActionSize,
+  }) {
+    final live = widget.controller.live;
+    return ComposerVoiceButton(
+      key: _voice,
+      size: size,
+      stopSends: large,
+      onSendLost: () => live.voiceMode?.cue(CueSound.failed),
+      text: _text,
+      enabled: enabled,
+      onHeard: () => composerRevealCaret(_focus, _text),
+      takesSend: _takesSpokenSend,
+      onSendRequested: _countDown,
+      onListening: (listening) {
+        _hearing(listening);
+        if (listening) {
+          _countdown.cancel();
+          // The mic hears no voice but the user's (#667).
+          stopReadingIn(context, live.session);
+        }
+        // Told once the tree is free: a dictation can end
+        // while it builds, as when the server goes offline.
+        scheduleMicrotask(() {
+          if (mounted && _dictating != listening) {
+            setState(() => _dictating = listening);
+          }
+        });
+      },
+    );
+  }
+
+  /// Send in the car and voice mode (#667): dictated words, which nobody read,
+  /// can still be taken back; typed ones were seen.
+  void _sendLarge() {
+    if (_text.hasDictation && _takesSpokenSend(_text.text)) {
+      // A phone's keyboard makes room for the countdown and its Cancel.
+      _letGo();
+      _countDown();
+    } else {
+      unawaited(_send());
+    }
+  }
+
   /// The delivery choice, opened from the Send button's own position: a hold,
   /// a right click, or the Menu key or Shift+F10 in the composer (#470).
   void _chooseSend(AppPreferencesController preferences) {
@@ -968,6 +1018,51 @@ class _SessionComposerState extends State<SessionComposer> {
       final choose = preferences == null
           ? null
           : () => _chooseSend(preferences);
+      Widget sendButton(double size, VoidCallback press) => KeyedSubtree(
+        key: _sendAnchor,
+        child: ComposerSendButton(
+          size: size,
+          buttonKey: const ValueKey('live-composer-send'),
+          tooltip: done
+              ? l10n.liveIdle
+              : queue
+              ? l10n.composerQueue
+              : l10n.composerSend,
+          icon: waitingForLive
+              ? Symbols.hourglass_empty
+              : done
+              ? Symbols.check
+              : queue
+              ? Symbols.schedule_send
+              : Symbols.arrow_upward,
+          onPressed: canSend ? press : null,
+          onDoubleTap: _canContinue ? _continue : null,
+          onChoose: choose,
+        ),
+      );
+      final hasContent =
+          _text.text.trim().isNotEmpty || c.live.attachments.isNotEmpty;
+      final largeActions =
+          context.watch<VoiceModeController?>()?.largeMic ?? false
+          ? ListenableBuilder(
+              listenable: _countdown,
+              builder: (context, _) => ComposerLargeActions(
+                mic: context.read<SpeechDictation?>()?.supported ?? false
+                    ? (size) =>
+                          _mic(enabled: voiceEnabled, large: true, size: size)
+                    : null,
+                send: sendButton(composerLargeActionSize, _sendLarge),
+                stop: c.live.stopping || c.live.canStop
+                    ? SessionStopButton(live: c.live)
+                    : null,
+                sending: c.holdsField && !_continuing,
+                counting: _countdown.running,
+                listening: _dictating,
+                hasContent: hasContent,
+                onCancel: _countdown.cancel,
+              ),
+            )
+          : null;
       return ConstrainedBox(
         constraints: BoxConstraints(maxHeight: max(0, widget.maxHeight)),
         child: SingleChildScrollView(
@@ -1075,29 +1170,8 @@ class _SessionComposerState extends State<SessionComposer> {
                       supportsStageUpload: c.live.supportsStageUpload,
                     ),
                     voiceTooltip: l10n.composerVoiceUnavailable,
-                    voice: ComposerVoiceButton(
-                      key: _voice,
-                      text: _text,
-                      enabled: voiceEnabled,
-                      onHeard: () => composerRevealCaret(_focus, _text),
-                      takesSend: _takesSpokenSend,
-                      onSendRequested: _countDown,
-                      onListening: (listening) {
-                        _hearing(listening);
-                        if (listening) {
-                          _countdown.cancel();
-                          // The mic hears no voice but the user's (#667).
-                          stopReadingIn(context, c.session);
-                        }
-                        // Told once the tree is free: a dictation can end
-                        // while it builds, as when the server goes offline.
-                        scheduleMicrotask(() {
-                          if (mounted && _dictating != listening) {
-                            setState(() => _dictating = listening);
-                          }
-                        });
-                      },
-                    ),
+                    voice: _mic(enabled: voiceEnabled),
+                    largeActions: largeActions,
                     voiceTakesAction: voiceTakesAction,
                     listening: _dictating,
                     hasText: _text.text.isNotEmpty,
@@ -1170,27 +1244,7 @@ class _SessionComposerState extends State<SessionComposer> {
                         // Holding Send, or a right click there, chooses how a
                         // prompt sent while the assistant works goes; the keys
                         // do the same from the composer (#470).
-                        : KeyedSubtree(
-                            key: _sendAnchor,
-                            child: ComposerSendButton(
-                              buttonKey: const ValueKey('live-composer-send'),
-                              tooltip: done
-                                  ? l10n.liveIdle
-                                  : queue
-                                  ? l10n.composerQueue
-                                  : l10n.composerSend,
-                              icon: waitingForLive
-                                  ? Symbols.hourglass_empty
-                                  : done
-                                  ? Symbols.check
-                                  : queue
-                                  ? Symbols.schedule_send
-                                  : Symbols.arrow_upward,
-                              onPressed: canSend ? _send : null,
-                              onDoubleTap: _canContinue ? _continue : null,
-                              onChoose: choose,
-                            ),
-                          ),
+                        : sendButton(composerActionSize, _send),
                   ),
                 ),
               ),

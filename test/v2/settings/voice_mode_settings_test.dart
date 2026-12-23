@@ -99,10 +99,12 @@ void main() {
     expect(find.text('Text size in this mode: 160%'), findsOneWidget);
     await tester.tap(key('voice-mode-sounds'));
     await tester.tap(key('voice-mode-read'));
+    await tester.tap(key('voice-mode-large-mic'));
     await tester.tap(key('voice-mode-always-show'));
     await tester.pumpAndSettle();
     expect(voice.settings.sounds, isFalse);
     expect(voice.settings.readAnswers, isFalse);
+    expect(voice.settings.largeMic, isFalse);
     expect(voice.settings.alwaysShow, isFalse);
     await tester.tap(key('voice-mode-enabled'));
     await tester.pumpAndSettle();

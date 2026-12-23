@@ -1223,6 +1223,13 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceModeTextSize => '此模式下的文字大小';
 
   @override
+  String get voiceModeLargeMic => '大麦克风';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      '一个大按钮即可说话和发送，消息框始终展开。口述内容会在 3 秒后发送，除非你取消。';
+
+  @override
   String get voiceModeRead => '朗读回答';
 
   @override

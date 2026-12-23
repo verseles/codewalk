@@ -1325,6 +1325,13 @@ class V2LocalizationsDe extends V2Localizations {
   String get voiceModeTextSize => 'Textgröße in diesem Modus';
 
   @override
+  String get voiceModeLargeMic => 'Großes Mikrofon';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'Eine große Schaltfläche zum Sprechen und Senden, das Nachrichtenfeld bleibt offen. Dein Diktat geht nach 3 Sekunden raus, wenn du nicht abbrichst.';
+
+  @override
   String get voiceModeRead => 'Antworten vorlesen';
 
   @override

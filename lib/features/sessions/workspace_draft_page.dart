@@ -10,9 +10,11 @@ import 'package:provider/provider.dart';
 
 import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/media/cue_sound.dart';
 import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
@@ -22,6 +24,7 @@ import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
 import 'composer_input.dart';
+import 'composer_large_actions.dart';
 import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
 import 'composer_send_countdown.dart';
@@ -94,6 +97,9 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
 
   /// Runs after a dictation that ended with a send word (#669).
   late final _countdown = ComposerSendCountdown(
+    onLost: () {
+      if (mounted && widget.controller.draft.text == _counted) _lost();
+    },
     onSend: () {
       final c = widget.controller;
       final sent = c.draft.text;
@@ -114,7 +120,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
 
   void _countDown() {
     final c = widget.controller;
-    final text = c.draft.text;
+    final text = _counted = c.draft.text;
     final key = c.currentKey;
     _countdown.start(
       () =>
@@ -126,6 +132,68 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
           !routeCovered(context),
     );
   }
+
+  void _lost() => context.read<VoiceModeController?>()?.cue(CueSound.failed);
+
+  /// The text the last countdown was for.
+  String? _counted;
+
+  Widget _mic(
+    WorkspaceDraftController c, {
+    bool large = false,
+    double size = composerActionSize,
+  }) => ComposerVoiceButton(
+    key: _voice,
+    size: size,
+    stopSends: large,
+    onSendLost: _lost,
+    text: c.draft,
+    enabled: !c.sending && !c.endpointOffline,
+    onListening: _listening,
+    takesSend: _takesSpokenSend,
+    onSendRequested: _countDown,
+    onHeard: () => composerRevealCaret(_composerFocus, c.draft),
+  );
+
+  Widget _sendButton(
+    BuildContext context,
+    WorkspaceDraftController c,
+    VoidCallback press, {
+    double size = composerActionSize,
+  }) => ComposerSendButton(
+    buttonKey: const ValueKey('workspace-draft-send'),
+    size: size,
+    tooltip: c.sending
+        ? context.v2L10n.composerSending
+        : context.v2L10n.composerSend,
+    onPressed: _canSend(c) ? press : null,
+  );
+
+  /// The live composer's one large button (#667).
+  Widget _largeActions(BuildContext context, WorkspaceDraftController c) =>
+      ListenableBuilder(
+        listenable: _countdown,
+        builder: (context, _) => ComposerLargeActions(
+          mic: context.read<SpeechDictation?>()?.supported ?? false
+              ? (size) => _mic(c, large: true, size: size)
+              : null,
+          send: _sendButton(context, c, () {
+            if (c.draft.hasDictation && _takesSpokenSend(c.draft.text)) {
+              if (!composerAlwaysOpen) _composerFocus.unfocus();
+              _countDown();
+            } else {
+              unawaited(_send(c));
+            }
+          }, size: composerLargeActionSize),
+          stop: null,
+          sending: c.sending,
+          counting: _countdown.running,
+          listening: _dictating,
+          hasContent:
+              c.draft.text.trim().isNotEmpty || c.attachments.isNotEmpty,
+          onCancel: _countdown.cancel,
+        ),
+      );
 
   /// The draft the quick reply in hand, if any, was tapped in.
   WorkspaceDraftKey? _quickKey;
@@ -594,18 +662,14 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     enabled: !c.sending,
                                   ),
                                   voiceTooltip: l10n.composerVoiceUnavailable,
-                                  voice: ComposerVoiceButton(
-                                    key: _voice,
-                                    text: c.draft,
-                                    enabled: !c.sending && !c.endpointOffline,
-                                    onListening: _listening,
-                                    takesSend: _takesSpokenSend,
-                                    onSendRequested: _countDown,
-                                    onHeard: () => composerRevealCaret(
-                                      _composerFocus,
-                                      c.draft,
-                                    ),
-                                  ),
+                                  voice: _mic(c),
+                                  largeActions:
+                                      context
+                                              .watch<VoiceModeController?>()
+                                              ?.largeMic ??
+                                          false
+                                      ? _largeActions(context, c)
+                                      : null,
                                   listening: _dictating,
                                   hasText: c.draft.text.isNotEmpty,
                                   chipBuilder: (_, open) => SessionModelChip(
@@ -703,16 +767,10 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                       ),
                                     ),
                                   ),
-                                  action: ComposerSendButton(
-                                    buttonKey: const ValueKey(
-                                      'workspace-draft-send',
-                                    ),
-                                    tooltip: c.sending
-                                        ? l10n.composerSending
-                                        : l10n.composerSend,
-                                    onPressed: _canSend(c)
-                                        ? () => _send(c)
-                                        : null,
+                                  action: _sendButton(
+                                    context,
+                                    c,
+                                    () => _send(c),
                                   ),
                                 ),
                               ),

@@ -2426,6 +2426,18 @@ abstract class V2Localizations {
   /// V2 car and voice mode (#667)
   ///
   /// In en, this message translates to:
+  /// **'Large microphone'**
+  String get voiceModeLargeMic;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'One large button speaks and sends, with the message field always open. What you dictate goes after 3 seconds, unless you cancel.'**
+  String get voiceModeLargeMicDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
   /// **'Read answers aloud'**
   String get voiceModeRead;
 

@@ -17,6 +17,7 @@ final class VoiceModeSettings {
     this.enabled = true,
     this.alwaysShow,
     this.textScale = 1.3,
+    this.largeMic = true,
     this.readAnswers = true,
     this.sounds = true,
   });
@@ -41,6 +42,7 @@ final class VoiceModeSettings {
         ),
         _ => defaults.textScale,
       },
+      largeMic: flag('largeMic', defaults.largeMic),
       readAnswers: flag('readAnswers', defaults.readAnswers),
       sounds: flag('sounds', defaults.sounds),
     );
@@ -57,6 +59,9 @@ final class VoiceModeSettings {
 
   /// Multiplies the conversation's own text size while the mode is on.
   final double textScale;
+
+  /// Merges the mic and Send in one large button, in an open composer.
+  final bool largeMic;
   final bool readAnswers;
   final bool sounds;
 
@@ -64,12 +69,14 @@ final class VoiceModeSettings {
     bool? enabled,
     bool? alwaysShow,
     double? textScale,
+    bool? largeMic,
     bool? readAnswers,
     bool? sounds,
   }) => VoiceModeSettings(
     enabled: enabled ?? this.enabled,
     alwaysShow: alwaysShow ?? this.alwaysShow,
     textScale: textScale ?? this.textScale,
+    largeMic: largeMic ?? this.largeMic,
     readAnswers: readAnswers ?? this.readAnswers,
     sounds: sounds ?? this.sounds,
   );
@@ -78,6 +85,7 @@ final class VoiceModeSettings {
     'enabled': enabled,
     'alwaysShow': ?alwaysShow,
     'textScale': textScale,
+    'largeMic': largeMic,
     'readAnswers': readAnswers,
     'sounds': sounds,
   };
@@ -88,12 +96,19 @@ final class VoiceModeSettings {
       other.enabled == enabled &&
       other.alwaysShow == alwaysShow &&
       other.textScale == textScale &&
+      other.largeMic == largeMic &&
       other.readAnswers == readAnswers &&
       other.sounds == sounds;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, alwaysShow, textScale, readAnswers, sounds);
+  int get hashCode => Object.hash(
+    enabled,
+    alwaysShow,
+    textScale,
+    largeMic,
+    readAnswers,
+    sounds,
+  );
 }
 
 /// What the mode has to tell the user beside its button.
@@ -170,6 +185,9 @@ class VoiceModeController extends ChangeNotifier {
 
   /// What the conversation's text size is multiplied by now.
   double get scale => active ? _settings.textScale : 1;
+
+  /// Whether the composer shows its one large button now.
+  bool get largeMic => active && _settings.largeMic;
 
   Future<void> load() async {
     if (_disposed) return;

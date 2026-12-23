@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "বড় মাইক",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "বলা ও পাঠানোর জন্য একটি বড় বোতাম, বার্তার ঘর সব সময় খোলা। বাতিল না করলে আপনার বলা কথা ৩ সেকেন্ড পরে যায়।",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "উত্তর জোরে পড়ুন",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

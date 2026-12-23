@@ -1240,6 +1240,13 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceModeTextSize => 'このモードの文字サイズ';
 
   @override
+  String get voiceModeLargeMic => '大きなマイク';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      '大きなボタン一つで話して送信し、メッセージ欄は常に開いたままです。口述した内容は、キャンセルしなければ 3 秒後に送信されます。';
+
+  @override
   String get voiceModeRead => '回答を読み上げる';
 
   @override

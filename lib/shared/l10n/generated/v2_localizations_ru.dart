@@ -1309,6 +1309,13 @@ class V2LocalizationsRu extends V2Localizations {
   String get voiceModeTextSize => 'Размер текста в этом режиме';
 
   @override
+  String get voiceModeLargeMic => 'Большой микрофон';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'Одна большая кнопка, чтобы говорить и отправлять; поле сообщения всегда открыто. Продиктованное уходит через 3 секунды, если не отменить.';
+
+  @override
   String get voiceModeRead => 'Читать ответы вслух';
 
   @override

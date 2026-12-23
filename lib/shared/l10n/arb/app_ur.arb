@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "بڑا مائیک",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "بولنے اور بھیجنے کے لیے ایک بڑا بٹن، اور پیغام کا خانہ ہمیشہ کھلا۔ منسوخ نہ کریں تو بولی ہوئی بات 3 سیکنڈ بعد چلی جاتی ہے۔",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "جواب بلند آواز سے پڑھیں",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

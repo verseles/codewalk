@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "큰 마이크",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "큰 버튼 하나로 말하고 보내며, 메시지 입력란은 항상 열려 있습니다. 말한 내용은 취소하지 않으면 3초 후에 전송됩니다.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "답변 소리 내어 읽기",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

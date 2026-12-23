@@ -1288,6 +1288,13 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceModeTextSize => 'حجم النص في هذا الوضع';
 
   @override
+  String get voiceModeLargeMic => 'ميكروفون كبير';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'زر كبير واحد للتحدث والإرسال، مع بقاء حقل الرسالة مفتوحًا. يُرسل ما تمليه بعد 3 ثوانٍ ما لم تلغِ.';
+
+  @override
   String get voiceModeRead => 'قراءة الإجابات بصوت عالٍ';
 
   @override

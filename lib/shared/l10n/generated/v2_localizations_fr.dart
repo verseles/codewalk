@@ -1320,6 +1320,13 @@ class V2LocalizationsFr extends V2Localizations {
   String get voiceModeTextSize => 'Taille du texte dans ce mode';
 
   @override
+  String get voiceModeLargeMic => 'Grand micro';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'Un grand bouton pour parler et envoyer, avec le champ de message toujours ouvert. Ce que vous dictez part après 3 secondes, sauf si vous annulez.';
+
+  @override
   String get voiceModeRead => 'Lire les réponses à voix haute';
 
   @override

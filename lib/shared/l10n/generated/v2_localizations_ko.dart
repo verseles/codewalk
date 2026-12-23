@@ -1244,6 +1244,13 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceModeTextSize => '이 모드의 글자 크기';
 
   @override
+  String get voiceModeLargeMic => '큰 마이크';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      '큰 버튼 하나로 말하고 보내며, 메시지 입력란은 항상 열려 있습니다. 말한 내용은 취소하지 않으면 3초 후에 전송됩니다.';
+
+  @override
   String get voiceModeRead => '답변 소리 내어 읽기';
 
   @override

@@ -37,7 +37,7 @@ class VoiceModeRig {
   final synth = FakeSynth();
   final player = FakePlayer();
   final focus = FakeFocus();
-  final dictation = FakeDictation();
+  late final FakeDictation dictation;
   final outbox = FakeOutbox();
   final words = VoiceSendWords();
   bool asksFocus = false;
@@ -49,6 +49,7 @@ class VoiceModeRig {
     bool on = false,
     bool child = false,
     bool sends = true,
+    bool dictates = true,
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
     double textScale = 1,
@@ -58,7 +59,7 @@ class VoiceModeRig {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final rig = VoiceModeRig();
+    final rig = VoiceModeRig()..dictation = FakeDictation(supported: dictates);
     rig.catalog = CatalogRig();
     await rig.catalog.save('a');
     await rig.catalog.sessions.initialize();

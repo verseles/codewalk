@@ -1080,7 +1080,12 @@ class _SessionLivePageState extends State<SessionLivePage>
                       appearance?.conversationTextScale ??
                       preferences?.conversationTextScale ??
                       1.0;
-                  final composerFloor = 182.0 + max(0.0, (textScale - 1) * 96);
+                  final larger = voice?.largeMic ?? false
+                      ? composerLargeActionSize - composerActionSize
+                      : 0.0;
+                  final cardFloor = _composerFloor + larger;
+                  final composerFloor =
+                      182.0 + larger + max(0.0, (textScale - 1) * 96);
                   final composerBase = hideComposerForTerminal
                       ? 0.0
                       : max(
@@ -1094,7 +1099,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                   final cardBudget = hasCards
                       ? min(
                           min(300.0, max(0.0, body.maxHeight * 0.45)),
-                          max(0.0, space - min(composerBase, _composerFloor)),
+                          max(0.0, space - min(composerBase, cardFloor)),
                         )
                       : 0.0;
                   final terminalMaxHeight = terminalInlineOpen
@@ -1108,7 +1113,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                                   cardBudget -
                                   (hideComposerForTerminal
                                       ? 0.0
-                                      : min(composerBase, _composerFloor)) -
+                                      : min(composerBase, cardFloor)) -
                                   48.0,
                             ),
                           ),

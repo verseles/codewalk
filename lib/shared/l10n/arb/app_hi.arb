@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "बड़ा माइक",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "बोलने और भेजने के लिए एक बड़ा बटन, और मैसेज फ़ील्ड हमेशा खुला। बोली हुई बात 3 सेकंड बाद चली जाती है, जब तक आप रद्द न करें।",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "जवाब ज़ोर से पढ़ें",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

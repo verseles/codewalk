@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "大麦克风",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "一个大按钮即可说话和发送，消息框始终展开。口述内容会在 3 秒后发送，除非你取消。",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "朗读回答",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

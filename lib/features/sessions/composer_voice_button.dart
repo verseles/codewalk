@@ -34,6 +34,9 @@ class ComposerVoiceButton extends StatefulWidget {
     this.onHeard,
     this.takesSend,
     this.onSendRequested,
+    this.onSendLost,
+    this.size = composerActionSize,
+    this.stopSends = false,
   });
 
   /// The field the words go into, at its cursor.
@@ -57,6 +60,18 @@ class ComposerVoiceButton extends StatefulWidget {
   /// Told once a dictation has ended whose last words were a send word, by
   /// then out of [text].
   final VoidCallback? onSendRequested;
+
+  /// Told when the user stopped a dictation that [stopSends] and nothing of
+  /// it can go: nothing was heard, or it failed.
+  final VoidCallback? onSendLost;
+
+  /// The mic's side; the car and voice mode's is larger, and filled like
+  /// Send, whose place it takes (#667).
+  final double size;
+
+  /// Whether the user's own stop, by a tap or by letting go, asks to send
+  /// what was dictated, as a send word does (#667).
+  final bool stopSends;
 
   /// One slow breath while listening, in and out.
   static const breath = Duration(milliseconds: 1800);
@@ -87,6 +102,9 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   /// and the mic takes no tap until the session ends.
   bool _stopping = false;
   bool _closing = false;
+
+  /// The user stopped this dictation, not a pause nor the recognizer.
+  bool _stopAsked = false;
 
   /// Set once the device said it has no recognizer.
   bool _unavailable = false;
@@ -284,12 +302,13 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
 
   bool get _available => _supported && widget.enabled;
 
-  Future<bool> _toggle() async {
+  Future<bool> _toggle({bool byUser = true}) async {
     final dictation = _dictation;
     if (dictation == null) return false;
     if (_listening) {
       // A stop is the user's: no error after it reopens the keyboard.
       _onRefused = null;
+      _stopAsked = byUser;
       unawaited(HapticFeedback.selectionClick());
       setState(() => _stopping = true);
       _breath.stop();
@@ -304,6 +323,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _after = value.text.substring(at);
     _written = value.text;
     _wasDictated = widget.text.hasDictation;
+    _stopAsked = false;
     _forgetSend();
     _target = 0;
     _level.value = 0;
@@ -395,7 +415,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _sendPause = Timer(VoiceSendWords.pause, () {
       // A held mic stops when it is let go.
       if (mounted && _listening && !_stopping && !_holding) {
-        unawaited(_toggle());
+        unawaited(_toggle(byUser: false));
       }
     });
   }
@@ -456,7 +476,15 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
         }
       }
     }
-    final sends = finished && _sendCut != null;
+    // Asked for by the stop, the words go as after a send word; let go of,
+    // the dictation has none to send.
+    final asked = widget.stopSends && _stopAsked && _written != null;
+    final sends =
+        finished &&
+        (_sendCut != null ||
+            (asked &&
+                _written != '$_before$_after' &&
+                (widget.takesSend?.call(widget.text.text) ?? false)));
     _forgetSend();
     // Words after the end, or after the user's own edit, never land.
     _written = null;
@@ -473,7 +501,11 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       if (end == SpeechDictationEnd.unavailable) _unavailable = true;
     });
     widget.onListening?.call(false);
-    if (sends && !routeCovered(context)) widget.onSendRequested?.call();
+    if (sends && !routeCovered(context)) {
+      widget.onSendRequested?.call();
+    } else if (asked) {
+      widget.onSendLost?.call();
+    }
     final l10n = context.v2L10n;
     final message = switch (end) {
       SpeechDictationEnd.finished => null,
@@ -521,9 +553,11 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
         : _supported
         ? l10n.composerVoice
         : l10n.composerVoiceUnavailable;
+    final scale = widget.size / composerActionSize;
+    final large = scale > 1;
     return SizedBox.square(
       key: const ValueKey('composer-voice'),
-      dimension: composerActionSize,
+      dimension: widget.size,
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
@@ -543,12 +577,13 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
                       Transform.scale(
                         scale: 1 + 0.06 * breath + 0.42 * level,
                         child: _Ball(
+                          size: 34 * scale,
                           color: scheme.error.withValues(alpha: 0.22),
                         ),
                       ),
                       Transform.scale(
                         scale: 0.9 + 0.08 * breath + 0.12 * level,
-                        child: _Ball(color: scheme.error),
+                        child: _Ball(size: 34 * scale, color: scheme.error),
                       ),
                     ],
                   );
@@ -557,13 +592,13 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
             ),
           // All in: unpacking has no measure.
           if (progress != null && progress >= 1)
-            const IgnorePointer(
-              child: AppIndeterminateRing(size: 34, strokeWidth: 3),
+            IgnorePointer(
+              child: AppIndeterminateRing(size: 34 * scale, strokeWidth: 3),
             )
           else if (progress != null)
             IgnorePointer(
               child: SizedBox.square(
-                dimension: 34,
+                dimension: 34 * scale,
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: progress),
                   duration: MediaQuery.disableAnimationsOf(context)
@@ -590,10 +625,20 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
               onPressed: tappable ? () => unawaited(_toggle()) : null,
               padding: EdgeInsets.zero,
               isSelected: _listening,
-              icon: const Icon(Symbols.mic, size: 22),
+              constraints: large
+                  ? BoxConstraints.tight(Size.square(widget.size))
+                  : null,
+              style: large && !_listening
+                  ? IconButton.styleFrom(
+                      backgroundColor: scheme.primary,
+                      foregroundColor: scheme.onPrimary,
+                      disabledBackgroundColor: scheme.surfaceContainerHighest,
+                    )
+                  : null,
+              icon: Icon(Symbols.mic, size: 22 * scale),
               selectedIcon: Icon(
                 Symbols.mic,
-                size: 22,
+                size: 22 * scale,
                 fill: 1,
                 color: scheme.onError,
               ),
@@ -644,13 +689,14 @@ class _Held extends StatelessWidget {
 }
 
 class _Ball extends StatelessWidget {
-  const _Ball({required this.color});
+  const _Ball({required this.size, required this.color});
 
+  final double size;
   final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 34,
+    dimension: size,
     child: DecoratedBox(
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     ),

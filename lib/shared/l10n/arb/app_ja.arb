@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "大きなマイク",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "大きなボタン一つで話して送信し、メッセージ欄は常に開いたままです。口述した内容は、キャンセルしなければ 3 秒後に送信されます。",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "回答を読み上げる",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

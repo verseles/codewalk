@@ -432,6 +432,46 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the large mic speaks and sends the first prompt (#667)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    await open(tester, dictation: dictation);
+    app.voiceMode!.setActive(true);
+    await tester.pumpAndSettle();
+    final mic = find.byKey(const ValueKey('composer-voice-button'));
+    final cancel = find.byKey(const ValueKey('composer-large-cancel'));
+    final send = find.byKey(const ValueKey('workspace-draft-send'));
+    expect(
+      tester.getSize(find.byKey(const ValueKey('composer-voice'))),
+      const Size.square(composerLargeActionSize),
+    );
+    expect(send, findsNothing);
+    await tester.tap(mic);
+    await tester.pump();
+    await tester.tap(mic);
+    await tester.pump();
+    dictation.words!('start here', true);
+    dictation.end!(SpeechDictationEnd.finished);
+    await tester.pump();
+    await tester.tap(cancel);
+    await tester.pump();
+    expect(app.workspaceDrafts!.draft.text, 'start here');
+    await tester.tap(send);
+    await tester.pump();
+    expect(cancel, findsOneWidget);
+    final outbox = await firstPrompt(tester, () async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+    expect(
+      outbox.drafts.single.text,
+      '🎙️ start here\n\n${app.localizations.current.voiceModeInstructionOn}',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a send word sends the first prompt, typed or not (#669)', (
     tester,
   ) async {

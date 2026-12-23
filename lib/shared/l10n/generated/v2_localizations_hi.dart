@@ -1300,6 +1300,13 @@ class V2LocalizationsHi extends V2Localizations {
   String get voiceModeTextSize => 'इस मोड में टेक्स्ट का आकार';
 
   @override
+  String get voiceModeLargeMic => 'बड़ा माइक';
+
+  @override
+  String get voiceModeLargeMicDescription =>
+      'बोलने और भेजने के लिए एक बड़ा बटन, और मैसेज फ़ील्ड हमेशा खुला। बोली हुई बात 3 सेकंड बाद चली जाती है, जब तक आप रद्द न करें।';
+
+  @override
   String get voiceModeRead => 'जवाब ज़ोर से पढ़ें';
 
   @override

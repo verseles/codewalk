@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "Большой микрофон",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "Одна большая кнопка, чтобы говорить и отправлять; поле сообщения всегда открыто. Продиктованное уходит через 3 секунды, если не отменить.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "Читать ответы вслух",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

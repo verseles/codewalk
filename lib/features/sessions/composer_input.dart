@@ -22,6 +22,10 @@ import 'composer_text_controller.dart';
 /// The size of the round Send and Stop buttons beside the bubble.
 const composerActionSize = 42.0;
 
+/// The car and voice mode's one button in their place (#667), half as large
+/// again.
+const composerLargeActionSize = 63.0;
+
 /// Whether this platform has a physical keyboard by default, where Enter
 /// sends and Shift+Enter breaks the line; an on-screen keyboard's Enter
 /// always breaks the line.
@@ -170,6 +174,7 @@ class ComposerFrame extends StatefulWidget {
     this.listening = false,
     this.hasText = false,
     this.anchor,
+    this.largeActions,
   });
 
   /// Wraps the bubble, so what floats over the composer follows its edge and
@@ -202,6 +207,10 @@ class ComposerFrame extends StatefulWidget {
   /// The draft has text, so the composer stays open even without focus.
   /// The owner rebuilds the frame whenever that text changes.
   final bool hasText;
+
+  /// Takes the place of [voice] and [action] where the car and voice mode
+  /// merges them (#667); the composer then stays open.
+  final Widget? largeActions;
 
   /// How long the mic takes to slide between its place and the action's.
   static const voiceSlide = Duration(milliseconds: 220);
@@ -287,7 +296,9 @@ class _ComposerFrameState extends State<ComposerFrame> {
 
   @override
   Widget build(BuildContext context) {
+    final large = widget.largeActions;
     final open =
+        large != null ||
         composerAlwaysOpen ||
         _frame.hasFocus ||
         widget.listening ||
@@ -344,30 +355,32 @@ class _ComposerFrameState extends State<ComposerFrame> {
     // The mic and the action share one end slot, so the mic slides between
     // its place and the action's without leaving its parent: a dictation in
     // flight keeps going while it moves (#501).
-    final trailing = TweenAnimationBuilder<double>(
-      key: const ValueKey('composer-trailing'),
-      tween: Tween(end: takes ? 1 : 0),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : ComposerFrame.voiceSlide,
-      curve: Curves.easeOutCubic,
-      builder: (context, t, _) => SizedBox(
-        width: composerActionSize * (2 - t) + _gap * (1 - t),
-        height: composerActionSize,
-        child: Stack(
-          clipBehavior: Clip.none,
-          // The end slot belongs to whichever control is arriving there: it
-          // is on top and takes a tap at once, even while the mic still
-          // slides, so a Send the user just made available never waits on
-          // the animation (#501).
-          children: [
-            if (takes) actionSlot(t),
-            voiceSlot(t),
-            if (!takes) actionSlot(t),
-          ],
-        ),
-      ),
-    );
+    final trailing =
+        large ??
+        TweenAnimationBuilder<double>(
+          key: const ValueKey('composer-trailing'),
+          tween: Tween(end: takes ? 1 : 0),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : ComposerFrame.voiceSlide,
+          curve: Curves.easeOutCubic,
+          builder: (context, t, _) => SizedBox(
+            width: composerActionSize * (2 - t) + _gap * (1 - t),
+            height: composerActionSize,
+            child: Stack(
+              clipBehavior: Clip.none,
+              // The end slot belongs to whichever control is arriving there: it
+              // is on top and takes a tap at once, even while the mic still
+              // slides, so a Send the user just made available never waits on
+              // the animation (#501).
+              children: [
+                if (takes) actionSlot(t),
+                voiceSlot(t),
+                if (!takes) actionSlot(t),
+              ],
+            ),
+          ),
+        );
     final bubble = ComposerBubble(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -444,6 +457,7 @@ class ComposerSendButton extends StatelessWidget {
     this.onChoose,
     // An upward arrow, not v1's plane (owner, beta.21).
     this.icon = Symbols.arrow_upward,
+    this.size = composerActionSize,
   });
 
   /// The key of the button itself, so its state can be read.
@@ -459,21 +473,22 @@ class ComposerSendButton extends StatelessWidget {
   /// it on hover.
   final VoidCallback? onChoose;
   final IconData icon;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
     Widget button = SizedBox.square(
-      dimension: composerActionSize,
+      dimension: size,
       child: IconButton.filled(
         key: buttonKey,
         tooltip: tooltip,
         onPressed: onPressed,
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
-          fixedSize: const Size.square(composerActionSize),
-          minimumSize: const Size.square(composerActionSize),
+          fixedSize: Size.square(size),
+          minimumSize: Size.square(size),
           shape: const CircleBorder(),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           backgroundColor: scheme.primary,
@@ -483,7 +498,7 @@ class ComposerSendButton extends StatelessWidget {
           elevation: enabled ? 1.5 : 0,
           shadowColor: scheme.primary.withValues(alpha: 0.3),
         ),
-        icon: Icon(icon, size: 24),
+        icon: Icon(icon, size: 24 * size / composerActionSize),
       ),
     );
     final choose = onChoose;

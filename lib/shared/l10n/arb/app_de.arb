@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "Großes Mikrofon",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "Eine große Schaltfläche zum Sprechen und Senden, das Nachrichtenfeld bleibt offen. Dein Diktat geht nach 3 Sekunden raus, wenn du nicht abbrichst.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "Antworten vorlesen",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

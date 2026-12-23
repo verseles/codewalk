@@ -1065,6 +1065,14 @@
   "@voiceModeTextSize": {
     "description": "V2 car and voice mode (#667)"
   },
+  "voiceModeLargeMic": "Micrófono grande",
+  "@voiceModeLargeMic": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeLargeMicDescription": "Un botón grande habla y envía, con el campo del mensaje siempre abierto. Lo que dictas se envía a los 3 segundos, salvo que canceles.",
+  "@voiceModeLargeMicDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "voiceModeRead": "Leer las respuestas en voz alta",
   "@voiceModeRead": {
     "description": "V2 car and voice mode (#667)"

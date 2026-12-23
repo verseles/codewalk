@@ -23,6 +23,8 @@ NEW_KEYS = (
     "voiceModeAlwaysShow",
     "voiceModeAlwaysShowDescription",
     "voiceModeTextSize",
+    "voiceModeLargeMic",
+    "voiceModeLargeMicDescription",
     "voiceModeRead",
     "voiceModeReadDescription",
     "voiceModeSounds",

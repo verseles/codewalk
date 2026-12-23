@@ -71,6 +71,16 @@ class VoiceModeSettingsPage extends StatelessWidget {
               ),
             ),
             SwitchListTile.adaptive(
+              key: const ValueKey('voice-mode-large-mic'),
+              title: Text(l10n.voiceModeLargeMic),
+              subtitle: Text(l10n.voiceModeLargeMicDescription),
+              value: settings.largeMic,
+              onChanged: on
+                  ? (value) =>
+                        voice.update(voice.settings.copyWith(largeMic: value))
+                  : null,
+            ),
+            SwitchListTile.adaptive(
               key: const ValueKey('voice-mode-read'),
               title: Text(l10n.voiceModeRead),
               subtitle: Text(
