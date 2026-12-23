@@ -514,7 +514,7 @@
       "text": "07:20 UTC. neo CAIU 06:51 e segue fora: cwt/cwgate caem para o mercury (1 por vez); gate completo = CI do GitHub em ramos temporarios cw-gate-main (v2.49.0: cfc1d5bd4+d4cdca073+0f8011644), cw-gate-cotas, cw-gate-666; cwci RAMO espera; APAGAR esses ramos no fim. Reviews: 671 aprovado (6/6), cotas aprovado (6/6) com 5 ajustes em curso no senior (lane cotas, notas em plans/cotas/notes-release.md), 666 em review. Seniors: i658, ditado, i678, i668 (sobre lane-i666). Handoffs prontos: avisos (depois da 668), lista (depois de 666+668+659). Comparacoes: 670 (refeita), arquivos. dart format precisa --language-version=3.8."
     }
   ],
-  "generation": 25,
+  "generation": 26,
   "next_action": "CI cw-gate-main verde -> cwrel (v2.49.0), fechar #671; depois cotas v2.50.0; depois 666",
   "pending_operation": null,
   "queued_followups": [],
@@ -546,7 +546,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T07:46:49Z",
+  "updated_at": "2026-12-23T07:56:18Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -560,6 +560,13 @@
       "check": "v2.49.0 (correcao dos botoes do Claude Code + #671)",
       "criterion": null,
       "evidence": "Review 6/6 aprova; CI do GitHub em cw-gate-main (0f8011644): shards 0-3, quality, web, native checks e builds linux/android verdes; commit de teste 0b35835b9 verde nos shards de cw-gate-cotas e cw-gate-ditado",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T07:56:18Z",
+      "check": "v2.50.0 (cotas #660-#665)",
+      "criterion": null,
+      "evidence": "Review 6/6 aprova, 5 ajustes aplicados; CI do GitHub em cw-gate-cotas verde: shards 0-3, quality, web, native checks",
       "outcome": "pass"
     }
   ]
