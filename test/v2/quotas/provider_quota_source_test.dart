@@ -56,7 +56,10 @@ final class Harness {
     this.credentials, {
     Map<
           String,
-          TransportResponse Function(TransportRequest, Map<String, String>)
+          FutureOr<TransportResponse> Function(
+            TransportRequest,
+            Map<String, String>,
+          )
         >
         services =
         const {},
@@ -602,6 +605,91 @@ void main() {
       );
     },
   );
+
+  test('a service is told while another is still asked (#660)', () async {
+    final slow = Completer<TransportResponse>();
+    final h = Harness(
+      [key('deepseek', 'sk-ds'), key('openrouter', 'sk-or')],
+      services: {
+        'api.deepseek.com': (_, _) => json({
+          'balance_infos': [
+            {'currency': 'USD', 'total_balance': '3.50'},
+          ],
+        }),
+        'openrouter.ai': (_, _) => slow.future,
+      },
+    );
+    final task = h.source.read({
+      QuotaProvider.deepSeek,
+      QuotaProvider.openRouter,
+      QuotaProvider.openCodeGo,
+    });
+    final told = <QuotaProvider, ProviderQuotaStatus>{};
+    var closed = false;
+    task.reports.listen(
+      (report) => told[report.provider] = report.status,
+      onDone: () => closed = true,
+    );
+    await pumpEventQueue();
+    expect(told, {
+      QuotaProvider.openCodeGo: ProviderQuotaStatus.notConnected,
+      QuotaProvider.deepSeek: ProviderQuotaStatus.ok,
+    });
+    expect(closed, isFalse);
+    slow.complete(json({'error': 'down'}, status: 500));
+    final fetch = await task.result;
+    await pumpEventQueue();
+    expect(told[QuotaProvider.openRouter], ProviderQuotaStatus.providerError);
+    expect(closed, isTrue);
+    // The result repeats every one, in the usual order.
+    expect({for (final r in fetch.reports) r.provider: r.status}, told);
+    expect(fetch.reports.map((r) => r.provider), [
+      QuotaProvider.openRouter,
+      QuotaProvider.deepSeek,
+      QuotaProvider.openCodeGo,
+    ]);
+  });
+
+  test('an unforeseen error fails its own service only (#660)', () async {
+    final h = Harness(
+      [key('deepseek', 'sk-ds'), key('openrouter', 'sk-or')],
+      services: {
+        'api.deepseek.com': (_, _) => throw StateError('odd'),
+        'openrouter.ai': (_, _) => json({
+          'data': {'total_credits': 1, 'total_usage': 0},
+        }),
+      },
+    );
+    // Nobody listens to the reports: the result still completes.
+    final fetch = await h.read({
+      QuotaProvider.deepSeek,
+      QuotaProvider.openRouter,
+    });
+    expect(
+      {for (final r in fetch.reports) r.provider: r.status},
+      {
+        QuotaProvider.openRouter: ProviderQuotaStatus.ok,
+        QuotaProvider.deepSeek: ProviderQuotaStatus.unknownAnswer,
+      },
+    );
+  });
+
+  test('nothing is told after a cancel (#660)', () async {
+    final slow = Completer<TransportResponse>();
+    final h = Harness(
+      [key('deepseek', 'sk-ds')],
+      services: {'api.deepseek.com': (_, _) => slow.future},
+    );
+    final task = h.source.read({QuotaProvider.deepSeek});
+    final told = <ProviderQuotaReport>[];
+    task.reports.listen(told.add);
+    await pumpEventQueue();
+    expect(h.calls, hasLength(1));
+    task.cancel();
+    slow.complete(json({'balance_infos': <Object>[]}));
+    await expectLater(task.result, throwsA(isA<ProviderQuotaCancelled>()));
+    expect(told, isEmpty);
+  });
 
   test('an expired login is not sent', () async {
     final h = Harness([

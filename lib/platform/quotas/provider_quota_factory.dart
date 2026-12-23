@@ -150,6 +150,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     Set<QuotaProvider> enabled,
     RequestCancellation cancellation,
     Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+    void Function(ProviderQuotaReport report) publish,
   ) async {
     if (_closed) throw const ProviderQuotaCancelled();
     final reports = <ProviderQuotaReport>[];
@@ -185,10 +186,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       );
     }
     // Started first: they need no secret, and wait for no list of them.
-    final served = Future.wait([
+    final served = [
       for (final provider in onServer)
         _askOnServer(provider, cancellation, stillEnabled),
-    ]);
+    ];
     final ProviderLogins logins;
     try {
       logins = runnable.isEmpty
@@ -197,18 +198,28 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     } on OpenCodeSessionReadException {
       throw const ProviderQuotaCancelled();
     }
-    reports.addAll((await served).nonNulls);
     if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
     if (logins.availability != ProviderLoginAvailability.available) {
+      reports.addAll((await Future.wait(served)).nonNulls);
+      if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
       return ProviderQuotaFetch(
         availability: logins.availability,
         fetchedAt: _now(),
         reports: reports,
       );
     }
+    // The server answers: from here each service is told as it is known, and
+    // none waits for another.
+    reports.forEach(publish);
+    void tell(ProviderQuotaReport? report) {
+      if (report == null) return;
+      reports.add(report);
+      if (!cancellation.isCancelled && !_closed) publish(report);
+    }
+
     for (final MapEntry(key: provider, value: status)
         in logins.skipped.entries) {
-      reports.add(
+      tell(
         ProviderQuotaReport(
           provider: provider,
           status: status,
@@ -217,14 +228,16 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         ),
       );
     }
-    reports.addAll(
-      (await Future.wait([
+    await Future.wait([
+      for (final read in [
+        ...served,
         for (final login in logins.logins)
           _ask(login, cancellation, stillEnabled),
         for (final provider in logins.onServer)
           _askOnServer(provider, cancellation, stillEnabled),
-      ])).nonNulls,
-    );
+      ])
+        read.then(tell),
+    ]);
     // A source closed meanwhile is a cancelled read, not one missing a
     // service.
     if (cancellation.isCancelled || _closed) {
@@ -304,6 +317,9 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
               ? ProviderQuotaStatus.failedInBrowser
               : ProviderQuotaStatus.network,
         );
+      } on Object {
+        // Whatever else goes wrong is this service's alone.
+        return report(ProviderQuotaStatus.unknownAnswer);
       }
       final status = answer.status;
       if (status == 200) {
@@ -436,6 +452,8 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       return failure(error.failure);
     } on OpenCodeClaudeUsageException catch (error) {
       return failure(error.failure);
+    } on Object {
+      return report(ProviderQuotaStatus.unknownAnswer);
     } finally {
       _shellRuns.remove(settled);
       await parent.cancel();
@@ -544,14 +562,23 @@ final class _Task implements ProviderQuotaTask {
     Set<QuotaProvider> enabled,
     Future<bool?> Function(QuotaProvider provider)? stillEnabled,
   ) {
-    result = source._fetch(Set.of(enabled), _cancellation, stillEnabled).then((
-      fetch,
-    ) {
-      if (_cancellation.isCancelled) throw const ProviderQuotaCancelled();
-      return fetch;
-    });
+    result = source
+        ._fetch(Set.of(enabled), _cancellation, stillEnabled, (report) {
+          if (!_reports.isClosed) _reports.add(report);
+        })
+        .then((fetch) {
+          if (_cancellation.isCancelled) throw const ProviderQuotaCancelled();
+          return fetch;
+        })
+        // Not awaited: without a listener, close() never completes.
+        .whenComplete(() {
+          unawaited(_reports.close());
+        });
   }
   final _cancellation = RequestCancellation();
+  final _reports = StreamController<ProviderQuotaReport>();
+  @override
+  Stream<ProviderQuotaReport> get reports => _reports.stream;
   @override
   late final Future<ProviderQuotaFetch> result;
   @override

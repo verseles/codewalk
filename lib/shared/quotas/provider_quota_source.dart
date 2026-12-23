@@ -32,6 +32,12 @@ abstract interface class ProviderQuotaTask {
   /// [cancel].
   Future<ProviderQuotaFetch> get result;
 
+  /// Each service's report as soon as it is known, ahead of [result], which
+  /// repeats them all. Nothing is told before the server is known to answer.
+  /// It never carries an error, closes with [result], and may stay empty for
+  /// a source of one service.
+  Stream<ProviderQuotaReport> get reports;
+
   void cancel();
 }
 

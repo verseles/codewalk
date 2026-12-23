@@ -15,7 +15,10 @@ final class FakeTask implements ProviderQuotaTask {
   FakeTask(this.enabled);
   final Set<QuotaProvider> enabled;
   final completer = Completer<ProviderQuotaFetch>();
+  final _early = StreamController<ProviderQuotaReport>();
   bool cancelled = false;
+  @override
+  Stream<ProviderQuotaReport> get reports => _early.stream;
   @override
   Future<ProviderQuotaFetch> get result => completer.future;
   @override
@@ -25,6 +28,22 @@ final class FakeTask implements ProviderQuotaTask {
       completer.completeError(const ProviderQuotaCancelled());
     }
   }
+
+  /// Tells one service's report before the round ends.
+  void tell(
+    QuotaProvider provider,
+    DateTime at, {
+    ProviderQuotaStatus status = ProviderQuotaStatus.ok,
+    ProviderQuotaAccountSource accountSource =
+        ProviderQuotaAccountSource.connectedLogin,
+  }) => _early.add(
+    ProviderQuotaReport(
+      provider: provider,
+      status: status,
+      observedAt: at,
+      accountSource: accountSource,
+    ),
+  );
 
   void answer(
     DateTime at, [
@@ -626,6 +645,159 @@ void main() {
       quotas.dispose();
     },
   );
+
+  group('a service shows as it answers (#660)', () {
+    const id = 'server-aaaa';
+    const fast = QuotaProvider.deepSeek;
+    const slow = QuotaProvider.openRouter;
+
+    Future<(ProviderQuotaController, ProviderQuotaLease, FakeSource)>
+    started() async {
+      final quotas = controller();
+      await quotas.setEnabled(id, fast, true);
+      await quotas.setEnabled(id, slow, true);
+      final lease = quotas.watch(id);
+      await settle();
+      return (quotas, lease, sources[id]!);
+    }
+
+    test('without ending the read', () async {
+      final (quotas, lease, source) = await started();
+      final task = source.tasks.single..tell(fast, now);
+      await settle();
+      final partial = quotas.view(id)!;
+      expect(partial.loading, isTrue);
+      expect(partial.fetchedAt, isNull);
+      expect(partial.availability, ProviderLoginAvailability.available);
+      expect(partial.reports.keys, [fast]);
+      expect(partial.lastOk.keys, [fast]);
+      quotas.watch(id).close();
+      quotas.refresh(id);
+      await settle();
+      expect(source.tasks, hasLength(1));
+      task.answer(now);
+      await settle();
+      final whole = quotas.view(id)!;
+      expect(whole.loading, isFalse);
+      expect(whole.fetchedAt, now);
+      expect(whole.reports.keys, {fast, slow});
+      lease.close();
+      quotas.dispose();
+    });
+
+    test('a failure keeps the last numbers of the same account only', () async {
+      final (quotas, lease, source) = await started();
+      source.tasks.single.answer(now);
+      await settle();
+      now = now.add(const Duration(seconds: 61));
+      quotas.refresh(id);
+      await settle();
+      source.tasks.last
+        ..tell(fast, now, status: ProviderQuotaStatus.network)
+        ..tell(
+          slow,
+          now,
+          status: ProviderQuotaStatus.network,
+          accountSource: ProviderQuotaAccountSource.codexCli,
+        );
+      await settle();
+      final view = quotas.view(id)!;
+      expect(view.loading, isTrue);
+      expect(view.reports[fast]!.status, ProviderQuotaStatus.network);
+      expect(view.lastOk.keys, [fast]);
+      lease.close();
+      quotas.dispose();
+    });
+
+    test('turning off an answered one keeps the read', () async {
+      final (quotas, lease, source) = await started();
+      final task = source.tasks.single..tell(fast, now);
+      await settle();
+      await quotas.setEnabled(id, fast, false);
+      await settle();
+      expect(task.cancelled, isFalse);
+      expect(quotas.view(id)!.loading, isTrue);
+      expect(quotas.view(id)!.reports, isEmpty);
+      task.answer(now);
+      await settle();
+      expect(source.tasks, hasLength(1));
+      expect(quotas.view(id)!.reports.keys, [slow]);
+      lease.close();
+      quotas.dispose();
+    });
+
+    test('turning off a pending one asks the others again', () async {
+      final (quotas, lease, source) = await started();
+      final task = source.tasks.single..tell(fast, now);
+      await settle();
+      await quotas.setEnabled(id, slow, false);
+      await settle();
+      expect(task.cancelled, isTrue);
+      expect(source.tasks.last.enabled, {fast});
+      // The stopped read tells nothing more.
+      task.tell(slow, now);
+      task.tell(fast, now, status: ProviderQuotaStatus.network);
+      await settle();
+      expect(quotas.view(id)!.reports.keys, [fast]);
+      expect(quotas.view(id)!.reports[fast]!.status, ProviderQuotaStatus.ok);
+      lease.close();
+      quotas.dispose();
+    });
+
+    test('a read of another server is not shown', () async {
+      final (quotas, lease, source) = await started();
+      await quotas.setEnabled('server-bbbb', fast, true);
+      final other = quotas.watch('server-bbbb');
+      await settle();
+      source.tasks.single.tell(fast, now);
+      await settle();
+      expect(quotas.view(id), isNull);
+      expect(quotas.view('server-bbbb')!.reports, isEmpty);
+      lease.close();
+      other.close();
+      quotas.dispose();
+    });
+
+    test('after a server failure, the first answer brings rows back', () async {
+      final (quotas, lease, source) = await started();
+      source.tasks.single.completer.complete(
+        ProviderQuotaFetch(
+          availability: ProviderLoginAvailability.unreachable,
+          fetchedAt: now,
+        ),
+      );
+      await settle();
+      now = now.add(const Duration(seconds: 61));
+      quotas.refresh(id);
+      await settle();
+      expect(
+        quotas.view(id)!.availability,
+        ProviderLoginAvailability.unreachable,
+      );
+      source.tasks.last.tell(fast, now);
+      await settle();
+      expect(
+        quotas.view(id)!.availability,
+        ProviderLoginAvailability.available,
+      );
+      expect(quotas.view(id)!.reports.keys, [fast]);
+      lease.close();
+      quotas.dispose();
+    });
+
+    test('a round that throws keeps what was already told', () async {
+      final (quotas, lease, source) = await started();
+      source.tasks.single.tell(fast, now);
+      await settle();
+      source.tasks.single.completer.completeError(StateError('odd'));
+      await settle();
+      final view = quotas.view(id)!;
+      expect(view.loading, isFalse);
+      expect(view.reports.keys, [fast]);
+      lease.close();
+      quotas.dispose();
+    });
+  });
 
   test('quick switches never restore a service turned off', () async {
     final quotas = controller();

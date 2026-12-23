@@ -158,6 +158,8 @@ final class _Task implements ProviderQuotaTask {
   @override
   Future<ProviderQuotaFetch> get result => _done.future;
   @override
+  Stream<ProviderQuotaReport> get reports => const Stream.empty();
+  @override
   void cancel() {
     if (!_done.isCompleted) _done.completeError(const ProviderQuotaCancelled());
   }

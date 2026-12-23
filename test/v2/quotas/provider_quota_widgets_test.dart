@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_widgets.dart';
@@ -20,14 +22,26 @@ final class ScriptedSource implements ProviderQuotaSource {
   ScriptedSource(this.answer);
   ProviderQuotaFetch Function(Set<QuotaProvider>) answer;
   Set<QuotaProvider> connected = const {};
+
+  /// Holds the end of each read; [tell] speaks before it.
+  Completer<void>? hold;
+  _Task? _last;
   var reads = 0;
+
+  void tell(ProviderQuotaReport report) => _last!.early.add(report);
+
   @override
   ProviderQuotaTask read(
     Set<QuotaProvider> enabled, {
     Future<bool?> Function(QuotaProvider provider)? stillEnabled,
   }) {
     reads++;
-    return _Task(Future.value(answer(enabled)));
+    final hold = this.hold;
+    return _last = _Task(
+      hold == null
+          ? Future.value(answer(enabled))
+          : hold.future.then((_) => answer(enabled)),
+    );
   }
 
   @override
@@ -42,10 +56,13 @@ final class ScriptedSource implements ProviderQuotaSource {
 
 final class _Task implements ProviderQuotaTask {
   _Task(this.result);
+  final early = StreamController<ProviderQuotaReport>();
   @override
   final Future<ProviderQuotaFetch> result;
   @override
-  void cancel() {}
+  Stream<ProviderQuotaReport> get reports => early.stream;
+  @override
+  void cancel() => unawaited(early.close());
 }
 
 final at = DateTime.utc(2026, 11, 29, 12);
@@ -133,6 +150,7 @@ void main() {
     WidgetTester tester,
     Widget child, {
     bool scroll = true,
+    bool settle = true,
   }) async {
     await tester.pumpWidget(
       MultiProvider(
@@ -149,7 +167,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    // A read held open keeps its ring turning: it never settles.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
   }
 
   testWidgets('with every service off the section points to the settings', (
@@ -194,6 +219,64 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('provider-quota-refresh')));
     await tester.pumpAndSettle();
     expect(source.reads, 1, reason: 'refresh waits a short gap');
+  });
+
+  testWidgets('each service leaves its loading text as it answers (#660)', (
+    tester,
+  ) async {
+    await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+    await quotas.setEnabled(profileId, QuotaProvider.openRouter, true);
+    source.hold = Completer<void>();
+    await pump(
+      tester,
+      const ProviderQuotaSection(profileId: profileId),
+      settle: false,
+    );
+    const loading = 'Reading quotas…';
+    Finder inRow(QuotaProvider provider, String text) => find.descendant(
+      of: find.byKey(ValueKey('provider-quota-row-${provider.name}')),
+      matching: find.text(text),
+    );
+    expect(inRow(QuotaProvider.deepSeek, loading), findsOneWidget);
+    expect(inRow(QuotaProvider.openRouter, loading), findsOneWidget);
+    source.tell(
+      report(QuotaProvider.deepSeek, [
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          remaining: 12.5,
+          currency: 'USD',
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(inRow(QuotaProvider.deepSeek, '\$12.50 left'), findsOneWidget);
+    expect(inRow(QuotaProvider.deepSeek, loading), findsNothing);
+    expect(inRow(QuotaProvider.openRouter, loading), findsOneWidget);
+    // The round goes on: no time, no refresh button yet.
+    expect(find.textContaining('Updated'), findsNothing);
+    expect(find.byKey(const ValueKey('provider-quota-refresh')), findsNothing);
+    source.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(loading), findsNothing);
+    expect(find.textContaining('Updated'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('provider-quota-refresh')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a service left without an answer does not read forever', (
+    tester,
+  ) async {
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+    );
+    await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+    await pump(tester, const ProviderQuotaSection(profileId: profileId));
+    expect(find.text('DeepSeek'), findsOneWidget);
+    expect(find.text('Reading quotas…'), findsNothing);
   });
 
   testWidgets('a server that refuses the app shows why, without rows', (

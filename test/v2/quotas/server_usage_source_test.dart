@@ -1,12 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
 import 'package:codewalk/platform/quotas/provider_quota_readers.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
-import 'provider_quota_source_test.dart' show FakeTransport, json;
+import 'provider_quota_source_test.dart' show FakeTransport, json, key;
 
 /// What `agy usage --json` 1.5.32 wrote with the week used up (2026-12-17).
 final _antigravity = jsonEncode({
@@ -45,25 +47,27 @@ final _antigravity = jsonEncode({
 });
 
 /// A server whose shell knows some programs, by the first word of their
-/// command: each answers its output and exit code.
+/// command: each answers its output and exit code, once [running] ended.
 final class _Server {
-  _Server(this.programs) {
+  _Server(this.programs, {this.credentials, this.running}) {
     transport = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (
       request,
       _,
-    ) {
+    ) async {
       final path = request.path;
       if (path == 'api/credential') {
         credentialReads++;
-        return json({'data': <Object>[]});
+        return credentials ?? json({'data': <Object>[]});
       }
       if (request.method == 'POST' && path == 'api/shell') {
         final command =
             (jsonDecode(utf8.decode(request.body!)) as Map)['command']
                 as String;
         commands.add(command);
+        final id = 'sh_${commands.length}';
+        await running;
         return json({
-          'data': {'id': 'sh_${commands.length}', 'status': 'running'},
+          'data': {'id': id, 'status': 'running'},
         });
       }
       final id = path.split('/')[2].split('?').first;
@@ -91,6 +95,8 @@ final class _Server {
   }
 
   final Map<String, (String, int)> programs;
+  final TransportResponse? credentials;
+  final Future<void>? running;
   late final FakeTransport transport;
   final commands = <String>[];
   var credentialReads = 0;
@@ -227,6 +233,58 @@ void main() {
     expect(anthropic.modelProviderIds, {'anthropic', 'claude-agent'});
     expect(server.credentialReads, 0);
     expect(server.removed, 2);
+  });
+
+  test('a slow program on the server delays no other service (#660)', () async {
+    final running = Completer<void>();
+    final server = _Server(
+      {agy: (_antigravity, 0)},
+      credentials: json({
+        'data': [key('deepseek', 'sk-ds')],
+      }),
+      running: running.future,
+    );
+    final task = OpenCodeProviderQuotaSource(
+      server.transport,
+      browser: false,
+      providerTransport: (origin, _) => FakeTransport(
+        origin,
+        (_, _) => json({
+          'balance_infos': [
+            {'currency': 'USD', 'total_balance': '3.50'},
+          ],
+        }),
+      ),
+    ).read({QuotaProvider.gemini, QuotaProvider.deepSeek});
+    final told = <QuotaProvider>[];
+    task.reports.listen((report) => told.add(report.provider));
+    await pumpEventQueue();
+    expect(server.commands, [agy]);
+    expect(told, [QuotaProvider.deepSeek]);
+    running.complete();
+    expect((await task.result).reports, hasLength(2));
+    await pumpEventQueue();
+    expect(told, [QuotaProvider.deepSeek, QuotaProvider.gemini]);
+  });
+
+  test('a refused login list tells nothing and keeps its reports', () async {
+    final server = _Server({
+      agy: (_antigravity, 0),
+    }, credentials: json('', status: 401));
+    final task = OpenCodeProviderQuotaSource(
+      server.transport,
+      browser: false,
+      providerTransport: (_, _) => fail('no service is asked'),
+    ).read({QuotaProvider.gemini, QuotaProvider.deepSeek});
+    final told = <ProviderQuotaReport>[];
+    task.reports.listen(told.add);
+    final fetch = await task.result;
+    await pumpEventQueue();
+    expect(fetch.availability, ProviderLoginAvailability.unauthorized);
+    expect(fetch.reports.single.provider, QuotaProvider.gemini);
+    expect(fetch.reports.single.status, ProviderQuotaStatus.ok);
+    expect(told, isEmpty);
+    expect(server.removed, 1);
   });
 
   test('a missing program is unavailable in a browser, unsupported in the '

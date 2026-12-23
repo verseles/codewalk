@@ -100,6 +100,8 @@ class ProviderQuotaController extends ChangeNotifier {
   ProviderQuotaTask? _task;
   Object? _starting;
   String? _startingFor;
+
+  /// The services [_task] still has to answer for.
   Set<QuotaProvider>? _taskFor;
   EndpointCredential? _sourceCredential;
   Set<QuotaProvider> _fetchedFor = const {};
@@ -662,7 +664,48 @@ class ProviderQuotaController extends ChangeNotifier {
       lastOk: _view.lastOk,
     );
     notifyListeners();
+    task.reports.listen((report) => _publish(task, report));
     unawaited(_finish(task, generation, wanted, requested));
+  }
+
+  /// Shows one service's answer while the others are still asked. [_finish]
+  /// decides everything about the round itself.
+  void _publish(ProviderQuotaTask task, ProviderQuotaReport report) {
+    if (_disposed || !identical(task, _task)) return;
+    _taskFor = {...?_taskFor}..remove(report.provider);
+    final enabledNow = enabled(_bound!.id);
+    if (!enabledNow.contains(report.provider)) return;
+    _view = ProviderQuotaView(
+      loading: true,
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: _view.fetchedAt,
+      reports: {..._view.reports, report.provider: report},
+      lastOk: _lastOkWith([report], enabledNow),
+    );
+    notifyListeners();
+  }
+
+  /// The last numbers of the services in [enabledNow] once [fresh] landed.
+  /// Those of one account never stand in for another's: a report from
+  /// another source drops them (#637).
+  Map<QuotaProvider, ProviderQuotaReport> _lastOkWith(
+    List<ProviderQuotaReport> fresh,
+    Set<QuotaProvider> enabledNow,
+  ) {
+    final sources = {
+      for (final report in fresh) report.provider: report.accountSource,
+    };
+    return {
+      for (final entry in _view.lastOk.entries)
+        if (enabledNow.contains(entry.key) &&
+            (sources[entry.key] ?? entry.value.accountSource) ==
+                entry.value.accountSource)
+          entry.key: entry.value,
+      for (final report in fresh)
+        if (report.status == ProviderQuotaStatus.ok &&
+            enabledNow.contains(report.provider))
+          report.provider: report,
+    };
   }
 
   Future<void> _finish(
@@ -705,22 +748,6 @@ class ProviderQuotaController extends ChangeNotifier {
       for (final report in fetch.reports)
         if (enabledNow.contains(report.provider)) report.provider: report,
     };
-    // The last numbers of one account never stand in for another's: a report
-    // from another source drops them (#637).
-    final sources = {
-      for (final report in fetch.reports) report.provider: report.accountSource,
-    };
-    final lastOk = <QuotaProvider, ProviderQuotaReport>{
-      for (final entry in _view.lastOk.entries)
-        if (enabledNow.contains(entry.key) &&
-            (sources[entry.key] ?? entry.value.accountSource) ==
-                entry.value.accountSource)
-          entry.key: entry.value,
-      for (final report in fetch.reports)
-        if (report.status == ProviderQuotaStatus.ok &&
-            enabledNow.contains(report.provider))
-          report.provider: report,
-    };
     // A service left waiting for its retry time still counts as read; a
     // server failure counts for every service asked, so the cache holds it.
     _fetchedFor = fetch.availability == ProviderLoginAvailability.available
@@ -747,7 +774,7 @@ class ProviderQuotaController extends ChangeNotifier {
                     (e.value.retryAfter?.isAfter(_now()) ?? false))
                   e.key: e.value,
             },
-      lastOk: lastOk,
+      lastOk: _lastOkWith(fetch.reports, enabledNow),
     );
     notifyListeners();
     // A service enabled while this read ran is asked now.

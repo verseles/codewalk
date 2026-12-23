@@ -113,7 +113,8 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
     } else if (view?.availability case final availability?
         when availability != ProviderLoginAvailability.available) {
       body = Text(_serverText(availability, l10n), style: muted);
-    } else if (view?.fetchedAt == null) {
+    } else if (view == null ||
+        (view.fetchedAt == null && view.reports.isEmpty && !view.loading)) {
       body = Text(l10n.providerQuotaLoading, style: muted);
     } else {
       body = Column(
@@ -123,12 +124,14 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
           for (final provider in QuotaProvider.values)
             if (enabled.contains(provider))
               _ProviderRow(
+                key: ValueKey('provider-quota-row-${provider.name}'),
                 provider: provider,
-                report: view!.reports[provider],
+                report: view.reports[provider],
                 lastOk: view.lastOk[provider],
+                loading: view.loading,
                 locale: locale,
               ),
-          if (view?.fetchedAt case final fetchedAt?)
+          if (view.fetchedAt case final fetchedAt?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
@@ -180,15 +183,20 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
 
 class _ProviderRow extends StatelessWidget {
   const _ProviderRow({
+    super.key,
     required this.provider,
     required this.report,
     required this.lastOk,
+    required this.loading,
     required this.locale,
   });
 
   final QuotaProvider provider;
   final ProviderQuotaReport? report;
   final ProviderQuotaReport? lastOk;
+
+  /// Whether a read runs, perhaps this service's first.
+  final bool loading;
   final Locale locale;
 
   @override
@@ -204,7 +212,6 @@ class _ProviderRow extends StatelessWidget {
     // A failed read shows the last numbers it had, dimmed, with their time.
     final shown = ok ? current : lastOk;
     return Padding(
-      key: ValueKey('provider-quota-row-${provider.name}'),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,6 +227,8 @@ class _ProviderRow extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (loading && current == null && shown == null)
+            Text(l10n.providerQuotaLoading, style: muted),
           if (current != null && !ok)
             Text(
               providerQuotaStatusText(current.status, l10n, provider: provider),
