@@ -55,7 +55,8 @@ void main() {
     for (final (failure, state) in [
       (TransportFailure.connection, OpenCodeWriteState.uncertain),
       (TransportFailure.timeout, OpenCodeWriteState.uncertain),
-      (TransportFailure.closed, OpenCodeWriteState.notSent),
+      // It closed under a request already on its way.
+      (TransportFailure.closed, OpenCodeWriteState.uncertain),
       (TransportFailure.invalidTarget, OpenCodeWriteState.notSent),
     ]) {
       final transport = ScriptedTransport(

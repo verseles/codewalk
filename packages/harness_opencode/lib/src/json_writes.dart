@@ -92,9 +92,10 @@ final class OpenCodeJsonWrites {
       return await Future.any([_read(answer, expected), expired.future]);
     } on TransportException catch (error) {
       return OpenCodeWriteAnswer(switch (error.failure) {
-        TransportFailure.closed ||
-        TransportFailure.invalidTarget ||
-        TransportFailure.invalidRequest when response == null =>
+        // Closing fails a request already on its way, which may have arrived;
+        // one asked for later never starts (above).
+        TransportFailure.invalidTarget || TransportFailure.invalidRequest
+            when response == null =>
           OpenCodeWriteState.notSent,
         _ => OpenCodeWriteState.uncertain,
       }, status: response?.statusCode);
