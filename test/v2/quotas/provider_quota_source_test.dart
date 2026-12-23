@@ -559,6 +559,29 @@ void main() {
       }
     });
 
+    test('what a browser cannot ask is told before a slow Console', () async {
+      for (final (answer, credentialReads) in [(told, 0), (signedOut, 1)]) {
+        final slow = Completer<TransportResponse>();
+        final h = Harness([], browser: true, limits: () => slow.future);
+        final task = h.source.read({
+          QuotaProvider.openCodeGo,
+          QuotaProvider.openCodeZen,
+        });
+        final early = <QuotaProvider>[];
+        task.reports.listen((r) => early.add(r.provider));
+        await pumpEventQueue();
+        expect(early, [QuotaProvider.openCodeZen]);
+        expect(h.credentialReads, 0);
+        slow.complete(answer());
+        final fetch = await task.result;
+        await pumpEventQueue();
+        // Each one once.
+        expect(early, [QuotaProvider.openCodeZen, QuotaProvider.openCodeGo]);
+        expect(fetch.reports, hasLength(2));
+        expect(h.credentialReads, credentialReads);
+      }
+    });
+
     test('turned off meanwhile, or unsure, the server is not asked', () async {
       for (final (still, statuses) in [
         (false, const <ProviderQuotaStatus>[]),
@@ -667,7 +690,7 @@ void main() {
 
     var detection = await detect(json('', status: 404));
     expect(detection.connected, {QuotaProvider.githubCopilot});
-    expect(detection.undetermined, isEmpty);
+    expect(detection.undetermined, {QuotaProvider.openCodeGo});
     // The server itself tells the account's Go, also to a browser (#681).
     detection = await detect(
       json({
@@ -678,8 +701,7 @@ void main() {
       QuotaProvider.githubCopilot,
       QuotaProvider.openCodeGo,
     });
-    detection = await detect(json('', status: 500));
-    expect(detection.undetermined, {QuotaProvider.openCodeGo});
+    expect(detection.undetermined, isEmpty);
   });
 
   test('OpenCode Zen is not asked from a browser', () async {

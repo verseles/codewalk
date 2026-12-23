@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
+import 'error_projection.dart';
 import 'goal_projection.dart';
 import 'json_reads.dart';
 import 'session_reader.dart';
@@ -123,11 +124,12 @@ final class OpenCodeUsageLimitsClient {
   }) {
     final percent = value is Map ? value['percent'] : null;
     if (percent is! num || !percent.isFinite || percent < 0) return null;
+    final resetsAt = (value as Map)['resetsAt'];
     return ProviderQuotaWindow(
       kind: kind,
       length: length,
       usedPercent: percent,
-      resetsAt: openCodeInstant((value as Map)['resetsAt']),
+      resetsAt: openCodeInstant(resetsAt) ?? openCodeZonedInstant(resetsAt),
     );
   }
 }

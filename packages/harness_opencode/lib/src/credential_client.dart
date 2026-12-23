@@ -109,38 +109,35 @@ final class OpenCodeCredentialClient {
       final serves = await _accountServesGo(cancellation);
       return ProviderDetection(
         availability: detection.availability,
-        connected: [...connected, if (serves == true) QuotaProvider.openCodeGo],
-        undetermined: [if (serves == null) QuotaProvider.openCodeGo],
+        connected: [...connected, if (serves) QuotaProvider.openCodeGo],
+        undetermined: [if (!serves) QuotaProvider.openCodeGo],
       );
     } on OpenCodeSessionReadException catch (error) {
       return ProviderDetection(availability: _availability(error));
     }
   }
 
-  /// Whether the server runs the Go models on the OpenCode account: Console's
-  /// configuration, for a workspace with Go, binds their provider to the
-  /// account's integration instead of its own. Null when the server could not
-  /// tell. The record also carries settings and headers: nothing else of it is
-  /// read.
-  Future<bool?> _accountServesGo(RequestCancellation? cancellation) async {
+  /// Whether the server says that it runs the Go models on the OpenCode
+  /// account: Console's configuration, for a workspace with Go, binds their
+  /// provider to the account's integration instead of its own.
+  ///
+  /// False tells nothing: a location still activating, after a start or an
+  /// idle hour, answers 404 or the provider's own integration as well. The
+  /// record also carries settings and headers: nothing else of it is read.
+  Future<bool> _accountServesGo(RequestCancellation? cancellation) async {
     try {
       return await _accountReads.read(
         'api/provider/${openCodeQuotaIntegrations[QuotaProvider.openCodeGo]}',
         (value) => switch (value) {
-          {'data': final Map<Object?, Object?> provider} =>
-            provider['integrationID'] ==
-                openCodeQuotaIntegrations[QuotaProvider.openCodeZen],
-          _ => throw const FormatException('provider'),
+          {'data': {'integrationID': final String integration}} =>
+            integration == openCodeQuotaIntegrations[QuotaProvider.openCodeZen],
+          _ => false,
         },
         cancellation,
       );
     } on OpenCodeSessionReadException catch (error) {
       _availability(error); // Rethrows a cancelled or closed read.
-      final missing =
-          error.failure == OpenCodeSessionReadFailure.notFound ||
-          (error.failure == OpenCodeSessionReadFailure.incompatibleResponse &&
-              error.statusCode == 200);
-      return missing ? false : null;
+      return false;
     }
   }
 

@@ -202,11 +202,11 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     // Alone and told by the server, Go needs no login, so the route that lists
     // every secret is not called. Beside any other read nothing waits for it
     // (#660).
-    if (go != null &&
-        runnable.length == 1 &&
-        served.isEmpty &&
-        _settled(await go)) {
-      runnable.clear();
+    final goAlone = go != null && runnable.length == 1 && served.isEmpty;
+    if (goAlone) {
+      // Known without the server: they wait for no slow Console.
+      reports.forEach(publish);
+      if (_settled(await go)) runnable.clear();
     }
     final ProviderLogins logins;
     try {
@@ -228,7 +228,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     }
     // The server answers: from here each service is told as it is known, and
     // none waits for another.
-    reports.forEach(publish);
+    if (!goAlone) reports.forEach(publish);
     void tell(ProviderQuotaReport? report) {
       if (report == null) return;
       reports.add(report);

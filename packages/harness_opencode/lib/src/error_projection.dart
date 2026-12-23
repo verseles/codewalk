@@ -120,11 +120,19 @@ DateTime? _releaseDate(Object? response, String field) {
   final body = response is Map ? response['body'] : null;
   if (body is! String || body.length > _releaseBodyLimit) return null;
   if (field == 'resumesAt' && !_paused.hasMatch(body)) return null;
-  final text = RegExp(
-    '"$field"\\s*:\\s*"([0-9TZ:.+-]{20,35})"',
-  ).firstMatch(body)?.group(1);
-  final named = text == null ? null : DateTime.tryParse(text);
-  return named != null && named.isUtc ? named : null;
+  return openCodeZonedInstant(
+    RegExp('"$field"\\s*:\\s*"([^"]{20,35})"').firstMatch(body)?.group(1),
+  );
+}
+
+final _zoned = RegExp(r'^[0-9TZ:.+-]{20,35}$');
+
+/// A server time in ISO 8601 with an explicit zone; null for anything else,
+/// so that no other text passes and no zone is guessed.
+DateTime? openCodeZonedInstant(Object? value) {
+  if (value is! String || !_zoned.hasMatch(value)) return null;
+  final instant = DateTime.tryParse(value);
+  return instant != null && instant.isUtc ? instant : null;
 }
 
 /// The typed [ErrorInfo] of a 2.0.22 `Session.StructuredError` of the

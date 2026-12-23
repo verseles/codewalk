@@ -459,39 +459,27 @@ void main() {
         expect(detection.undetermined, isEmpty);
       });
 
-      test('a provider bound to its own key, or none, leaves Go off', () async {
-        for (final answer in [
-          bound('opencode-go'),
-          bound(null),
-          response({'_tag': 'ProviderNotFoundError'}, status: 404),
-          response('<html>', type: 'text/html'),
+      test('any other answer is undetermined and costs only itself', () async {
+        for (final answer in <FutureOr<TransportResponse> Function()>[
+          // What a location still activating answers too.
+          () => bound('opencode-go'),
+          () => response({'_tag': 'ProviderNotFoundError'}, status: 404),
+          () => bound(null),
+          () => response('<html>', type: 'text/html'),
+          for (final status in [302, 401, 403, 429, 500, 503, 520])
+            () => response('', status: status),
+          () => response('not json'),
+          () => response({'data': 'x'}),
+          () => throw const TransportException(TransportFailure.connection),
+          // Never answers.
+          () => Completer<TransportResponse>().future,
         ]) {
-          final (detection, _) = await ask(() => answer);
+          final (detection, _) = await ask(answer);
           expect(detection.availability, ProviderLoginAvailability.available);
           expect(detection.connected, others);
-          expect(detection.undetermined, isEmpty);
+          expect(detection.undetermined, {QuotaProvider.openCodeGo});
         }
       });
-
-      test(
-        'a check that fails is undetermined and costs only itself',
-        () async {
-          for (final answer in <FutureOr<TransportResponse> Function()>[
-            for (final status in [302, 401, 403, 429, 500, 503, 520])
-              () => response('', status: status),
-            () => response('not json'),
-            () => response({'data': 'x'}),
-            () => throw const TransportException(TransportFailure.connection),
-            // Never answers.
-            () => Completer<TransportResponse>().future,
-          ]) {
-            final (detection, _) = await ask(answer);
-            expect(detection.availability, ProviderLoginAvailability.available);
-            expect(detection.connected, others);
-            expect(detection.undetermined, {QuotaProvider.openCodeGo});
-          }
-        },
-      );
 
       test('nothing more is asked without an account, or with a Go '
           'key', () async {

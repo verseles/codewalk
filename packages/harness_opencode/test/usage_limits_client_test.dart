@@ -151,6 +151,19 @@ void main() {
     }
   });
 
+  test('a reset may be an ISO date, only with its zone', () async {
+    final usage = await read(
+      response(
+        info({
+          'rolling': meter(1, '2026-12-23T15:00:00.000Z'),
+          'weekly': meter(2, '2026-12-23T12:00:00-03:00'),
+          'monthly': meter(3, '2026-12-23T15:00:00.000'),
+        }),
+      ),
+    );
+    expect(usage.windows.map((w) => w.resetsAt), [reset, reset, null]);
+  });
+
   test('a failure is named', () async {
     for (final (code, expected) in [
       (401, ProviderQuotaStatus.accessDenied),

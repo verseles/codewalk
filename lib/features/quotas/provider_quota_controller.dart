@@ -393,13 +393,14 @@ class ProviderQuotaController extends ChangeNotifier {
   // --- Detection, per server ---
 
   /// Asks [profile]'s server which logins it holds, without any secret.
-  /// One question at a time per server; a recent answer is reused unless
-  /// [force]d. A failed question keeps the last answer, as a failed check of
-  /// one service keeps that service's.
+  /// One question at a time per server; a recent answer that left nothing
+  /// undetermined is reused unless [force]d. A failed question keeps the last
+  /// answer, as a service left undetermined keeps its own.
   Future<void> _detect(EndpointProfile profile, {bool force = false}) {
     final known = _detected[profile.id];
     if (!force &&
         known != null &&
+        known.complete &&
         known.sameBinding(profile) &&
         _now().difference(known.at) < ttl) {
       return Future.value();
@@ -414,7 +415,8 @@ class ProviderQuotaController extends ChangeNotifier {
       if (source == null) return;
       final ProviderDetection detection;
       try {
-        detection = await source.detect().timeout(const Duration(seconds: 15));
+        // Over the longest that the reads of a detection take together.
+        detection = await source.detect().timeout(const Duration(seconds: 20));
       } on Object {
         return;
       } finally {
@@ -434,6 +436,7 @@ class ProviderQuotaController extends ChangeNotifier {
           if (last != null && last.sameBinding(profile))
             ...last.connected.intersection(detection.undetermined),
         },
+        complete: detection.undetermined.isEmpty,
         at: _now(),
       );
       _changed(profile, before);
@@ -1080,12 +1083,17 @@ final class _Detection {
     required this.endpoint,
     required this.binding,
     required this.connected,
+    required this.complete,
     required this.at,
   });
 
   final String endpoint;
   final int binding;
   final Set<QuotaProvider> connected;
+
+  /// Whether the server told of every service; otherwise the next read asks
+  /// again.
+  final bool complete;
   final DateTime at;
 
   bool sameBinding(EndpointProfile profile) =>

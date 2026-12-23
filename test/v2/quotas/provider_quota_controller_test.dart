@@ -338,12 +338,66 @@ void main() {
       QuotaProvider.openCodeZen,
     });
     expect(quotas.view(id)!.lastOk.keys, [QuotaProvider.openCodeGo]);
-    // An answer that says otherwise turns it off.
+    // Signed out of the account, nothing is left undetermined: Go goes off.
     told();
     await quotas.refreshConsent(id);
     expect(quotas.enabled(id), {QuotaProvider.openCodeZen});
     expect(quotas.view(id)!.lastOk, isEmpty);
     lease.close();
+    quotas.dispose();
+  });
+
+  test('a detection that left a service undetermined is not reused '
+      '(#681)', () async {
+    const id = 'server-aaaa';
+    for (final (undetermined, asked) in [
+      (const <QuotaProvider>{}, 1),
+      (const {QuotaProvider.openCodeGo}, 2),
+    ]) {
+      detections[id] = ProviderDetection(
+        availability: ProviderLoginAvailability.available,
+        connected: const [QuotaProvider.deepSeek],
+        undetermined: undetermined,
+      );
+      detectCalls = 0;
+      final quotas = controller();
+      final lease = quotas.watch(id);
+      await settle();
+      await settle();
+      sources[id]!.tasks.last.answer(now);
+      await settle();
+      expect(detectCalls, 1);
+      now = now.add(const Duration(seconds: 10));
+      quotas.refresh(id);
+      await settle();
+      expect(detectCalls, asked);
+      lease.close();
+      quotas.dispose();
+    }
+  });
+
+  testWidgets('a detection may take its two reads (#681)', (tester) async {
+    const id = 'server-aaaa';
+    final quotas = ProviderQuotaController(
+      hosts: hosts,
+      store: store,
+      factory: (profile, credential) => _GatedSource(
+        profile.id,
+        () => Future.delayed(
+          const Duration(seconds: 15, milliseconds: 500),
+          () => ProviderDetection(
+            availability: ProviderLoginAvailability.available,
+            connected: const [QuotaProvider.deepSeek],
+          ),
+        ),
+      ),
+      now: () => now,
+    );
+    unawaited(quotas.refreshConsent(id));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump();
+    expect(quotas.enabled(id), {QuotaProvider.deepSeek});
     quotas.dispose();
   });
 

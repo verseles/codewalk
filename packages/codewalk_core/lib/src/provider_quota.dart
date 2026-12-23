@@ -307,9 +307,9 @@ final class ProviderDetection {
   /// Empty unless [availability] is available.
   final Set<QuotaProvider> connected;
 
-  /// The services whose own check failed, so whether they are connected is
-  /// as it was before: a failed check never revokes. None of them is in
-  /// [connected].
+  /// The services whose own check could not tell, so whether they are
+  /// connected is as it was before: such a check never revokes. None of them
+  /// is in [connected].
   final Set<QuotaProvider> undetermined;
 }
 
