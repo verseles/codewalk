@@ -855,6 +855,38 @@ void main() {
       tabs.dispose();
     });
 
+    test('a listed tab whose row leaves archived closes (#673)', () async {
+      final source = await selectA();
+      final tabs = await restore([source.row('one'), source.row('far')]);
+      Future<void> list(List<String> ids) async {
+        if (source.tasks.last.completion.isCompleted) {
+          rig.sessions.refresh().ignore();
+          await pumpEventQueue();
+        }
+        source.respond([for (final id in ids) source.row(id)]);
+        await pumpEventQueue();
+      }
+
+      // Not listed: read once, and it exists.
+      await list(['one']);
+      source.reads.single.$2.completion.complete(source.row('far'));
+      await pumpEventQueue();
+      await list(['one', 'far']);
+      expect(source.reads, hasLength(1));
+      // The server leaves an archived one out: its row is gone, so it is
+      // read again.
+      await list(['one']);
+      expect(source.reads, hasLength(2));
+      source.reads.last.$2.completion.complete(
+        source.row('far', archivedAt: DateTime.utc(2026)),
+      );
+      await pumpEventQueue();
+      expect([for (final tab in tabs.tabs) tab.ref.nativeId], ['ses_one']);
+      expect(tabs.takeRemoved(), isEmpty);
+      expect(tabs.deleted(source.row('far').info.ref), isFalse);
+      tabs.dispose();
+    });
+
     test('a dropped selected tab hands the selection on', () async {
       final source = await selectA();
       final tabs = await restore([source.row('one'), source.row('gone')]);

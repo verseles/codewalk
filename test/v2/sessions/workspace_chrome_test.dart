@@ -700,6 +700,52 @@ void main() {
     rig.dispose();
   });
 
+  testWidgets('an archived conversation never badges the menu (#673)', (
+    tester,
+  ) async {
+    final rig = _Rig(tester);
+    await rig.start(tester);
+    final sessions = rig.catalog.sessions;
+    final source = rig.catalog.sources.single;
+    final at = DateTime.utc(2026);
+    final waiting = source.row('waits', directory: '/work/a', archivedAt: at);
+    final other = source.row('other', directory: '/work/b', archivedAt: at);
+    final unread = source.row(
+      'unread',
+      directory: '/work/a',
+      view: SessionViewMarker(idleAt: rig.health.now),
+      archivedAt: at,
+    );
+    final failed = SessionSummary(
+      info: source.row('failed', directory: '/work/a').info,
+      archivedAt: at,
+      execution: const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.idle),
+        lastOutcome: ExecutionOutcome(
+          OpenValue.known(ExecutionOutcomeKind.failed),
+        ),
+      ),
+    );
+    rig.actions.viewStates[unread.info.ref.storageKey] =
+        SessionViewState.unread;
+    source.activityAnswer = SessionActivity(
+      waiting: {waiting.info.ref, other.info.ref},
+    );
+    final read = sessions.refresh();
+    source.respond([rig.current, waiting, unread, failed, other]);
+    await read;
+    sessions
+      ..setOpenDirectories(['/work/a', '/work/b'])
+      ..setDirectory('/work/a');
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(sessions.loadedSessions, hasLength(4));
+    expect(sessions.waitsForUser(waiting), isTrue);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    rig.dispose();
+  });
+
   testWidgets('an open view badges a waiting session only while it is not '
       'stale (#668)', (tester) async {
     final rig = _Rig(tester);

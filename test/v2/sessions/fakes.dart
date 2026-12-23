@@ -114,6 +114,7 @@ class CatalogSource
     OwnershipInfo? ownership,
     String? parent,
     SessionViewMarker? view,
+    DateTime? archivedAt,
   }) => SessionSummary(
     info: SessionInfo(
       ref: SessionRef(harness.host, harness.harness, 'ses_$id'),
@@ -131,6 +132,7 @@ class CatalogSource
     ),
     updatedAt: DateTime.utc(2026, 10, 12),
     view: view,
+    archivedAt: archivedAt,
   );
 
   @override

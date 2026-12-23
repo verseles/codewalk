@@ -12,3 +12,9 @@ bool isPrimarySession(SessionInfo info) => info.lineage.parent == null;
 
 /// Whether [row] is a primary session, by its canonical lineage.
 bool isPrimarySummary(SessionSummary row) => isPrimarySession(row.info);
+
+/// Whether the lists, their counts and the menu's badge show [row]: a primary
+/// session that is not archived (#673). [isPrimarySummary] alone still tells a
+/// subagent apart, whatever its archive says.
+bool isListedSummary(SessionSummary row) =>
+    row.archivedAt == null && isPrimarySummary(row);

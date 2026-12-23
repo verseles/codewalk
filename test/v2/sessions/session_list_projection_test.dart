@@ -16,6 +16,7 @@ SessionSummary _row(
   int? created,
   SessionViewMarker? view,
   SessionOutcome? outcome,
+  bool archived = false,
 }) => SessionSummary(
   info: SessionInfo(
     ref: _ref(id),
@@ -32,6 +33,7 @@ SessionSummary _row(
       : DateTime.fromMillisecondsSinceEpoch(created, isUtc: true),
   view: view,
   outcome: outcome,
+  archivedAt: archived ? DateTime.utc(2026) : null,
 );
 
 List<String> _ids(Iterable<SessionSummary> rows) => [
@@ -62,6 +64,21 @@ void main() {
     expect(all.any((row) => row.session.info.lineage.parent != null), isFalse);
   });
 
+  test('an archived session is neither listed nor found (#673)', () {
+    final rows = [
+      _row('a', title: 'Fix login', updated: 3),
+      _row('b', title: 'Fix docs', updated: 5, archived: true),
+    ];
+    for (final query in ['', 'fix']) {
+      final listed = projectSessionList(
+        rows,
+        query: query,
+        pinned: (row) => row.info.ref == _ref('b'),
+      );
+      expect(_ids(listed.map((e) => e.session)), ['a']);
+    }
+  });
+
   test('sorts by most recent update; missing times keep order', () {
     final rows = [
       _row('x', title: 'beta', updated: 2, created: 20),
@@ -80,6 +97,8 @@ void main() {
       _row('b', updated: 30),
       _row('child', parent: 'a', updated: 99),
       _row('c'),
+      // Archiving moves the time of the archived session (#673).
+      _row('archived', updated: 200, archived: true),
     ]);
     // A child at work is activity in its project.
     expect(latest, DateTime.fromMillisecondsSinceEpoch(99, isUtc: true));

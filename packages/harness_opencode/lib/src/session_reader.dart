@@ -251,6 +251,9 @@ final class OpenCodeSessionReader {
           'cursor': cursor
         else ...{
           'order': 'desc',
+          // Since 2.1.0; an older server ignores it. A parent's children are
+          // all of them.
+          if (parent == null) 'archived': 'false',
           if (search != null) ...{
             'search': search,
             'parentID': 'null',

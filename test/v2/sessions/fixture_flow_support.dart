@@ -560,7 +560,7 @@ List<FixtureRoute> sessionRoutes({
     FixtureRoute(
       _exchange(
         method: 'GET',
-        path: '/api/session?limit=50&order=desc',
+        path: '/api/session?limit=50&order=desc&archived=false',
         status: 200,
         response: _page([sessionRow, ...extraSessionRows]),
       ),
@@ -579,6 +579,7 @@ List<FixtureRoute> sessionRoutes({
             queryParameters: {
               'limit': '50',
               'order': 'desc',
+              'archived': 'false',
               'directory': directory,
             },
           ).toString(),

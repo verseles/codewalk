@@ -13,6 +13,7 @@ import '../features/settings/update_check_controller.dart';
 import '../shared/releases/update_selector.dart';
 import '../shared/sessions/session_activity.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/sessions/session_visibility.dart';
 
 enum WorkspaceBadgeKind {
   none,
@@ -160,7 +161,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
     WorkspaceBadge? needsInput;
     WorkspaceBadge? unread;
     for (final row in loaded) {
-      if (row.info.lineage.parent != null ||
+      if (!isListedSummary(row) ||
           row.info.ref == currentSession ||
           row.info.ref.host.value != catalog.selectedProfile?.id ||
           row.info.project != project) {
@@ -230,7 +231,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
         if (directory != shown) ...?catalog.contextRows(directory),
         ...catalog.unlistedWaiting(directory),
       ]) {
-        if (row.info.lineage.parent == null &&
+        if (isListedSummary(row) &&
             row.info.ref != currentSession &&
             catalog.waitsForUser(row, live: tabs.liveExecution(row.info.ref))) {
           return _needsInput(row);
@@ -321,7 +322,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
       for (final row in loaded) {
         final view = row.view;
         if (view == null ||
-            row.info.lineage.parent != null ||
+            !isListedSummary(row) ||
             row.info.ref == currentSession ||
             row.info.ref.host.value != profile ||
             row.info.project != project) {

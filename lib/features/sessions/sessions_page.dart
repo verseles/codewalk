@@ -309,7 +309,7 @@ class _SessionsPageState extends State<SessionsPage> {
     ];
     final visible = [
       for (final row in everything)
-        if (isPrimarySummary(row)) row,
+        if (isListedSummary(row)) row,
     ];
     // Waiting and attention (failed or an unread reply) are the header
     // badge's own tests, open views included; the session on screen keeps
@@ -412,7 +412,7 @@ class _SessionsPageState extends State<SessionsPage> {
           : switch (controller.contextRows(directory)) {
               final rows? => [
                 for (final row in rows)
-                  if (isPrimarySummary(row)) row,
+                  if (isListedSummary(row)) row,
               ],
               null => null,
             };
@@ -423,9 +423,9 @@ class _SessionsPageState extends State<SessionsPage> {
           directory: directory,
           icon: controller.projects.iconAt(directory),
           active: active,
-          // The count names the conversations the project lists: only the
-          // primary ones, the same rows an open project shows.
-          count: rows?.where(isPrimarySummary).length,
+          // The count names the conversations the project lists: the same
+          // rows an open project shows.
+          count: rows?.length,
           complete: controller.contextComplete(directory),
           compact: compact,
           expanded: active && !folded,
@@ -524,10 +524,7 @@ class _SessionsPageState extends State<SessionsPage> {
           (context) => _hint(context, l10n.chatOpenProjectToLoad),
         );
       } else {
-        for (final row
-            in rows
-                .where((row) => row.info.lineage.parent == null)
-                .take(_previewRows)) {
+        for (final row in rows.take(_previewRows)) {
           listedRows.add(row);
           add(
             ValueKey('drawer-preview-${row.info.ref.storageKey}'),

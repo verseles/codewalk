@@ -142,6 +142,7 @@ void main() {
           expect(query, {
             'limit': '30',
             'order': 'desc',
+            'archived': 'false',
             'search': 'Needle',
             'parentID': 'null',
           });
@@ -234,10 +235,19 @@ void main() {
           expect(query, {
             'limit': '50',
             'order': 'desc',
+            'archived': 'false',
             'directory': '/work/app',
           });
           return response(
-            page([scoped('ses_a', '/work/app')], next: 'native-next'),
+            page([
+              scoped('ses_a', '/work/app'),
+              // An older server ignores the filter: the row says it, and the
+              // page keeps its length, which tells whether the list ended.
+              {
+                ...scoped('ses_archived', '/work/app'),
+                'time': {'created': 1000, 'updated': 2000, 'archived': 3000},
+              },
+            ], next: 'native-next'),
           );
         }
         // The native cursor carries its filters; nothing else is sent.
@@ -246,7 +256,12 @@ void main() {
       });
       final reader = OpenCodeSessionReader(transport, harness: harness);
       final first = await reader.listSessions(SessionQuery(project: project));
-      expect(first.items.single.info.project?.canonicalDirectory, '/work/app');
+      expect(
+        first.items.map((row) => row.info.project?.canonicalDirectory).toSet(),
+        {'/work/app'},
+      );
+      expect(first.items.first.archivedAt, isNull);
+      expect(first.items.last.archivedAt, isNotNull);
       final second = await reader.listSessions(
         SessionQuery(project: project, cursor: first.nextCursor),
       );

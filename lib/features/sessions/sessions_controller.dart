@@ -172,7 +172,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   EndpointProfile? get selectedProfile => _profile;
   List<SessionSummary> get sessions => [
     for (final row in _sessions)
-      if (isPrimarySummary(row)) row,
+      if (isListedSummary(row)) row,
   ];
 
   /// Every loaded row, including children: the server's order.

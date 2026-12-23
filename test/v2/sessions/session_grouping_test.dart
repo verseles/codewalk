@@ -16,6 +16,7 @@ SessionSummary _row(
   String? upstream,
   String? parent,
   String? fork,
+  bool archived = false,
 }) => SessionSummary(
   info: SessionInfo(
     ref: _ref(id),
@@ -34,6 +35,7 @@ SessionSummary _row(
           ),
   ),
   updatedAt: DateTime.utc(2026, 10, 19),
+  archivedAt: archived ? DateTime.utc(2026, 10, 20) : null,
 );
 
 /// The grouped list as text: `header:<dir>`, then `<id>` for each row.
@@ -47,6 +49,16 @@ List<String> _shape(List<SessionListItem> items) => [
 ];
 
 void main() {
+  test('an archived row is not shown, nor a group of only those (#673)', () {
+    final items = sessionListItems([
+      _row('a', directory: '/work/one', archived: true),
+      _row('b', directory: '/work/two'),
+      _row('c', directory: '/work/two', archived: true),
+    ]);
+    expect(_shape(items), ['header:/work/two', 'b']);
+    expect((items.first as SessionGroupHeader).group.sessions, hasLength(1));
+  });
+
   test('the groups follow the first appearance of their first row', () {
     final groups = groupSessionsByProject([
       _row('a', directory: '/work/one'),

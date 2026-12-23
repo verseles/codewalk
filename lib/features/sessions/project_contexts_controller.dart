@@ -464,11 +464,12 @@ class ProjectContextsController extends ChangeNotifier {
         hinted = null;
       }
     }
-    // The rows come newest first; the saved filter does not choose.
+    // The rows come newest first; the saved filter does not choose, nor does
+    // an archived session.
     final recent = [
       for (final row in catalog.loadedSessions)
         if (row.info.project?.canonicalDirectory case final directory?
-            when directory != '/')
+            when directory != '/' && row.archivedAt == null)
           directory,
     ].firstOrNull;
     final choice = hinted != null && isAbsoluteServerPath(hinted)
@@ -513,8 +514,8 @@ class ProjectContextsController extends ChangeNotifier {
   }
 
   /// An empty project opens its draft once its read proves it holds no
-  /// session; the draft never replaces a session or a draft in place, and
-  /// nothing is created on the server until the first send.
+  /// session but archived ones; the draft never replaces a session or a draft
+  /// in place, and nothing is created on the server until the first send.
   void _draftEmpty(String directory) {
     final drafts = _drafts;
     if (drafts == null ||
@@ -522,7 +523,8 @@ class ProjectContextsController extends ChangeNotifier {
         _views.containsKey(directory) ||
         catalog.directory != directory ||
         !catalog.contextComplete(directory) ||
-        (catalog.contextRows(directory)?.isNotEmpty ?? true) ||
+        (catalog.contextRows(directory)?.any((row) => row.archivedAt == null) ??
+            true) ||
         drafts.isDraftActive) {
       return;
     }

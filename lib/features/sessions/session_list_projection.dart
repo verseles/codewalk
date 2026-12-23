@@ -20,8 +20,8 @@ const unreadEmphasis = Duration(hours: 1);
 /// The list of one project context as the drawer shows it: the search keeps
 /// the rows whose title contains the query, ignoring case; pinned rows come
 /// first, then the rest; each band is ordered by most recent update. Only
-/// primary sessions are listed: a child is reached from its parent, never from
-/// here.
+/// primary sessions that are not archived are listed: a child is reached from
+/// its parent, never from here.
 ///
 /// A missing time keeps the server's order among the rows that miss it,
 /// after the rows that have one, so the order is stable.
@@ -32,7 +32,7 @@ List<SessionRow> projectSessionList(
 }) {
   final listed = [
     for (final row in rows)
-      if (isPrimarySummary(row)) row,
+      if (isListedSummary(row)) row,
   ];
   final needle = query.trim().toLowerCase();
   final matching = needle.isEmpty
@@ -71,12 +71,13 @@ const activeProjectSessions = 5;
 
 /// The latest update among [rows], children included, or null when none
 /// has one: a child at work is activity in its project even when a harness
-/// does not move its parent's time (#534). Lists still never show a child.
+/// does not move its parent's time (#534). Lists still never show a child. An
+/// archived session does not count: archiving itself moves its time (#673).
 DateTime? latestSessionUpdate(Iterable<SessionSummary> rows) {
   DateTime? latest;
   for (final row in rows) {
     final at = row.updatedAt;
-    if (at == null) continue;
+    if (at == null || row.archivedAt != null) continue;
     if (latest == null || at.isAfter(latest)) latest = at;
   }
   return latest;

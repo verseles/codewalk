@@ -186,6 +186,28 @@ void main() {
   );
 
   test(
+    'a page of only archived rows is not the end of the list (#673)',
+    () async {
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final initial = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      source.respond([
+        for (var i = 0; i < 50; i++)
+          source.row('$i', directory: '/p', archivedAt: DateTime.utc(2026)),
+      ], next: 'A');
+      await initial;
+      expect(rig.sessions.sessions, isEmpty);
+      expect(rig.sessions.loadedSessions, hasLength(50));
+      expect(rig.sessions.hasMore, isTrue);
+      final paging = rig.sessions.loadMore();
+      source.respond([source.row('live', directory: '/p')]);
+      await paging;
+      expect(rig.sessions.sessions.single.info.title, 'live');
+    },
+  );
+
+  test(
     'transient page failure retries same cursor; auth clears catalog',
     () async {
       await rig.save('a');

@@ -64,15 +64,15 @@ List<SessionGroup> groupSessionsByProject(List<SessionSummary> sessions) {
 /// The grouped list as the page renders it: a header per group, then the
 /// primary rows of the group the server ordered, in the server's order. With
 /// [open], only that group shows its rows; the other groups show their header
-/// alone. A session the endpoint attributes to a parent is never a row, and a
-/// group left with no primary row is not shown at all.
+/// alone. A session the endpoint attributes to a parent is never a row, nor is
+/// an archived one, and a group left with no row is not shown at all.
 List<SessionListItem> sessionListItems(
   List<SessionSummary> sessions, {
   ({ProjectRef? project})? open,
 }) {
   final items = <SessionListItem>[];
   for (final group in groupSessionsByProject(sessions)) {
-    final roots = group.sessions.where(isPrimarySummary).toList();
+    final roots = group.sessions.where(isListedSummary).toList();
     if (roots.isEmpty) continue;
     items.add(
       SessionGroupHeader(SessionGroup(project: group.project, sessions: roots)),

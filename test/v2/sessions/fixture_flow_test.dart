@@ -112,7 +112,7 @@ void main() {
           FixtureRoute(
             FixtureExchange.fromCapture({
               'method': 'GET',
-              'path': '/api/session?limit=50&order=desc',
+              'path': '/api/session?limit=50&order=desc&archived=false',
               'request': null,
               'status': 200,
               'response': {

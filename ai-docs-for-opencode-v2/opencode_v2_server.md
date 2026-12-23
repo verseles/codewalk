@@ -38,7 +38,7 @@ Location-scoped calls use `location[directory]` or the URI-encoded `x-opencode-d
 
 | Surface | Pinned meaning / consumer boundary |
 |---|---|
-| `GET /api/session`, `GET /api/session/{id}` | Native session index/state; cursor-based history is authoritative |
+| `GET /api/session`, `GET /api/session/{id}` | Native session index/state; cursor-based history is authoritative. The list takes `archived=true\|false` since v2.1.0 (omitted: both), the native cursor carries it, and archiving moves `time.updated`, so archived rows lead a list that does not filter them; 2.0.20 answers 200 and ignores the parameter (observed on 2.0.20 and 2.6.7, 2026-12-23) |
 | `POST /api/session` | Create in the supplied location; an accepted native ID is not proof of replay safety |
 | `PATCH /api/session/{id}` | Optional `title`, `metadata`, `permissions` and `archived`; repeating the archived state is a no-op. `title: ""` has the server write a title from the conversation and answers 204 only after its model did (seconds), also when the title stayed the same, the model failed or a rename landed meanwhile, which wins; a request let go stops it. `metadata` replaces the whole map, forks and children inherit it, and both writes move `time.updated` without touching `idle` or `viewed`; no event names who renamed. Observed on 2.0.20 and 2.6.7 (2026-12-23); from 2.4.3 the new title has to differ from the current one |
 | `POST /api/session/{id}/fork` | Child session copying projected history before a message, or the full history when `before` is omitted |

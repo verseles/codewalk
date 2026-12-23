@@ -126,6 +126,48 @@ void main() {
     await _closeApp(tester);
   });
 
+  testWidgets('an archived conversation is in no list or count (#673)', (
+    tester,
+  ) async {
+    final at = DateTime.utc(2026);
+    final (dependencies, _, _) = await _open(
+      tester,
+      rows: (source) => [
+        source.row('one', directory: '/work/alpha', title: 'One'),
+        source.row(
+          'two',
+          directory: '/work/alpha',
+          title: 'Two',
+          archivedAt: at,
+        ),
+        source.row('three', directory: '/work/beta', title: 'Three'),
+        source.row(
+          'four',
+          directory: '/work/beta',
+          title: 'Four',
+          archivedAt: at,
+        ),
+      ],
+    );
+    expect(await _contexts(tester).openContext('/work/beta'), isTrue);
+    await tester.pumpAndSettle();
+    expect(await _contexts(tester).activate('/work/alpha'), isTrue);
+    await tester.pumpAndSettle();
+    final sessions = dependencies.sessions!;
+    expect(sessions.contextRows('/work/alpha'), hasLength(2));
+    expect(sessions.contextRows('/work/beta'), hasLength(2));
+    String count(String directory) => tester
+        .widget<Text>(find.byKey(ValueKey('project-count-$directory')))
+        .data!;
+    expect(count('/work/alpha'), '1');
+    expect(count('/work/beta'), '1');
+    expect(find.text('One'), findsWidgets);
+    expect(find.text('Three'), findsWidgets);
+    expect(find.text('Two'), findsNothing);
+    expect(find.text('Four'), findsNothing);
+    await _closeApp(tester);
+  });
+
   testWidgets('the open drawer says the user is browsing, not the query', (
     tester,
   ) async {

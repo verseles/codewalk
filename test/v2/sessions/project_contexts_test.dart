@@ -213,6 +213,7 @@ void main() {
         await rig.open(
           (source) => [
             source.row('root', directory: '/'),
+            source.row('r1', directory: '/r', archivedAt: DateTime.utc(2026)),
             source.row('p1', directory: '/p'),
             source.row('q1', directory: '/q'),
           ],
@@ -664,6 +665,28 @@ void main() {
         expect(rig.backend.writes, isNot(contains(ProjectWorkspaceStore.key)));
       },
     );
+
+    test('a project of only archived sessions is empty (#673)', () async {
+      rig = _Rig(withDrafts: true);
+      await rig.open(
+        (source) => [
+          source.row('p1', directory: '/p'),
+          source.row('q1', directory: '/q', archivedAt: DateTime.utc(2026)),
+        ],
+      );
+      final drafts = rig.drafts!;
+      expect(drafts.isDraftActive, isFalse);
+      expect(await rig.contexts.openContext('/q'), isTrue);
+      await settle();
+      expect(rig.catalog.sessions.loadedSessions, hasLength(1));
+      expect(rig.catalog.sessions.sessions, isEmpty);
+      expect(drafts.isDraftActive, isTrue);
+      expect(drafts.currentKey?.canonicalDirectory, '/q');
+      drafts.exitDraft();
+      await rig.catalog.sessions.refresh();
+      await settle();
+      expect(drafts.isDraftActive, isFalse, reason: 'once');
+    });
 
     test('an empty project opens its draft once', () async {
       rig = _Rig(withDrafts: true);
