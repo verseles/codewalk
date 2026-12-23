@@ -2,7 +2,7 @@
   "artifact_seq": 1,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 700,
       "created_at": "2026-12-23T06:00:29Z",
       "evidence": "plans/672/r1/*.md; metrics rvw_20261223T054831Z_224b768f registrado",
@@ -12,6 +12,7 @@
       "path": "artifacts/tm_20261223T044159Z_bb603130/A0001.md",
       "purpose": "Plano da #672",
       "rerun_when": "main mudar o menu de sessao",
+      "retired": true,
       "sha256": "ffc12cb5b684ad3d6a9d39ac27dffb237cfcaf94b0a7059337981fb9562e633b",
       "stage": "S0",
       "supersedes": null,
@@ -516,10 +517,90 @@
     {
       "at": "2026-12-23T07:56:50Z",
       "text": "PUBLICADO: v2.48.0 (#672), v2.49.0 (botoes do Claude Code, #671), v2.50.0 (#660-#665); issues fechadas. As etapas S3-S9 estao entregues mas so podem ser marcadas quando a S2 (#658) sair, pois o tm avanca uma etapa por vez. EM CURSO 08:00 UTC: 666 = lane-i666 (2 commits sobre v2.49.0) na CI cw-gate-666, notas plans/666/notes-release.md; 668 empilhada em lane-i668; ditado com 9 correcoes no senior, notas plans/ditado/notes-release.md; seniors i658, i678, arquivos; planos 667 (6 helpers) e mensagens (comparacao); 670 pronta para implementar sobre a 668; depois avisos, lista."
+    },
+    {
+      "at": "2026-12-23T08:39:17Z",
+      "text": "PUBLICADO ate v2.52.0: #672, #671, #660-#665, #666, #659, #669 (12 etapas; v2.50.0-52 na fila do GitHub). cwland FAIXA VERSAO NOTAS \"ISSUES\" entrega com seguranca (rebase, analyzer, release, fecha issues; textos em plans/close-N.md). Handoffs prontos e julgados: 670 (sobre a 668), avisos (sobre a 668), lista (sobre 668), mensagens (sobre 658), 667 (sobre 658; 4 commits; dry run Android antes da tag). Planos em curso: limites (683+681), partes (686+695). Seniors: i658 (2 commits, conferindo), i668 (extraindo session_waiting.dart), i678, arquivos."
+    },
+    {
+      "at": "2026-12-23T08:40:20Z",
+      "text": "08:45 UTC: v2.50.0 publicada 08:25; v2.51.0 espera macOS; v2.52.0 na fila. CI adiantada em copias proprias: gate-658 (lane-i658 230c345fb rebaseada no main = 824a49b27, ramo cw-gate-658) e gate-678 (lane-i678 f4de44c34 rebaseada, BEHAVIOR.md resolvido com o texto novo da 678 = ffe1b85ec, ramo cw-gate-678). As faixas i658 e i678 seguem na base antiga: ao receber os seniors, trazer so os commits novos para gate-N. APAGAR os ramos cw-gate-* no fim."
+    },
+    {
+      "at": "2026-12-23T08:42:50Z",
+      "text": "08:55 UTC: 668 = lane-i668 ecd88bef2 (rebaseada no main v2.52.0), review r1 com 6 helpers nativos (reviews/668), CI cw-gate-668, notas em plans/668/notes-release.md e close-668.md prontas. 670 em implementacao pelo senior na faixa i670, criada sobre lane-i668; se a 668 ganhar correcoes, rebasear i670 com --onto."
+    },
+    {
+      "at": "2026-12-23T08:57:12Z",
+      "text": "~09:00 UTC. Reviews nativos r1 em curso: 668 (falta opus-max), 658 (lane-i658 = 824a49b27, notas e close prontos), arquivos (lane-arquivos = 69caba182, 3 commits #689 #690 #692 sobre v2.52.0). CIs: cw-gate-658, -678, -668, -arquivos. 678 ainda com o senior (gate-678 = ffe1b85ec). 670 em implementacao. Planos: limites em comparacao (pleno), partes faltam 2 helpers. Proposta de texto para o README (File links) no retorno do senior de arquivos: levar ao relatorio final. v2.51.0 presa na fila do macOS desde 08:29."
+    },
+    {
+      "at": "2026-12-23T08:58:09Z",
+      "text": "Review da 668: 6/6 pedem correcao; 5 correcoes aprovadas e enviadas ao senior (marca precisa-de-voce velha no Codex, pagina de 50 do Codex, projeto lento do OpenCode segurando as marcas, sessao esperando fora da pagina, mesma marca em Recentes e no projeto). CI cw-gate-668 e -678 com os 4 shards verdes em ecd88bef2 e ffe1b85ec. v2.51.0 falhou so por falta de maquina macOS no GitHub; repetida (tentativa 2, na fila). Depois das correcoes: rebasear i670 com --onto."
+    },
+    {
+      "at": "2026-12-23T09:06:38Z",
+      "text": "FALHA DE PROCESSO percebida ~09:10 UTC: a troca de discordancia (dissent) com helpers -F so tinha sido feita na 658. Enviada agora para limites (sonnet-max a739f3da, opus-xhigh a31b1e67, sonnet-xhigh a3cf9d53), mensagens (opus-max a09c49dd, opus-xhigh a341398a, sonnet-max a63fe173) e 667 (opus-max af9b9fab, opus-xhigh aaa99aaf, sonnet-max acf52374, sonnet-xhigh a32f7ebd); respondem YAML no chat, formato em payloads/dissent.md. Fazer o mesmo em avisos, lista e partes ANTES de implementar. Blocos ja implementados sem ela: dizer no relatorio final. Handoff limites aprovado com 8 emendas; Codex/Claude sem horario por ora (follow-up: gravar um limite real)."
+    },
+    {
+      "at": "2026-12-23T09:08:10Z",
+      "text": "Dissents recebidos e aplicados nos handoffs: mensagens (nao cortar turno do Codex com 2 prompts: perda de dados), 667 (foco de audio recusado vale para TODAS as vozes), lista (parents do Codex, ok), limites (excecao na ADR-066), avisos (plugin 22.3.3; nada de numero de segundos). #309: SO o overlay saiu por decisao do dono (04/11); bandeja e Android Auto NAO foram cortados por ele: seguem abertos na #309 e vao como PERGUNTA no relatorio final, junto do monitor e da bateria (destino #250 so proposto). Nao editar o corpo da #309."
+    },
+    {
+      "at": "2026-12-23T09:10:48Z",
+      "text": "09:20 UTC. v2.52.0 PUBLICADA 09:05 (latest); v2.51.0 repetindo so o macOS. limites em implementacao (senior, faixa limites). Dissents aplicados em todos os blocos por implementar; faltam partes (opus-max ac5de838, sonnet-max a8efe861) e avisos (sonnet-max a6aeecc0). partes: 13 emendas + regra: imagem fora do projeto so com toque se a sondagem em servidor descartavel nao provar ausencia de efeito colateral. CI cw-gate-658 com 2 falhas em testes do Claude que a 658 nao toca: (a) claude_runs_test 'two waiters on a stale launch lock' deu [0,0] em dash (pode ser defeito real; repetindo em scratchpad/lock); (b) claude_wiring_scenarios.dart:345 compact: compacting ainda true apos o aviso."
+    },
+    {
+      "at": "2026-12-23T12:40:03Z",
+      "text": "LIMITE SEMANAL da conta parou todos os agentes ~09:20 UTC; voltou as 12:38 UTC do dia 23 sem explicacao (o aviso dizia 25/12 11h). Todos retomados pelo proprio id: 658 correcoes a5bbbbb8, 668 a1b75d4d, 670 a815560b, limites ac1284db, flaky ad165a35 (com 3o caso: claude_live_app 'a pending row while read-only', que deixa a CI do main vermelha), 678 abadb599 (so relatorio; CI verde em ffe1b85ec), arquivos correcoes a912ca66, reviewers opus-max a02cd22a (arquivos) e a8074b6c (658). HB novos: 53 = a32ad7f5, 87 = ac23a9bf. v2.51.0 falhou 2x por falta de macOS; 3a e ULTIMA tentativa em curso; o conteudo dela ja esta na v2.52.0. Economizar uso daqui em diante e dizer ao dono."
+    },
+    {
+      "at": "2026-12-23T12:42:23Z",
+      "text": "Reviews r1 da 658 e dos arquivos completos (6/6 cada) e julgados: 658 com 12 correcoes e extracao da timeline (senior a5bbbbb8); arquivos com 16 correcoes (senior a912ca66), a principal contra perda do arquivo original ao salvar por cima. Review da 678 em curso (reviews/678, 6 helpers). Notas prontas: plans/{658,668,678,arquivos}/notes-release.md e close-N.md."
+    },
+    {
+      "at": "2026-12-23T12:56:24Z",
+      "text": "A pedido do dono (12:57 UTC): esvaziados laravel.log (11,7 GB) e o log json do container backstop-api-1 (14 GB); disco 94% -> 81%, 38 GB livres. Causa: backstop-db-1 parado desde 11/11 e a API repetindo erro de conexao, ~1 GB/dia. Nao liguei o banco nem parei a API: escolha do dono."
+    },
+    {
+      "at": "2026-12-23T13:05:36Z",
+      "text": "Review r1 da 678: 6/6 pedem correcao, 1 CRITICO (a redacao de credenciais escondia trechos executaveis do comando no cartao). 15 correcoes com o senior abadb599; re-review OBRIGATORIO antes de publicar. Tambem na mesma linha: verificar no relatorio final que outros lugares usam o redator compartilhado. 668: ajuste final no chip da aba com a1b75d4d, depois re-review."
+    },
+    {
+      "at": "2026-12-23T13:11:29Z",
+      "text": "13:12 UTC. limites: lane-limites a2783daf8 (#683, #681) em review r1 e CI cw-gate-limites; notas e close prontos. Issues ainda sem plano reagrupadas para gastar menos do limite: precisa=687+679 (planejando agora), gestao=697+698+680, pastas=677+699, mudancas=694, extras=693+696, 675, avisos2=691+688 (depois de avisos)."
+    },
+    {
+      "at": "2026-12-23T13:21:53Z",
+      "text": "Review r1 dos limites julgado: 6 ajustes pequenos com o senior ac1284db (so a ligacao positiva decide o Go; 404 nao desliga); SEM re-review por serem locais: conferir o diff eu mesmo. Rejeitado (haiku-xhigh): horario ao vivo x historico diferentes; o proprio evento session.execution.failed grava a linha idle com o mesmo created."
+    },
+    {
+      "at": "2026-12-23T13:27:59Z",
+      "text": "13:28 UTC: NEO VOLTOU (ligado ha 3 min; caiu 2x antes durante gates, causa desconhecida: observar). limites final = 07c12a312 (conferi o diff), CI cw-gate-limites + gate no neo; sai como v2.53.0 se verde. 668 = 0ddd29abe em re-review r2 (reviews/668/r2, update-2.md) + CI. 670 = lane-i670 52d451329 sobre a 668, review r1 + CI. precisa (687+679): falta o plano do opus-max."
+    },
+    {
+      "at": "2026-12-23T13:29:44Z",
+      "text": "Testes instaveis do Claude: causa A era DEFEITO REAL (mkdir do uutils no Ubuntu 25.10+ aceita 2 donos; confirmei 15/300 aqui). lane-flaky 533bd6bf8, 4 commits, review r1 (reviews/flaky) e CI cw-gate-flaky; notas plans/flaky/notes-release.md; pode sair junto de outra release. Aprendizado para o relatorio: mkdir NAO e trava atomica no uutils; usar set -C."
+    },
+    {
+      "at": "2026-12-23T13:32:52Z",
+      "text": "13:36 UTC. limites 07c12a312: GATE COMPLETO VERDE no neo (259 s); falta v2-native-check no neo e a CI; depois cwland 2.53.0. 668 r2: 3 de 5 aprovam, nada critico; 8 acabamentos com o senior a1b75d4d; SEM r3 (conferir diff + gate). Falta o relatorio r2 do haiku-max."
+    },
+    {
+      "at": "2026-12-23T13:41:43Z",
+      "text": "~13:42 UTC: o DONO PAROU o agente da 658 (a5bbbbb8). NAO religar nem publicar a 658 sem ele dizer. Estado: lane-i658 a9e946376, arvore limpa, 4 commits (2 da feature, extracao, correcoes do review); faltavam gate, CI e re-review. Perguntado na tela e no hey. Dependem dela: mensagens (674/682/676), 667, 675. Seguir com o resto: limites, 668, 670, 678, arquivos, flaky, precisa, avisos, lista."
+    },
+    {
+      "at": "2026-12-23T13:43:43Z",
+      "text": "13:48 UTC: o dono disse que a parada da 658 foi SEM QUERER e mandou continuar. Retomada: relatorio final do senior, gate no neo, CI cw-gate-658 e re-review r2 com os mesmos 6 helpers (a8074b6c, abe69724, aa7ba07c, a0d0e458, a029bedb, a1169553)."
+    },
+    {
+      "at": "2026-12-23T13:47:36Z",
+      "text": "13:55 UTC. 658 r2 em curso (a9e946376, goldens conferidos por mim: cabecalho agora no topo, sem faixa vazia). arquivos 26ccc4778: r2 em curso, CI; ENTREGA: juntar ao main, push, ensaio `gh workflow run release.yml --ref main -f dry_run_version=2.60.0` (pacotes file_selector novos nas 3 plataformas de mesa), so depois a tag. 670 r1 julgado: 11 correcoes com o senior a815560b, depois r2. Residual da 670 para o relatorio: renomear por OUTRO cliente na janela do primeiro titulo pode ser trocado."
     }
   ],
-  "generation": 28,
-  "next_action": "CI cw-gate-666 verde -> v2.51.0; review da 668; implementar 670",
+  "generation": 50,
+  "next_action": "cwland limites 2.53.0 quando native check ou CI passar; 668 acabamentos; flaky falta opus-max; dissents do bloco precisa",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -550,7 +631,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T08:26:10Z",
+  "updated_at": "2026-12-23T13:47:36Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -578,6 +659,13 @@
       "check": "v2.51.0 (#666)",
       "criterion": null,
       "evidence": "Review: 5 aprovam, 1 pede correcao; 6 correcoes aplicadas com testes; CI do GitHub em cw-gate-666 toda verde",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T08:29:08Z",
+      "check": "v2.52.0 (#659, #669)",
+      "criterion": null,
+      "evidence": "Review: 5 pediram correcao, 9 correcoes aplicadas com testes que falham sem elas; CI do GitHub em cw-gate-ditado: shards 0-3, quality, web e native checks verdes",
       "outcome": "pass"
     }
   ]
