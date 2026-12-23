@@ -309,7 +309,8 @@ class _SessionsPageState extends State<SessionsPage> {
         if (isPrimarySummary(row)) row,
     ];
     // Attention is the header badge's own test (failed, waiting for the
-    // user, or an unread reply).
+    // user, or an unread reply); the session on screen keeps its place by
+    // its update instead of jumping while its reply is marked viewed.
     final recent =
         context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
         ? recentSessionsOf(
@@ -318,15 +319,16 @@ class _SessionsPageState extends State<SessionsPage> {
             lastViews: contexts.recentViews,
             current: current,
             needsAttention: (row) =>
-                row.execution?.lastOutcome?.kind.known ==
-                    ExecutionOutcomeKind.failed ||
-                controller
-                    .activityMarks(row)
-                    .any(
-                      (mark) =>
-                          mark == SessionActivityMark.needsYou ||
-                          mark == SessionActivityMark.unread,
-                    ),
+                row.info.ref != current &&
+                (row.execution?.lastOutcome?.kind.known ==
+                        ExecutionOutcomeKind.failed ||
+                    controller
+                        .activityMarks(row)
+                        .any(
+                          (mark) =>
+                              mark == SessionActivityMark.needsYou ||
+                              mark == SessionActivityMark.unread,
+                        )),
           )
         : const <SessionSummary>[];
     // Every emphasized row ends its hour, and a Recent row its own: by its
@@ -385,7 +387,6 @@ class _SessionsPageState extends State<SessionsPage> {
             emphasized: unreadEmphasized(row, now: now, current: current),
             onTap: available ? () => _openLive(context, controller, row) : null,
             projectIcon: controller.projects.iconFor(row.info.project),
-            nameOnLongPress: false,
           ),
         ),
       );

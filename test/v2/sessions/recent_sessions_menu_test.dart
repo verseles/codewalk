@@ -7,6 +7,7 @@ import 'package:codewalk/features/sessions/sessions_page.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
@@ -429,6 +430,84 @@ void main() {
     await app.settle();
     expect(contexts.active, '/work/beta');
     expect(app.path, isNot(contains('ses_two')));
+    await app.close();
+  });
+
+  testWidgets('a rename from Recent reaches the session\'s open tab', (
+    tester,
+  ) async {
+    final app = await _open(tester);
+    final tabs = app.dependencies.sessionTabs!;
+    await app.go('/s/profile_a/ses_two');
+    await app.go('/s/profile_a/ses_one');
+    String? title() =>
+        tabs.tabs.where((tab) => tab.ref == app.ref('two')).firstOrNull?.title;
+    expect(title(), 'TWO');
+    app.source.autoContexts = false;
+    app.dependencies.sessions!.refresh().ignore();
+    await app.settle();
+    await app.answer('/work/beta', [
+      app.row('two', '/work/beta', 10, title: 'Renamed'),
+    ]);
+    expect(app.dependencies.sessions!.directory, '/work/alpha');
+    expect(title(), 'Renamed');
+    await app.close();
+  });
+
+  testWidgets('a session deleted from Recent leaves its tab', (tester) async {
+    final app = await _open(tester);
+    final tabs = app.dependencies.sessionTabs!;
+    bool tabbed() => tabs.tabs.any((tab) => tab.ref == app.ref('two'));
+    int asked() =>
+        app.source.reads.where((read) => read.$1 == app.ref('two')).length;
+    Future<void> reread(List<SessionSummary> rows) async {
+      app.dependencies.sessions!.refresh().ignore();
+      await app.settle();
+      await app.answer('/work/alpha', [app.row('one', '/work/alpha', 5)]);
+      await app.answer('/work/beta', rows);
+    }
+
+    await app.go('/s/profile_a/ses_two');
+    await app.go('/s/profile_a/ses_one');
+    expect(tabbed(), isTrue);
+    app.source.autoContexts = false;
+    // Its row left once and the server said the session exists; it is back.
+    await reread(const []);
+    expect(asked(), 1);
+    app.source.reads.last.$2.completion.complete(
+      app.row('two', '/work/beta', 10),
+    );
+    await app.settle();
+    await reread([app.row('two', '/work/beta', 10)]);
+    expect(tabbed(), isTrue);
+
+    await tester.longPress(app.recent('two'));
+    await app.settle();
+    await app.choose(app.l10n.sessionsActionDelete);
+    await app.choose(app.l10n.commonDelete);
+    expect(app.actions.targets, [app.ref('two')]);
+    await app.answer('/work/beta', const []);
+    expect(asked(), 2);
+    app.source.reads.last.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.notFound),
+    );
+    await app.settle();
+    expect(tabbed(), isFalse);
+    await app.close();
+  });
+
+  testWidgets('the session on screen does not jump while it is unread', (
+    tester,
+  ) async {
+    final app = await _open(tester);
+    double top(String id) => tester.getTopLeft(app.recent(id)).dy;
+    for (final id in ['two', 'three']) {
+      app.actions.viewStates[app.ref(id).storageKey] = SessionViewState.unread;
+    }
+    await app.go('/s/profile_a/ses_three');
+    // Another unread reply leads; the open one stays by its update.
+    expect(top('two'), lessThan(top('one')));
+    expect(top('one'), lessThan(top('three')));
     await app.close();
   });
 

@@ -868,11 +868,24 @@ class SessionTabsController extends ChangeNotifier {
     unawaited(_evictChildTabs(profile));
     final host = HostId(profile.id);
     final rows = {for (final row in catalog.sessions) row.info.ref: row};
+    // A row of another open project counts once it was read in this run.
+    SessionSummary? rowOf(SessionRef ref) {
+      if (rows[ref] case final shown?) return shown;
+      final row = catalog.findSession(ref);
+      final directory = row?.info.project?.canonicalDirectory;
+      return row != null &&
+              isPrimarySummary(row) &&
+              directory != null &&
+              catalog.contextRead(directory)
+          ? row
+          : null;
+    }
+
     // A listed tab takes its row's newer title and project, without
     // counting as opened.
     final stale = {
       for (final tab in tabs)
-        if (rows[tab.ref] case final row? when _snapshot(tab, row) != tab)
+        if (rowOf(tab.ref) case final row? when _snapshot(tab, row) != tab)
           tab.ref: _snapshot(tab, row),
     };
     if (stale.isNotEmpty) {
@@ -887,7 +900,10 @@ class SessionTabsController extends ChangeNotifier {
       );
     }
     for (final tab in tabs) {
-      if (tab.ref.host != host || catalog.findSession(tab.ref) != null) {
+      if (tab.ref.host != host) continue;
+      if (catalog.findSession(tab.ref) != null) {
+        // Listed: when its row leaves, the server is asked again.
+        _checked.remove(tab.ref);
         continue;
       }
       // A read still in flight answers for a tab closed and reopened since.

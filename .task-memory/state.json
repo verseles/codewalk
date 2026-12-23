@@ -512,10 +512,14 @@
     {
       "at": "2026-12-23T07:16:23Z",
       "text": "07:20 UTC. neo CAIU 06:51 e segue fora: cwt/cwgate caem para o mercury (1 por vez); gate completo = CI do GitHub em ramos temporarios cw-gate-main (v2.49.0: cfc1d5bd4+d4cdca073+0f8011644), cw-gate-cotas, cw-gate-666; cwci RAMO espera; APAGAR esses ramos no fim. Reviews: 671 aprovado (6/6), cotas aprovado (6/6) com 5 ajustes em curso no senior (lane cotas, notas em plans/cotas/notes-release.md), 666 em review. Seniors: i658, ditado, i678, i668 (sobre lane-i666). Handoffs prontos: avisos (depois da 668), lista (depois de 666+668+659). Comparacoes: 670 (refeita), arquivos. dart format precisa --language-version=3.8."
+    },
+    {
+      "at": "2026-12-23T07:56:50Z",
+      "text": "PUBLICADO: v2.48.0 (#672), v2.49.0 (botoes do Claude Code, #671), v2.50.0 (#660-#665); issues fechadas. As etapas S3-S9 estao entregues mas so podem ser marcadas quando a S2 (#658) sair, pois o tm avanca uma etapa por vez. EM CURSO 08:00 UTC: 666 = lane-i666 (2 commits sobre v2.49.0) na CI cw-gate-666, notas plans/666/notes-release.md; 668 empilhada em lane-i668; ditado com 9 correcoes no senior, notas plans/ditado/notes-release.md; seniors i658, i678, arquivos; planos 667 (6 helpers) e mensagens (comparacao); 670 pronta para implementar sobre a 668; depois avisos, lista."
     }
   ],
-  "generation": 26,
-  "next_action": "CI cw-gate-main verde -> cwrel (v2.49.0), fechar #671; depois cotas v2.50.0; depois 666",
+  "generation": 28,
+  "next_action": "CI cw-gate-666 verde -> v2.51.0; review da 668; implementar 670",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -546,7 +550,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T07:56:18Z",
+  "updated_at": "2026-12-23T08:26:10Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -567,6 +571,13 @@
       "check": "v2.50.0 (cotas #660-#665)",
       "criterion": null,
       "evidence": "Review 6/6 aprova, 5 ajustes aplicados; CI do GitHub em cw-gate-cotas verde: shards 0-3, quality, web, native checks",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T08:26:10Z",
+      "check": "v2.51.0 (#666)",
+      "criterion": null,
+      "evidence": "Review: 5 aprovam, 1 pede correcao; 6 correcoes aplicadas com testes; CI do GitHub em cw-gate-666 toda verde",
       "outcome": "pass"
     }
   ]

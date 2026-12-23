@@ -1216,6 +1216,63 @@ void main() {
       });
     }
 
+    test(
+      'takes no command after a lost answer until it is read again',
+      () async {
+        final (rig, source, actions) = await open();
+        final sessions = rig.sessions;
+        final q1 = source.row('q1', directory: '/q');
+        // A pass that began before the command proves nothing about it.
+        unawaited(sessions.refresh());
+        await settle();
+        expect(reads(source, '/q'), 1);
+        actions.outcomes['fork'] = SessionActionOutcome.uncertain;
+        expect(await sessions.fork(q1), SessionActionOutcome.uncertain);
+        actions.outcomes.clear();
+        answer(source, '/p', ['p1']);
+        answer(source, '/q', ['q1']);
+        await settle();
+        expect(sessions.actionUncertain, isTrue);
+        expect(await sessions.fork(q1), SessionActionOutcome.unavailable);
+        expect(actions.calls, ['fork']);
+
+        expect(reads(source, '/q'), 2);
+        answer(source, '/q', ['q1', 'copy']);
+        // The shown list answers the re-read the command asked for too.
+        answer(source, '/p', ['p1']);
+        await settle();
+        expect(sessions.actionUncertain, isFalse);
+        expect(await sessions.fork(q1), SessionActionOutcome.accepted);
+      },
+    );
+
+    test(
+      'a lost answer is settled by showing or closing its project',
+      () async {
+        for (final close in [false, true]) {
+          final (rig, source, actions) = await open();
+          final sessions = rig.sessions;
+          final q1 = source.row('q1', directory: '/q');
+          actions.outcomes['fork'] = SessionActionOutcome.uncertain;
+          await sessions.fork(q1);
+          await settle();
+          answer(source, '/p', ['p1']);
+          await settle();
+          expect(sessions.actionUncertain, isTrue);
+          if (close) {
+            sessions.setOpenDirectories(['/p']);
+          } else {
+            sessions.setDirectory('/q');
+            await settle();
+            expect(sessions.actionUncertain, isTrue);
+            answer(source, '/q', ['q1']);
+            await settle();
+          }
+          expect(sessions.actionUncertain, isFalse);
+        }
+      },
+    );
+
     test('is read again when its project is shown before a refusal', () async {
       final (rig, source, actions) = await open();
       actions.outcomes['rename'] = SessionActionOutcome.rejected;

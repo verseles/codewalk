@@ -138,7 +138,8 @@ class SessionsController extends ChangeNotifier {
     runCurrent: (ref) =>
         _ready(createSource: false) &&
         rowCurrent(ref) &&
-        !(_livePending && lists(ref)),
+        !(_livePending && lists(ref)) &&
+        !_commands.unresolved.contains(ref),
     outside: (ref) => !lists(ref),
     answered: _commandAnswered,
     notify: _notify,
@@ -238,6 +239,7 @@ class SessionsController extends ChangeNotifier {
     final next = directories.toSet();
     if (_disposed || setEquals(next, _openDirectories)) return;
     _openDirectories = next;
+    _commands.unresolved.keepOpen(next);
     _snapshots.removeWhere(
       (directory, _) => !_openDirectories.contains(directory),
     );
@@ -314,6 +316,7 @@ class SessionsController extends ChangeNotifier {
     if (_disposed || source == null || hosts.loading || hosts.storageError) {
       throw const SessionCatalogException(SessionCatalogFailure.cancelled);
     }
+    _commands.unresolved.reading(directory);
     return source.list(sessionPageQuery(source, null, directory));
   }
 
@@ -327,6 +330,7 @@ class SessionsController extends ChangeNotifier {
       return;
     }
     _snapshots[directory] = snapshot;
+    if (!snapshot.kept) _commands.unresolved.answered(directory);
     _notify();
   }
 
@@ -955,6 +959,7 @@ class SessionsController extends ChangeNotifier {
         generation == _generation &&
         identical(source, _source) &&
         identical(task, _task);
+    if (refresh) _commands.unresolved.reading(directory);
     try {
       task = source.list(sessionPageQuery(source, cursor, directory));
       _task = task;
@@ -978,6 +983,7 @@ class SessionsController extends ChangeNotifier {
       // observes the endpoint's support again when the last observation was
       // not definitive.
       _commands.uncertain = false;
+      if (refresh) _commands.unresolved.answered(directory);
       unawaited(_probeActions());
       if (refresh) _selectedSession = null;
       _pages++;
@@ -1305,6 +1311,7 @@ class SessionsController extends ChangeNotifier {
     // The re-read follows the depth already loaded, inside the existing
     // page and row limits.
     final depth = _pages.clamp(1, 10);
+    _commands.unresolved.reading(_directory);
     _quietRefreshing = true;
     _notify();
     try {
@@ -1323,6 +1330,7 @@ class SessionsController extends ChangeNotifier {
       // it observes the endpoint's support again when the last observation
       // was not definitive.
       _commands.uncertain = false;
+      _commands.unresolved.answered(_directory);
       unawaited(_probeActions());
       // The expanded row survives only while the server still returns that
       // session, and it shows the row the server just returned.

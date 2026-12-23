@@ -36,7 +36,6 @@ Future<void> _pump(
   Size window = const Size(390, 800),
   double scale = 1,
   bool selected = false,
-  bool nameOnLongPress = true,
 }) => tester.pumpWidget(
   MaterialApp(
     localizationsDelegates: V2Localizations.localizationsDelegates,
@@ -53,7 +52,6 @@ Future<void> _pump(
               selected: selected,
               onTap: () {},
               projectIcon: icon,
-              nameOnLongPress: nameOnLongPress,
             ),
           ),
         ),
@@ -128,9 +126,10 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the project name shows on hover, and on a long press only '
-      'where no menu opens (#666)', (tester) async {
-    await _pump(tester, icon: _icon, nameOnLongPress: false);
+  testWidgets('the project name shows on hover, not on a long press (#666)', (
+    tester,
+  ) async {
+    await _pump(tester, icon: _icon);
     await tester.longPress(find.byType(ProjectIconView));
     await tester.pumpAndSettle();
     expect(find.text('alpha'), findsNothing);
@@ -143,11 +142,5 @@ void main() {
     await mouse.moveTo(const Offset(380, 700));
     await tester.pumpAndSettle();
     expect(find.text('alpha'), findsNothing);
-
-    await _pump(tester, icon: _icon);
-    await tester.longPress(find.byType(ProjectIconView));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('alpha'), findsOneWidget);
-    await tester.pumpAndSettle(const Duration(seconds: 2));
   });
 }

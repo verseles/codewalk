@@ -109,7 +109,6 @@ class RecentSessionRow extends StatelessWidget {
     this.projectIcon,
     this.state,
     this.keyPrefix = 'recent',
-    this.nameOnLongPress = true,
   });
 
   final SessionSummary row;
@@ -125,10 +124,6 @@ class RecentSessionRow extends StatelessWidget {
 
   /// Names the row's key, for a list that also has a Recent section.
   final String keyPrefix;
-
-  /// Whether a long press on the project's icon shows its name; false where
-  /// the whole row's long press opens a menu. A hover shows it either way.
-  final bool nameOnLongPress;
 
   /// A completed reply not seen yet, within its hour of emphasis.
   final bool emphasized;
@@ -183,14 +178,12 @@ class RecentSessionRow extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: 6),
                       // The icon stands for the project's name, which a hover
-                      // or long press shows.
+                      // shows; a long press belongs to the whole row.
                       child: Semantics(
                         label: serverPathName(directory),
                         child: Tooltip(
                           message: serverPathName(directory),
-                          triggerMode: nameOnLongPress
-                              ? null
-                              : TooltipTriggerMode.manual,
+                          triggerMode: TooltipTriggerMode.manual,
                           excludeFromSemantics: true,
                           child: ProjectIconView(
                             key: ValueKey(

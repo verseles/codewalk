@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../shared/sessions/session_actions.dart';
+import 'session_unresolved_commands.dart';
 
 /// The session commands of the list: the endpoint's own commands and what they
 /// leave behind for the list to show.
@@ -35,6 +36,10 @@ class SessionCommands {
   /// A command whose answer was lost is waiting for its reconciliation.
   bool uncertain = false;
 
+  /// The sessions such a command was sent for: they take no other until their
+  /// own rows are read again.
+  final unresolved = SessionUnresolvedCommands();
+
   /// A create is in flight.
   bool creating = false;
 
@@ -54,6 +59,7 @@ class SessionCommands {
   void clear() {
     failure = null;
     uncertain = false;
+    unresolved.clear();
   }
 
   /// Creates a session at the given canonical directory once [current]
@@ -161,6 +167,7 @@ class SessionCommands {
         // The command may already have been applied: the re-read reconciles
         // it, and the list waits instead of calling it a failure.
         uncertain = true;
+        unresolved.add(row);
       }
       return outcome;
     } on ArgumentError {

@@ -47,7 +47,8 @@ final class SessionCatalogActions {
 
   /// A command whose answer was lost is waiting for the re-read that
   /// reconciles it.
-  bool get actionUncertain => commands.uncertain;
+  bool get actionUncertain =>
+      commands.uncertain || !commands.unresolved.isEmpty;
 
   /// Whether a command for this row is in flight.
   bool actionPending(SessionRef ref) => commands.pending(ref);
