@@ -1210,6 +1210,101 @@ class V2LocalizationsAr extends V2Localizations {
       'مكالمة أو تطبيق آخر يستخدم الصوت؛ أعد المحاولة بعد ذلك';
 
   @override
+  String get voiceModeCar => 'وضع السيارة';
+
+  @override
+  String get voiceModeVoice => 'وضع الصوت';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'وضع الصوت مفعّل: سأستمع إلى إجاباتك بدلًا من قراءتها. أجب بنص متصل وقصير يسهل فهمه بالسمع، من دون قوائم أو جداول أو كتل شيفرة أو روابط أو رموز تعبيرية، إلا إذا طلبتُ ذلك. وإذا احتجت إلى قرار فاطرح سؤالًا واحدًا في كل مرة مع خيارات بسيطة.';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'وضع الصوت متوقف: يمكنك العودة إلى الإجابة بالتنسيق المعتاد كما كان.';
+
+  @override
+  String get voiceModeOnScreen => 'الإجابة على الشاشة.';
+
+  @override
+  String get voiceModeRestOnScreen => 'البقية على الشاشة.';
+
+  @override
+  String get voiceModeAnswerThere => 'أجب على الشاشة.';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'يطلب الوكيل إذنًا: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'يسأل الوكيل: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'الخيارات: $options.';
+  }
+
+  @override
+  String get voiceModePlan => 'هناك خطة تنتظر موافقتك.';
+
+  @override
+  String get voiceModeNothingRead =>
+      'القراءة بصوت عالٍ متوقفة، لذا لن يُقرأ شيء.';
+
+  @override
+  String get voiceModeTurnOn => 'تفعيل';
+
+  @override
+  String get voiceModeSendWordHint => 'يمكنك اختيار كلمة ترسل ما تمليه.';
+
+  @override
+  String get voiceModeChoose => 'اختيار';
+
+  @override
+  String get voiceModeNotNow => 'ليس الآن';
+
+  @override
+  String get voiceModeDescription =>
+      'تحدث واستمع: نص أكبر وإجابات تُقرأ بصوت عالٍ عند وصولها';
+
+  @override
+  String get voiceModeEnable => 'إتاحة هذا الوضع';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'عند إيقافه لا يظهر زره وينتهي الوضع';
+
+  @override
+  String get voiceModeAlwaysShow => 'إظهار الزر دائمًا';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'في كل محادثة، فوق حقل الرسالة، لتشغيل الوضع وإيقافه';
+
+  @override
+  String get voiceModeTextSize => 'حجم النص في هذا الوضع';
+
+  @override
+  String get voiceModeRead => 'قراءة الإجابات بصوت عالٍ';
+
+  @override
+  String get voiceModeReadDescription =>
+      'الإجابات النهائية والأسئلة وطلبات الإذن في المحادثة المفتوحة. لا يُرد عليها إلا باللمس.';
+
+  @override
+  String get voiceModeSounds => 'الأصوات';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'صوت قصير عند إرسال رسالة، وآخر عند حدوث خطأ';
+
+  @override
+  String get voiceModeNoSendWords => 'لا يوجد بعد';
+
+  @override
   String get composerSendNow => 'أرسل الآن';
 
   @override

@@ -962,6 +962,129 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "voiceModeCar": "গাড়ি মোড",
+  "@voiceModeCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeVoice": "ভয়েস মোড",
+  "@voiceModeVoice": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOn": "ভয়েস মোড চালু: আমি আপনার উত্তর পড়ার বদলে শুনব। আমি না চাইলে তালিকা, সারণি, কোড ব্লক, লিঙ্ক বা ইমোজি ছাড়া ছোট, টানা এবং শুনে সহজে বোঝা যায় এমন লেখায় উত্তর দিন। কোনো সিদ্ধান্ত লাগলে সহজ বিকল্পসহ একবারে একটি প্রশ্ন করুন।",
+  "@voiceModeInstructionOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOff": "ভয়েস মোড বন্ধ: এখন আগের মতো স্বাভাবিক বিন্যাসে উত্তর দিতে পারেন।",
+  "@voiceModeInstructionOff": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeOnScreen": "উত্তরটি স্ক্রিনে আছে।",
+  "@voiceModeOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRestOnScreen": "বাকিটা স্ক্রিনে আছে।",
+  "@voiceModeRestOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAnswerThere": "স্ক্রিনে উত্তর দিন।",
+  "@voiceModeAnswerThere": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModePermission": "এজেন্ট অনুমতি চাইছে: {title}",
+  "@voiceModePermission": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeQuestion": "এজেন্ট জিজ্ঞাসা করছে: {title}",
+  "@voiceModeQuestion": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeOptions": "বিকল্প: {options}।",
+  "@voiceModeOptions": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModePlan": "একটি পরিকল্পনা আপনার অনুমোদনের অপেক্ষায় আছে।",
+  "@voiceModePlan": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNothingRead": "জোরে পড়া বন্ধ আছে, তাই কিছুই পড়া হবে না।",
+  "@voiceModeNothingRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTurnOn": "চালু করুন",
+  "@voiceModeTurnOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSendWordHint": "আপনি এমন একটি শব্দ বেছে নিতে পারেন যা বলা কথা পাঠিয়ে দেয়।",
+  "@voiceModeSendWordHint": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeChoose": "বেছে নিন",
+  "@voiceModeChoose": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNotNow": "এখন নয়",
+  "@voiceModeNotNow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDescription": "বলুন ও শুনুন: বড় লেখা, আর উত্তর এলেই জোরে পড়া হয়",
+  "@voiceModeDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnable": "এই মোডটি রাখুন",
+  "@voiceModeEnable": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnableDescription": "বন্ধ করলে এর বোতাম আর দেখা যায় না এবং মোডটি শেষ হয়",
+  "@voiceModeEnableDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShow": "বোতামটি সব সময় দেখান",
+  "@voiceModeAlwaysShow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShowDescription": "প্রতিটি কথোপকথনে বার্তার ঘরের উপরে, মোড চালু ও বন্ধ করতে",
+  "@voiceModeAlwaysShowDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTextSize": "এই মোডে লেখার আকার",
+  "@voiceModeTextSize": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRead": "উত্তর জোরে পড়ুন",
+  "@voiceModeRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeReadDescription": "খোলা কথোপকথনের চূড়ান্ত উত্তর, প্রশ্ন ও অনুমতির অনুরোধ। শুধু ট্যাপ করেই এগুলোর উত্তর দেওয়া যায়।",
+  "@voiceModeReadDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSounds": "শব্দ",
+  "@voiceModeSounds": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSoundsDescription": "বার্তা পাঠানো হলে একটি ছোট শব্দ, আর কিছু ব্যর্থ হলে আরেকটি",
+  "@voiceModeSoundsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNoSendWords": "এখনও নেই",
+  "@voiceModeNoSendWords": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "composerSendNow": "এখনই পাঠান",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

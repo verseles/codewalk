@@ -22,7 +22,10 @@ import 'voice_send_words_section.dart';
 /// instead (#639); then the user's dictionary, and the words that send a
 /// dictated message (#669), the one part iOS and the Web have.
 class VoiceInputSettingsPage extends StatelessWidget {
-  const VoiceInputSettingsPage({super.key, this.controller});
+  const VoiceInputSettingsPage({super.key, this.controller, this.initialTab});
+
+  /// The tab a link opens, by its name, as `send-words` (#667).
+  final String? initialTab;
 
   /// The app's model controller; [LocalSttController.instance] by default.
   final LocalSttController? controller;
@@ -51,8 +54,10 @@ class VoiceInputSettingsPage extends StatelessWidget {
     ];
     if (sections.isEmpty) return const SizedBox.shrink();
     if (sections.length == 1) return sections.single.$3;
+    final initial = sections.indexWhere((section) => section.$1 == initialTab);
     return DefaultTabController(
       length: sections.length,
+      initialIndex: initial < 0 ? 0 : initial,
       child: Column(
         children: [
           TabBar(

@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:codewalk/features/sessions/message_forward.dart';
 import 'package:codewalk/features/sessions/message_selection_controller.dart';
 import 'package:codewalk/features/sessions/session_composer_controller.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'composer_fakes.dart';
@@ -83,6 +85,23 @@ void main() {
       ),
       'please fix it',
     );
+    // What the voice mode told this agent stays here (#667).
+    final told = lookupV2Localizations(
+      const Locale('en'),
+    ).voiceModeInstructionOn;
+    for (final (text, goes) in [('fix it\n\n$told', 'fix it'), (told, null)]) {
+      expect(
+        forwardableText(
+          UserInput(
+            meta: _meta('u'),
+            text: text,
+            delivery: const OpenValue.known(DeliveryState.delivered),
+            confirmed: true,
+          ),
+        ),
+        goes,
+      );
+    }
     // A prompt the server has not confirmed yet stays.
     expect(
       forwardableText(

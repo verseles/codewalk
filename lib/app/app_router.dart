@@ -63,6 +63,7 @@ GoRouter createAppRouter({
               SettingsShellPage(
                 initial: SettingsSection.values
                     .asNameMap()[state.uri.queryParameters['section']],
+                initialTab: state.uri.queryParameters['tab'],
               ),
             ),
           ),

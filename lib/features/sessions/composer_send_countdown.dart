@@ -10,11 +10,15 @@ import '../../shared/theme/app_shapes.dart';
 /// The few seconds to take back a send nobody pressed Send for (#669). It
 /// knows nothing of what asked for it, nor of what is sent.
 class ComposerSendCountdown extends ChangeNotifier {
-  ComposerSendCountdown({required this.onSend});
+  ComposerSendCountdown({required this.onSend, this.onLost});
 
   static const seconds = 3;
 
   final VoidCallback onSend;
+
+  /// Told when the send will not go and nobody canceled it: it could not
+  /// start, or what it needs is gone (#667).
+  final VoidCallback? onLost;
 
   bool Function()? _current;
   Timer? _timer;
@@ -36,12 +40,13 @@ class ComposerSendCountdown extends ChangeNotifier {
           AppLifecycleState.detached,
         }.contains(WidgetsBinding.instance.lifecycleState) ||
         !current()) {
+      onLost?.call();
       return;
     }
     _current = current;
     _left = seconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-    _lifecycle = AppLifecycleListener(onHide: cancel, onPause: cancel);
+    _lifecycle = AppLifecycleListener(onHide: _lose, onPause: _lose);
     FocusManager.instance.addEarlyKeyEventHandler(_key);
     notifyListeners();
   }
@@ -64,14 +69,20 @@ class ComposerSendCountdown extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final go = _current?.call() ?? false;
+    if (!(_current?.call() ?? false)) return _lose();
     cancel();
-    if (go) onSend();
+    onSend();
+  }
+
+  void _lose() {
+    if (!running) return;
+    cancel();
+    onLost?.call();
   }
 
   /// Something changed: the countdown ends unless it still holds.
   void recheck() {
-    if (!(_current?.call() ?? true)) cancel();
+    if (!(_current?.call() ?? true)) _lose();
   }
 
   void cancel() {

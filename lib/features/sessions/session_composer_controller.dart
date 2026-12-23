@@ -9,6 +9,7 @@ import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_terminal.dart';
+import '../../shared/sessions/voice_instruction.dart';
 import 'session_live_controller.dart';
 
 /// What the last composer action showed; each maps to finite copy, never a
@@ -94,6 +95,11 @@ class SessionComposerController extends ChangeNotifier {
   List<OutboxEntry> entries = const [];
   bool unreadable = false;
   bool sending = false;
+
+  /// The send in flight is the voice mode's own (#667): the draft, its mic
+  /// and its attachments stay the user's meanwhile.
+  bool aside = false;
+  bool get holdsField => sending && !aside;
   ComposerNotice notice = ComposerNotice.none;
   final busy = <CommandId>{};
 
@@ -747,7 +753,7 @@ class SessionComposerController extends ChangeNotifier {
         : (text: text, mentions: mentions);
     return _submit(
       outbox,
-      prompt.text,
+      slashLike(text) ? prompt.text : _instructed(prompt.text),
       as,
       draftText: text,
       attachments: attachments,
@@ -756,6 +762,46 @@ class SessionComposerController extends ChangeNotifier {
       commandId: commandId,
       isCurrent: isCurrent,
     );
+  }
+
+  /// [text] with what this conversation must still be told about the voice
+  /// mode (#667), if anything; a sub-agent's is told nothing.
+  String _instructed(String text) {
+    final voice = live.voiceMode;
+    final due = live.isChild ? null : voice?.pendingFor(session);
+    return due == null ? text : withVoiceInstruction(text, due, voice!.l10n());
+  }
+
+  /// Tells the agent alone that the voice mode changed, when it must know:
+  /// steered into a running turn, or waiting for the next one where the
+  /// harness only queues. Never while an undo is staged, which any prompt
+  /// would make final. Returns whether it went.
+  Future<bool> sendVoiceInstruction() async {
+    if (!canSend ||
+        live.isChild ||
+        (live.turnActions?.state.staged ?? false) ||
+        live.voiceMode?.pendingFor(session) == null) {
+      return false;
+    }
+    aside = true;
+    try {
+      return await send(_instructed(''), fromDraft: false);
+    } finally {
+      aside = false;
+      _notify();
+    }
+  }
+
+  /// Whether [entry]'s instruction, if it carried one, reached no agent.
+  void _untell(OutboxEntry? entry) {
+    if (entry == null ||
+        (entry.state != SubmissionKind.rejected &&
+            entry.state != SubmissionKind.cancelled)) {
+      return;
+    }
+    if (splitVoiceInstruction(entry.shownText).instruction case final told?) {
+      live.voiceMode?.note(session, told, delivered: false);
+    }
   }
 
   /// Sending lasts until the automatic check of an uncertain send ends, so
@@ -774,6 +820,11 @@ class SessionComposerController extends ChangeNotifier {
   }) async {
     sending = true;
     notice = ComposerNotice.none;
+    // Counted as told from here, so nothing sent meanwhile says it again.
+    final voice = live.voiceMode;
+    final told = splitVoiceInstruction(text).instruction;
+    if (told != null) voice?.note(session, told, delivered: true);
+    var went = false;
     final inGrace = live.resumeGrace;
     bool stillAuthorized() {
       if (live.endpointOffline || !(isCurrent?.call() ?? true)) {
@@ -813,8 +864,9 @@ class SessionComposerController extends ChangeNotifier {
         // The session closed meanwhile: a prompt the outbox took must not
         // come back as its draft.
         if (result.entry case final entry?
-            when fromDraft && entry.state != SubmissionKind.rejected) {
-          live.forgetDraft(draftText);
+            when entry.state != SubmissionKind.rejected) {
+          went = true;
+          if (fromDraft) live.forgetDraft(draftText);
         }
         return false;
       }
@@ -837,6 +889,7 @@ class SessionComposerController extends ChangeNotifier {
         if (current) await _refresh();
         return false;
       }
+      went = true;
       if (_taken(entry.state)) _tell(true);
       if (!current) return _sent(draftText, fromDraft);
       if (entry.state == SubmissionKind.uncertain) {
@@ -850,6 +903,7 @@ class SessionComposerController extends ChangeNotifier {
           _unconfirmed.add(entry.commandId);
         }
         if (checked?.state == SubmissionKind.rejected) {
+          went = false;
           await outbox.dismiss(session, entry.commandId);
           await _refresh();
           return false;
@@ -863,6 +917,9 @@ class SessionComposerController extends ChangeNotifier {
       }
       return _sent(draftText, fromDraft);
     } finally {
+      if (told != null && !went) {
+        voice?.note(session, told, delivered: false);
+      }
       sending = false;
       _notify();
       // Once the caller cleared what it sent, a taken-back text that waited
@@ -927,6 +984,7 @@ class SessionComposerController extends ChangeNotifier {
 
   void _noteCheck(OutboxReconciliation result) {
     final entry = result.entry;
+    _untell(entry);
     if (entry != null &&
         entry.state != SubmissionKind.uncertain &&
         _unconfirmed.remove(entry.commandId) &&
@@ -970,6 +1028,7 @@ class SessionComposerController extends ChangeNotifier {
     await _run(id, (outbox) async {
       final result = await outbox.cancel(session, id, takeBack: takeBack);
       final entry = result.entry;
+      _untell(entry);
       cancelled = entry?.state == SubmissionKind.cancelled;
       notice = switch (entry?.state) {
         null => mutationRefusal(result.refusal),
@@ -1035,7 +1094,7 @@ class SessionComposerController extends ChangeNotifier {
       final split = splitDictated(old.shownText, old.mentions);
       final sent = await _submit(
         outbox,
-        old.shownText,
+        _instructed(old.shownText),
         old.delivery,
         draftText: split.text,
         attachments: old.attachments,

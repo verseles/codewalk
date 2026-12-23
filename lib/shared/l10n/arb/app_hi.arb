@@ -962,6 +962,129 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "voiceModeCar": "कार मोड",
+  "@voiceModeCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeVoice": "वॉइस मोड",
+  "@voiceModeVoice": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOn": "वॉइस मोड चालू: मैं आपके जवाब पढ़ने के बजाय सुनूँगा। छोटे और सुनने में आसान, लगातार लिखे टेक्स्ट में जवाब दें, बिना सूची, तालिका, कोड ब्लॉक, लिंक या इमोजी के, जब तक मैं न कहूँ। अगर कोई फ़ैसला चाहिए, तो एक बार में एक ही सवाल पूछें, आसान विकल्पों के साथ।",
+  "@voiceModeInstructionOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOff": "वॉइस मोड बंद: अब आप पहले जैसे सामान्य फ़ॉर्मैट में जवाब दे सकते हैं।",
+  "@voiceModeInstructionOff": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeOnScreen": "जवाब स्क्रीन पर है।",
+  "@voiceModeOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRestOnScreen": "बाकी स्क्रीन पर है।",
+  "@voiceModeRestOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAnswerThere": "स्क्रीन पर जवाब दें।",
+  "@voiceModeAnswerThere": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModePermission": "एजेंट अनुमति माँग रहा है: {title}",
+  "@voiceModePermission": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeQuestion": "एजेंट पूछ रहा है: {title}",
+  "@voiceModeQuestion": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeOptions": "विकल्प: {options}।",
+  "@voiceModeOptions": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModePlan": "एक योजना आपकी मंज़ूरी का इंतज़ार कर रही है।",
+  "@voiceModePlan": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNothingRead": "ज़ोर से पढ़ना बंद है, इसलिए कुछ नहीं पढ़ा जाएगा।",
+  "@voiceModeNothingRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTurnOn": "चालू करें",
+  "@voiceModeTurnOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSendWordHint": "आप ऐसा शब्द चुन सकते हैं जो बोली हुई बात भेज दे।",
+  "@voiceModeSendWordHint": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeChoose": "चुनें",
+  "@voiceModeChoose": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNotNow": "अभी नहीं",
+  "@voiceModeNotNow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDescription": "बोलें और सुनें: बड़ा टेक्स्ट, और जवाब आते ही ज़ोर से पढ़े जाते हैं",
+  "@voiceModeDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnable": "यह मोड उपलब्ध रखें",
+  "@voiceModeEnable": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnableDescription": "बंद करने पर इसका बटन कभी नहीं दिखता और मोड खत्म हो जाता है",
+  "@voiceModeEnableDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShow": "बटन हमेशा दिखाएँ",
+  "@voiceModeAlwaysShow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShowDescription": "हर बातचीत में मैसेज फ़ील्ड के ऊपर, मोड चालू और बंद करने के लिए",
+  "@voiceModeAlwaysShowDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTextSize": "इस मोड में टेक्स्ट का आकार",
+  "@voiceModeTextSize": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRead": "जवाब ज़ोर से पढ़ें",
+  "@voiceModeRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeReadDescription": "खुली बातचीत के अंतिम जवाब, सवाल और अनुमति के अनुरोध। इनका जवाब सिर्फ़ टैप से दिया जाता है।",
+  "@voiceModeReadDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSounds": "ध्वनियाँ",
+  "@voiceModeSounds": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSoundsDescription": "मैसेज भेजे जाने पर एक छोटी ध्वनि, और कुछ विफल होने पर दूसरी",
+  "@voiceModeSoundsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNoSendWords": "अभी कोई नहीं",
+  "@voiceModeNoSendWords": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "composerSendNow": "अभी भेजें",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

@@ -962,6 +962,129 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "voiceModeCar": "Automodus",
+  "@voiceModeCar": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeVoice": "Sprachmodus",
+  "@voiceModeVoice": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOn": "Sprachmodus an: Ich höre deine Antworten, statt sie zu lesen. Antworte in kurzem, fließendem Text, der sich gut anhören lässt, ohne Listen, Tabellen, Codeblöcke, Links oder Emojis, außer ich bitte darum. Wenn du eine Entscheidung brauchst, stelle immer nur eine Frage mit einfachen Optionen.",
+  "@voiceModeInstructionOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeInstructionOff": "Sprachmodus aus: Du kannst wieder im normalen Format wie zuvor antworten.",
+  "@voiceModeInstructionOff": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeOnScreen": "Die Antwort steht auf dem Bildschirm.",
+  "@voiceModeOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRestOnScreen": "Der Rest steht auf dem Bildschirm.",
+  "@voiceModeRestOnScreen": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAnswerThere": "Antworte auf dem Bildschirm.",
+  "@voiceModeAnswerThere": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModePermission": "Der Agent bittet um Erlaubnis: {title}",
+  "@voiceModePermission": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeQuestion": "Der Agent fragt: {title}",
+  "@voiceModeQuestion": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModeOptions": "Optionen: {options}.",
+  "@voiceModeOptions": {
+    "description": "V2 car and voice mode (#667)",
+    "placeholders": {
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceModePlan": "Ein Plan wartet auf deine Freigabe.",
+  "@voiceModePlan": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNothingRead": "Vorlesen ist aus, daher wird nichts vorgelesen.",
+  "@voiceModeNothingRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTurnOn": "Einschalten",
+  "@voiceModeTurnOn": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSendWordHint": "Du kannst ein Wort wählen, das dein Diktat sendet.",
+  "@voiceModeSendWordHint": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeChoose": "Wählen",
+  "@voiceModeChoose": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNotNow": "Jetzt nicht",
+  "@voiceModeNotNow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeDescription": "Sprechen und zuhören: größerer Text, und Antworten werden vorgelesen, sobald sie da sind",
+  "@voiceModeDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnable": "Diesen Modus anbieten",
+  "@voiceModeEnable": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeEnableDescription": "Ausgeschaltet erscheint die Schaltfläche nie und der Modus endet",
+  "@voiceModeEnableDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShow": "Schaltfläche immer anzeigen",
+  "@voiceModeAlwaysShow": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeAlwaysShowDescription": "In jeder Unterhaltung über dem Nachrichtenfeld, um den Modus ein- und auszuschalten",
+  "@voiceModeAlwaysShowDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeTextSize": "Textgröße in diesem Modus",
+  "@voiceModeTextSize": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeRead": "Antworten vorlesen",
+  "@voiceModeRead": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeReadDescription": "Endgültige Antworten, Fragen und Berechtigungsanfragen der offenen Unterhaltung. Nur ein Tippen beantwortet sie.",
+  "@voiceModeReadDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSounds": "Töne",
+  "@voiceModeSounds": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeSoundsDescription": "Ein kurzer, wenn eine Nachricht gesendet wurde, und ein anderer, wenn etwas fehlschlug",
+  "@voiceModeSoundsDescription": {
+    "description": "V2 car and voice mode (#667)"
+  },
+  "voiceModeNoSendWords": "Noch keine",
+  "@voiceModeNoSendWords": {
+    "description": "V2 car and voice mode (#667)"
+  },
   "composerSendNow": "Jetzt senden",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

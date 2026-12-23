@@ -1221,6 +1221,102 @@ class V2LocalizationsHi extends V2Localizations {
       'कोई कॉल या दूसरा ऐप आवाज़ इस्तेमाल कर रहा है; बाद में फिर कोशिश करें';
 
   @override
+  String get voiceModeCar => 'कार मोड';
+
+  @override
+  String get voiceModeVoice => 'वॉइस मोड';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'वॉइस मोड चालू: मैं आपके जवाब पढ़ने के बजाय सुनूँगा। छोटे और सुनने में आसान, लगातार लिखे टेक्स्ट में जवाब दें, बिना सूची, तालिका, कोड ब्लॉक, लिंक या इमोजी के, जब तक मैं न कहूँ। अगर कोई फ़ैसला चाहिए, तो एक बार में एक ही सवाल पूछें, आसान विकल्पों के साथ।';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'वॉइस मोड बंद: अब आप पहले जैसे सामान्य फ़ॉर्मैट में जवाब दे सकते हैं।';
+
+  @override
+  String get voiceModeOnScreen => 'जवाब स्क्रीन पर है।';
+
+  @override
+  String get voiceModeRestOnScreen => 'बाकी स्क्रीन पर है।';
+
+  @override
+  String get voiceModeAnswerThere => 'स्क्रीन पर जवाब दें।';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'एजेंट अनुमति माँग रहा है: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'एजेंट पूछ रहा है: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'विकल्प: $options।';
+  }
+
+  @override
+  String get voiceModePlan => 'एक योजना आपकी मंज़ूरी का इंतज़ार कर रही है।';
+
+  @override
+  String get voiceModeNothingRead =>
+      'ज़ोर से पढ़ना बंद है, इसलिए कुछ नहीं पढ़ा जाएगा।';
+
+  @override
+  String get voiceModeTurnOn => 'चालू करें';
+
+  @override
+  String get voiceModeSendWordHint =>
+      'आप ऐसा शब्द चुन सकते हैं जो बोली हुई बात भेज दे।';
+
+  @override
+  String get voiceModeChoose => 'चुनें';
+
+  @override
+  String get voiceModeNotNow => 'अभी नहीं';
+
+  @override
+  String get voiceModeDescription =>
+      'बोलें और सुनें: बड़ा टेक्स्ट, और जवाब आते ही ज़ोर से पढ़े जाते हैं';
+
+  @override
+  String get voiceModeEnable => 'यह मोड उपलब्ध रखें';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'बंद करने पर इसका बटन कभी नहीं दिखता और मोड खत्म हो जाता है';
+
+  @override
+  String get voiceModeAlwaysShow => 'बटन हमेशा दिखाएँ';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'हर बातचीत में मैसेज फ़ील्ड के ऊपर, मोड चालू और बंद करने के लिए';
+
+  @override
+  String get voiceModeTextSize => 'इस मोड में टेक्स्ट का आकार';
+
+  @override
+  String get voiceModeRead => 'जवाब ज़ोर से पढ़ें';
+
+  @override
+  String get voiceModeReadDescription =>
+      'खुली बातचीत के अंतिम जवाब, सवाल और अनुमति के अनुरोध। इनका जवाब सिर्फ़ टैप से दिया जाता है।';
+
+  @override
+  String get voiceModeSounds => 'ध्वनियाँ';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'मैसेज भेजे जाने पर एक छोटी ध्वनि, और कुछ विफल होने पर दूसरी';
+
+  @override
+  String get voiceModeNoSendWords => 'अभी कोई नहीं';
+
+  @override
   String get composerSendNow => 'अभी भेजें';
 
   @override

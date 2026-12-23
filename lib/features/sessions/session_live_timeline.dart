@@ -59,6 +59,8 @@ class SessionLiveTimeline extends StatefulWidget {
     this.onTapLink,
     this.bottomEndOverlay,
     this.bottomEndOverlayShown,
+    this.bottomEndAction,
+    this.balloon,
     this.bottomStartOverlay,
     this.emptyBuilder,
     this.messageActions,
@@ -109,6 +111,12 @@ class SessionLiveTimeline extends StatefulWidget {
   /// Whether [bottomEndOverlay] shows now; the timeline keeps room for it
   /// only then. Null: whenever there is one.
   final ValueListenable<bool>? bottomEndOverlayShown;
+
+  /// A control right above [bottomEndOverlay] (#667); null for none.
+  final Widget? bottomEndAction;
+
+  /// What [bottomEndAction] has to say; null for nothing.
+  final Widget? balloon;
 
   /// A floating control at the footer's start, such as the read-aloud
   /// controls (#541); it takes no room while it shows nothing.
@@ -318,6 +326,10 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   bool get _overlayShown =>
       widget.bottomEndOverlay != null &&
       (widget.bottomEndOverlayShown?.value ?? true);
+
+  /// How many floating controls show at the end.
+  int get _controls =>
+      (_overlayShown ? 1 : 0) + (widget.bottomEndAction == null ? 0 : 1);
 
   void _overlayChanged() {
     if (mounted) setState(() {});
@@ -1251,7 +1263,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                           turnTpsByItem,
                           inlineStats,
                         ),
-                        overlayShown: _overlayShown,
+                        controls: _controls,
                         emptyBuilder: widget.emptyBuilder,
                       ),
                     ),
@@ -1271,14 +1283,17 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             PositionedDirectional(start: 16, bottom: 4, child: overlay),
           if (_showJumpControl ||
               _showJumpToFirst ||
+              widget.bottomEndAction != null ||
               widget.bottomEndOverlay != null)
             PositionedDirectional(
               top: 0,
               end: 16,
-              bottom: _overlayShown ? 4 : 16,
+              bottom: _controls > 0 ? 4 : 16,
               child: SessionTimelineControls(
                 overlay: widget.bottomEndOverlay,
                 overlayShown: _overlayShown,
+                action: widget.bottomEndAction,
+                balloon: widget.balloon,
                 unread: widget.scroll.unreadBelow,
                 onJumpToFirst: _showJumpToFirst ? _onJumpToFirst : null,
                 onJumpToLatest: _showJumpControl ? _onJumpToLatest : null,

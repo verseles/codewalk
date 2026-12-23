@@ -14,6 +14,7 @@ import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/goal_seen_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/media/cue_sound.dart';
 import '../../shared/rendering/dictation_icon.dart';
 import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/dictation_mark.dart';
@@ -145,6 +146,12 @@ class _SessionComposerState extends State<SessionComposer> {
 
   /// Runs after a dictation that ended with a send word (#669).
   late final _countdown = ComposerSendCountdown(
+    // A driver does not look at the field: a send that will not go is heard.
+    onLost: () {
+      if (mounted && _text.text == _counted) {
+        widget.controller.live.voiceMode?.cue(CueSound.failed);
+      }
+    },
     onSend: () {
       final sent = _text.text;
       unawaited(
@@ -152,6 +159,9 @@ class _SessionComposerState extends State<SessionComposer> {
       );
     },
   );
+
+  /// The text the last countdown was for.
+  String? _counted;
 
   /// Whether [text] can go as a prompt a spoken word sends: the shell and
   /// `/` commands wait for a press on Send.
@@ -162,8 +172,33 @@ class _SessionComposerState extends State<SessionComposer> {
       (text.trim().isNotEmpty ||
           widget.controller.live.attachments.isNotEmpty);
 
+  /// The mode's reading waits while the mic listens or a spoken send counts
+  /// down (#667); told late when it ends, since that can happen in a build.
+  bool _listening = false;
+
+  void _hearing(bool listening) {
+    _listening = listening;
+    if (listening) {
+      widget.controller.live.micBusy.value = true;
+    } else {
+      _hushed();
+    }
+  }
+
+  void _hushed() {
+    final live = widget.controller.live;
+    scheduleMicrotask(() {
+      if (live.disposed) return;
+      live.micBusy.value =
+          mounted &&
+          identical(live, widget.controller.live) &&
+          (_listening || _countdown.running);
+    });
+  }
+
   void _countDown() {
     final text = _text.text;
+    _counted = text;
     _countdown.start(
       () =>
           mounted &&
@@ -367,6 +402,7 @@ class _SessionComposerState extends State<SessionComposer> {
     )..addListener(_textChanged);
     _bindCompletion(notify: false);
     _quick.extras.addListener(_countdown.recheck);
+    _countdown.addListener(_hushed);
     _text.addListener(_textChanged);
     widget.controller.live.attachments.addListener(_textChanged);
   }
@@ -376,9 +412,11 @@ class _SessionComposerState extends State<SessionComposer> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller.live, widget.controller.live) ||
         !identical(oldWidget.text, widget.text)) {
+      final live = oldWidget.controller.live;
       // Another conversation's field: told once the tree is free.
       scheduleMicrotask(() {
         if (mounted) _countdown.cancel();
+        if (!live.disposed) live.micBusy.value = false;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -415,6 +453,7 @@ class _SessionComposerState extends State<SessionComposer> {
 
   @override
   void dispose() {
+    _hushed();
     _quick.extras.removeListener(_countdown.recheck);
     _quick.dispose();
     _goal.dispose();
@@ -778,7 +817,12 @@ class _SessionComposerState extends State<SessionComposer> {
                 final (:dictated, text: shown, mentions: _) = splitDictated(
                   entry.shownText,
                 );
-                final text = _preview(shown);
+                // One that only the voice mode sent shows as it went (#667).
+                final text = _preview(
+                  shown.isEmpty && entry.attachments.isEmpty
+                      ? entry.shownText
+                      : shown,
+                );
                 final summary = entry.attachments.isEmpty
                     ? text
                     : text.isEmpty
@@ -899,7 +943,7 @@ class _SessionComposerState extends State<SessionComposer> {
           _text.text.trim().isEmpty &&
           c.live.attachments.isEmpty;
       final voiceEnabled =
-          !(c.sending && !_continuing) && !c.live.endpointOffline;
+          !(c.holdsField && !_continuing) && !c.live.endpointOffline;
       // On a phone or a small window the mic stands where the idle check
       // would be, and slides back beside Send once there is something to
       // send or work resumes (#501). Continue and the delivery choice return
@@ -914,7 +958,8 @@ class _SessionComposerState extends State<SessionComposer> {
           composerVoiceMayTakeAction(context);
       context.watch<GoalSeenStore?>();
       final goal = _goal.available ? _goal : null;
-      final attaches = !(c.sending && !_continuing) && !c.live.endpointOffline;
+      final attaches =
+          !(c.holdsField && !_continuing) && !c.live.endpointOffline;
       if (_goal.goal?.isComplete ?? false) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _goal.follow();
@@ -1025,7 +1070,7 @@ class _SessionComposerState extends State<SessionComposer> {
                     ),
                     attachmentsStrip: ComposerAttachmentStrip(
                       attachments: c.live.attachments,
-                      enabled: !(c.sending && !_continuing),
+                      enabled: !(c.holdsField && !_continuing),
                       modelInputModalities: c.live.activeModelInputModalities,
                       supportsStageUpload: c.live.supportsStageUpload,
                     ),
@@ -1038,6 +1083,7 @@ class _SessionComposerState extends State<SessionComposer> {
                       takesSend: _takesSpokenSend,
                       onSendRequested: _countDown,
                       onListening: (listening) {
+                        _hearing(listening);
                         if (listening) {
                           _countdown.cancel();
                           // The mic hears no voice but the user's (#667).
@@ -1070,7 +1116,7 @@ class _SessionComposerState extends State<SessionComposer> {
                             // A text that a failed resend hands back needs the
                             // field untouched until the send ends.
                             readOnly:
-                                (c.sending && !_continuing) ||
+                                (c.holdsField && !_continuing) ||
                                 c.live.endpointOffline,
                             minLines: 1,
                             // A closed phone composer stays one line.

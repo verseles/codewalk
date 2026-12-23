@@ -39,6 +39,8 @@ import '../terminal/terminal_fullscreen.dart';
 import '../terminal/terminal_panel.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
+import '../voice/voice_mode_button.dart';
+import '../voice/voice_mode_controller.dart';
 import 'composer_input.dart';
 import 'composer_voice_button.dart';
 import 'message_action_bar.dart';
@@ -68,6 +70,7 @@ import 'session_tab_strip.dart';
 import 'session_task_list.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_width.dart';
+import 'session_voice_mode.dart';
 import 'sessions_controller.dart';
 import 'subconversation_navigation.dart';
 import 'subconversation_resolver.dart';
@@ -822,7 +825,7 @@ class _SessionLivePageState extends State<SessionLivePage>
         ),
       );
     },
-    child: _page(context),
+    child: SessionVoiceMode(live: widget.controller, child: _page(context)),
   );
 
   bool _handleTerminalBack() {
@@ -942,6 +945,7 @@ class _SessionLivePageState extends State<SessionLivePage>
           : null;
       final search = c.search;
       final appearance = ChatAppearance.maybeOf(context);
+      final voice = context.watch<VoiceModeController?>();
       final reasoning = appearance?.showReasoning ?? true;
       final timelineItems = sessionTimelineItems(items);
       final held = SessionTimelinePresentation.heldText(
@@ -1073,8 +1077,8 @@ class _SessionLivePageState extends State<SessionLivePage>
                       (stopNotice && !hideComposerForTerminal ? 24.0 : 0.0);
                   final space = max(0.0, body.maxHeight - pad - chrome);
                   final textScale =
+                      appearance?.conversationTextScale ??
                       preferences?.conversationTextScale ??
-                      ChatAppearance.maybeOf(context)?.conversationTextScale ??
                       1.0;
                   final composerFloor = 182.0 + max(0.0, (textScale - 1) * 96);
                   final composerBase = hideComposerForTerminal
@@ -1205,7 +1209,20 @@ class _SessionLivePageState extends State<SessionLivePage>
                                         child: SessionLiveTimeline(
                                           bottomStartOverlay: ReadAloudPill(
                                             session: c.session,
+                                            large: voice?.active ?? false,
                                           ),
+                                          bottomEndAction:
+                                              (voice?.shown ?? false) &&
+                                                  !c.isChild &&
+                                                  c.outbox != null
+                                              ? const VoiceModeButton()
+                                              : null,
+                                          balloon:
+                                              voice?.notice != null &&
+                                                  !c.isChild &&
+                                                  c.outbox != null
+                                              ? const VoiceModeBalloon()
+                                              : null,
                                           bottomEndOverlay: hasCapsule
                                               ? SessionSubagentCapsule(
                                                   live: c,

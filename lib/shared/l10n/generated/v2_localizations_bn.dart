@@ -1214,6 +1214,102 @@ class V2LocalizationsBn extends V2Localizations {
       'কোনো কল বা অন্য অ্যাপ শব্দ ব্যবহার করছে; পরে আবার চেষ্টা করুন';
 
   @override
+  String get voiceModeCar => 'গাড়ি মোড';
+
+  @override
+  String get voiceModeVoice => 'ভয়েস মোড';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'ভয়েস মোড চালু: আমি আপনার উত্তর পড়ার বদলে শুনব। আমি না চাইলে তালিকা, সারণি, কোড ব্লক, লিঙ্ক বা ইমোজি ছাড়া ছোট, টানা এবং শুনে সহজে বোঝা যায় এমন লেখায় উত্তর দিন। কোনো সিদ্ধান্ত লাগলে সহজ বিকল্পসহ একবারে একটি প্রশ্ন করুন।';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'ভয়েস মোড বন্ধ: এখন আগের মতো স্বাভাবিক বিন্যাসে উত্তর দিতে পারেন।';
+
+  @override
+  String get voiceModeOnScreen => 'উত্তরটি স্ক্রিনে আছে।';
+
+  @override
+  String get voiceModeRestOnScreen => 'বাকিটা স্ক্রিনে আছে।';
+
+  @override
+  String get voiceModeAnswerThere => 'স্ক্রিনে উত্তর দিন।';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'এজেন্ট অনুমতি চাইছে: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'এজেন্ট জিজ্ঞাসা করছে: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'বিকল্প: $options।';
+  }
+
+  @override
+  String get voiceModePlan => 'একটি পরিকল্পনা আপনার অনুমোদনের অপেক্ষায় আছে।';
+
+  @override
+  String get voiceModeNothingRead =>
+      'জোরে পড়া বন্ধ আছে, তাই কিছুই পড়া হবে না।';
+
+  @override
+  String get voiceModeTurnOn => 'চালু করুন';
+
+  @override
+  String get voiceModeSendWordHint =>
+      'আপনি এমন একটি শব্দ বেছে নিতে পারেন যা বলা কথা পাঠিয়ে দেয়।';
+
+  @override
+  String get voiceModeChoose => 'বেছে নিন';
+
+  @override
+  String get voiceModeNotNow => 'এখন নয়';
+
+  @override
+  String get voiceModeDescription =>
+      'বলুন ও শুনুন: বড় লেখা, আর উত্তর এলেই জোরে পড়া হয়';
+
+  @override
+  String get voiceModeEnable => 'এই মোডটি রাখুন';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'বন্ধ করলে এর বোতাম আর দেখা যায় না এবং মোডটি শেষ হয়';
+
+  @override
+  String get voiceModeAlwaysShow => 'বোতামটি সব সময় দেখান';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'প্রতিটি কথোপকথনে বার্তার ঘরের উপরে, মোড চালু ও বন্ধ করতে';
+
+  @override
+  String get voiceModeTextSize => 'এই মোডে লেখার আকার';
+
+  @override
+  String get voiceModeRead => 'উত্তর জোরে পড়ুন';
+
+  @override
+  String get voiceModeReadDescription =>
+      'খোলা কথোপকথনের চূড়ান্ত উত্তর, প্রশ্ন ও অনুমতির অনুরোধ। শুধু ট্যাপ করেই এগুলোর উত্তর দেওয়া যায়।';
+
+  @override
+  String get voiceModeSounds => 'শব্দ';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'বার্তা পাঠানো হলে একটি ছোট শব্দ, আর কিছু ব্যর্থ হলে আরেকটি';
+
+  @override
+  String get voiceModeNoSendWords => 'এখনও নেই';
+
+  @override
   String get composerSendNow => 'এখনই পাঠান';
 
   @override

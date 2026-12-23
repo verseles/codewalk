@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'voice_instruction.dart';
+
 /// The studio microphone a dictated prompt starts with (#659), for the agent
 /// and for other front ends to read; this app shows its own icon there.
 const dictationMark = '\u{1F399}\uFE0F';
@@ -53,11 +55,13 @@ int dictationMarkLength(String text) => _mark.matchAsPrefix(text)?.end ?? 0;
 }
 
 /// What [markDictated] was given for a sent [text], and whether it carries
-/// the mark: how a sent prompt goes back to the field.
+/// the mark: how a sent prompt goes back to the field, without what the voice
+/// mode added to the user's words (#667).
 DictatedText splitDictated(
   String text, [
   List<MentionRef> mentions = const [],
 ]) {
+  text = splitVoiceInstruction(text).text;
   var cut = dictationMarkLength(text);
   if (cut == 0) return (dictated: false, text: text, mentions: mentions);
   if (text.startsWith('\n\n', cut)) {

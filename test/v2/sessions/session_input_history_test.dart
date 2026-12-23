@@ -1,4 +1,5 @@
 import 'package:codewalk/features/sessions/session_input_history.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/dictation_mark.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
@@ -52,6 +53,18 @@ void main() {
         _input('u4', 'second'),
       ];
       expect(sessionInputHistory(items), ['first', 'second', 'second']);
+    });
+
+    test('leaves out what the voice mode sent alone (#667)', () {
+      final en = lookupV2Localizations(const Locale('en'));
+      final items = [
+        _input('u1', 'first\n\n${en.voiceModeInstructionOn}'),
+        _input('u2', en.voiceModeInstructionOff),
+      ];
+      final history = sessionInputHistory(items);
+      expect(history, hasLength(1));
+      final field = _Field(history)..up();
+      expect(field.value.text, 'first');
     });
 
     test('keeps only the newest of a long session', () {

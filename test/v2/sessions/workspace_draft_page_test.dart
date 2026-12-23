@@ -406,6 +406,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the voice mode is told with the first prompt (#667)', (
+    tester,
+  ) async {
+    await open(tester);
+    final button = find.byKey(const ValueKey('voice-mode-button'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(app.voiceMode!.active, isTrue);
+    await tester.enterText(
+      find.byKey(const ValueKey('workspace-draft-text')),
+      'start here',
+    );
+    await tester.pumpAndSettle();
+    // A phone's keyboard takes the button's place.
+    expect(button, findsNothing);
+    final outbox = await firstPrompt(
+      tester,
+      () => tester.tap(find.byKey(const ValueKey('workspace-draft-send'))),
+    );
+    expect(
+      outbox.drafts.single.text,
+      'start here\n\n${app.localizations.current.voiceModeInstructionOn}',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a send word sends the first prompt, typed or not (#669)', (
     tester,
   ) async {

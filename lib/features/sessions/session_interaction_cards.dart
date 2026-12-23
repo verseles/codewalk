@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../voice/voice_mode_cards.dart';
 import 'session_live_controller.dart';
 
 /// Whether [request] is one the conversation shows a card for.
@@ -54,6 +55,7 @@ class SessionInteractionCards extends StatelessWidget {
     required this.shows,
     required this.maxHeight,
     required this.cardBuilder,
+    this.scales = false,
   });
 
   final SessionLiveController live;
@@ -65,6 +67,9 @@ class SessionInteractionCards extends StatelessWidget {
 
   /// Builds one card; the string is its [interactionKeyOf].
   final Widget Function(InteractionRequest request, String keyId) cardBuilder;
+
+  /// Whether the cards already follow the conversation's text size.
+  final bool scales;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -93,16 +98,23 @@ class SessionInteractionCards extends StatelessWidget {
             if (interactionChildOf(live.session, r) == child) r,
       ];
       if (requests.isEmpty) return const SizedBox.shrink();
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final request in requests)
-                cardBuilder(request, interactionKeyOf(live.session, request)),
-            ],
+      return VoiceModeCards(
+        requests: {
+          for (final request in live.state!.interactions)
+            if (hasInteractionCard(request)) request.identityKey,
+        },
+        scales: scales,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final request in requests)
+                  cardBuilder(request, interactionKeyOf(live.session, request)),
+              ],
+            ),
           ),
         ),
       );

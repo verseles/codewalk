@@ -8,6 +8,7 @@ import '../../shared/rendering/markdown_link_opener.dart';
 import 'session_live_timeline.dart';
 import 'session_message_turn.dart';
 import 'session_report_group.dart';
+import 'session_timeline_controls.dart';
 import 'session_timeline_empty_space.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_tile.dart';
@@ -25,7 +26,7 @@ class SessionTimelineList extends StatelessWidget {
     required this.leads,
     required this.aboveOlder,
     required this.rowBuilder,
-    required this.overlayShown,
+    required this.controls,
     required this.emptyBuilder,
   });
 
@@ -47,8 +48,8 @@ class SessionTimelineList extends StatelessWidget {
 
   final Widget Function(int index) rowBuilder;
 
-  /// Whether the floating action shows, so its room is kept.
-  final bool overlayShown;
+  /// How many floating controls show, so their room is kept.
+  final int controls;
   final WidgetBuilder? emptyBuilder;
 
   @override
@@ -109,8 +110,18 @@ class SessionTimelineList extends StatelessWidget {
         ),
         // Content can scroll clear of the floating action without giving up
         // any of the timeline viewport beside it.
-        if (overlayShown && rows.isNotEmpty)
-          const SliverToBoxAdapter(child: SizedBox(height: 56)),
+        if (controls > 0 && rows.isNotEmpty)
+          SliverLayoutBuilder(
+            builder: (context, constraints) => SliverToBoxAdapter(
+              child: SizedBox(
+                height: sessionControlsRoom(
+                  // Less the 4 dp the controls keep below them.
+                  constraints.viewportMainAxisExtent - 4,
+                  controls: controls,
+                ),
+              ),
+            ),
+          ),
         if (rows.isEmpty && emptyBuilder != null)
           SliverFillRemaining(
             hasScrollBody: false,

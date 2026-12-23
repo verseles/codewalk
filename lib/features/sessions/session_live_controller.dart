@@ -27,6 +27,7 @@ import '../../shared/sessions/session_usage.dart';
 import '../../shared/sessions/session_work_stop.dart';
 import '../hosts/endpoint_health_controller.dart';
 import '../hosts/hosts_controller.dart';
+import '../voice/voice_mode_controller.dart';
 import 'composer_attachments_controller.dart';
 import 'composer_text_controller.dart';
 import 'session_composer_controller.dart';
@@ -65,6 +66,7 @@ class SessionLiveController extends ChangeNotifier
     this.drafts,
     this.attachmentStaging,
     this.modelPreferences,
+    this.voiceMode,
     SessionTitleActions? titles,
     ValueListenable<bool>? browsing,
     DateTime Function()? now,
@@ -305,6 +307,11 @@ class SessionLiveController extends ChangeNotifier
   /// Whether the sub-agents and shells chip shows, so the timeline keeps
   /// room for it only then (#544).
   final capsuleShown = ValueNotifier<bool>(false);
+
+  /// The car and voice mode (#667), and whether its reading must wait: the
+  /// mic listens, or a spoken send counts down.
+  final VoiceModeController? voiceMode;
+  final micBusy = ValueNotifier<bool>(false);
 
   /// The stored draft is shown once it is read, unless the user has typed
   /// meanwhile: what they typed is theirs, and is saved from the first key.
@@ -1448,6 +1455,7 @@ class SessionLiveController extends ChangeNotifier
     scroll.dispose();
     search.dispose();
     capsuleShown.dispose();
+    micBusy.dispose();
     _shellRecorder.dispose();
     _composer?.dispose();
     turn.dispose();

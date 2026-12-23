@@ -9,6 +9,7 @@ import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_turn_actions.dart' as shared;
+import '../../shared/sessions/voice_instruction.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'session_builtin_commands.dart' as builtin;
 import 'session_live_controller.dart';
@@ -168,6 +169,20 @@ class SessionTurnController extends ChangeNotifier
     notifyListeners();
   }
 
+  /// What the agent was told about the voice mode (#667) in the messages cut
+  /// from [target] on is told again with the next one.
+  void _forgetInstruction(UserInput target) {
+    final timeline = live.state?.timeline ?? const <TimelineItem>[];
+    final from = timeline.indexWhere((item) => item.id == target.id);
+    for (final item in from < 0 ? [target] : timeline.skip(from)) {
+      if (item is! UserInput) continue;
+      final told = splitVoiceInstruction(item.text).instruction;
+      if (told == null) continue;
+      live.voiceMode?.note(live.session, told, delivered: false);
+      return;
+    }
+  }
+
   void _clearRestoredDraft() {
     if (_disposed) return;
     _dropRestoredFiles();
@@ -280,6 +295,7 @@ class SessionTurnController extends ChangeNotifier
 
     final result = await port.stage(target.id, id: _commandIds());
     if (result.applied && !_disposed) {
+      if (!filesOnly) _forgetInstruction(target);
       if (!filesOnly && _revision == initialRevision) {
         // A harness may cut more than the message: all of it comes back.
         _setRestoredDraft(result.restored?.text ?? target.text);

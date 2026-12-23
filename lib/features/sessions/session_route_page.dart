@@ -17,6 +17,7 @@ import '../../shared/sessions/session_visibility.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/endpoint_health_controller.dart';
+import '../voice/voice_mode_controller.dart';
 import 'project_contexts_controller.dart';
 import 'session_live_controller.dart';
 import 'session_live_page.dart';
@@ -381,6 +382,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
         drafts: context.read<SessionDraftStore?>(),
         attachmentStaging: context.read<AttachmentStagingStore?>(),
         modelPreferences: context.read<ModelPreferenceStore?>(),
+        voiceMode: context.read<VoiceModeController?>(),
         titles: catalog.titles,
         browsing: context.read<ProjectContextsController?>()?.browsing,
       );

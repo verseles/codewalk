@@ -1240,6 +1240,102 @@ class V2LocalizationsEs extends V2Localizations {
       'Una llamada u otra aplicación está usando el sonido; inténtalo después';
 
   @override
+  String get voiceModeCar => 'Modo coche';
+
+  @override
+  String get voiceModeVoice => 'Modo voz';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'Modo de voz activado: voy a escuchar tus respuestas en lugar de leerlas. Responde en texto corrido, breve y fácil de seguir de oído, sin listas, tablas, bloques de código, enlaces ni emojis, salvo que los pida. Si necesitas una decisión, haz una sola pregunta cada vez, con opciones sencillas.';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'Modo de voz desactivado: puedes volver a responder en el formato normal de antes.';
+
+  @override
+  String get voiceModeOnScreen => 'La respuesta está en la pantalla.';
+
+  @override
+  String get voiceModeRestOnScreen => 'El resto está en la pantalla.';
+
+  @override
+  String get voiceModeAnswerThere => 'Responde en la pantalla.';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'El agente pide permiso: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'El agente pregunta: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'Opciones: $options.';
+  }
+
+  @override
+  String get voiceModePlan => 'Un plan espera tu aprobación.';
+
+  @override
+  String get voiceModeNothingRead =>
+      'La lectura en voz alta está desactivada, así que no se leerá nada.';
+
+  @override
+  String get voiceModeTurnOn => 'Activar';
+
+  @override
+  String get voiceModeSendWordHint =>
+      'Puedes elegir una palabra que envíe lo que dictas.';
+
+  @override
+  String get voiceModeChoose => 'Elegir';
+
+  @override
+  String get voiceModeNotNow => 'Ahora no';
+
+  @override
+  String get voiceModeDescription =>
+      'Habla y escucha: texto más grande y respuestas leídas en voz alta al llegar';
+
+  @override
+  String get voiceModeEnable => 'Ofrecer este modo';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'Si se desactiva, su botón nunca aparece y el modo termina';
+
+  @override
+  String get voiceModeAlwaysShow => 'Mostrar siempre el botón';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'En cada conversación, sobre el campo del mensaje, para activar y desactivar el modo';
+
+  @override
+  String get voiceModeTextSize => 'Tamaño del texto en este modo';
+
+  @override
+  String get voiceModeRead => 'Leer las respuestas en voz alta';
+
+  @override
+  String get voiceModeReadDescription =>
+      'Respuestas finales, preguntas y solicitudes de permiso de la conversación abierta. Solo un toque las responde.';
+
+  @override
+  String get voiceModeSounds => 'Sonidos';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'Uno corto cuando se envió un mensaje y otro cuando algo falló';
+
+  @override
+  String get voiceModeNoSendWords => 'Ninguna todavía';
+
+  @override
   String get composerSendNow => 'Enviar ahora';
 
   @override

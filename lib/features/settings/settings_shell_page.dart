@@ -24,6 +24,8 @@ import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
 import '../sessions/session_timeline_width.dart';
 import '../voice/read_aloud_controller.dart';
+import '../voice/voice_mode_button.dart';
+import '../voice/voice_mode_controller.dart';
 import 'about_settings_page.dart';
 import 'apk_update_controller.dart';
 import 'appearance_settings_page.dart';
@@ -38,6 +40,7 @@ import 'update_check_controller.dart';
 import 'update_scheduler.dart';
 import 'updates_settings_page.dart';
 import 'voice_input_settings_page.dart';
+import 'voice_mode_settings_page.dart';
 
 enum SettingsSection {
   appearance,
@@ -51,13 +54,19 @@ enum SettingsSection {
   voiceInput,
   experimental,
   notifications,
+
+  /// Opened from Behavior, which it is part of (#667).
+  voiceMode,
 }
 
 class SettingsShellPage extends StatefulWidget {
-  const SettingsShellPage({super.key, this.initial});
+  const SettingsShellPage({super.key, this.initial, this.initialTab});
 
   /// The section a link opens, as `/settings?section=readAloud`.
   final SettingsSection? initial;
+
+  /// The part of that section it opens at, where the section has parts.
+  final String? initialTab;
 
   @override
   State<SettingsShellPage> createState() => _SettingsShellPageState();
@@ -102,7 +111,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           (widget.initial == SettingsSection.voiceInput &&
               !_voiceInputOffered) ||
           (widget.initial == SettingsSection.notifications &&
-              context.read<AttentionController?>() == null);
+              context.read<AttentionController?>() == null) ||
+          (widget.initial == SettingsSection.voiceMode && !_voiceModeOffered);
       _selected ??= unavailable ? null : widget.initial;
     }
     if (wide) {
@@ -119,6 +129,9 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
   bool get _voiceInputOffered =>
       localSttPlatform ||
       (context.read<SpeechDictation?>()?.supported ?? false);
+
+  bool get _voiceModeOffered =>
+      context.read<VoiceModeController?>()?.available ?? false;
 
   UpdateCheckController? _checks;
 
@@ -170,6 +183,10 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
 
   void _back() {
     final previous = _selected;
+    // It has no row of its own: Behavior is where it was opened.
+    if (previous == SettingsSection.voiceMode) {
+      return _select(SettingsSection.behavior);
+    }
     setState(() => _selected = null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -197,7 +214,10 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       key: _detailKey,
       child: switch (section) {
         SettingsSection.providerQuotas => const ProviderQuotaSettingsPage(),
-        SettingsSection.behavior => const BehaviorSettingsPage(),
+        SettingsSection.behavior => BehaviorSettingsPage(
+          onVoiceMode: () => _select(SettingsSection.voiceMode),
+        ),
+        SettingsSection.voiceMode => const VoiceModeSettingsPage(),
         SettingsSection.readAloud => const ReadAloudSettingsPage(),
         SettingsSection.shortcuts => const ShortcutsSettingsPage(),
         SettingsSection.logs => const DiagnosticsSettingsPage(),
@@ -207,8 +227,10 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         ),
         SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
         SettingsSection.experimental => const ExperimentalSettingsPage(),
-        SettingsSection.voiceInput => const VoiceInputSettingsPage(),
         SettingsSection.notifications => const NotificationsSettingsPage(),
+        SettingsSection.voiceInput => VoiceInputSettingsPage(
+          initialTab: section == widget.initial ? widget.initialTab : null,
+        ),
         _ => const AppearanceSettingsPage(),
       },
     );
@@ -298,6 +320,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.experimental => l.settingsExperimentalTitle,
         SettingsSection.voiceInput => l.voiceInputTitle,
         SettingsSection.notifications => l.attentionTitle,
+        SettingsSection.voiceMode => voiceModeName(l),
       };
 
   Widget _master(BuildContext context, bool supportsShortcuts) {
@@ -343,6 +366,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.settingsBehaviorChatRenderModeBlock} '
       '${l.settingsBehaviorComposerSpellCheck} '
       '${l.settingsBehaviorComposerSpellCheckDescription}'
+      '${_voiceModeOffered ? ' ${voiceModeName(l)} ${l.voiceModeDescription}' : ''}'
       '${isDesktopTimelinePlatform() ? ' ${l.settingsBehaviorTimelineWidth} ${l.settingsBehaviorTimelineWidthDescription}' : ''}'
       '${window ? ' ${l.settingsBehaviorWindowChrome} ${l.settingsBehaviorWindowChromeDescription} ${l.settingsBehaviorWindowClose} ${l.settingsBehaviorWindowCloseDescription}' : ''}',
       l.settingsNavigationGroupExperience,
@@ -582,7 +606,10 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     leading: Icon(icon),
     title: Text(title),
     subtitle: Text(description, maxLines: 2, overflow: TextOverflow.ellipsis),
-    selected: _selected == section,
+    selected:
+        _selected == section ||
+        (section == SettingsSection.behavior &&
+            _selected == SettingsSection.voiceMode),
     onTap: () => _select(section),
   );
 }

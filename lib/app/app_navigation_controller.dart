@@ -86,28 +86,31 @@ class AppNavigationController extends ChangeNotifier {
     }
 
     // A Settings section, as a read-aloud failure's Settings button opens:
-    // its one name and nothing else. A query that cannot be decoded is no
-    // link of the app.
+    // its one name, the tab a link inside the app names (#667), and nothing
+    // else. A query that cannot be decoded is no link of the app.
     final List<String>? section;
+    final List<String>? tab;
     final Map<String, List<String>> query;
     try {
       query = link.queryParametersAll;
       section = query['section'];
+      tab = query['tab'];
     } on FormatException {
       return _unsupportedLink();
     }
     if (local &&
         link.path == '/settings' &&
-        query.length == 1 &&
         section != null &&
         section.length == 1 &&
         RegExp(r'^[a-zA-Z]{1,40}$').hasMatch(section.single) &&
+        (query.length == 1 || (query.length == 2 && tab?.length == 1)) &&
+        RegExp(r'^[a-z-]{0,40}$').hasMatch(tab?.single ?? '') &&
         !link.hasFragment) {
       if (_pending is! SessionNavigationIntent) _pending = null;
       notifyListeners();
       return Uri(
         path: '/settings',
-        queryParameters: {'section': section.single},
+        queryParameters: {'section': section.single, 'tab': ?tab?.single},
       ).toString();
     }
 

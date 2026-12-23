@@ -1246,6 +1246,102 @@ class V2LocalizationsDe extends V2Localizations {
       'Ein Anruf oder eine andere App nutzt gerade den Ton; versuche es danach';
 
   @override
+  String get voiceModeCar => 'Automodus';
+
+  @override
+  String get voiceModeVoice => 'Sprachmodus';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'Sprachmodus an: Ich höre deine Antworten, statt sie zu lesen. Antworte in kurzem, fließendem Text, der sich gut anhören lässt, ohne Listen, Tabellen, Codeblöcke, Links oder Emojis, außer ich bitte darum. Wenn du eine Entscheidung brauchst, stelle immer nur eine Frage mit einfachen Optionen.';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'Sprachmodus aus: Du kannst wieder im normalen Format wie zuvor antworten.';
+
+  @override
+  String get voiceModeOnScreen => 'Die Antwort steht auf dem Bildschirm.';
+
+  @override
+  String get voiceModeRestOnScreen => 'Der Rest steht auf dem Bildschirm.';
+
+  @override
+  String get voiceModeAnswerThere => 'Antworte auf dem Bildschirm.';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'Der Agent bittet um Erlaubnis: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'Der Agent fragt: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'Optionen: $options.';
+  }
+
+  @override
+  String get voiceModePlan => 'Ein Plan wartet auf deine Freigabe.';
+
+  @override
+  String get voiceModeNothingRead =>
+      'Vorlesen ist aus, daher wird nichts vorgelesen.';
+
+  @override
+  String get voiceModeTurnOn => 'Einschalten';
+
+  @override
+  String get voiceModeSendWordHint =>
+      'Du kannst ein Wort wählen, das dein Diktat sendet.';
+
+  @override
+  String get voiceModeChoose => 'Wählen';
+
+  @override
+  String get voiceModeNotNow => 'Jetzt nicht';
+
+  @override
+  String get voiceModeDescription =>
+      'Sprechen und zuhören: größerer Text, und Antworten werden vorgelesen, sobald sie da sind';
+
+  @override
+  String get voiceModeEnable => 'Diesen Modus anbieten';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'Ausgeschaltet erscheint die Schaltfläche nie und der Modus endet';
+
+  @override
+  String get voiceModeAlwaysShow => 'Schaltfläche immer anzeigen';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'In jeder Unterhaltung über dem Nachrichtenfeld, um den Modus ein- und auszuschalten';
+
+  @override
+  String get voiceModeTextSize => 'Textgröße in diesem Modus';
+
+  @override
+  String get voiceModeRead => 'Antworten vorlesen';
+
+  @override
+  String get voiceModeReadDescription =>
+      'Endgültige Antworten, Fragen und Berechtigungsanfragen der offenen Unterhaltung. Nur ein Tippen beantwortet sie.';
+
+  @override
+  String get voiceModeSounds => 'Töne';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'Ein kurzer, wenn eine Nachricht gesendet wurde, und ein anderer, wenn etwas fehlschlug';
+
+  @override
+  String get voiceModeNoSendWords => 'Noch keine';
+
+  @override
   String get composerSendNow => 'Jetzt senden';
 
   @override

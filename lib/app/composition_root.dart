@@ -24,6 +24,7 @@ import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
+import '../features/voice/voice_mode_controller.dart';
 import '../platform/connectivity/network_changes.dart';
 import '../platform/endpoints/connect_options.dart';
 import '../platform/endpoints/pairing_factory.dart';
@@ -67,6 +68,8 @@ import '../platform/storage/payload_factory.dart';
 import '../platform/storage/preferences_backend.dart';
 import '../platform/voice/local_speech_dictation.dart';
 import '../platform/voice/speech_factory.dart';
+import '../platform/voice/speech_focus_factory.dart';
+import '../platform/voice/voice_mode_device_factory.dart';
 import '../platform/window/desktop_window_port.dart';
 import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
@@ -74,6 +77,7 @@ import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
+import '../shared/media/cue_sound.dart';
 import '../shared/media/file_export.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
@@ -394,7 +398,9 @@ AppDependencies createAppDependencies({
       draftStore ?? SessionDraftStore(payloads: payloads, index: metadata);
   final playback = audioPlayback ?? createAudioPlaybackPort();
   final preferences = locator<AppPreferencesController>();
+  final speechFocus = createSpeechFocus();
   late final ReadAloudController readAloud;
+  late final VoiceModeController voiceMode;
   readAloud = ReadAloudController(
     metadata: metadata,
     keys: createSpeechKeyStore(),
@@ -409,6 +415,14 @@ AppDependencies createAppDependencies({
         (preferences.locale ??
                 WidgetsBinding.instance.platformDispatcher.locale)
             .toLanguageTag(),
+    focus: () => voiceMode.active ? speechFocus : null,
+  );
+  voiceMode = VoiceModeController(
+    metadata: metadata,
+    reader: readAloud,
+    l10n: () => l10nBridge.current,
+    device: createVoiceModeDevice(),
+    cues: CuePlayer(playback, reading: () => readAloud.active != null),
   );
   final voiceDictionary = VoiceDictionary(metadata: metadata);
   return AppDependencies(
@@ -486,6 +500,7 @@ AppDependencies createAppDependencies({
     mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
     audioPlayback: playback,
     readAloud: readAloud,
+    voiceMode: voiceMode,
     providerQuotas: ProviderQuotaController(
       hosts: locator<HostsController>(),
       store: metadata,
@@ -561,6 +576,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.voiceDictionary?.load();
   await dependencies.voiceSendWords?.load();
   await dependencies.readAloud?.load();
+  await dependencies.voiceMode?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();
   if (dependencies.attention case final attention?) {

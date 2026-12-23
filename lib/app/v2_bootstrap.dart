@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
+import '../features/voice/voice_mode_controller.dart';
 import '../platform/appearance/dynamic_color_adapter.dart';
 import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/goal_seen_store.dart';
@@ -175,6 +177,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ChangeNotifierProvider<ReadAloudController?>.value(
           value: dependencies.readAloud,
         ),
+        ListenableProvider<VoiceModeController?>.value(
+          value: dependencies.voiceMode,
+        ),
         ChangeNotifierProvider<ProviderQuotaController?>.value(
           value: dependencies.providerQuotas,
         ),
@@ -278,6 +283,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
               dependencies.localizations.update(V2Localizations.of(context));
               final media = MediaQuery.of(context);
               final systemScale = preferences.systemTextScale;
+              final voice = context.watch<VoiceModeController?>();
               return MediaQuery(
                 data: systemScale == 1
                     ? media
@@ -289,7 +295,10 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                       ),
                 child: ChatAppearance(
                   mathRendering: preferences.mathRendering,
-                  conversationTextScale: preferences.conversationTextScale,
+                  conversationTextScale: min(
+                    2.0,
+                    preferences.conversationTextScale * (voice?.scale ?? 1),
+                  ),
                   renderMode: preferences.chatRenderMode,
                   showReasoning: preferences.showReasoning,
                   showToolCalls: preferences.showToolCalls,

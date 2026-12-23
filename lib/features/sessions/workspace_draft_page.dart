@@ -16,6 +16,8 @@ import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
+import '../voice/voice_mode_button.dart';
+import '../voice/voice_mode_controller.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
@@ -537,6 +539,25 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              // Told with the first prompt (#667); a phone's
+                              // keyboard needs its place.
+                              if (composerAlwaysOpen ||
+                                  !_composerFocus.hasFocus)
+                                for (final child in [
+                                  if (context
+                                          .watch<VoiceModeController?>()
+                                          ?.notice !=
+                                      null)
+                                    const Padding(
+                                      padding: EdgeInsets.only(bottom: 8),
+                                      child: VoiceModeBalloon(),
+                                    ),
+                                  const VoiceModeButton(),
+                                ])
+                                  Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: child,
+                                  ),
                               // The live composer's status slot, so the
                               // composer sits where it will after the first
                               // send.

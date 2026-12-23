@@ -331,14 +331,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                switch (provider) {
-                  SpeechProvider.edge => l10n.readAloudEdgeNotice,
-                  // Only offline voices are offered, so this holds (#554).
-                  SpeechProvider.system => l10n.readAloudSystemNotice,
-                  _ => l10n.readAloudCloudNotice(
-                    readAloudProviderName(l10n, provider),
-                  ),
-                },
+                readAloudNotice(l10n, provider),
                 key: const ValueKey('read_aloud_privacy'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

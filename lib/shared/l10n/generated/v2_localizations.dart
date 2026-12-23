@@ -2291,6 +2291,168 @@ abstract class V2Localizations {
   /// **'A call or another app is using the sound; try again after it'**
   String get readAloudFailBusy;
 
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Car mode'**
+  String get voiceModeCar;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice mode'**
+  String get voiceModeVoice;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice mode on: I will listen to your answers instead of reading them. Answer in plain running text, short and easy to follow by ear, without lists, tables, code blocks, links or emojis, unless I ask for them. If you need a decision, ask one question at a time, with simple options.'**
+  String get voiceModeInstructionOn;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice mode off: you can go back to answering in the normal format, as before.'**
+  String get voiceModeInstructionOff;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'The answer is on the screen.'**
+  String get voiceModeOnScreen;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'The rest is on the screen.'**
+  String get voiceModeRestOnScreen;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Answer on the screen.'**
+  String get voiceModeAnswerThere;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'The agent asks for permission: {title}'**
+  String voiceModePermission(String title);
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'The agent asks: {title}'**
+  String voiceModeQuestion(String title);
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Options: {options}.'**
+  String voiceModeOptions(String options);
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'A plan is waiting for your approval.'**
+  String get voiceModePlan;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud is off, so nothing will be read.'**
+  String get voiceModeNothingRead;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get voiceModeTurnOn;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose a word that sends what you dictate.'**
+  String get voiceModeSendWordHint;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get voiceModeChoose;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get voiceModeNotNow;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Talk and listen: larger text, and answers read aloud as they arrive'**
+  String get voiceModeDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Offer this mode'**
+  String get voiceModeEnable;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off, its button never shows and the mode ends'**
+  String get voiceModeEnableDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Always show the button'**
+  String get voiceModeAlwaysShow;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'In every conversation, above the message field, to turn the mode on and off'**
+  String get voiceModeAlwaysShowDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Text size in this mode'**
+  String get voiceModeTextSize;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Read answers aloud'**
+  String get voiceModeRead;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Final answers, questions and permission requests of the open conversation. Only a tap answers them.'**
+  String get voiceModeReadDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get voiceModeSounds;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'A short one when a message was sent, and another when something failed'**
+  String get voiceModeSoundsDescription;
+
+  /// V2 car and voice mode (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get voiceModeNoSendWords;
+
   /// V2 waiting messages (#486)
   ///
   /// In en, this message translates to:

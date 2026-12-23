@@ -42,6 +42,7 @@ class SessionPlanCards extends StatelessWidget {
     live: live,
     shows: (request) => request.kind.known == InteractionKind.planApproval,
     maxHeight: maxHeight,
+    scales: true,
     cardBuilder: (request, keyId) => _PlanCard(
       key: ValueKey('live-plan-$keyId'),
       live: live,

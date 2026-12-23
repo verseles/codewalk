@@ -9,14 +9,18 @@ import '../../shared/sessions/server_path.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_visibility.dart';
+import '../../shared/sessions/voice_instruction.dart';
 import 'session_list_projection.dart';
 
 /// What a message forwards (#542): the text of a sent prompt or of a whole
 /// answer, as Copy all copies it; null when there is nothing whole to send.
+/// What the voice mode told this agent (#667) is not for another one.
 String? forwardableText(TimelineItem item) => switch (item) {
   UserInput(:final text, :final confirmed, :final attachments)
-      when confirmed && (text.trim().isNotEmpty || attachments.isNotEmpty) =>
-    text,
+      when confirmed &&
+          (splitVoiceInstruction(text).text.trim().isNotEmpty ||
+              attachments.isNotEmpty) =>
+    splitVoiceInstruction(text).text,
   AssistantText(:final text, :final complete, :final prefixMissing)
       when complete && !prefixMissing && text.trim().isNotEmpty =>
     text,

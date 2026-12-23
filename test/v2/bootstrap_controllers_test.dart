@@ -88,6 +88,10 @@ void main() {
     '/settings?token=secret',
     '/settings?section=readAloud&token=secret',
     '/settings?section=read%20aloud',
+    '/settings?tab=send-words',
+    '/settings?section=voiceInput&tab=a&tab=b',
+    '/settings?section=voiceInput&tab=send%20words',
+    '/settings?section=voiceInput&tab=send-words&token=secret',
     '/settings?section=readAloud#secret',
     '/settings?section=%E2%82',
     'codewalk://s/host/%FF',
@@ -112,6 +116,8 @@ void main() {
       navigation.prepareLink(Uri.parse('/settings?section=readAloud')),
       '/settings?section=readAloud',
     );
+    const words = '/settings?section=voiceInput&tab=send-words';
+    expect(navigation.prepareLink(Uri.parse(words)), words);
     expect(navigation.pendingIntent, isNull);
   });
 

@@ -1167,6 +1167,94 @@ class V2LocalizationsJa extends V2Localizations {
   String get readAloudFailBusy => '通話または他のアプリが音声を使用中です。後でもう一度お試しください';
 
   @override
+  String get voiceModeCar => '車モード';
+
+  @override
+  String get voiceModeVoice => '音声モード';
+
+  @override
+  String get voiceModeInstructionOn =>
+      '音声モードをオンにしました。回答は読まずに聞きます。こちらから頼まない限り、箇条書き、表、コードブロック、リンク、絵文字は使わず、聞いて分かりやすい短い文章で答えてください。判断が必要なときは、簡単な選択肢を添えて一度に一つずつ質問してください。';
+
+  @override
+  String get voiceModeInstructionOff => '音声モードをオフにしました。以前と同じ通常の形式で答えてください。';
+
+  @override
+  String get voiceModeOnScreen => '回答は画面にあります。';
+
+  @override
+  String get voiceModeRestOnScreen => '続きは画面にあります。';
+
+  @override
+  String get voiceModeAnswerThere => '画面で答えてください。';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'エージェントが許可を求めています: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'エージェントからの質問です: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return '選択肢: $options。';
+  }
+
+  @override
+  String get voiceModePlan => '計画が承認を待っています。';
+
+  @override
+  String get voiceModeNothingRead => '読み上げがオフのため、何も読み上げません。';
+
+  @override
+  String get voiceModeTurnOn => 'オンにする';
+
+  @override
+  String get voiceModeSendWordHint => '口述した内容を送信する言葉を選べます。';
+
+  @override
+  String get voiceModeChoose => '選ぶ';
+
+  @override
+  String get voiceModeNotNow => '今はしない';
+
+  @override
+  String get voiceModeDescription => '話して聞く: 文字を大きくし、届いた回答を読み上げます';
+
+  @override
+  String get voiceModeEnable => 'このモードを使えるようにする';
+
+  @override
+  String get voiceModeEnableDescription => 'オフにするとボタンは表示されず、モードも終了します';
+
+  @override
+  String get voiceModeAlwaysShow => 'ボタンを常に表示';
+
+  @override
+  String get voiceModeAlwaysShowDescription => 'すべての会話でメッセージ欄の上に表示し、モードを切り替えます';
+
+  @override
+  String get voiceModeTextSize => 'このモードの文字サイズ';
+
+  @override
+  String get voiceModeRead => '回答を読み上げる';
+
+  @override
+  String get voiceModeReadDescription => '開いている会話の最終回答、質問、許可の要求。答えるにはタップが必要です。';
+
+  @override
+  String get voiceModeSounds => '効果音';
+
+  @override
+  String get voiceModeSoundsDescription => 'メッセージの送信時に短い音、失敗時に別の音';
+
+  @override
+  String get voiceModeNoSendWords => 'まだありません';
+
+  @override
   String get composerSendNow => '今すぐ送信';
 
   @override

@@ -13,6 +13,15 @@ String readAloudProviderName(V2Localizations l10n, SpeechProvider provider) =>
       SpeechProvider.nim => l10n.readAloudProviderNim,
     };
 
+/// Where the message's text goes with [provider] (#541).
+String readAloudNotice(V2Localizations l10n, SpeechProvider provider) =>
+    switch (provider) {
+      SpeechProvider.edge => l10n.readAloudEdgeNotice,
+      // Only offline voices are offered, so this holds (#554).
+      SpeechProvider.system => l10n.readAloudSystemNotice,
+      _ => l10n.readAloudCloudNotice(readAloudProviderName(l10n, provider)),
+    };
+
 /// What a failed reading says.
 String readAloudFailureText(V2Localizations l10n, SpeechFailure failure) =>
     switch (failure) {

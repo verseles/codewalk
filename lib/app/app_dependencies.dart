@@ -17,6 +17,7 @@ import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
+import '../features/voice/voice_mode_controller.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/goal_seen_store.dart';
@@ -96,6 +97,7 @@ class AppDependencies {
     this.externalImageFetcher,
     this.markdownImages,
     this.readAloud,
+    this.voiceMode,
     this.providerQuotas,
     this.workspaceDrafts,
     this.projectContexts,
@@ -225,6 +227,9 @@ class AppDependencies {
   /// Reads messages aloud (#541).
   final ReadAloudController? readAloud;
 
+  /// The car and voice mode (#667).
+  final VoiceModeController? voiceMode;
+
   /// Reads the quotas of the services a server connected (#558).
   final ProviderQuotaController? providerQuotas;
   final PairingController? pairing;
@@ -271,6 +276,8 @@ class AppDependencies {
     unawaited(sessionDrafts?.flush());
     sessionDrafts?.dispose();
     markdownImages?.dispose();
+    // It asks the reader what it is doing, so it leaves first.
+    voiceMode?.dispose();
     readAloud?.dispose();
     // It listens to the server list, so it leaves before it.
     providerQuotas?.dispose();

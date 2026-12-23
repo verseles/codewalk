@@ -1170,6 +1170,96 @@ class V2LocalizationsKo extends V2Localizations {
   String get readAloudFailBusy => '통화나 다른 앱이 소리를 사용 중입니다. 끝난 뒤 다시 시도하세요';
 
   @override
+  String get voiceModeCar => '운전 모드';
+
+  @override
+  String get voiceModeVoice => '음성 모드';
+
+  @override
+  String get voiceModeInstructionOn =>
+      '음성 모드 켜짐: 답변을 읽지 않고 듣겠습니다. 따로 요청하지 않는 한 목록, 표, 코드 블록, 링크, 이모지 없이 듣기 쉬운 짧은 글로 답해 주세요. 결정이 필요하면 간단한 선택지와 함께 한 번에 하나씩 질문해 주세요.';
+
+  @override
+  String get voiceModeInstructionOff => '음성 모드 꺼짐: 이전처럼 일반 형식으로 답해도 됩니다.';
+
+  @override
+  String get voiceModeOnScreen => '답변은 화면에 있습니다.';
+
+  @override
+  String get voiceModeRestOnScreen => '나머지는 화면에 있습니다.';
+
+  @override
+  String get voiceModeAnswerThere => '화면에서 답해 주세요.';
+
+  @override
+  String voiceModePermission(String title) {
+    return '에이전트가 권한을 요청합니다: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return '에이전트의 질문입니다: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return '선택지: $options.';
+  }
+
+  @override
+  String get voiceModePlan => '계획이 승인을 기다리고 있습니다.';
+
+  @override
+  String get voiceModeNothingRead => '소리 내어 읽기가 꺼져 있어 아무것도 읽지 않습니다.';
+
+  @override
+  String get voiceModeTurnOn => '켜기';
+
+  @override
+  String get voiceModeSendWordHint => '말한 내용을 보내는 단어를 정할 수 있습니다.';
+
+  @override
+  String get voiceModeChoose => '선택';
+
+  @override
+  String get voiceModeNotNow => '나중에';
+
+  @override
+  String get voiceModeDescription => '말하고 듣기: 글자를 키우고 도착한 답변을 소리 내어 읽습니다';
+
+  @override
+  String get voiceModeEnable => '이 모드 제공';
+
+  @override
+  String get voiceModeEnableDescription => '끄면 버튼이 나타나지 않고 모드가 끝납니다';
+
+  @override
+  String get voiceModeAlwaysShow => '버튼 항상 표시';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      '모든 대화에서 메시지 입력란 위에 표시해 모드를 켜고 끕니다';
+
+  @override
+  String get voiceModeTextSize => '이 모드의 글자 크기';
+
+  @override
+  String get voiceModeRead => '답변 소리 내어 읽기';
+
+  @override
+  String get voiceModeReadDescription =>
+      '열린 대화의 최종 답변, 질문, 권한 요청입니다. 탭해야만 답할 수 있습니다.';
+
+  @override
+  String get voiceModeSounds => '소리';
+
+  @override
+  String get voiceModeSoundsDescription => '메시지를 보냈을 때 짧은 소리, 실패했을 때 다른 소리';
+
+  @override
+  String get voiceModeNoSendWords => '아직 없음';
+
+  @override
   String get composerSendNow => '지금 보내기';
 
   @override

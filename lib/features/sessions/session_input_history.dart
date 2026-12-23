@@ -4,9 +4,11 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/sessions/dictation_mark.dart';
+import '../../shared/sessions/voice_instruction.dart';
 
 /// The prompts the user sent in a session, oldest first: the text of each of
-/// its own [UserInput] items, trimmed, without the empty ones, and at most
+/// its own [UserInput] items, trimmed, without the empty ones and those the
+/// voice mode sent alone (#667), and at most
 /// [limit] of the newest. A prompt sent twice is there twice, as in v1.
 List<String> sessionInputHistory(
   Iterable<TimelineItem> items, {
@@ -17,7 +19,7 @@ List<String> sessionInputHistory(
       if (item case UserInput(
         :final text,
         automatic: false,
-      ) when text.trim().isNotEmpty)
+      ) when splitVoiceInstruction(text).text.trim().isNotEmpty)
         text.trim(),
   ];
   return history.length > limit

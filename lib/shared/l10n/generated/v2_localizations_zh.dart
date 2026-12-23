@@ -1150,6 +1150,94 @@ class V2LocalizationsZh extends V2Localizations {
   String get readAloudFailBusy => '通话或其他应用正在使用声音，请稍后再试';
 
   @override
+  String get voiceModeCar => '车载模式';
+
+  @override
+  String get voiceModeVoice => '语音模式';
+
+  @override
+  String get voiceModeInstructionOn =>
+      '语音模式已开启：我会听你的回答，而不是阅读。除非我要求，请用简短、连贯、容易听懂的文字回答，不要使用列表、表格、代码块、链接或表情符号。如果需要我做决定，请一次只问一个问题，并给出简单的选项。';
+
+  @override
+  String get voiceModeInstructionOff => '语音模式已关闭：可以恢复之前的正常格式回答。';
+
+  @override
+  String get voiceModeOnScreen => '回答在屏幕上。';
+
+  @override
+  String get voiceModeRestOnScreen => '其余内容在屏幕上。';
+
+  @override
+  String get voiceModeAnswerThere => '请在屏幕上回答。';
+
+  @override
+  String voiceModePermission(String title) {
+    return '智能体请求权限：$title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return '智能体提问：$title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return '选项：$options。';
+  }
+
+  @override
+  String get voiceModePlan => '有一个计划等待你批准。';
+
+  @override
+  String get voiceModeNothingRead => '朗读已关闭，不会朗读任何内容。';
+
+  @override
+  String get voiceModeTurnOn => '开启';
+
+  @override
+  String get voiceModeSendWordHint => '可以选择一个词，说出后即发送口述内容。';
+
+  @override
+  String get voiceModeChoose => '选择';
+
+  @override
+  String get voiceModeNotNow => '暂不';
+
+  @override
+  String get voiceModeDescription => '边说边听：放大文字，并在回答到达时朗读';
+
+  @override
+  String get voiceModeEnable => '提供此模式';
+
+  @override
+  String get voiceModeEnableDescription => '关闭后按钮不再显示，模式也会结束';
+
+  @override
+  String get voiceModeAlwaysShow => '始终显示按钮';
+
+  @override
+  String get voiceModeAlwaysShowDescription => '在每个对话的消息框上方显示，用于开关此模式';
+
+  @override
+  String get voiceModeTextSize => '此模式下的文字大小';
+
+  @override
+  String get voiceModeRead => '朗读回答';
+
+  @override
+  String get voiceModeReadDescription => '当前对话的最终回答、提问和权限请求。只能通过点按来回应。';
+
+  @override
+  String get voiceModeSounds => '提示音';
+
+  @override
+  String get voiceModeSoundsDescription => '消息发送后播放短音，出错时播放另一种声音';
+
+  @override
+  String get voiceModeNoSendWords => '暂无';
+
+  @override
   String get composerSendNow => '立即发送';
 
   @override

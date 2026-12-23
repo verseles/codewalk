@@ -1230,6 +1230,102 @@ class V2LocalizationsRu extends V2Localizations {
       'Звук занят звонком или другим приложением; повторите позже';
 
   @override
+  String get voiceModeCar => 'Режим для авто';
+
+  @override
+  String get voiceModeVoice => 'Голосовой режим';
+
+  @override
+  String get voiceModeInstructionOn =>
+      'Голосовой режим включён: я буду слушать твои ответы, а не читать их. Отвечай связным коротким текстом, который легко воспринимать на слух, без списков, таблиц, блоков кода, ссылок и эмодзи, если я сам о них не попрошу. Если нужно решение, задавай по одному вопросу с простыми вариантами.';
+
+  @override
+  String get voiceModeInstructionOff =>
+      'Голосовой режим выключен: можно снова отвечать в обычном формате, как раньше.';
+
+  @override
+  String get voiceModeOnScreen => 'Ответ на экране.';
+
+  @override
+  String get voiceModeRestOnScreen => 'Остальное на экране.';
+
+  @override
+  String get voiceModeAnswerThere => 'Ответьте на экране.';
+
+  @override
+  String voiceModePermission(String title) {
+    return 'Агент просит разрешение: $title';
+  }
+
+  @override
+  String voiceModeQuestion(String title) {
+    return 'Агент спрашивает: $title';
+  }
+
+  @override
+  String voiceModeOptions(String options) {
+    return 'Варианты: $options.';
+  }
+
+  @override
+  String get voiceModePlan => 'План ждёт вашего одобрения.';
+
+  @override
+  String get voiceModeNothingRead =>
+      'Чтение вслух выключено, поэтому ничего не будет прочитано.';
+
+  @override
+  String get voiceModeTurnOn => 'Включить';
+
+  @override
+  String get voiceModeSendWordHint =>
+      'Можно выбрать слово, которое отправляет продиктованное.';
+
+  @override
+  String get voiceModeChoose => 'Выбрать';
+
+  @override
+  String get voiceModeNotNow => 'Не сейчас';
+
+  @override
+  String get voiceModeDescription =>
+      'Говорите и слушайте: крупный текст, а ответы читаются вслух по мере поступления';
+
+  @override
+  String get voiceModeEnable => 'Предлагать этот режим';
+
+  @override
+  String get voiceModeEnableDescription =>
+      'Если выключить, кнопка не появляется, а режим завершается';
+
+  @override
+  String get voiceModeAlwaysShow => 'Всегда показывать кнопку';
+
+  @override
+  String get voiceModeAlwaysShowDescription =>
+      'В каждом разговоре над полем сообщения, чтобы включать и выключать режим';
+
+  @override
+  String get voiceModeTextSize => 'Размер текста в этом режиме';
+
+  @override
+  String get voiceModeRead => 'Читать ответы вслух';
+
+  @override
+  String get voiceModeReadDescription =>
+      'Итоговые ответы, вопросы и запросы разрешений открытого разговора. Ответить на них можно только касанием.';
+
+  @override
+  String get voiceModeSounds => 'Звуки';
+
+  @override
+  String get voiceModeSoundsDescription =>
+      'Короткий, когда сообщение отправлено, и другой, если что-то не удалось';
+
+  @override
+  String get voiceModeNoSendWords => 'Пока нет';
+
+  @override
   String get composerSendNow => 'Отправить сейчас';
 
   @override
