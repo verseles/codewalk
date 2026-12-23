@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 3,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -33,6 +33,22 @@
       "stage": "S18",
       "supersedes": null,
       "title": "Passagem mercury -> neo"
+    },
+    "A0003": {
+      "active": true,
+      "bytes": 521,
+      "created_at": "2026-12-23T20:57:42Z",
+      "evidence": "~/cwork/reviews/precisa/r1",
+      "id": "A0003",
+      "impact": "commit de correcao na faixa precisa; gate native rodando; depois cwland precisa 2.62.0 plans/v2.62.0-notes.md '687 679'",
+      "origin": "haiku max + sonnet xhigh",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0003.md",
+      "purpose": "#687+#679",
+      "rerun_when": "nunca",
+      "sha256": "b8465cd51c477b55eab53e2829c8c3e910c562cbf3f40540f510d6a6e8d9e4c1",
+      "stage": "S18",
+      "supersedes": null,
+      "title": "Review r1 precisa julgado"
     }
   },
   "checklist": [
@@ -735,16 +751,9 @@
       "text": "Retomado no neo. #694: 5 correcoes do r1 em cac2d0ab, gate native rodando (cwgate mudancas native); notas plans/v2.61.0-notes.md e close-694.md prontas. #679: senior opus high conclui na faixa precisa. v2.60.0 PUBLICADA 19:54. Commits levam tambem a linha Claude-Session (cwland e impl-rules atualizados). Heartbeat 54 ativo."
     }
   ],
-  "generation": 101,
+  "generation": 103,
   "next_action": "Gate verde: cwland mudancas 2.61.0 ~/cwork/plans/v2.61.0-notes.md 694. Depois review r1 da faixa precisa (#687+#679), gate, release v2.62.0",
-  "pending_operation": {
-    "expected_bytes": 16000,
-    "expected_seconds": 900,
-    "id": "op_cab9b6d4d228",
-    "kind": "subagent",
-    "prepared_at": "2026-12-23T20:37:01Z",
-    "purpose": "Review r1 precisa (#687+#679) haiku max + sonnet xhigh; relatorios em ~/cwork/reviews/precisa/r1"
-  },
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 1464,
@@ -774,7 +783,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T20:37:01Z",
+  "updated_at": "2026-12-23T20:57:42Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -823,6 +832,13 @@
       "check": "v2.54.0 (#668) e v2.55.0 (#689 #690 #692 #670 + trava/Compactar do Claude)",
       "criterion": null,
       "evidence": "Reviews 6/6 em 2 rounds cada; gates completos no neo verdes: 668 93ca594c7 277 s, arquivos 7a13d27cd 297 s, 670 d93ffc621 413 s, trava 439e7a856 258 s; ensaio de release 51353522454 verde nas 5 plataformas antes da tag v2.55.0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T20:38:14Z",
+      "check": "v2.61.0 (#694)",
+      "criterion": null,
+      "evidence": "r1 de 2 helpers, 5 correcoes em cac2d0ab; gate native exit=0 1320 s (4785 testes); tag v2.61.0 enviada, issue fechada, README ganhou a regra dos arquivos (ok do dono); cwpublish vigiando",
       "outcome": "pass"
     }
   ]
