@@ -2145,6 +2145,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get sessionsPinnedMark => 'ピン留め済み';
 
   @override
+  String get sessionsDraftMark => '未送信の下書き';
+
+  @override
   String projectsSessionCount(Object count) {
     return '会話: $count';
   }

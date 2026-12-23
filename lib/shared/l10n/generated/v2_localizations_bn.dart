@@ -2238,6 +2238,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get sessionsPinnedMark => 'পিন করা';
 
   @override
+  String get sessionsDraftMark => 'না পাঠানো খসড়া';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'কথোপকথন: $count';
   }

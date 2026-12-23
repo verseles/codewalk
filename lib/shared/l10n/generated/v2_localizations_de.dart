@@ -2290,6 +2290,9 @@ class V2LocalizationsDe extends V2Localizations {
   String get sessionsPinnedMark => 'Angeheftet';
 
   @override
+  String get sessionsDraftMark => 'Nicht gesendeter Entwurf';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'Unterhaltungen: $count';
   }

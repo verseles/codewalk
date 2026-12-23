@@ -2146,6 +2146,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsPinnedMark => '고정됨';
 
   @override
+  String get sessionsDraftMark => '보내지 않은 초안';
+
+  @override
   String projectsSessionCount(Object count) {
     return '대화: $count';
   }

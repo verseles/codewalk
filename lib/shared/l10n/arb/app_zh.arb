@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "未发送的草稿",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "对话：{count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

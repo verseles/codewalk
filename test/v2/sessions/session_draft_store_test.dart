@@ -403,6 +403,126 @@ void main() {
     expect(await device.store().read(ref), 'still saved');
   });
 
+  group('which sessions have a draft (#684)', () {
+    test('is told once, not per key, and once more when it goes', () async {
+      final device = _Device();
+      final ref = _ref('s1');
+      final store = device.store();
+      var told = 0;
+      store.addListener(() => told++);
+      await store.read(ref);
+      expect((store.hasDraft(ref), told), (false, 0));
+      store.save(ref, 'half');
+      expect(told, 0, reason: 'never while the text field reports a change');
+      await _settle();
+      expect((store.hasDraft(ref), told), (true, 1));
+      store.save(ref, 'half a prompt');
+      await _settle();
+      expect(told, 1);
+      store.save(ref, '');
+      expect(told, 1);
+      await _settle();
+      expect((store.hasDraft(ref), told), (false, 2));
+    });
+
+    test('is known after a relaunch, by server', () async {
+      final device = _Device();
+      final store = device.store();
+      await store.read(_ref('s1'));
+      store.save(_ref('s1'), 'for a');
+      await _settle();
+      store.dispose();
+
+      final next = device.store();
+      expect(next.hasDraft(_ref('s1')), isFalse, reason: 'not read yet');
+      await next.initialize();
+      expect(next.hasDraft(_ref('s1')), isTrue);
+      expect(next.hasDraft(_ref('s1', host: 'b')), isFalse);
+      // Sent after its screen closed.
+      await next.read(_ref('s1'));
+      next.forget(_ref('s1'), 'for a');
+      await _settle();
+      expect(next.hasDraft(_ref('s1')), isFalse);
+    });
+
+    test(
+      'an unreadable index names none; what is saved still counts',
+      () async {
+        final device = _Device();
+        device.backend.values[SessionDraftStore.indexKey] = 'garbage';
+        final store = device.store();
+        await store.initialize();
+        final ref = _ref('s1');
+        expect(store.hasDraft(ref), isFalse);
+        await store.read(ref);
+        store.save(ref, 'saved');
+        await _settle();
+        expect(store.hasDraft(ref), isTrue);
+      },
+    );
+
+    test('blank text is not a draft and removes the last one', () async {
+      final device = _Device();
+      final ref = _ref('s1');
+      final store = device.store();
+      await store.read(ref);
+      store.save(ref, ' \n');
+      await _settle();
+      expect(store.hasDraft(ref), isFalse);
+      expect(device.raw(ref), isNull);
+      store.save(ref, 'text');
+      await _settle();
+      store.save(ref, '  ');
+      await _settle();
+      expect(store.hasDraft(ref), isFalse);
+      expect(device.raw(ref), isNull);
+    });
+
+    test(
+      'a dictated one counts and an oversized text keeps the last',
+      () async {
+        final device = _Device();
+        final ref = _ref('s1');
+        final store = device.store();
+        await store.read(ref);
+        store.save(ref, 'spoken', dictated: true);
+        await _settle();
+        expect(store.hasDraft(ref), isTrue);
+        store.save(ref, 'x' * (SessionDraftStore.maxDraftBytes + 1));
+        await _settle();
+        expect(store.hasDraft(ref), isTrue);
+      },
+    );
+
+    test('one evicted no longer counts', () async {
+      final device = _Device();
+      final store = device.store();
+      for (var i = 0; i <= SessionDraftStore.maxDrafts; i++) {
+        await store.read(_ref('s$i'));
+        store.save(_ref('s$i'), 'draft $i');
+        await _settle();
+      }
+      expect(store.hasDraft(_ref('s0')), isFalse);
+      expect(store.hasDraft(_ref('s1')), isTrue);
+    });
+
+    test('one the index names but nothing holds is forgotten', () async {
+      final device = _Device();
+      final ref = _ref('s1');
+      device.backend.values[SessionDraftStore.indexKey] = jsonEncode({
+        'version': SessionDraftStore.version,
+        'sessions': [ref.storageKey],
+      });
+      final store = device.store();
+      await store.initialize();
+      expect(store.hasDraft(ref), isTrue);
+      expect(await store.read(ref), isNull);
+      await _settle();
+      expect(store.hasDraft(ref), isFalse);
+      expect(device.index(), isEmpty);
+    });
+  });
+
   test('recovered drafts of the importer are left untouched', () async {
     final device = _Device();
     const recovered = 'cw2.recoveredDrafts.drafts-1';

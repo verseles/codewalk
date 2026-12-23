@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "Bozza non inviata",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "Conversazioni: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

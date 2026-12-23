@@ -2260,6 +2260,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get sessionsPinnedMark => 'Закреплена';
 
   @override
+  String get sessionsDraftMark => 'Неотправленный черновик';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'Беседы: $count';
   }

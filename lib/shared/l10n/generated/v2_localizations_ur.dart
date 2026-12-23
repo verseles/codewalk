@@ -2245,6 +2245,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get sessionsPinnedMark => 'پن شدہ';
 
   @override
+  String get sessionsDraftMark => 'غیر ارسال شدہ مسودہ';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'گفتگوئیں: $count';
   }

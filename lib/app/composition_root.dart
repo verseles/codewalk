@@ -535,6 +535,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.modelPreferences?.initialize();
   await dependencies.quickReplies?.initialize();
   await dependencies.goalsSeen?.initialize();
+  await dependencies.sessionDrafts?.initialize();
   await dependencies.voiceDictionary?.load();
   await dependencies.voiceSendWords?.load();
   await dependencies.readAloud?.load();

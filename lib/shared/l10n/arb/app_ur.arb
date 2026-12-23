@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "غیر ارسال شدہ مسودہ",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "گفتگوئیں: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

@@ -18,6 +18,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../hosts/fakes.dart';
+import '../storage/storage_fakes.dart';
 import 'composer_fakes.dart';
 import 'fakes.dart';
 import 'live_fakes.dart';
@@ -72,11 +73,12 @@ final class _SlowPayloads implements PayloadStore {
 }
 
 /// Launches the app on the list with one saved profile, `profile_a`, and
-/// the sessions [ids].
+/// the sessions [ids], of the project at [directory] when there is one.
 Future<_App> _launch(
   WidgetTester tester,
   List<String> ids, {
   SessionDraftStore? drafts,
+  String? directory,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -85,27 +87,32 @@ Future<_App> _launch(
   final rig = CatalogRig();
   addTearDown(rig.dispose);
   await rig.save('a');
-  final directory = LiveDirectory();
+  final live = LiveDirectory();
   final dependencies = createAppDependencies(
     initialLink: Uri.parse('/s/profile_a/ses_${ids.first}'),
     profileRepository: rig.repository,
     endpointProber: FakeProber(),
     sessionCatalogFactory: rig.create,
-    sessionLiveDirectory: () => directory,
+    sessionLiveDirectory: () => live,
     draftStore: drafts ?? _device(),
+    metadataStore: directory == null
+        ? null
+        : V2MetadataStore(backend: FakeMetadataBackend()),
     // The idle Send keeps its check, and its double tap, without a mic to
     // stand in for it (#501).
     speechDictation: FakeDictation(supported: false),
   );
   await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
   await _settle(tester);
+  // A first run on a phone, as tests are, starts without tabs.
+  dependencies.preferences.setShowSessionTabs(true);
   final source = rig.sources.single;
-  source.respond([for (final id in ids) source.row(id)]);
+  source.respond([for (final id in ids) source.row(id, directory: directory)]);
   await _settle(tester);
   return (
     dependencies: dependencies,
     rig: rig,
-    directory: directory,
+    directory: live,
     outboxes: <String, FakeOutbox>{},
   );
 }
@@ -235,6 +242,54 @@ void main() {
     expect(_text(tester), 'for two');
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'a session left with a draft shows it on its row and tab (#684)',
+    (tester) async {
+      _useMemoryPreferences();
+      var app = await _launch(tester, ['one', 'two'], directory: '/work/a');
+      await _visit(tester, app, ['one', 'two', 'one']);
+      Finder row(String id) =>
+          find.byKey(ValueKey('session-draft-${_ref(app, id).storageKey}'));
+      Finder tab(String id) =>
+          find.byKey(ValueKey('session-tab-draft-${_ref(app, id).storageKey}'));
+      void marked(String id, {required bool shown}) {
+        expect(row(id), shown ? findsOneWidget : findsNothing);
+        expect(tab(id), shown ? findsOneWidget : findsNothing);
+      }
+
+      await _type(tester, 'half a thought');
+      // Its own field shows it.
+      marked('one', shown: false);
+      await _visit(tester, app, ['two']);
+      marked('one', shown: true);
+      marked('two', shown: false);
+      await _visit(tester, app, ['one']);
+      marked('one', shown: false);
+      await _visit(tester, app, ['two']);
+
+      // A relaunch reads it before any session opens.
+      await tester.pumpWidget(const SizedBox.shrink());
+      final drafts = _device();
+      await drafts.initialize();
+      app = await _launch(
+        tester,
+        ['two', 'one'],
+        drafts: drafts,
+        directory: '/work/a',
+      );
+      await _visit(tester, app, ['two']);
+      expect(row('one'), findsOneWidget);
+
+      await _visit(tester, app, ['one', 'two']);
+      marked('one', shown: true);
+      await _visit(tester, app, ['one']);
+      await _send(tester);
+      await _visit(tester, app, ['two']);
+      marked('one', shown: false);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('an accepted send clears the draft; a refused one keeps it', (
     tester,

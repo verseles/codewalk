@@ -2104,6 +2104,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsPinnedMark => '已置顶';
 
   @override
+  String get sessionsDraftMark => '未发送的草稿';
+
+  @override
   String projectsSessionCount(Object count) {
     return '对话：$count';
   }

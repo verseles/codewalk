@@ -372,7 +372,12 @@ class _SessionsPageState extends State<SessionsPage> {
     }
     for (final row in recent) {
       final key = row.info.ref.storageKey;
-      final marks = _marks(context, controller, row);
+      final marks = sessionRowMarks(
+        context,
+        controller,
+        row,
+        onScreen: row.info.ref == current,
+      );
       // Keyed by its session, so an open menu stays with it when the section
       // reorders.
       add(
@@ -539,6 +544,7 @@ class _SessionsPageState extends State<SessionsPage> {
             controller: controller,
             query: contexts.query,
             listed: listedRows,
+            current: current,
             noneListed: noneListed,
             onOpen: available
                 ? (row) => _openFound(context, controller, row)
@@ -881,7 +887,12 @@ class _SessionsPageState extends State<SessionsPage> {
                           children: [
                             Row(
                               children: [
-                                if (_marks(context, controller, row)
+                                if (sessionRowMarks(
+                                      context,
+                                      controller,
+                                      row,
+                                      onScreen: selected,
+                                    )
                                     case final marks when marks.isNotEmpty)
                                   SessionStateIcon(row: row, marks: marks),
                                 if (pinned)
@@ -973,16 +984,6 @@ class _SessionsPageState extends State<SessionsPage> {
       ),
     );
   }
-
-  /// The state [row] shows, the same in Recent and in its project's list.
-  List<SessionActivityMark> _marks(
-    BuildContext context,
-    SessionsController controller,
-    SessionSummary row,
-  ) => controller.listMarks(
-    row,
-    live: context.read<SessionTabsController?>()?.liveExecution(row.info.ref),
-  );
 
   Future<void> _openHistory(
     BuildContext context,

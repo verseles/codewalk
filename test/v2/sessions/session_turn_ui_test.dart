@@ -428,7 +428,7 @@ void main() {
             ChangeNotifierProvider<SessionsController?>.value(
               value: rig.sessions,
             ),
-            Provider<SessionDraftStore?>.value(value: drafts),
+            ListenableProvider<SessionDraftStore?>.value(value: drafts),
           ],
           child: MaterialApp.router(
             routerConfig: router,

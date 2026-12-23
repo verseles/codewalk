@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "না পাঠানো খসড়া",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "কথোপকথন: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

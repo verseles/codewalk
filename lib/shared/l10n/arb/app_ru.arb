@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "Неотправленный черновик",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "Беседы: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

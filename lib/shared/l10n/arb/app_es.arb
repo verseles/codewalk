@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "Borrador sin enviar",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "Conversaciones: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

@@ -1977,6 +1977,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "مسودة غير مرسلة",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "المحادثات: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

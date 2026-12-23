@@ -13,6 +13,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/theme/contrast_color.dart';
 import 'project_icon_view.dart';
+import 'session_state_icon.dart';
 import 'session_tab_icons.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
@@ -24,6 +25,7 @@ class SessionTabGlyph extends StatelessWidget {
     required this.tab,
     required this.tabs,
     this.unreadBacking,
+    this.onScreen = false,
   });
   final SessionTab tab;
   final SessionTabsController tabs;
@@ -31,6 +33,9 @@ class SessionTabGlyph extends StatelessWidget {
   /// When set (on tabs in the strip), highlights the unread bell with the
   /// theme's primary color ensured to meet 3:1 contrast on this surface (#579).
   final Color? unreadBacking;
+
+  /// The tab's own conversation is the one shown, a sub-agent's not included.
+  final bool onScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +69,7 @@ class SessionTabGlyph extends StatelessWidget {
     final l = context.v2L10n;
     final preset = SessionTabIconPreset.fromId(tabs.iconFor(tab.ref));
     final unread = marks.contains(SessionActivityMark.unread);
+    final draft = sessionDraftMarked(context, tab.ref, onScreen: onScreen);
     final glyph = failed
         ? Symbols.error
         : waiting
@@ -77,6 +83,7 @@ class SessionTabGlyph extends StatelessWidget {
         if (waiting) l.liveNeedsYou,
         if (busy) l.liveRunning,
         if (unread) l.sessionsActionUnread,
+        if (draft) l.sessionsDraftMark,
       ].join(', '),
       child: SizedBox(
         width: 24,
@@ -114,6 +121,17 @@ class SessionTabGlyph extends StatelessWidget {
                   Symbols.sync_rounded,
                   size: 12,
                   color: scheme.secondary,
+                ),
+              )
+            else if (draft && !failed && !waiting && !unread)
+              PositionedDirectional(
+                end: -3,
+                top: -3,
+                child: Icon(
+                  Symbols.edit,
+                  key: ValueKey('session-tab-draft-${tab.ref.storageKey}'),
+                  size: 12,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -190,6 +208,7 @@ class SessionTabChip extends StatelessWidget {
     required this.tabs,
     required this.tab,
     required this.selected,
+    this.onScreen = false,
     required this.pinned,
     required this.maxWidth,
     required this.onTap,
@@ -199,6 +218,9 @@ class SessionTabChip extends StatelessWidget {
   final SessionTabsController tabs;
   final SessionTab tab;
   final bool selected;
+
+  /// See [SessionTabGlyph.onScreen]: a sub-agent selects its parent's tab.
+  final bool onScreen;
   final bool pinned;
   final double maxWidth;
   final VoidCallback onTap;
@@ -281,6 +303,7 @@ class SessionTabChip extends StatelessWidget {
                             unreadBacking: selected
                                 ? scheme.surface
                                 : scheme.surfaceContainer,
+                            onScreen: onScreen,
                           ),
                           if (!pinned || selected) ...[
                             const SizedBox(width: 6),

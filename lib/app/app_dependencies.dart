@@ -261,6 +261,7 @@ class AppDependencies {
     sessionTabs?.dispose();
     // What was typed and not yet written is written now.
     unawaited(sessionDrafts?.flush());
+    sessionDrafts?.dispose();
     markdownImages?.dispose();
     readAloud?.dispose();
     // It listens to the server list, so it leaves before it.

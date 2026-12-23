@@ -29,6 +29,7 @@ NEW_KEYS = (
     "sessionsActionSuggestingTitle",
     "sessionsTitleUnchanged",
     "sessionsTitleUncertain",
+    "sessionsDraftMark",
     "sessionsActionDeleteTitle",
     "sessionsActionDeleteBody",
     "sessionsActionDeleteBodyInUse",

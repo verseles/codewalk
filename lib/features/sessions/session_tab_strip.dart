@@ -446,7 +446,11 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
               ListTile(
                 key: ValueKey('session-tabs-recent-${tab.ref.storageKey}'),
                 selected: tab.ref == _shownTab,
-                leading: SessionTabGlyph(tab: tab, tabs: widget.tabs),
+                leading: SessionTabGlyph(
+                  tab: tab,
+                  tabs: widget.tabs,
+                  onScreen: tab.ref == widget.current,
+                ),
                 title: Text(
                   _title(context, tab),
                   maxLines: 1,
@@ -506,6 +510,7 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
                       tabs: widget.tabs,
                       projection: projection,
                       current: _shownTab,
+                      onScreen: widget.current,
                       drafting: drafting,
                       draftProject: draftProject,
                       draftFailed:
@@ -528,6 +533,7 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
                       tabs: switcher,
                       highlight: _highlight,
                       icons: widget.tabs,
+                      current: widget.current,
                     )
                   // The first-use hint floats over the chat, so it never
                   // takes room from the composer.
@@ -582,6 +588,7 @@ class _Strip extends StatefulWidget {
     required this.tabs,
     required this.projection,
     required this.current,
+    required this.onScreen,
     required this.drafting,
     required this.draftProject,
     required this.draftFailed,
@@ -596,6 +603,9 @@ class _Strip extends StatefulWidget {
   final SessionTabsController tabs;
   final SessionTabProjection projection;
   final SessionRef? current;
+
+  /// The session on screen: [current], or a sub-agent of its.
+  final SessionRef? onScreen;
   final bool drafting;
   final ProjectRef? draftProject;
   final bool draftFailed;
@@ -697,6 +707,7 @@ class _StripState extends State<_Strip> {
             tabs: widget.tabs,
             tab: tab,
             selected: tab.ref == widget.current,
+            onScreen: tab.ref == widget.onScreen,
             pinned: pinned,
             maxWidth: maxWidth,
             onTap: () => widget.onActivate(tab.ref),
@@ -878,11 +889,15 @@ class _Switcher extends StatefulWidget {
     required this.tabs,
     required this.highlight,
     required this.icons,
+    required this.current,
   });
 
   final List<SessionTab> tabs;
   final int highlight;
   final SessionTabsController icons;
+
+  /// The session on screen.
+  final SessionRef? current;
 
   @override
   State<_Switcher> createState() => _SwitcherState();
@@ -941,6 +956,7 @@ class _SwitcherState extends State<_Switcher> {
                           leading: SessionTabGlyph(
                             tab: tab,
                             tabs: widget.icons,
+                            onScreen: tab.ref == widget.current,
                           ),
                           title: Text(
                             _title(context, tab),

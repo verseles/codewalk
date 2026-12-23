@@ -20,7 +20,10 @@ typedef SessionDraft = ({String text, bool dictated});
 /// when the app leaves the foreground. A draft that could not be read is
 /// never written over or removed. The drafts of at most [maxDrafts] sessions
 /// are kept: a new one evicts the draft written longest ago.
-final class SessionDraftStore {
+///
+/// It notifies when a session starts or stops having a stored draft (#684),
+/// never as its text changes.
+final class SessionDraftStore extends ChangeNotifier {
   SessionDraftStore({
     required PayloadStore payloads,
     required V2MetadataStore index,
@@ -72,6 +75,35 @@ final class SessionDraftStore {
   /// Writes started and not finished yet: a flush waits for them too.
   final _writing = <Future<void>>{};
 
+  /// The sessions with a stored unsent text: those the index names, then what
+  /// this run reads, writes and removes.
+  final _drafted = <SessionRef>{};
+  bool _disposed = false;
+
+  /// Whether this device keeps an unsent text of [session] (#684).
+  bool hasDraft(SessionRef session) => _drafted.contains(session);
+
+  /// Reads which sessions have a stored draft. An index that cannot be read
+  /// names none.
+  Future<void> initialize() => _executor.run(indexKey, () async {
+    final sessions = await _readIndex();
+    if (sessions == null || sessions.isEmpty) return;
+    _drafted.addAll(sessions.map(SessionRef.fromStorageKey));
+    if (!_disposed) notifyListeners();
+  });
+
+  void _mark(SessionRef session, {required bool drafted}) {
+    final changed = drafted ? _drafted.add(session) : _drafted.remove(session);
+    if (changed && !_disposed) notifyListeners();
+  }
+
+  /// Pending texts are still written; nobody is told any more.
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// The text of [session]'s stored draft, see [readDraft].
   Future<String?> read(SessionRef session) async =>
       (await readDraft(session))?.text;
@@ -83,9 +115,22 @@ final class SessionDraftStore {
     return _executor.run(key, () => _load(session, key));
   }
 
+  /// [_stored], which also settles whether [session] has a draft.
+  Future<SessionDraft?> _load(SessionRef session, String key) async {
+    final draft = await _stored(session, key);
+    final drafted = draft != null && draft.text.trim().isNotEmpty;
+    // The index still names a draft that is gone, or it would come back at
+    // every launch.
+    if (!drafted && hasDraft(session) && !_blocked.contains(session)) {
+      unawaited(_untrack(session));
+    }
+    _mark(session, drafted: drafted);
+    return draft;
+  }
+
   /// Reads [session]'s stored draft within its turn, blocking the session
   /// while a stored record cannot be read and unblocking it once it can.
-  Future<SessionDraft?> _load(SessionRef session, String key) async {
+  Future<SessionDraft?> _stored(SessionRef session, String key) async {
     try {
       if (await _payloads.contains(key)) {
         final raw = await _payloads.read(key);
@@ -127,10 +172,10 @@ final class SessionDraftStore {
     if (_owners[session] == forgotten) _owners.remove(session);
   }
 
-  /// Records [session]'s draft. An empty text removes the stored
-  /// draft at once; any other text is written within [delay].
+  /// Records [session]'s draft. A blank text, which cannot be sent, removes
+  /// the stored draft at once; any other text is written within [delay].
   void save(SessionRef session, String text, {bool dictated = false}) {
-    if (text.isEmpty) {
+    if (text.trim().isEmpty) {
       _pending.remove(session);
       unawaited(_remove(session));
       return;
@@ -215,6 +260,7 @@ final class SessionDraftStore {
         return false;
       }
       _saved[session] = draft;
+      _mark(session, drafted: true);
       _tracking[session] = (_tracking[session] ?? 0) + 1;
       return true;
     });
@@ -245,6 +291,7 @@ final class SessionDraftStore {
         return false;
       }
       _saved.remove(session);
+      _mark(session, drafted: false);
       return true;
     });
     if (!removed) return;
@@ -287,6 +334,7 @@ final class SessionDraftStore {
         await _payloads.remove(key);
         await _payloads.remove(shellModeKeyFor(session));
         _saved.remove(session);
+        _mark(session, drafted: false);
       } on Object {
         // The draft stays; the next eviction tries again.
       }

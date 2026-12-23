@@ -132,11 +132,13 @@ mixin SessionWaiting on ChangeNotifier {
             current && !activity.waitingKnown(row) && lists(row.info.ref));
   }
 
-  /// [activityMarks] with needs you whenever [waitsForUser] says so: what
-  /// every list of the drawer shows of [row].
+  /// [activityMarks] with needs you whenever [waitsForUser] says so, and last
+  /// the unsent text this device keeps for it, when [drafted]: what every list
+  /// of the drawer shows of [row].
   List<SessionActivityMark> listMarks(
     SessionSummary row, {
     ExecutionState? live,
+    bool drafted = false,
   }) {
     final marks = activityMarks(row);
     return [
@@ -144,6 +146,7 @@ mixin SessionWaiting on ChangeNotifier {
           waitsForUser(row, live: live))
         SessionActivityMark.needsYou,
       ...marks,
+      if (drafted) SessionActivityMark.draft,
     ];
   }
 

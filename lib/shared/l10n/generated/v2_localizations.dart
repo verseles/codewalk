@@ -4112,6 +4112,12 @@ abstract class V2Localizations {
   /// V2 chat-first workspace
   ///
   /// In en, this message translates to:
+  /// **'Unsent draft'**
+  String get sessionsDraftMark;
+
+  /// V2 chat-first workspace
+  ///
+  /// In en, this message translates to:
   /// **'Conversations: {count}'**
   String projectsSessionCount(Object count);
 

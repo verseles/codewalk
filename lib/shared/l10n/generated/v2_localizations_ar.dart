@@ -2222,6 +2222,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get sessionsPinnedMark => 'مثبتة';
 
   @override
+  String get sessionsDraftMark => 'مسودة غير مرسلة';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'المحادثات: $count';
   }

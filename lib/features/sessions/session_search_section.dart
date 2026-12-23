@@ -1,7 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_visibility.dart';
@@ -9,7 +8,6 @@ import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'recent_sessions_section.dart';
 import 'session_server_search.dart';
 import 'session_state_icon.dart';
-import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 
 /// What the search of the session list finds on the rest of the server: the
@@ -23,6 +21,7 @@ class SessionSearchSection extends StatefulWidget {
     required this.listed,
     required this.noneListed,
     required this.onOpen,
+    this.current,
   });
 
   final SessionsController controller;
@@ -37,6 +36,9 @@ class SessionSearchSection extends StatefulWidget {
 
   /// Opens a match, which the list may not hold; null while none can open.
   final ValueChanged<SessionSummary>? onOpen;
+
+  /// The session on screen.
+  final SessionRef? current;
 
   @override
   State<SessionSearchSection> createState() => _SessionSearchSectionState();
@@ -135,11 +137,11 @@ class _SessionSearchSectionState extends State<SessionSearchSection>
           RecentSessionRow(
             keyPrefix: 'found',
             row: row,
-            state: switch (controller.listMarks(
+            state: switch (sessionRowMarks(
+              context,
+              controller,
               row,
-              live: context.read<SessionTabsController?>()?.liveExecution(
-                row.info.ref,
-              ),
+              onScreen: row.info.ref == widget.current,
             )) {
               [] => null,
               final marks => SessionStateIcon(row: row, marks: marks),

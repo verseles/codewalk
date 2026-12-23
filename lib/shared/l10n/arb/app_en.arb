@@ -2773,6 +2773,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "Unsent draft",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "Conversations: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"

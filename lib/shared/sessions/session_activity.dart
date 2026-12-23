@@ -65,4 +65,8 @@ enum SessionActivityMark {
 
   /// The session went idle and the endpoint did not see that viewed yet.
   unread,
+
+  /// This device keeps an unsent text for the session (#684). It is told by
+  /// the list that draws the row, never by [SessionActivity.marks].
+  draft,
 }

@@ -251,6 +251,17 @@ void main() {
     final tabs = app.dependencies.sessionTabs!;
     final before = tabs.tabs.map((tab) => tab.ref).toList();
     final selected = tabs.selectedFor(_ref(app, 'parent').host);
+    final parent = _ref(app, 'parent');
+    // A first run on a phone, as tests are, starts without tabs.
+    app.dependencies.preferences.setShowSessionTabs(true);
+    final pencil = find.byKey(
+      ValueKey('session-tab-draft-${parent.storageKey}'),
+    );
+    final drafts = app.dependencies.sessionDrafts!..save(parent, 'unsent');
+    await drafts.flush();
+    await _settle(tester);
+    expect(drafts.hasDraft(parent), isTrue);
+    expect(pencil, findsNothing);
     await _tapRoster(tester, app, handle);
     expect(_location(app), '/s/profile_a/ses_parent');
     expect(
@@ -264,6 +275,8 @@ void main() {
     expect(tabs.selectedFor(_ref(app, 'parent').host), selected);
     expect(tabs.isWarm(_ref(app, 'parent')), isTrue);
     expect(tabs.isWarm(_ref(app, 'kid')), isTrue);
+    // Its tab stays selected, but its field is not on screen (#684).
+    expect(pencil, findsOneWidget);
     expect(
       find.byKey(const ValueKey('subconversation-return')),
       findsOneWidget,

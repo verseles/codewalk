@@ -2249,6 +2249,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get sessionsPinnedMark => 'पिन की गई';
 
   @override
+  String get sessionsDraftMark => 'न भेजा गया ड्राफ़्ट';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'बातचीत: $count';
   }

@@ -2285,6 +2285,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get sessionsPinnedMark => 'Fissata';
 
   @override
+  String get sessionsDraftMark => 'Bozza non inviata';
+
+  @override
   String projectsSessionCount(Object count) {
     return 'Conversazioni: $count';
   }

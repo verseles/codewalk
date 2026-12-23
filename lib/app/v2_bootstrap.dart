@@ -143,7 +143,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<SessionLiveDirectory?>.value(
           value: dependencies.liveDirectory,
         ),
-        Provider<SessionDraftStore?>.value(value: dependencies.sessionDrafts),
+        ListenableProvider<SessionDraftStore?>.value(
+          value: dependencies.sessionDrafts,
+        ),
         Provider<SpeechDictation?>.value(value: dependencies.speechDictation),
         Provider<AttachmentBlobRepository?>.value(
           value: dependencies.attachmentBlobs,

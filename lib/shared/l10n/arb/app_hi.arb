@@ -1978,6 +1978,10 @@
   "@sessionsPinnedMark": {
     "description": "V2 chat-first workspace"
   },
+  "sessionsDraftMark": "न भेजा गया ड्राफ़्ट",
+  "@sessionsDraftMark": {
+    "description": "V2 chat-first workspace"
+  },
   "projectsSessionCount": "बातचीत: {count}",
   "@projectsSessionCount": {
     "description": "V2 chat-first workspace"
