@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.50.0 - 2026-12-23
+
+> 📣 The usage limits panel is faster and easier to read: each service appears as soon as it answers, with its own logo, color and bars made of blocks.
+
+### Usage limits
+
+- **Each service on its own:** a service shows its numbers the moment it answers. A slow one, or one that fails, no longer holds the others back.
+- **See what just changed:** a row whose numbers were just read lights up for a moment.
+- **Clear names:** "Claude Code" and "Codex" replace "Anthropic" and "ChatGPT", because those are the limits being measured.
+- **Logo and color:** each service has its logo, and Claude Code, Gemini and Codex have their own color.
+- **Bars in blocks:** the bars are now made of small rounded blocks. In Settings > Appearance > Quota bars you can go back to a continuous bar, now with rounded ends.
+- **Used or remaining:** in the same place you choose whether the bars and numbers show how much was used, as today, or how much is left.
+- **Updated time:** after a server failure, the panel no longer shows the time of a read that failed.
+
 ## v2.49.0 - 2026-12-23
 
 > 📣 You can approve or refuse Claude Code's requests from the app again, and the model picker shows DeepSeek's peak hours before you choose.
