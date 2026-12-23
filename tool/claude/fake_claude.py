@@ -1296,13 +1296,15 @@ class FakeSession:
         delay = float(os.environ.get("FAKE_CLAUDE_COMPACT_DELAY", "0") or "0")
         if delay > 0:
             time.sleep(delay)
-        self.emit_written(
-            {
-                "type": "system",
-                "subtype": "compact_boundary",
-                "compact_metadata": {"trigger": "manual"},
-            }
-        )
+        # Without enough messages the turn ends and nothing is compacted.
+        if os.environ.get("FAKE_CLAUDE_COMPACT_NOTHING") != "1":
+            self.emit_written(
+                {
+                    "type": "system",
+                    "subtype": "compact_boundary",
+                    "compact_metadata": {"trigger": "manual"},
+                }
+            )
         self.begin_model_call()
         self.emit_result("success", False, "end_turn", "")
         self.emit_lifecycle(command_uuid, "completed")

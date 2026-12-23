@@ -87,7 +87,7 @@ final class ClaudeSlot {
   final compacting = <SessionRef>{};
   final _compactingRunning = <SessionRef>{};
   final _compactionBaseline =
-      <SessionRef, ({Set<ItemId> notices, ItemId? oldest})>{};
+      <SessionRef, ({Set<ItemId> ends, ItemId? oldest})>{};
   final stoppingWork = <(SessionRef, WorkId)>{};
   bool _waking = false;
 
@@ -309,16 +309,23 @@ final class ClaudeSlot {
     final timeline =
         sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[];
     _compactionBaseline[ref] = (
-      notices: {
+      ends: {
         for (final item in timeline)
-          if (item is Notice &&
-              item.kind.known == NoticeKind.compaction &&
-              item.status.known == ItemStatus.completed)
-            item.id,
+          if (_endsCompaction(item)) item.id,
       },
       oldest: timeline.isEmpty ? null : timeline.first.id,
     );
   }
+
+  /// A compaction leaves a notice when it is done, and its turn an outcome
+  /// even when there was nothing to compact.
+  static bool _endsCompaction(TimelineItem item) => switch (item) {
+    Notice() =>
+      item.kind.known == NoticeKind.compaction &&
+          item.status.known == ItemStatus.completed,
+    TurnOutcome() => true,
+    _ => false,
+  };
 
   void endCompacting(SessionRef ref) {
     compacting.remove(ref);
@@ -421,17 +428,14 @@ final class ClaudeSlot {
       final timeline = current?.timeline ?? const <TimelineItem>[];
       if (baseline != null) {
         // Older history pages prepend rows before the oldest row present when
-        // compaction started; only a notice after that row is newly produced.
+        // compaction started; only what comes after that row is new.
         final oldest = baseline.oldest;
         final boundary = oldest == null
             ? -1
             : timeline.indexWhere((item) => item.id == oldest);
         for (var index = 0; index < timeline.length; index++) {
           final item = timeline[index];
-          if (item is! Notice ||
-              item.kind.known != NoticeKind.compaction ||
-              item.status.known != ItemStatus.completed ||
-              baseline.notices.contains(item.id)) {
+          if (!_endsCompaction(item) || baseline.ends.contains(item.id)) {
             continue;
           }
           if (boundary >= 0 && index <= boundary) continue;
@@ -439,8 +443,12 @@ final class ClaudeSlot {
           break;
         }
       }
+      // Changes arrive in batches, so a short turn, or one whose process died
+      // at once, may never be seen running here.
+      final gone = !turnActions.contains(ref) && sessions.liveRun(ref) == null;
       if (fresh ||
-          (kind == ExecutionKind.idle && _compactingRunning.remove(ref))) {
+          (kind == ExecutionKind.idle &&
+              (_compactingRunning.remove(ref) || gone))) {
         endCompacting(ref);
       }
     }

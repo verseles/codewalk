@@ -822,6 +822,58 @@ void defineFakeClaudeScenarios() {
     );
 
     test(
+      'a compaction that compacts nothing ends though it is never seen running',
+      () async {
+        target.environment['FAKE_CLAUDE_COMPACT_NOTHING'] = '1';
+        final shell = _HoldingFollowShell(target.shell);
+        final h = await env(shell: shell);
+        final (_, handle) = await create(h);
+        await send(handle, 'SCRIPT:text');
+        await waitAnswer(handle);
+        await waitSettled(handle);
+        final turns = handle.turnActions!;
+        shell.hold();
+        final result = await turns.compact(id: mintCommandId());
+        expect(result.applied, isTrue, reason: '${result.receipt?.error}');
+        await until(() => shell.held.contains('"completed"'), 'whole turn');
+        expect(turns.state.compacting, isTrue);
+        shell.release();
+        await until(() => !turns.state.compacting, 'compaction over');
+        expect(turns.unavailable(SessionTurnAction.compact), isNull);
+        expect(
+          handle.current.state!.timeline.whereType<Notice>().where(
+            (item) => item.kind.known == NoticeKind.compaction,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'a compaction whose process dies unseen does not stay running',
+      () async {
+        target.environment['FAKE_CLAUDE_COMPACT_DELAY'] = '30';
+        final shell = _HoldingFollowShell(target.shell);
+        final h = await env(shell: shell);
+        final (_, handle) = await create(h);
+        await send(handle, 'SCRIPT:text');
+        await waitAnswer(handle);
+        await waitSettled(handle);
+        final turns = handle.turnActions!;
+        shell.hold();
+        final result = await turns.compact(id: mintCommandId());
+        expect(result.applied, isTrue, reason: '${result.receipt?.error}');
+        await until(() => shell.held.contains('compacting'), 'compaction');
+        expect(turns.state.compacting, isTrue);
+        for (final pid in target.runPids) {
+          Process.killPid(pid, ProcessSignal.sigkill);
+        }
+        shell.drop();
+        await until(() => !turns.state.compacting, 'compaction over');
+      },
+    );
+
+    test(
       'loading an older compaction notice does not end a running compaction',
       () async {
         final h = await env();
@@ -1139,6 +1191,71 @@ final class _DroppingFollowShell implements ClaudeShell {
     droppedOnce = true;
     return _PartialFollower(process);
   }
+}
+
+/// Holds what the followers read, to hand it over in one piece or lose it.
+final class _HoldingFollowShell implements ClaudeShell {
+  _HoldingFollowShell(this._inner);
+  final ClaudeShell _inner;
+  final _bytes = <int>[];
+  _HeldFollower? _last;
+  bool _holding = false;
+
+  String get held => utf8.decode(_bytes, allowMalformed: true);
+  void hold() => _holding = true;
+
+  void release() {
+    _holding = false;
+    _last!._out.add(List.of(_bytes));
+    _bytes.clear();
+  }
+
+  void drop() {
+    _holding = false;
+    _bytes.clear();
+    _last!.kill();
+  }
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) => _inner.run(script, args, stdin: stdin, timeout: timeout);
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) async {
+    final process = await _inner.start(script, args);
+    if (!identical(script, claudeFollowScript)) return process;
+    return _last = _HeldFollower(process, this);
+  }
+}
+
+final class _HeldFollower implements ClaudeProcess {
+  _HeldFollower(this._inner, _HoldingFollowShell shell) {
+    _inner.stdout.listen((chunk) {
+      if (shell._holding) {
+        shell._bytes.addAll(chunk);
+      } else {
+        _out.add(chunk);
+      }
+    }, onDone: _out.close);
+  }
+
+  final ClaudeProcess _inner;
+  final _out = StreamController<List<int>>();
+
+  @override
+  Stream<List<int>> get stdout => _out.stream;
+  @override
+  Stream<List<int>> get stderr => _inner.stderr;
+  @override
+  ClaudeStdin get stdin => _inner.stdin;
+  @override
+  Future<int?> get exitCode => _inner.exitCode;
+  @override
+  void kill() => _inner.kill();
 }
 
 final class _PartialFollower implements ClaudeProcess {
