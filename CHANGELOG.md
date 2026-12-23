@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.54.0 - 2026-12-23
+
+> 📣 On the first start after this update, most of your saved tabs close. No session is lost: each one is still in its project's list.
+
+### Sessions
+
+- **Few tabs at start:** for each server, the app opens with your last tab, one more if you opened it within the last hour, and the pinned ones. While the app is open, a tab you leave idle for 24 hours closes by itself.
+- **Only what you open becomes a tab:** sessions that start on their own or on another device no longer add tabs. You find them in Recent.
+- **Who waits for you comes first:** a session that needs your approval or an answer goes to the top of Recent with its own icon, from any open project, and stays there until you answer. The menu button shows a mark too. On Claude Code and Antigravity, only the session you have open can show this for now.
+
 ## v2.53.0 - 2026-12-23
 
 ### Limits and quotas
