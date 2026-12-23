@@ -266,7 +266,8 @@ class _ChangedFilesViewState extends State<ChangedFilesView> {
       );
     }
     return FileDiffView(
-      key: ValueKey('changes-diff-${change.path}'),
+      // Each file keeps its own scroll position.
+      key: PageStorageKey<String>('changes-diff-${change.path}'),
       path: change.path,
       diff: diff,
       folds: widget.folds,

@@ -132,10 +132,9 @@ final class ProjectChangesController extends ChangeNotifier {
         target._set != null &&
         (!target._set!.patches || failure == ProjectFileFailure.tooLarge)) {
       target._patchFailure = failure;
-      // The list can still be brought up to date without them.
-      if (again && failure == ProjectFileFailure.tooLarge) {
-        unawaited(_load(patches: false));
-      }
+      // The list can still be brought up to date without them, or say that it
+      // could not.
+      if (again) unawaited(_load(patches: false));
     } else {
       target._failure = failure;
     }

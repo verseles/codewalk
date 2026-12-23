@@ -461,6 +461,33 @@ void main() {
       expect(find.text('top 1'), findsOneWidget);
     });
 
+    testWidgets('each file keeps its own place', (tester) async {
+      final changes = ChangesFake()
+        ..uncommitted = [
+          change('a', patch: hunk(1, 60, name: 'one')),
+          change('b', patch: hunk(1, 60, name: 'two')),
+        ];
+      await openChanges(tester, changes);
+      Future<void> open(String path, String section) async {
+        await tester.tap(fileRow(path));
+        await settle(tester);
+        if (find.textContaining(section).evaluate().isEmpty) {
+          await tap(tester, 'changes-section-1');
+        }
+      }
+
+      await open('a', 'one ');
+      await tester.drag(find.byType(FileDiffView), const Offset(0, -500));
+      await settle(tester);
+      expect(find.text('one 1'), findsNothing);
+      await tap(tester, 'changes-back');
+      await open('b', 'two ');
+      expect(find.text('two 1'), findsOneWidget);
+      await tap(tester, 'changes-back');
+      await open('a', 'one ');
+      expect(find.text('one 1'), findsNothing);
+    });
+
     testWidgets('a section that joined others stays open', (tester) async {
       final changes = ChangesFake()
         ..uncommitted = [change('a', patch: hunk(10, 60, name: 'big'))];
@@ -554,6 +581,25 @@ void main() {
       changes.patchAnswer = null;
       await tap(tester, 'files-retry-file');
       expect(find.text('new 2'), findsOneWidget);
+    });
+
+    testWidgets('for any reason leave the list to be brought up to date', (
+      tester,
+    ) async {
+      final changes = ChangesFake()
+        ..uncommitted = list
+        ..patchAnswer = ProjectFileFailure.timeout;
+      await openChanges(tester, changes, size: desktop);
+      await tester.tap(fileRow('notes.md'));
+      await settle(tester);
+      changes.uncommitted = [...list, change('later.txt', patch: hunk(1, 1))];
+      await tap(tester, 'changes-refresh');
+      expect(fileRow('later.txt'), findsOneWidget);
+      expect(keyed('changes-not-refreshed'), findsNothing);
+      changes.answers[ChangeScope.uncommitted] = ProjectFileFailure.timeout;
+      await tap(tester, 'changes-refresh');
+      expect(fileRow('later.txt'), findsOneWidget);
+      expect(keyed('changes-not-refreshed'), findsOneWidget);
     });
 
     testWidgets('any other failure offers Retry in place', (tester) async {

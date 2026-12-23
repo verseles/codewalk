@@ -82,16 +82,20 @@ final class OpenCodeProjectChangesReader {
       names = await _names(directory, cancellation);
       if (empty && names.versioned) set = await changes();
     }
+    final gap =
+        set.gap ??
+        (names.versioned || set.files.isNotEmpty
+            ? null
+            : ChangesGap.noVersionControl);
     return ChangeSet(
       files: set.files,
       patches: set.patches,
       branch: names.current,
-      base: scope == ChangeScope.branch ? set.base ?? names.main : null,
-      gap:
-          set.gap ??
-          (names.versioned || set.files.isNotEmpty
-              ? null
-              : ChangesGap.noVersionControl),
+      // A base is only named when something was compared with it.
+      base: scope == ChangeScope.branch && gap == null
+          ? set.base ?? names.main
+          : null,
+      gap: gap,
     );
   }
 
@@ -134,8 +138,9 @@ final class OpenCodeProjectChangesReader {
         base: base?.name,
       );
     } on OpenCodeSessionReadException catch (error) {
-      if (error.statusCode != 503) rethrow;
-      return ChangeSet(base: base?.name, gap: ChangesGap.noBase);
+      // With a base sent, the endpoint had one and failed for another reason.
+      if (error.statusCode != 503 || base != null) rethrow;
+      return ChangeSet(gap: ChangesGap.noBase);
     }
   }
 
@@ -364,6 +369,10 @@ final class _Folder {
 
   /// Git colors its diff when the user's settings say so.
   static final _colors = RegExp('\x1B\\[[0-9;]*[mK]');
+
+  /// A colored diff colors its headers, so a line starts with the escape. In a
+  /// plain one the escape can only be content, after the line's marker.
+  static final _colored = RegExp('^\x1B', multiLine: true);
   static final _content = RegExp(
     '^(?:@@ |diff --git |Submodule )',
     multiLine: true,
@@ -372,7 +381,7 @@ final class _Folder {
   /// The diff without colors, or null for the bare header the endpoint sends
   /// where it has no diff to give.
   static String? _patch(String patch) {
-    final plain = patch.contains('\x1B')
+    final plain = _colored.hasMatch(patch)
         ? patch.replaceAll(_colors, '')
         : patch;
     return _content.hasMatch(plain) ? plain : null;

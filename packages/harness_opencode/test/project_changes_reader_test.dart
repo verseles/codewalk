@@ -237,6 +237,19 @@ void main() {
     server.names([unknown]);
     final early = await read(server, scope: ChangeScope.branch);
     expect(early.gap, ChangesGap.noBase);
+    // The default branch is no base when nothing was compared with it.
+    server.names([git(current: 'work', main: 'trunk')]);
+    final alone = await read(server, scope: ChangeScope.branch);
+    expect((alone.gap, alone.base), (ChangesGap.noBase, null));
+    // With a base sent, the same answer is a failed read.
+    server.base([
+      {'name': 'main', 'ref': 'origin/main'},
+    ]);
+    await expectLater(
+      read(server, scope: ChangeScope.branch),
+      fails(OpenCodeSessionReadFailure.unavailable),
+    );
+    server.base([refused]);
     // The same answer for uncommitted changes is a failed read.
     await expectLater(
       read(server, patches: true),
@@ -394,6 +407,14 @@ void main() {
         'a\u240D',
         'b\u240D',
       ]);
+    });
+
+    test('keep the escapes a plain diff has in its lines', () async {
+      const plain =
+          'diff --git a/f.sh b/f.sh\n@@ -1 +1 @@\n'
+          '-echo a\n+echo \x1B[31ma\x1B[0m\n';
+      final change = await one(row('f.sh', patch: plain));
+      expect(change.patch, plain);
     });
 
     test('with a bare header have no diff to show', () async {
