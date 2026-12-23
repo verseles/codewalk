@@ -5341,4 +5341,114 @@ class V2LocalizationsDe extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'Der Zeitpunkt von „$name“ ist während der Pause verstrichen, daher läuft sie, sobald sie fortgesetzt wird.';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP-Server';
+
+  @override
+  String get manageMcpNote =>
+      'Verbinden und Trennen gelten bis zum Neustart des Servers und ändern seine Konfiguration nicht.';
+
+  @override
+  String get manageMcpEmpty =>
+      'Für dieses Projekt ist kein MCP-Server eingerichtet.';
+
+  @override
+  String get manageMcpConnected => 'Verbunden';
+
+  @override
+  String get manageMcpStarting => 'Startet';
+
+  @override
+  String get manageMcpOff => 'Aus';
+
+  @override
+  String get manageMcpFailed => 'Fehlgeschlagen';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Anmeldung nötig';
+
+  @override
+  String get manageMcpConnect => 'Verbinden';
+
+  @override
+  String get manageMcpDisconnect => 'Trennen';
+
+  @override
+  String get manageMcpSignIn => 'Anmelden';
+
+  @override
+  String get manageMcpSignOut => 'Abmelden';
+
+  @override
+  String get manageMcpElsewhere =>
+      'Melde dich bei diesem am Computer des Servers an.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'Von $name abmelden?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'Er wird in jedem Projekt dieses Servers abgemeldet, zusammen mit allem, was dieselbe Anmeldung verwendet.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'Verwenden sie bekanntermaßen auch: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Eine erneute Anmeldung braucht den Computer des Servers.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Bei $name anmelden';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'Der Browser öffnet $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'Wenn die letzte Seite nicht lädt, kopiere ihre Adresse im Browser, komm zurück und füge sie hier ein. Sie geht einmal an diesen Server und wird nicht gespeichert.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Nur ein Browser auf dem Computer des Servers kann diese Anmeldung abschließen.';
+
+  @override
+  String get manageMcpAddress => 'Adresse der letzten Seite';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'Das ist nicht die Adresse dieser Anmeldung. Kopiere die ganze Adresse der letzten Seite.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'Der Server hat diese Adresse nicht angenommen. Kopiere sie erneut aus dem Browser.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Browser öffnen';
+
+  @override
+  String get manageMcpFinishing => 'Anmeldung wird abgeschlossen…';
+
+  @override
+  String get manageMcpNotBegun => 'Die Anmeldung konnte nicht beginnen.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'Es ist nicht bekannt, ob die Anmeldung begonnen hat. Warte einige Minuten, bevor du es erneut versuchst.';
+
+  @override
+  String get manageMcpExpired =>
+      'Die Zeit für die Anmeldung ist abgelaufen. Versuche es erneut.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'Die Anmeldung wurde nicht abgeschlossen. Prüfe den Zustand in der Liste und versuche es erneut.';
 }

@@ -4934,4 +4934,103 @@ class V2LocalizationsZh extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return '“$name”的时间在暂停期间已过，因此继续后会立即运行。';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP 服务器';
+
+  @override
+  String get manageMcpNote => '连接和断开仅在服务器重启前有效，不会更改其配置。';
+
+  @override
+  String get manageMcpEmpty => '此项目未配置 MCP 服务器。';
+
+  @override
+  String get manageMcpConnected => '已连接';
+
+  @override
+  String get manageMcpStarting => '正在启动';
+
+  @override
+  String get manageMcpOff => '已关闭';
+
+  @override
+  String get manageMcpFailed => '失败';
+
+  @override
+  String get manageMcpNeedsSignIn => '需要登录';
+
+  @override
+  String get manageMcpConnect => '连接';
+
+  @override
+  String get manageMcpDisconnect => '断开';
+
+  @override
+  String get manageMcpSignIn => '登录';
+
+  @override
+  String get manageMcpSignOut => '退出登录';
+
+  @override
+  String get manageMcpElsewhere => '请在服务器所在的计算机上登录此项。';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return '退出 $name 的登录？';
+  }
+
+  @override
+  String get manageMcpSignOutBody => '它将在此服务器的所有项目中退出登录，使用同一登录的其他内容也会一并退出。';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return '已知也在使用它的有：$names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere => '再次登录需要使用服务器所在的计算机。';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return '登录 $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return '浏览器将打开 $site。';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      '如果最后一页无法加载，请在浏览器中复制其地址，返回并粘贴到这里。它只会发送给此服务器一次，不会保存。';
+
+  @override
+  String get manageMcpHereOnly => '只有服务器所在计算机上的浏览器才能完成此登录。';
+
+  @override
+  String get manageMcpAddress => '最后一页的地址';
+
+  @override
+  String get manageMcpAddressWrong => '这不是此次登录的地址。请复制最后一页的完整地址。';
+
+  @override
+  String get manageMcpAddressRefused => '服务器未接受此地址。请从浏览器重新复制。';
+
+  @override
+  String get manageMcpOpenBrowser => '打开浏览器';
+
+  @override
+  String get manageMcpFinishing => '正在完成登录…';
+
+  @override
+  String get manageMcpNotBegun => '无法开始登录。';
+
+  @override
+  String get manageMcpBeginUnknown => '不确定登录是否已开始。请等待几分钟后再试。';
+
+  @override
+  String get manageMcpExpired => '登录时间已过。请重试。';
+
+  @override
+  String get manageMcpSignInFailed => '登录未完成。请在列表中查看状态后重试。';
 }

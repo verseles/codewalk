@@ -183,6 +183,7 @@ void main() {
         .map((id) => CustomSemanticsAction.getAction(id)!.label);
     expect(actions, [
       l10n.manageAutomationsTitle,
+      l10n.manageMcpTitle,
       l10n.manageApprovalsTitle,
       l10n.chatCloseProject('alpha'),
     ]);

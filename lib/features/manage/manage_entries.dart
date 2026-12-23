@@ -7,11 +7,13 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/manage/server_manage.dart';
+import '../../shared/sessions/session_live_source.dart';
 import '../hosts/hosts_controller.dart';
 import '../sessions/project_context_list.dart';
 import '../sessions/session_tab_strip.dart' show sessionTabLocation;
 import 'automations_page.dart';
 import 'manage_screen.dart';
+import 'mcp_servers_page.dart';
 import 'saved_approvals_page.dart';
 
 /// What [profile]'s server lets the user manage, as entries of the menu of a
@@ -33,6 +35,7 @@ List<ProjectRowAction> Function(String directory) manageProjectActions(
   bool offers(String name) => capabilities[name]?.isAvailable ?? false;
   final l10n = context.v2L10n;
   final hosts = context.read<HostsController>();
+  final live = context.read<SessionLiveDirectory?>();
   void open(Widget page) {
     if (context.mounted) showManageScreen(context, builder: (_) => page);
   }
@@ -54,6 +57,28 @@ List<ProjectRowAction> Function(String directory) manageProjectActions(
               if (!context.mounted) return;
               Scaffold.maybeOf(context)?.closeDrawer();
               context.go(sessionTabLocation(conversation));
+            },
+          ),
+        ),
+      ),
+    if (offers(ManageCapabilities.mcp))
+      (
+        key: 'mcp',
+        icon: Symbols.extension,
+        label: l10n.manageMcpTitle,
+        onTap: () => open(
+          McpServersPage(
+            hosts: hosts,
+            manage: manage,
+            profile: profile,
+            version: version,
+            directory: directory,
+            events: switch (live) {
+              final live? => (profile, credential) => live.catalogChanges(
+                profile: profile,
+                credential: credential,
+              ),
+              null => null,
             },
           ),
         ),

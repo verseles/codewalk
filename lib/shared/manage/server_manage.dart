@@ -79,11 +79,61 @@ abstract interface class AutomationsPort {
   Future<ManageResult> remove(Automation automation);
 }
 
+/// A begun sign-in, or why there is none.
+typedef McpSignInStart = ({ManageResult result, McpSignInAttempt? attempt});
+
+/// The MCP servers of a project (#698).
+abstract interface class McpServersPort {
+  /// Every MCP server configured for the project of [directory]. Throws
+  /// [ManageException].
+  Future<List<McpServer>> read(String directory);
+
+  /// Connects or disconnects one until its harness restarts; nothing is sent
+  /// when that is its state already.
+  Future<ManageResult> setConnected(
+    McpServer server, {
+    required String directory,
+    required bool connected,
+  });
+
+  /// Removes the sign-ins of [server] that were shown, and no other.
+  Future<ManageResult> signOut(McpServer server);
+
+  /// Begins a sign-in in a browser. When [wanted] says no by the time it has
+  /// begun, it is cancelled before this answers.
+  Future<McpSignInStart> startSignIn(
+    McpServer server, {
+    required String directory,
+    required bool Function() wanted,
+  });
+
+  /// Throws [ManageException] when the server cannot tell now.
+  Future<McpSignInState> signInState(
+    McpSignInAttempt attempt, {
+    required String directory,
+  });
+
+  /// Hands the server the [address] the browser ended at, once. It is kept
+  /// nowhere, and no answer or error repeats it (ADR-078).
+  Future<ManageOutcome> finishSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+    required String address,
+  });
+
+  /// Ends the attempt on the server, whatever it is doing.
+  Future<void> cancelSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+  });
+}
+
 /// One server's management, bound to one address and credential. A port is
 /// null when its capability is unavailable, so nothing can be sent.
 abstract interface class ServerManageSource {
   SavedApprovalsPort? get approvals;
   AutomationsPort? get automations;
+  McpServersPort? get mcpServers;
 
   /// Stops the reads at once; an action already sent gets its answer first.
   void close();

@@ -5326,4 +5326,113 @@ class V2LocalizationsFr extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'L’heure de « $name » est passée pendant sa suspension : elle s’exécute dès la reprise.';
   }
+
+  @override
+  String get manageMcpTitle => 'Serveurs MCP';
+
+  @override
+  String get manageMcpNote =>
+      'Connecter et Déconnecter valent jusqu’au redémarrage du serveur et ne modifient pas sa configuration.';
+
+  @override
+  String get manageMcpEmpty =>
+      'Aucun serveur MCP n’est configuré pour ce projet.';
+
+  @override
+  String get manageMcpConnected => 'Connecté';
+
+  @override
+  String get manageMcpStarting => 'Démarrage';
+
+  @override
+  String get manageMcpOff => 'Désactivé';
+
+  @override
+  String get manageMcpFailed => 'Échec';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Connexion au compte requise';
+
+  @override
+  String get manageMcpConnect => 'Connecter';
+
+  @override
+  String get manageMcpDisconnect => 'Déconnecter';
+
+  @override
+  String get manageMcpSignIn => 'Se connecter au compte';
+
+  @override
+  String get manageMcpSignOut => 'Se déconnecter du compte';
+
+  @override
+  String get manageMcpElsewhere =>
+      'Connectez-vous à celui-ci depuis l’ordinateur du serveur.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'Se déconnecter du compte de $name ?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'Le compte est déconnecté dans tous les projets de ce serveur, avec tout ce qui utilise la même connexion.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'L’utilisent aussi, à notre connaissance : $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Se reconnecter nécessite l’ordinateur du serveur.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Se connecter à $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'Le navigateur ouvre $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'Si la dernière page ne se charge pas, copiez son adresse dans le navigateur, revenez et collez-la ici. Elle est envoyée une seule fois à ce serveur et n’est pas conservée.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Seul un navigateur sur l’ordinateur du serveur peut terminer cette connexion.';
+
+  @override
+  String get manageMcpAddress => 'Adresse de la dernière page';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'Ce n’est pas l’adresse de cette connexion. Copiez l’adresse complète de la dernière page.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'Le serveur n’a pas accepté cette adresse. Copiez-la de nouveau dans le navigateur.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Ouvrir le navigateur';
+
+  @override
+  String get manageMcpFinishing => 'Finalisation de la connexion…';
+
+  @override
+  String get manageMcpNotBegun => 'La connexion n’a pas pu commencer.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'On ne sait pas si la connexion a commencé. Attendez quelques minutes avant de réessayer.';
+
+  @override
+  String get manageMcpExpired => 'Le délai de connexion est écoulé. Réessayez.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'La connexion n’a pas abouti. Vérifiez l’état dans la liste et réessayez.';
 }

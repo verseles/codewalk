@@ -15,6 +15,7 @@ final class OpenCodeCatalogLease implements SessionCatalogChanges {
     _changes = _owner.catalogChanges.listen(
       (change) => _add(switch (change) {
         OpenCodeCatalogChange.project => const ProjectCatalogChanged(),
+        OpenCodeCatalogChange.mcp => const McpServersChanged(),
         OpenCodeCatalogChange.started ||
         OpenCodeCatalogChange.waiting => const SessionActivityChanged(),
         _ => const SessionCatalogChanged(),

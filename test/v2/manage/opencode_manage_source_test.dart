@@ -208,4 +208,63 @@ void main() {
     expect(open(location, version: '2.3.9').automations, isNull);
     expect(open(location, version: '2.4.0').automations, isNotNull);
   });
+
+  test('a sign-in left while it begins is cancelled before closing', () async {
+    final gate = Completer<TransportResponse>();
+    final source = open((request) {
+      if (request.method == 'DELETE') return _json({}, 204);
+      if (request.method == 'POST') return gate.future;
+      return _json({
+        'location': {'directory': '/work'},
+        'data': request.path.startsWith('api/mcp')
+            ? [
+                {
+                  'name': 'docs',
+                  'status': {'status': 'needs_auth', 'error': 'x'},
+                  'integrationID': 'mcp_1',
+                },
+              ]
+            : [
+                {
+                  'id': 'mcp_1',
+                  'name': 'docs',
+                  'metadata': {'source': 'mcp'},
+                  'methods': [
+                    {'id': 'm', 'type': 'oauth'},
+                  ],
+                  'connections': <Object>[],
+                },
+              ],
+      });
+    });
+    final port = source.mcpServers!;
+    final server = (await port.read('/work')).single;
+    var wanted = true;
+    final started = port.startSignIn(
+      server,
+      directory: '/work',
+      wanted: () => wanted,
+    );
+    await pumpEventQueue();
+    expect(transport.asked.last, startsWith('POST'));
+    wanted = false;
+    source.close();
+    expect(transport.isClosed, isFalse);
+    gate.complete(
+      _json({
+        'data': {
+          'attemptID': 'con_1',
+          'url': 'https://login.test/?state=s',
+          'mode': 'auto',
+        },
+      }),
+    );
+    expect((await started).attempt, isNull);
+    await pumpEventQueue();
+    expect(
+      transport.asked.last,
+      'DELETE api/integration/mcp_1/connect/oauth/con_1',
+    );
+    expect(transport.isClosed, isTrue);
+  });
 }

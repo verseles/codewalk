@@ -5324,4 +5324,112 @@ class V2LocalizationsIt extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'L’ora di “$name” è passata mentre era in pausa, quindi viene eseguita appena riprende.';
   }
+
+  @override
+  String get manageMcpTitle => 'Server MCP';
+
+  @override
+  String get manageMcpNote =>
+      'Connetti e Disconnetti valgono fino al riavvio del server e non ne cambiano la configurazione.';
+
+  @override
+  String get manageMcpEmpty =>
+      'Nessun server MCP è configurato per questo progetto.';
+
+  @override
+  String get manageMcpConnected => 'Connesso';
+
+  @override
+  String get manageMcpStarting => 'In avvio';
+
+  @override
+  String get manageMcpOff => 'Spento';
+
+  @override
+  String get manageMcpFailed => 'Non riuscito';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Richiede l’accesso';
+
+  @override
+  String get manageMcpConnect => 'Connetti';
+
+  @override
+  String get manageMcpDisconnect => 'Disconnetti';
+
+  @override
+  String get manageMcpSignIn => 'Accedi';
+
+  @override
+  String get manageMcpSignOut => 'Esci';
+
+  @override
+  String get manageMcpElsewhere => 'Accedi a questo dal computer del server.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'Uscire da $name?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'Si esce dall’account in tutti i progetti di questo server, insieme a tutto ciò che usa lo stesso accesso.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'Lo usano anche, per quanto noto: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Per accedere di nuovo serve il computer del server.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Accedi a $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'Il browser apre $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'Se l’ultima pagina non si carica, copia il suo indirizzo dal browser, torna qui e incollalo. Viene inviato una sola volta a questo server e non viene conservato.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Solo un browser sul computer del server può completare questo accesso.';
+
+  @override
+  String get manageMcpAddress => 'Indirizzo dell’ultima pagina';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'Questo non è l’indirizzo di questo accesso. Copia l’indirizzo completo dell’ultima pagina.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'Il server non ha accettato questo indirizzo. Copialo di nuovo dal browser.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Apri browser';
+
+  @override
+  String get manageMcpFinishing => 'Completamento dell’accesso…';
+
+  @override
+  String get manageMcpNotBegun => 'Impossibile iniziare l’accesso.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'Non si sa se l’accesso è iniziato. Attendi qualche minuto prima di riprovare.';
+
+  @override
+  String get manageMcpExpired => 'Il tempo per accedere è scaduto. Riprova.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'L’accesso non è stato completato. Controlla lo stato nell’elenco e riprova.';
 }

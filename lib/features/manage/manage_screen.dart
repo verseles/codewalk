@@ -48,6 +48,22 @@ Future<void> showManageScreen(
   );
 }
 
+/// Shows a dialog over such a screen, which also closes once the app goes
+/// elsewhere; it then answers null.
+Future<T?> showManageDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final openedAt = _location(GoRouter.maybeOf(context));
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    builder: (context) =>
+        _ClosesOnRouteChange(openedAt: openedAt, child: builder(context)),
+  );
+}
+
 /// Asks before an action that cannot simply be undone. Enter never confirms
 /// it (see "safe Enter in dialogs"), and it answers no once the app goes
 /// elsewhere.
@@ -57,30 +73,26 @@ Future<bool> confirmManage(
   required Widget body,
   required String action,
 }) async {
-  final openedAt = _location(GoRouter.maybeOf(context));
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => _ClosesOnRouteChange(
-      openedAt: openedAt,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(title),
-        content: body,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.v2L10n.commonCancel),
+  final confirmed = await showManageDialog<bool>(
+    context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: body,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(context.v2L10n.commonCancel),
+        ),
+        TextButton(
+          key: const ValueKey('manage-confirm'),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          TextButton(
-            key: const ValueKey('manage-confirm'),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(action),
+        ),
+      ],
     ),
   );
   return confirmed ?? false;
@@ -397,6 +409,10 @@ String _problemText(V2Localizations l10n, ManageProblem problem) => [
   },
   ?problem.detail,
 ].join('\n');
+
+/// [text], written by a server, as sentences with nothing hidden in them.
+String manageProse(String text) =>
+    isolateRightToLeft(requestText(text, prose: true), prose: true);
 
 /// [text], written by a server or a person, as a name inside a sentence: on
 /// one line, with nothing hidden in it, and not long.

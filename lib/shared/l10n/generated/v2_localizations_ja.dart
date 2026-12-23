@@ -5013,4 +5013,107 @@ class V2LocalizationsJa extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return '「$name」の時刻は一時停止中に過ぎたため、再開するとすぐに実行されます。';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP サーバー';
+
+  @override
+  String get manageMcpNote => '接続と切断はサーバーが再起動するまで有効で、設定は変更しません。';
+
+  @override
+  String get manageMcpEmpty => 'このプロジェクトに MCP サーバーは設定されていません。';
+
+  @override
+  String get manageMcpConnected => '接続済み';
+
+  @override
+  String get manageMcpStarting => '起動中';
+
+  @override
+  String get manageMcpOff => 'オフ';
+
+  @override
+  String get manageMcpFailed => '失敗';
+
+  @override
+  String get manageMcpNeedsSignIn => 'サインインが必要';
+
+  @override
+  String get manageMcpConnect => '接続';
+
+  @override
+  String get manageMcpDisconnect => '切断';
+
+  @override
+  String get manageMcpSignIn => 'サインイン';
+
+  @override
+  String get manageMcpSignOut => 'サインアウト';
+
+  @override
+  String get manageMcpElsewhere => 'これにはサーバーのコンピューターでサインインしてください。';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return '$name からサインアウトしますか?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'このサーバーのすべてのプロジェクトで、同じサインインを使うものすべてとともにサインアウトします。';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return '同じサインインを使うもの (判明分): $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere => 'もう一度サインインするにはサーバーのコンピューターが必要です。';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return '$name にサインイン';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'ブラウザーで $site を開きます。';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      '最後のページが読み込まれない場合は、ブラウザーでそのアドレスをコピーし、ここに戻って貼り付けてください。このサーバーに一度だけ送信され、保存されません。';
+
+  @override
+  String get manageMcpHereOnly => 'このサインインを完了できるのは、サーバーのコンピューター上のブラウザーだけです。';
+
+  @override
+  String get manageMcpAddress => '最後のページのアドレス';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'このサインインのアドレスではありません。最後のページのアドレス全体をコピーしてください。';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'サーバーがこのアドレスを受け付けませんでした。ブラウザーからもう一度コピーしてください。';
+
+  @override
+  String get manageMcpOpenBrowser => 'ブラウザーを開く';
+
+  @override
+  String get manageMcpFinishing => 'サインインを完了しています…';
+
+  @override
+  String get manageMcpNotBegun => 'サインインを開始できませんでした。';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'サインインが開始されたかどうか分かりません。数分待ってからもう一度お試しください。';
+
+  @override
+  String get manageMcpExpired => 'サインインの時間が切れました。もう一度お試しください。';
+
+  @override
+  String get manageMcpSignInFailed => 'サインインは完了しませんでした。一覧で状態を確認し、もう一度お試しください。';
 }

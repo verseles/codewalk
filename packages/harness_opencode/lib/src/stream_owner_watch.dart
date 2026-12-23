@@ -401,6 +401,8 @@ OpenCodeCatalogChange? openCodeCatalogChangeOf(Object? type) {
     case 'worktree.updated':
     case 'worktree.resolved':
       return OpenCodeCatalogChange.project;
+    case 'mcp.status.changed':
+      return OpenCodeCatalogChange.mcp;
     case 'session.created':
       return OpenCodeCatalogChange.created;
     case 'session.forked':

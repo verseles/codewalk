@@ -104,6 +104,14 @@ final class _OpenCodeManageSource implements ServerManageSource {
     return _Automations(this, client);
   }();
 
+  @override
+  late final McpServersPort? mcpServers = () {
+    if (!_has(ManageCapabilities.mcp)) return null;
+    final client = OpenCodeMcpClient(_transport);
+    _closers.add(client.dispose);
+    return _McpServers(this, client);
+  }();
+
   /// The project the server attributes [directory] to.
   Future<ProjectRef> project(String directory) => read(
     () => _locations.readLocation(directory: directory),
@@ -141,8 +149,12 @@ final class _OpenCodeManageSource implements ServerManageSource {
   }
 
   /// Runs one action, which [close] waits for.
-  Future<ManageResult> write(Future<ManageResult> Function() send) async {
-    if (_closed) return const ManageResult(ManageOutcome.notSent);
+  Future<ManageResult> write(Future<ManageResult> Function() send) =>
+      hold(send, const ManageResult(ManageOutcome.notSent));
+
+  /// Runs [send], which [close] waits for, or answers [closed] after it.
+  Future<T> hold<T>(Future<T> Function() send, T closed) async {
+    if (_closed) return closed;
     final result = send();
     final done = result.then<void>((_) {}, onError: (Object _) {});
     _writes.add(done);
@@ -256,4 +268,86 @@ final class _Automations implements AutomationsPort {
   @override
   Future<ManageResult> remove(Automation automation) =>
       _source.write(() async => _result(await _client.remove(automation.id)));
+}
+
+final class _McpServers implements McpServersPort {
+  const _McpServers(this._source, this._client);
+
+  final _OpenCodeManageSource _source;
+  final OpenCodeMcpClient _client;
+
+  @override
+  Future<List<McpServer>> read(String directory) => _source.read(
+    () => _client.list(directory: directory),
+    missing: ManageFailure.folderMissing,
+  );
+
+  @override
+  Future<ManageResult> setConnected(
+    McpServer server, {
+    required String directory,
+    required bool connected,
+  }) => _source.write(
+    () async => _result(
+      await _client.setConnected(
+        server.name,
+        directory: directory,
+        connected: connected,
+      ),
+    ),
+  );
+
+  @override
+  Future<ManageResult> signOut(McpServer server) => _source.write(
+    () async => _result(
+      await _client.signOut([
+        for (final account in server.accounts) account.id,
+      ]),
+    ),
+  );
+
+  @override
+  Future<McpSignInStart> startSignIn(
+    McpServer server, {
+    required String directory,
+    required bool Function() wanted,
+  }) => _source.hold(() async {
+    final (:answer, :attempt) = await _client.startSignIn(
+      server.name,
+      directory: directory,
+      wanted: wanted,
+    );
+    return (result: _result(answer), attempt: attempt);
+  }, (result: const ManageResult(ManageOutcome.notSent), attempt: null));
+
+  @override
+  Future<McpSignInState> signInState(
+    McpSignInAttempt attempt, {
+    required String directory,
+  }) => _source.read(() => _client.signInState(attempt, directory: directory));
+
+  @override
+  Future<ManageOutcome> finishSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+    required String address,
+  }) => _source.hold(
+    () async => _result(
+      await _client.finishSignIn(
+        attempt,
+        directory: directory,
+        address: address,
+      ),
+    ).outcome,
+    ManageOutcome.notSent,
+  );
+
+  @override
+  Future<void> cancelSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+  }) => _source.hold(
+    () async => _client.cancelSignIn(attempt, directory: directory),
+    null,
+  );
 }

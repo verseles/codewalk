@@ -14,8 +14,9 @@ void main() {
     for (final version in [null, '', '1.9.0', '2.0.19', '2.4.0-beta.1']) {
       expect(offered(version), isEmpty, reason: '$version');
     }
-    expect(offered('2.0.20'), {ManageCapabilities.savedApprovals});
-    expect(offered('2.3.9'), {ManageCapabilities.savedApprovals});
+    const early = {ManageCapabilities.savedApprovals, ManageCapabilities.mcp};
+    expect(offered('2.0.20'), early);
+    expect(offered('2.3.9'), early);
     expect(offered('2.4.0'), contains(ManageCapabilities.automations));
     expect(offered('2.6.7'), ManageCapabilities.keys.toSet());
   });

@@ -87,7 +87,11 @@ abstract final class ManageCapabilities {
   /// deleting it (#697). Whether one can be started now is said by each.
   static const automations = 'automations.manage';
 
-  static const keys = <String>[savedApprovals, automations];
+  /// Listing the MCP servers of a project, connecting and disconnecting them,
+  /// and signing in and out of them (#698).
+  static const mcp = 'mcp.manage';
+
+  static const keys = <String>[savedApprovals, automations, mcp];
 }
 
 /// Canonical capability keys for work controls (#638).

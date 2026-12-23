@@ -797,8 +797,8 @@ description of this code.
 - **Given** the selected server's version is known and it offers something to manage (#680)
 - **When** the user picks its entry in the menu of any open project, in the drawer or the pane
 - **Then** its screen opens over the page, full screen on a compact window and in a dialog of at most 720x760 otherwise, naming the server and, unless it is about the whole server, the project; every request goes to that server only
-- **Then** an entry shows only while its capability is available for the version last seen: Automations (`automations.manage`) on OpenCode 2.4.0 and later, Always allowed (`approval.saved`) on 2.0.20 and later; Codex, Claude Code, Antigravity and a server not yet reached have none
-- **Then** the list is read on open, on pull, on Refresh, when the app returns to the front and after every action; rows keep their places and new ones go last, so a tap never lands on a row that moved; while a run is in progress it is also read every 3 s, only while visible and for 5 minutes at most after the user last did something there
+- **Then** an entry shows only while its capability is available for the version last seen: Automations (`automations.manage`) on OpenCode 2.4.0 and later, MCP servers (`mcp.manage`) and Always allowed (`approval.saved`) on 2.0.20 and later; Codex, Claude Code, Antigravity and a server not yet reached have none
+- **Then** the list is read on open, on pull, on Refresh, when the app returns to the front and after every action; rows keep their places and new ones go last, so a tap never lands on a row that moved; while an automation runs, or an MCP server starts and the app has no live event stream of the server, it is also read every 3 s, only while visible and for 5 minutes at most after the user last did something there
 - **Then** one tap sends one request, never sent again, and its row waits for the answer and the read that follows: that read decides, so the wanted state counts as done also after a refusal or a lost answer; otherwise a line names the row and says that the server refused it, with its reason if any, that it was not sent, that the row is no longer listed, or that it is not known whether the server got it and its state should be checked first
 - **Then** actions work only while the last read succeeded; a failed read says why (offline, too slow, too many requests, password, not allowed, no such route, folder gone, unreadable answer), offers Retry and keeps the rows already read, marked as previous results
 - **Then** the screen, and a question open over it, closes when the app goes to another conversation or page, also through a notification or a link, and the question then does nothing; if the server is removed or its address or password changes, the rows are dropped and it asks to check the password
@@ -818,6 +818,21 @@ description of this code.
 - **Then** Run now is offered only on OpenCode 2.4.5 and later, for an active automation started by time that is not running; the row, read again, shows what came of it, and an automation no longer listed says so; after a lost answer it stays off until a read succeeds; before 2.5.0 the server does not tell what is running, so it can refuse a second run
 - **Then** a program answers when it ends and the server stops it when its request goes away, so its request is held for up to 6 hours, also after the screen closed or another server was chosen; meanwhile the row reads Running and keeps Pause and Delete, and says that closing the app or losing the connection stops the program
 - **Then** automations are not created or edited here; a program's arguments and saved state are never read out of the answer
+
+### V2 MCP servers
+
+- **Given** the menu entry MCP servers of a project (#698)
+- **When** its screen opens
+- **Then** every MCP server configured for the project shows with the title it gives itself, or its name, its state (Connected, Starting, Off, Failed, Needs sign-in) and its error, with secrets and the query of any address removed; opening the list makes OpenCode start that project's servers, as opening the folder in its own client does
+- **Then** the list follows the server's own events while the app has its stream live, and after a sign-in or sign-out without one it is read every 3 s for 30 s
+- **Then** Connect (off or failed) and Disconnect (connected or starting) do not ask; a line says that they last until the server restarts and do not change its configuration; the state is read right before, and nothing is sent when it is already the wanted one
+- **Then** Sign out shows where a sign-in is stored; it asks first, says that the MCP server is signed out in every project of the server with anything else that uses the same sign-in, names what is known to use it, says when signing in again needs the server's computer, and removes only the sign-ins it showed
+- **Then** Sign in shows when the server needs it and offers a browser method without a form; a form, a command, a key or an identity shared with other services is left to the server's computer, and the row says so
+- **When** the user signs in
+- **Then** a dialog names the site and opens it in the browser; on OpenCode 2.2.6 and later it takes the address of the last page, which a browser on another device cannot load: it is typed or pasted into a hidden field, checked to be of this sign-in, sent once to this server and kept nowhere; before 2.2.6 it says, before the browser opens, that only one on the server's computer can finish
+- **Then** the dialog asks the server for the state every 2 s while visible, also after going to the browser and back, and closes once the server has the account; a wrong or refused address can be given again, and a failure, a refusal of the address or the end of the time (10 minutes on the server) shows the app's own words, never the server's
+- **Then** Cancel, back, leaving the page or closing the screen ends the sign-in on the server, also when it was still beginning, but not once the server has or may have the address; a tap outside does not close the dialog; after a lost answer to the address nothing is sent again
+- **Then** MCP servers are not added, removed or configured here, and provider accounts are not connected here
 
 ### V2 saved approvals
 

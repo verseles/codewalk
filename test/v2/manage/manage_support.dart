@@ -31,15 +31,19 @@ class FakeManage implements ServerManage {
     this.offered = const {
       ManageCapabilities.savedApprovals,
       ManageCapabilities.automations,
+      ManageCapabilities.mcp,
     },
     FakeApprovals? approvals,
     FakeAutomations? automations,
+    FakeMcp? mcp,
   }) : approvals = approvals ?? FakeApprovals(),
-       automations = automations ?? FakeAutomations();
+       automations = automations ?? FakeAutomations(),
+       mcp = mcp ?? FakeMcp();
 
   Set<String> offered;
   final FakeApprovals approvals;
   final FakeAutomations automations;
+  final FakeMcp mcp;
   final sources = <FakeManageSource>[];
 
   @override
@@ -79,6 +83,9 @@ class FakeManageSource implements ServerManageSource {
 
   @override
   AutomationsPort? get automations => manage.automations;
+
+  @override
+  McpServersPort? get mcpServers => manage.mcp;
 
   @override
   void close() => closed = true;
@@ -201,6 +208,126 @@ Automation automation(
   conversation: conversation,
   canRunNow: canRunNow ?? status == AutomationStatus.active && !running,
   runHeld: kind == AutomationKind.program,
+);
+
+class FakeMcp implements McpServersPort {
+  FakeMcp([this.rows = const []]);
+
+  List<McpServer> rows;
+  Object? readError;
+  int reads = 0;
+
+  /// What each action was, without any address.
+  final sent = <String>[];
+  ManageResult result = const ManageResult(ManageOutcome.done);
+  void Function(String action, McpServer row)? onAction;
+
+  /// Holds the start of a sign-in until the test completes it.
+  Completer<McpSignInStart>? startGate;
+  McpSignInStart started = (
+    result: const ManageResult(ManageOutcome.done),
+    attempt: signInAttempt(),
+  );
+  McpSignInState state = McpSignInState.pending;
+  Object? stateError;
+  int stateReads = 0;
+  ManageOutcome finished = ManageOutcome.done;
+  Completer<void>? finishGate;
+
+  /// Every address handed over.
+  final addresses = <String>[];
+
+  @override
+  Future<List<McpServer>> read(String directory) async {
+    reads++;
+    if (readError case final error?) throw error;
+    return rows;
+  }
+
+  @override
+  Future<ManageResult> setConnected(
+    McpServer server, {
+    required String directory,
+    required bool connected,
+  }) async {
+    final action = connected ? 'connect' : 'disconnect';
+    sent.add('$action ${server.name}');
+    onAction?.call(action, server);
+    return result;
+  }
+
+  @override
+  Future<ManageResult> signOut(McpServer server) async {
+    sent.add('sign-out ${[for (final a in server.accounts) a.id].join(',')}');
+    onAction?.call('sign-out', server);
+    return result;
+  }
+
+  @override
+  Future<McpSignInStart> startSignIn(
+    McpServer server, {
+    required String directory,
+    required bool Function() wanted,
+  }) async {
+    sent.add('sign-in ${server.name}');
+    final start = await (startGate?.future ?? Future.value(started));
+    if (wanted()) return start;
+    sent.add('cancelled at start');
+    return (result: const ManageResult(ManageOutcome.notSent), attempt: null);
+  }
+
+  @override
+  Future<McpSignInState> signInState(
+    McpSignInAttempt attempt, {
+    required String directory,
+  }) async {
+    stateReads++;
+    if (stateError case final error?) throw error;
+    return state;
+  }
+
+  @override
+  Future<ManageOutcome> finishSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+    required String address,
+  }) async {
+    addresses.add(address);
+    await finishGate?.future;
+    return finished;
+  }
+
+  @override
+  Future<void> cancelSignIn(
+    McpSignInAttempt attempt, {
+    required String directory,
+  }) async => sent.add('cancel ${attempt.id}');
+}
+
+McpSignInAttempt signInAttempt({bool takesReturnAddress = true}) =>
+    McpSignInAttempt(
+      id: 'con_1',
+      service: 'mcp_1',
+      authorization: Uri.parse('https://login.test/authorize?state=s1'),
+      lifetime: const Duration(minutes: 10),
+      takesReturnAddress: takesReturnAddress,
+      notice: 'Terms apply',
+    );
+
+McpServer mcpServer(
+  String name, {
+  McpServerStatus status = McpServerStatus.connected,
+  String? title,
+  String? problem,
+  McpSignInSupport signIn = McpSignInSupport.none,
+  List<McpAccount> accounts = const [],
+}) => McpServer(
+  name: name,
+  title: title,
+  status: OpenValue.known(status),
+  problem: problem,
+  signIn: signIn,
+  accounts: accounts,
 );
 
 SavedApproval rule(

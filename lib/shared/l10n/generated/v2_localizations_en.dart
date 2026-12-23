@@ -5247,4 +5247,112 @@ class V2LocalizationsEn extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'The time of “$name” passed while it was paused, so it runs as soon as it resumes.';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP servers';
+
+  @override
+  String get manageMcpNote =>
+      'Connect and Disconnect last until the server restarts and do not change its configuration.';
+
+  @override
+  String get manageMcpEmpty => 'No MCP server is configured for this project.';
+
+  @override
+  String get manageMcpConnected => 'Connected';
+
+  @override
+  String get manageMcpStarting => 'Starting';
+
+  @override
+  String get manageMcpOff => 'Off';
+
+  @override
+  String get manageMcpFailed => 'Failed';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Needs sign-in';
+
+  @override
+  String get manageMcpConnect => 'Connect';
+
+  @override
+  String get manageMcpDisconnect => 'Disconnect';
+
+  @override
+  String get manageMcpSignIn => 'Sign in';
+
+  @override
+  String get manageMcpSignOut => 'Sign out';
+
+  @override
+  String get manageMcpElsewhere =>
+      'Sign in to this one on the server’s computer.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'Sign out of $name?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'It is signed out in every project of this server, together with anything else that uses the same sign-in.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'Known to use it too: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Signing in again needs the server’s computer.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Sign in to $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'The browser opens $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'If the last page does not load, copy its address from the browser, come back and paste it here. It goes once to this server and is not kept.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Only a browser on the server’s computer can finish this sign-in.';
+
+  @override
+  String get manageMcpAddress => 'Address of the last page';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'This is not the address of this sign-in. Copy the whole address of the last page.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'The server did not take this address. Copy it again from the browser.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Open browser';
+
+  @override
+  String get manageMcpFinishing => 'Finishing the sign-in…';
+
+  @override
+  String get manageMcpNotBegun => 'The sign-in could not begin.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'It is not known whether the sign-in began. Wait a few minutes before trying again.';
+
+  @override
+  String get manageMcpExpired => 'The time to sign in ran out. Try again.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'The sign-in did not finish. Check the state in the list and try again.';
 }

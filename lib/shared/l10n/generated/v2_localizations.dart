@@ -9063,6 +9063,186 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The time of “{name}” passed while it was paused, so it runs as soon as it resumes.'**
   String manageAutomationResumeBody(String name);
+
+  /// Menu entry and title: the MCP servers of a project (#698)
+  ///
+  /// In en, this message translates to:
+  /// **'MCP servers'**
+  String get manageMcpTitle;
+
+  /// Above the MCP servers; the server that restarts is the one CodeWalk connects to
+  ///
+  /// In en, this message translates to:
+  /// **'Connect and Disconnect last until the server restarts and do not change its configuration.'**
+  String get manageMcpNote;
+
+  /// The project has no MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'No MCP server is configured for this project.'**
+  String get manageMcpEmpty;
+
+  /// State of an MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get manageMcpConnected;
+
+  /// State of an MCP server that is connecting
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get manageMcpStarting;
+
+  /// State of an MCP server that is turned off
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get manageMcpOff;
+
+  /// State of an MCP server that could not connect
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get manageMcpFailed;
+
+  /// State of an MCP server that waits for a sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sign-in'**
+  String get manageMcpNeedsSignIn;
+
+  /// Button that connects an MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get manageMcpConnect;
+
+  /// Button that disconnects an MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get manageMcpDisconnect;
+
+  /// Button that signs in to an MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get manageMcpSignIn;
+
+  /// Button that removes the sign-in of an MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get manageMcpSignOut;
+
+  /// The app cannot sign in to this MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this one on the server’s computer.'**
+  String get manageMcpElsewhere;
+
+  /// Question before signing out of the named MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {name}?'**
+  String manageMcpSignOutTitle(String name);
+
+  /// What signing out of an MCP server reaches
+  ///
+  /// In en, this message translates to:
+  /// **'It is signed out in every project of this server, together with anything else that uses the same sign-in.'**
+  String get manageMcpSignOutBody;
+
+  /// Names of what else uses the same sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Known to use it too: {names}'**
+  String manageMcpSharedWith(String names);
+
+  /// Before signing out: the app could not sign in again
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in again needs the server’s computer.'**
+  String get manageMcpBackElsewhere;
+
+  /// Title of the sign-in of the named MCP server
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {name}'**
+  String manageMcpSignInTitle(String name);
+
+  /// The site the browser will open for the sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'The browser opens {site}.'**
+  String manageMcpOpens(String site);
+
+  /// What to do when the browser ends at an address it cannot load
+  ///
+  /// In en, this message translates to:
+  /// **'If the last page does not load, copy its address from the browser, come back and paste it here. It goes once to this server and is not kept.'**
+  String get manageMcpReturn;
+
+  /// Before opening the browser: the sign-in cannot be finished from another device
+  ///
+  /// In en, this message translates to:
+  /// **'Only a browser on the server’s computer can finish this sign-in.'**
+  String get manageMcpHereOnly;
+
+  /// Field for the address the browser ended at
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the last page'**
+  String get manageMcpAddress;
+
+  /// The address given is of something else; nothing was sent
+  ///
+  /// In en, this message translates to:
+  /// **'This is not the address of this sign-in. Copy the whole address of the last page.'**
+  String get manageMcpAddressWrong;
+
+  /// The server refused the address given
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not take this address. Copy it again from the browser.'**
+  String get manageMcpAddressRefused;
+
+  /// Button that opens the sign-in page
+  ///
+  /// In en, this message translates to:
+  /// **'Open browser'**
+  String get manageMcpOpenBrowser;
+
+  /// The server finishes the sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing the sign-in…'**
+  String get manageMcpFinishing;
+
+  /// The server did not begin the sign-in; its own words may follow
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in could not begin.'**
+  String get manageMcpNotBegun;
+
+  /// The answer to the start of a sign-in was lost
+  ///
+  /// In en, this message translates to:
+  /// **'It is not known whether the sign-in began. Wait a few minutes before trying again.'**
+  String get manageMcpBeginUnknown;
+
+  /// The server stopped waiting for the sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'The time to sign in ran out. Try again.'**
+  String get manageMcpExpired;
+
+  /// The sign-in ended without an account
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in did not finish. Check the state in the list and try again.'**
+  String get manageMcpSignInFailed;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

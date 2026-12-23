@@ -75,6 +75,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-076: System Notifications from Observed Evidence, Behind a Neutral Port
 
 - ADR-077: Noticing a Trip on Android to Offer the Car Mode
+- ADR-078: MCP Sign-In Finished with a Pasted Return Address
 
 ---
 
@@ -4811,3 +4812,36 @@ The car mode's button should come up by itself while its user drives, with the l
 - ⚠️ Publishing on Google Play, not done today, asks for a declaration about physical activity.
 - ⚠️ A new major version of `geolocator` must be checked against the pinned Play services version.
 - **Rollback:** pass no `DrivingSensors` in `composition_root.dart`; the button then always shows on a phone. The permission, the receiver, the `<queries>` entry and the dependency can go with it.
+
+## ADR-078: MCP Sign-In Finished with a Pasted Return Address (2026-12-23)
+
+**Status**: Accepted (product owner decision on #698, option A)
+
+**Related**: #698, #351; ADR-023 (contract first), ADR-058 (harness-neutral architecture), ADR-066 (the other exception to the same invariant); `v2-plan.md` §4 invariant 4, §6.14, §6.16, §17. Files: `packages/codewalk_core/lib/src/mcp_server.dart`, `packages/harness_opencode/lib/src/mcp_client.dart`, `lib/features/manage/mcp_sign_in_controller.dart`, `lib/features/manage/mcp_sign_in_dialog.dart`.
+
+### Context
+
+An MCP server may ask for an OAuth sign-in. OpenCode runs it: it gives the address to open, listens on its own `localhost` for the browser's return and keeps the token. A phone's browser returns to the phone's `localhost`, where nothing listens, so the sign-in cannot end. OpenCode's own way out (2.2.6+) is that the person copies the address the browser ended at and hands it over; that address holds a one-time authorization code, which CodeWalk's rule "never forward a credential" forbids.
+
+### Decision
+
+1. **One exception, for MCP servers only.** The app sends the pasted address to the same server, on the attempt it began, and nothing else. It connects no provider account.
+2. **Checked on the device first.** At most 8 KiB, an `http` or `https` address with a `code` or an `error`, and the `state` of this sign-in. Any other stays on the device, and the error of a failed reading is dropped, because it may repeat the text.
+3. **A hidden field, not a clipboard button alone.** No autocorrect, suggestions, learning keyboard, autofill or restoration; Paste only fills it, since a platform may refuse to read the clipboard. It is emptied before anything waits.
+4. **Sent once.** It is an argument of one call and one request body: no field of the app keeps it, no result, error or log repeats it, and the server's words about a failure are never shown, since they may echo the code. A lost answer is not sent again; the server's state decides.
+5. **The state is the only proof.** The server accepts an address also for an attempt already settled, so only `complete` is success; an attempt it no longer knows is judged by the list.
+6. **Leaving cancels**, also a sign-in still beginning, because an attempt can hold a fixed callback port for 10 minutes. It does not cancel once the server has or may have the address: that would end the exchange of the code.
+7. **What needs more than a browser stays on the server's computer**: a form, a command, a key, and an identity shared with other services, whose sign-in would replace its account everywhere.
+
+### Rationale
+
+- The token never reaches the device. The code is single-use, short-lived and bound to the server's own secret (PKCE or client), and it goes only to the server that asked for it, on the address and credential the user saved for it.
+- Rejected: showing the state only and signing in at the computer, which leaves a phone user stuck; receiving the return on the phone, whose address the service does not know; opening nothing for an address that is not of this device, since the address does not tell where the browser runs.
+
+### Consequences
+
+- ✅ An MCP server can be signed in to from a phone with nothing installed or stored there.
+- ⚠️ The clipboard keeps the address until something else is copied, and other apps may read it; the code is useless after the exchange.
+- ⚠️ On a plain `http` server the address crosses the network readable, like the server's password already does.
+- ⚠️ An attempt whose start got no answer is unknown to the app and ends by itself after 10 minutes; with a fixed callback port a new one may be refused until then.
+- **Rollback:** `takesReturnAddress` always false in the adapter; the dialog then says that only a browser on the server's computer can finish.

@@ -5017,4 +5017,107 @@ class V2LocalizationsKo extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return '“$name”의 예정 시간이 일시 중지된 동안 지났으므로 재개하면 바로 실행됩니다.';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP 서버';
+
+  @override
+  String get manageMcpNote => '연결 및 연결 해제는 서버가 다시 시작될 때까지 유지되며 구성은 바뀌지 않습니다.';
+
+  @override
+  String get manageMcpEmpty => '이 프로젝트에 구성된 MCP 서버가 없습니다.';
+
+  @override
+  String get manageMcpConnected => '연결됨';
+
+  @override
+  String get manageMcpStarting => '시작 중';
+
+  @override
+  String get manageMcpOff => '꺼짐';
+
+  @override
+  String get manageMcpFailed => '실패';
+
+  @override
+  String get manageMcpNeedsSignIn => '로그인 필요';
+
+  @override
+  String get manageMcpConnect => '연결';
+
+  @override
+  String get manageMcpDisconnect => '연결 해제';
+
+  @override
+  String get manageMcpSignIn => '로그인';
+
+  @override
+  String get manageMcpSignOut => '로그아웃';
+
+  @override
+  String get manageMcpElsewhere => '이 서버는 서버 컴퓨터에서 로그인하세요.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return '$name에서 로그아웃할까요?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      '이 서버의 모든 프로젝트에서, 같은 로그인을 쓰는 모든 것과 함께 로그아웃됩니다.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return '함께 쓰는 것으로 알려진 항목: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere => '다시 로그인하려면 서버 컴퓨터가 필요합니다.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return '$name에 로그인';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return '브라우저에서 $site을(를) 엽니다.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      '마지막 페이지가 열리지 않으면 브라우저에서 주소를 복사한 뒤 돌아와 여기에 붙여넣으세요. 이 서버로 한 번만 전송되며 저장되지 않습니다.';
+
+  @override
+  String get manageMcpHereOnly => '서버 컴퓨터의 브라우저에서만 이 로그인을 마칠 수 있습니다.';
+
+  @override
+  String get manageMcpAddress => '마지막 페이지 주소';
+
+  @override
+  String get manageMcpAddressWrong => '이 로그인의 주소가 아닙니다. 마지막 페이지의 전체 주소를 복사하세요.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      '서버가 이 주소를 받아들이지 않았습니다. 브라우저에서 다시 복사하세요.';
+
+  @override
+  String get manageMcpOpenBrowser => '브라우저 열기';
+
+  @override
+  String get manageMcpFinishing => '로그인을 마치는 중…';
+
+  @override
+  String get manageMcpNotBegun => '로그인을 시작할 수 없습니다.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      '로그인이 시작되었는지 알 수 없습니다. 몇 분 기다린 뒤 다시 시도하세요.';
+
+  @override
+  String get manageMcpExpired => '로그인 시간이 만료되었습니다. 다시 시도하세요.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      '로그인이 완료되지 않았습니다. 목록에서 상태를 확인하고 다시 시도하세요.';
 }

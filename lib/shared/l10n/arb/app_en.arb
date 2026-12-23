@@ -6389,5 +6389,145 @@
         "type": "String"
       }
     }
+  },
+  "manageMcpTitle": "MCP servers",
+  "@manageMcpTitle": {
+    "description": "Menu entry and title: the MCP servers of a project (#698)"
+  },
+  "manageMcpNote": "Connect and Disconnect last until the server restarts and do not change its configuration.",
+  "@manageMcpNote": {
+    "description": "Above the MCP servers; the server that restarts is the one CodeWalk connects to"
+  },
+  "manageMcpEmpty": "No MCP server is configured for this project.",
+  "@manageMcpEmpty": {
+    "description": "The project has no MCP server"
+  },
+  "manageMcpConnected": "Connected",
+  "@manageMcpConnected": {
+    "description": "State of an MCP server"
+  },
+  "manageMcpStarting": "Starting",
+  "@manageMcpStarting": {
+    "description": "State of an MCP server that is connecting"
+  },
+  "manageMcpOff": "Off",
+  "@manageMcpOff": {
+    "description": "State of an MCP server that is turned off"
+  },
+  "manageMcpFailed": "Failed",
+  "@manageMcpFailed": {
+    "description": "State of an MCP server that could not connect"
+  },
+  "manageMcpNeedsSignIn": "Needs sign-in",
+  "@manageMcpNeedsSignIn": {
+    "description": "State of an MCP server that waits for a sign-in"
+  },
+  "manageMcpConnect": "Connect",
+  "@manageMcpConnect": {
+    "description": "Button that connects an MCP server"
+  },
+  "manageMcpDisconnect": "Disconnect",
+  "@manageMcpDisconnect": {
+    "description": "Button that disconnects an MCP server"
+  },
+  "manageMcpSignIn": "Sign in",
+  "@manageMcpSignIn": {
+    "description": "Button that signs in to an MCP server"
+  },
+  "manageMcpSignOut": "Sign out",
+  "@manageMcpSignOut": {
+    "description": "Button that removes the sign-in of an MCP server"
+  },
+  "manageMcpElsewhere": "Sign in to this one on the server’s computer.",
+  "@manageMcpElsewhere": {
+    "description": "The app cannot sign in to this MCP server"
+  },
+  "manageMcpSignOutTitle": "Sign out of {name}?",
+  "@manageMcpSignOutTitle": {
+    "description": "Question before signing out of the named MCP server",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageMcpSignOutBody": "It is signed out in every project of this server, together with anything else that uses the same sign-in.",
+  "@manageMcpSignOutBody": {
+    "description": "What signing out of an MCP server reaches"
+  },
+  "manageMcpSharedWith": "Known to use it too: {names}",
+  "@manageMcpSharedWith": {
+    "description": "Names of what else uses the same sign-in",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "manageMcpBackElsewhere": "Signing in again needs the server’s computer.",
+  "@manageMcpBackElsewhere": {
+    "description": "Before signing out: the app could not sign in again"
+  },
+  "manageMcpSignInTitle": "Sign in to {name}",
+  "@manageMcpSignInTitle": {
+    "description": "Title of the sign-in of the named MCP server",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageMcpOpens": "The browser opens {site}.",
+  "@manageMcpOpens": {
+    "description": "The site the browser will open for the sign-in",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "manageMcpReturn": "If the last page does not load, copy its address from the browser, come back and paste it here. It goes once to this server and is not kept.",
+  "@manageMcpReturn": {
+    "description": "What to do when the browser ends at an address it cannot load"
+  },
+  "manageMcpHereOnly": "Only a browser on the server’s computer can finish this sign-in.",
+  "@manageMcpHereOnly": {
+    "description": "Before opening the browser: the sign-in cannot be finished from another device"
+  },
+  "manageMcpAddress": "Address of the last page",
+  "@manageMcpAddress": {
+    "description": "Field for the address the browser ended at"
+  },
+  "manageMcpAddressWrong": "This is not the address of this sign-in. Copy the whole address of the last page.",
+  "@manageMcpAddressWrong": {
+    "description": "The address given is of something else; nothing was sent"
+  },
+  "manageMcpAddressRefused": "The server did not take this address. Copy it again from the browser.",
+  "@manageMcpAddressRefused": {
+    "description": "The server refused the address given"
+  },
+  "manageMcpOpenBrowser": "Open browser",
+  "@manageMcpOpenBrowser": {
+    "description": "Button that opens the sign-in page"
+  },
+  "manageMcpFinishing": "Finishing the sign-in…",
+  "@manageMcpFinishing": {
+    "description": "The server finishes the sign-in"
+  },
+  "manageMcpNotBegun": "The sign-in could not begin.",
+  "@manageMcpNotBegun": {
+    "description": "The server did not begin the sign-in; its own words may follow"
+  },
+  "manageMcpBeginUnknown": "It is not known whether the sign-in began. Wait a few minutes before trying again.",
+  "@manageMcpBeginUnknown": {
+    "description": "The answer to the start of a sign-in was lost"
+  },
+  "manageMcpExpired": "The time to sign in ran out. Try again.",
+  "@manageMcpExpired": {
+    "description": "The server stopped waiting for the sign-in"
+  },
+  "manageMcpSignInFailed": "The sign-in did not finish. Check the state in the list and try again.",
+  "@manageMcpSignInFailed": {
+    "description": "The sign-in ended without an account"
   }
 }

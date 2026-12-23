@@ -1146,6 +1146,8 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
         _contextRefresh.changed();
       case ProjectCatalogChanged():
         projects.changed();
+      case McpServersChanged():
+        break;
       case SessionActivityChanged():
         _markLiveChange(rows: false);
       case SessionCatalogConnection(:final connected):

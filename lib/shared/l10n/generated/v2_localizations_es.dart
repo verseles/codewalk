@@ -5306,4 +5306,114 @@ class V2LocalizationsEs extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'La hora de «$name» pasó mientras estaba en pausa, así que se ejecuta en cuanto se reanude.';
   }
+
+  @override
+  String get manageMcpTitle => 'Servidores MCP';
+
+  @override
+  String get manageMcpNote =>
+      'Conectar y Desconectar duran hasta que el servidor se reinicie y no cambian su configuración.';
+
+  @override
+  String get manageMcpEmpty =>
+      'No hay ningún servidor MCP configurado para este proyecto.';
+
+  @override
+  String get manageMcpConnected => 'Conectado';
+
+  @override
+  String get manageMcpStarting => 'Iniciando';
+
+  @override
+  String get manageMcpOff => 'Apagado';
+
+  @override
+  String get manageMcpFailed => 'Falló';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Requiere iniciar sesión';
+
+  @override
+  String get manageMcpConnect => 'Conectar';
+
+  @override
+  String get manageMcpDisconnect => 'Desconectar';
+
+  @override
+  String get manageMcpSignIn => 'Iniciar sesión';
+
+  @override
+  String get manageMcpSignOut => 'Cerrar sesión';
+
+  @override
+  String get manageMcpElsewhere =>
+      'Inicia sesión en este desde el equipo del servidor.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return '¿Cerrar la sesión de $name?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'Se cierra la sesión en todos los proyectos de este servidor, junto con todo lo que use el mismo inicio de sesión.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'También lo usan, que se sepa: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Volver a iniciar sesión requiere el equipo del servidor.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Iniciar sesión en $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'El navegador abre $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'Si la última página no se carga, copia su dirección en el navegador, vuelve y pégala aquí. Se envía una sola vez a este servidor y no se guarda.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Solo un navegador en el equipo del servidor puede completar este inicio de sesión.';
+
+  @override
+  String get manageMcpAddress => 'Dirección de la última página';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'Esta no es la dirección de este inicio de sesión. Copia la dirección completa de la última página.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'El servidor no aceptó esta dirección. Cópiala de nuevo en el navegador.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Abrir navegador';
+
+  @override
+  String get manageMcpFinishing => 'Completando el inicio de sesión…';
+
+  @override
+  String get manageMcpNotBegun => 'No se pudo comenzar el inicio de sesión.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'No se sabe si el inicio de sesión comenzó. Espera unos minutos antes de volver a intentarlo.';
+
+  @override
+  String get manageMcpExpired =>
+      'Se acabó el tiempo para iniciar sesión. Inténtalo de nuevo.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'El inicio de sesión no se completó. Comprueba el estado en la lista e inténtalo de nuevo.';
 }

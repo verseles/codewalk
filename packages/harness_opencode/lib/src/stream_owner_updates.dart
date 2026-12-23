@@ -48,6 +48,9 @@ enum OpenCodeCatalogChange {
   started,
   waiting,
   project,
+
+  /// The state of an MCP server settled (#698).
+  mcp,
 }
 
 sealed class OpenCodeStreamUpdate {

@@ -17,6 +17,12 @@ Map<String, Capability> openCodeManageCapabilities(String? connectedVersion) {
       reason: verified ? null : 'unverifiedVersion',
       semantics: 'GET and DELETE /api/permission/saved, by project',
     ),
+    ManageCapabilities.mcp: _since(
+      connectedVersion,
+      OpenCodeCompatibility.minimum,
+      'GET /api/mcp and /api/integration; connecting is experimental and lasts '
+      'until the server restarts; a sign-in stays on the server (ADR-078)',
+    ),
     ManageCapabilities.automations: _since(
       connectedVersion,
       _automations,

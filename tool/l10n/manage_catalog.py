@@ -1,5 +1,5 @@
-"""What a server keeps and a person manages: the saved approvals (#680)
-and the automations (#697)."""
+"""What a server keeps and a person manages: the saved approvals
+(#680), the automations (#697) and the MCP servers (#698)."""
 
 NEW_KEYS = (
     "manageUnsupported", "manageNotAllowed", "manageFolderMissing",
@@ -42,4 +42,34 @@ NEW_KEYS = (
     "manageAutomationDeleteBody",
     "manageAutomationResumeTitle",
     "manageAutomationResumeBody",
+    "manageMcpTitle",
+    "manageMcpNote",
+    "manageMcpEmpty",
+    "manageMcpConnected",
+    "manageMcpStarting",
+    "manageMcpOff",
+    "manageMcpFailed",
+    "manageMcpNeedsSignIn",
+    "manageMcpConnect",
+    "manageMcpDisconnect",
+    "manageMcpSignIn",
+    "manageMcpSignOut",
+    "manageMcpElsewhere",
+    "manageMcpSignOutTitle",
+    "manageMcpSignOutBody",
+    "manageMcpSharedWith",
+    "manageMcpBackElsewhere",
+    "manageMcpSignInTitle",
+    "manageMcpOpens",
+    "manageMcpReturn",
+    "manageMcpHereOnly",
+    "manageMcpAddress",
+    "manageMcpAddressWrong",
+    "manageMcpAddressRefused",
+    "manageMcpOpenBrowser",
+    "manageMcpFinishing",
+    "manageMcpNotBegun",
+    "manageMcpBeginUnknown",
+    "manageMcpExpired",
+    "manageMcpSignInFailed",
 )

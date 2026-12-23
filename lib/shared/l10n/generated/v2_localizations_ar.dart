@@ -5201,4 +5201,111 @@ class V2LocalizationsAr extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'فات موعد ”$name“ أثناء إيقافها مؤقتًا، لذا ستعمل فور استئنافها.';
   }
+
+  @override
+  String get manageMcpTitle => 'خوادم MCP';
+
+  @override
+  String get manageMcpNote =>
+      'يسري الاتصال وقطعه حتى إعادة تشغيل الخادم ولا يغيران إعداداته.';
+
+  @override
+  String get manageMcpEmpty => 'لا يوجد خادم MCP مُعد لهذا المشروع.';
+
+  @override
+  String get manageMcpConnected => 'متصل';
+
+  @override
+  String get manageMcpStarting => 'قيد البدء';
+
+  @override
+  String get manageMcpOff => 'متوقف';
+
+  @override
+  String get manageMcpFailed => 'فشل';
+
+  @override
+  String get manageMcpNeedsSignIn => 'يحتاج إلى تسجيل الدخول';
+
+  @override
+  String get manageMcpConnect => 'اتصال';
+
+  @override
+  String get manageMcpDisconnect => 'قطع الاتصال';
+
+  @override
+  String get manageMcpSignIn => 'تسجيل الدخول';
+
+  @override
+  String get manageMcpSignOut => 'تسجيل الخروج';
+
+  @override
+  String get manageMcpElsewhere => 'سجّل الدخول إلى هذا من حاسوب الخادم.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'هل تريد تسجيل الخروج من $name؟';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'يُسجَّل خروجه في كل مشاريع هذا الخادم، مع كل ما يستخدم تسجيل الدخول نفسه.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'يستخدمه أيضًا حسب المعروف: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'يتطلب تسجيل الدخول مجددًا حاسوب الخادم.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'تسجيل الدخول إلى $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'يفتح المتصفح $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'إذا لم تُحمَّل الصفحة الأخيرة، فانسخ عنوانها من المتصفح ثم عد والصقه هنا. يُرسل مرة واحدة إلى هذا الخادم ولا يُحفظ.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'لا يمكن إكمال تسجيل الدخول هذا إلا من متصفح على حاسوب الخادم.';
+
+  @override
+  String get manageMcpAddress => 'عنوان الصفحة الأخيرة';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'هذا ليس عنوان تسجيل الدخول هذا. انسخ عنوان الصفحة الأخيرة كاملًا.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'لم يقبل الخادم هذا العنوان. انسخه مجددًا من المتصفح.';
+
+  @override
+  String get manageMcpOpenBrowser => 'فتح المتصفح';
+
+  @override
+  String get manageMcpFinishing => 'جارٍ إكمال تسجيل الدخول…';
+
+  @override
+  String get manageMcpNotBegun => 'تعذر بدء تسجيل الدخول.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'من غير المعروف إن كان تسجيل الدخول قد بدأ. انتظر بضع دقائق قبل المحاولة مجددًا.';
+
+  @override
+  String get manageMcpExpired => 'انتهى وقت تسجيل الدخول. حاول مرة أخرى.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'لم يكتمل تسجيل الدخول. تحقق من الحالة في القائمة وحاول مرة أخرى.';
 }

@@ -39,6 +39,12 @@ final class ProjectCatalogChanged extends SessionCatalogSignal {
   const ProjectCatalogChanged();
 }
 
+/// The state of an MCP server of some project settled (#698); no session
+/// changed.
+final class McpServersChanged extends SessionCatalogSignal {
+  const McpServersChanged();
+}
+
 /// The feed's transport state: the endpoint's stream is connected, or it is
 /// not. A reconnect is not continuity: the catalog re-reads the list.
 final class SessionCatalogConnection extends SessionCatalogSignal {

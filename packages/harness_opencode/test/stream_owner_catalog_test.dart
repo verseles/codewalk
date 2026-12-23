@@ -42,6 +42,23 @@ void main() {
     expect(changes, [OpenCodeCatalogChange.project]);
   });
 
+  test('the state of an MCP server has a signal of its own (#698)', () async {
+    final harness = Harness('ses_a');
+    final changes = <OpenCodeCatalogChange>[];
+    harness.owner.catalogChanges.listen(changes.add);
+    await harness.connect(1);
+    await harness.send([
+      {
+        'id': 'evt_mcp',
+        'created': 1,
+        'type': 'mcp.status.changed',
+        'data': {'server': 'docs'},
+        'location': {'directory': '/app'},
+      },
+    ]);
+    expect(changes, [OpenCodeCatalogChange.mcp]);
+  });
+
   test('every lifecycle kind is reported once', () async {
     final harness = Harness('ses_a');
     final changes = <OpenCodeCatalogChange>[];

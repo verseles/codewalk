@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/manage/server_manage.dart';
+import '../../shared/sessions/session_catalog_changes.dart';
 import '../hosts/hosts_controller.dart';
 
 enum ManageProblemKind {
@@ -44,11 +45,13 @@ class ManageListController<T> extends ChangeNotifier {
     required String Function(T row) nameOf,
     int Function(T a, T b)? order,
     bool Function(T row)? moving,
+    SessionCatalogChangesFactory? events,
   }) : _readRows = read,
        _idOf = idOf,
        _nameOf = nameOf,
        _order = order,
-       _moving = moving {
+       _moving = moving,
+       _events = events {
     hosts.addListener(_hostsChanged);
   }
 
@@ -64,8 +67,18 @@ class ManageListController<T> extends ChangeNotifier {
   /// put new ones last, so a tap never lands on a row that moved.
   final int Function(T a, T b)? _order;
 
-  /// Whether a row changes by itself in a way no event tells.
+  /// Whether a row changes by itself while it is as it is.
   final bool Function(T row)? _moving;
+
+  /// The server's event stream, for a list it tells the changes of. While it
+  /// is live nothing is read by the clock.
+  final SessionCatalogChangesFactory? _events;
+  SessionCatalogChanges? _feed;
+  StreamSubscription<SessionCatalogSignal>? _signals;
+  bool _live = false;
+
+  /// Something changed while a read was in flight.
+  bool _again = false;
 
   /// The list is read again this often while something moves on it, only
   /// while visible and at most this long after the user last did something
@@ -74,6 +87,10 @@ class ManageListController<T> extends ChangeNotifier {
   static const _longest = Duration(minutes: 5);
   Timer? _next;
   Timer? _limit;
+
+  /// How long a list is followed after [follow] though nothing moves on it.
+  static const _settling = Duration(seconds: 30);
+  Timer? _settle;
 
   List<T>? _rows;
   ManageFailure? _failure;
@@ -90,6 +107,10 @@ class ManageListController<T> extends ChangeNotifier {
 
   /// The rows last read, or null before the first read.
   List<T>? get rows => _rows;
+
+  /// The connection in use; another one takes its place with another
+  /// credential.
+  ServerManageSource? get source => _source;
 
   /// Why the last read failed; the rows then are of an earlier one.
   ManageFailure? get failure => _failure;
@@ -124,6 +145,8 @@ class ManageListController<T> extends ChangeNotifier {
     _generation++;
     _source?.close();
     _source = null;
+    _leaveFeed();
+    _again = false;
     _credential = null;
     _reading = null;
     _rows = null;
@@ -147,8 +170,69 @@ class ManageListController<T> extends ChangeNotifier {
       return false;
     }
     _credential = credential;
-    _source = manage.open(profile, credential, version: version);
+    final source = _source = manage.open(profile, credential, version: version);
+    if (_events case final events?) {
+      unawaited(_join(events, credential, source));
+    }
     return true;
+  }
+
+  /// Listens to the stream the app already has open for the server.
+  Future<void> _join(
+    SessionCatalogChangesFactory events,
+    EndpointCredential credential,
+    ServerManageSource source,
+  ) async {
+    final SessionCatalogChanges feed;
+    try {
+      feed = await events(profile, credential);
+    } on Object {
+      // Without a stream the clock tells.
+      return;
+    }
+    if (_disposed || !identical(source, _source)) {
+      feed.close();
+      return;
+    }
+    _feed = feed;
+    _signals = feed.signals.listen(
+      (signal) {
+        switch (signal) {
+          case SessionCatalogConnection(:final connected):
+            if (connected == _live) return;
+            _live = connected;
+            // What changed while it was down is not told again.
+            connected ? _changed() : _follow();
+          case McpServersChanged():
+            _changed();
+          case SessionCatalogChanged() ||
+              SessionActivityChanged() ||
+              ProjectCatalogChanged():
+            break;
+        }
+      },
+      onDone: () {
+        _leaveFeed();
+        _follow();
+      },
+    );
+  }
+
+  void _changed() {
+    if (!_visible) return;
+    if (_reading == null) {
+      unawaited(reload());
+    } else {
+      _again = true;
+    }
+  }
+
+  void _leaveFeed() {
+    unawaited(_signals?.cancel());
+    _feed?.close();
+    _signals = null;
+    _feed = null;
+    _live = false;
   }
 
   /// Reads the list again because the user asked, who has then seen what the
@@ -170,14 +254,25 @@ class ManageListController<T> extends ChangeNotifier {
   void _rest() {
     _next?.cancel();
     _limit?.cancel();
-    _next = _limit = null;
+    _settle?.cancel();
+    _next = _limit = _settle = null;
+  }
+
+  /// Keeps reading the list for a while, since what was done shows on it
+  /// later.
+  void follow() {
+    _watch();
+    if (_limit != null) _settle = Timer(_settling, () => _settle = null);
+    _follow();
   }
 
   void _follow() {
     _next?.cancel();
     _next = null;
-    if (_limit == null || _reading != null) return;
-    if (_held.isEmpty && !(_rows?.any(_moving!) ?? false)) return;
+    if (_limit == null || _reading != null || _live) return;
+    if (_held.isEmpty && _settle == null && !(_rows?.any(_moving!) ?? false)) {
+      return;
+    }
     _next = Timer(_pace, () => unawaited(reload()));
   }
 
@@ -229,6 +324,10 @@ class ManageListController<T> extends ChangeNotifier {
       _failure = null;
       _rows = _placed(read);
       _judge(read: true);
+    }
+    if (_again) {
+      _again = false;
+      if (_visible) unawaited(_startRead());
     }
     _follow();
     notifyListeners();
@@ -315,6 +414,7 @@ class ManageListController<T> extends ChangeNotifier {
     hosts.removeListener(_hostsChanged);
     _generation++;
     _rest();
+    _leaveFeed();
     _source?.close();
     super.dispose();
   }

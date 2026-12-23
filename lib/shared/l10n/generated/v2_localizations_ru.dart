@@ -5281,4 +5281,112 @@ class V2LocalizationsRu extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return 'Время «$name» прошло, пока она была на паузе, поэтому она запустится сразу после возобновления.';
   }
+
+  @override
+  String get manageMcpTitle => 'Серверы MCP';
+
+  @override
+  String get manageMcpNote =>
+      'Подключение и отключение действуют до перезапуска сервера и не меняют его конфигурацию.';
+
+  @override
+  String get manageMcpEmpty =>
+      'Для этого проекта не настроен ни один сервер MCP.';
+
+  @override
+  String get manageMcpConnected => 'Подключён';
+
+  @override
+  String get manageMcpStarting => 'Запускается';
+
+  @override
+  String get manageMcpOff => 'Выключен';
+
+  @override
+  String get manageMcpFailed => 'Ошибка';
+
+  @override
+  String get manageMcpNeedsSignIn => 'Нужен вход';
+
+  @override
+  String get manageMcpConnect => 'Подключить';
+
+  @override
+  String get manageMcpDisconnect => 'Отключить';
+
+  @override
+  String get manageMcpSignIn => 'Войти';
+
+  @override
+  String get manageMcpSignOut => 'Выйти';
+
+  @override
+  String get manageMcpElsewhere => 'Войдите в этот на компьютере сервера.';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return 'Выйти из $name?';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'Выход произойдёт во всех проектах этого сервера и для всего, что использует тот же вход.';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'Насколько известно, его также используют: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'Чтобы войти снова, нужен компьютер сервера.';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return 'Вход в $name';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'Браузер откроет $site.';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'Если последняя страница не загрузится, скопируйте её адрес в браузере, вернитесь и вставьте его сюда. Он один раз отправляется на этот сервер и не сохраняется.';
+
+  @override
+  String get manageMcpHereOnly =>
+      'Завершить этот вход может только браузер на компьютере сервера.';
+
+  @override
+  String get manageMcpAddress => 'Адрес последней страницы';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'Это не адрес этого входа. Скопируйте адрес последней страницы целиком.';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'Сервер не принял этот адрес. Скопируйте его из браузера ещё раз.';
+
+  @override
+  String get manageMcpOpenBrowser => 'Открыть браузер';
+
+  @override
+  String get manageMcpFinishing => 'Завершение входа…';
+
+  @override
+  String get manageMcpNotBegun => 'Не удалось начать вход.';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'Неизвестно, начался ли вход. Подождите несколько минут, прежде чем повторить.';
+
+  @override
+  String get manageMcpExpired => 'Время на вход истекло. Повторите попытку.';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'Вход не завершён. Проверьте состояние в списке и повторите попытку.';
 }

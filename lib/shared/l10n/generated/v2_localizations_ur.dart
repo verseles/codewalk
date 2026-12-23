@@ -5234,4 +5234,112 @@ class V2LocalizationsUr extends V2Localizations {
   String manageAutomationResumeBody(String name) {
     return '”$name“ کا وقت اس کے رکے رہنے کے دوران گزر گیا، اس لیے یہ دوبارہ شروع ہوتے ہی چلے گی۔';
   }
+
+  @override
+  String get manageMcpTitle => 'MCP سرورز';
+
+  @override
+  String get manageMcpNote =>
+      'کنیکٹ اور ڈس کنیکٹ سرور کے دوبارہ شروع ہونے تک رہتے ہیں اور اس کی ترتیب نہیں بدلتے۔';
+
+  @override
+  String get manageMcpEmpty =>
+      'اس پروجیکٹ کے لیے کوئی MCP سرور ترتیب نہیں دیا گیا۔';
+
+  @override
+  String get manageMcpConnected => 'منسلک';
+
+  @override
+  String get manageMcpStarting => 'شروع ہو رہا ہے';
+
+  @override
+  String get manageMcpOff => 'بند';
+
+  @override
+  String get manageMcpFailed => 'ناکام';
+
+  @override
+  String get manageMcpNeedsSignIn => 'سائن ان درکار';
+
+  @override
+  String get manageMcpConnect => 'کنیکٹ کریں';
+
+  @override
+  String get manageMcpDisconnect => 'ڈس کنیکٹ کریں';
+
+  @override
+  String get manageMcpSignIn => 'سائن ان کریں';
+
+  @override
+  String get manageMcpSignOut => 'سائن آؤٹ کریں';
+
+  @override
+  String get manageMcpElsewhere => 'اس میں سرور کے کمپیوٹر پر سائن ان کریں۔';
+
+  @override
+  String manageMcpSignOutTitle(String name) {
+    return '$name سے سائن آؤٹ کریں؟';
+  }
+
+  @override
+  String get manageMcpSignOutBody =>
+      'یہ اس سرور کے ہر پروجیکٹ میں سائن آؤٹ ہو جاتا ہے، اور اس کے ساتھ وہ سب بھی جو یہی سائن ان استعمال کرتے ہیں۔';
+
+  @override
+  String manageMcpSharedWith(String names) {
+    return 'معلومات کے مطابق یہ بھی اسے استعمال کرتے ہیں: $names';
+  }
+
+  @override
+  String get manageMcpBackElsewhere =>
+      'دوبارہ سائن ان کے لیے سرور کا کمپیوٹر درکار ہے۔';
+
+  @override
+  String manageMcpSignInTitle(String name) {
+    return '$name میں سائن ان کریں';
+  }
+
+  @override
+  String manageMcpOpens(String site) {
+    return 'براؤزر $site کھولتا ہے۔';
+  }
+
+  @override
+  String get manageMcpReturn =>
+      'اگر آخری صفحہ لوڈ نہ ہو تو براؤزر سے اس کا پتہ کاپی کریں، واپس آئیں اور یہاں پیسٹ کریں۔ یہ صرف ایک بار اس سرور کو جاتا ہے اور محفوظ نہیں ہوتا۔';
+
+  @override
+  String get manageMcpHereOnly =>
+      'یہ سائن ان صرف سرور کے کمپیوٹر کا براؤزر مکمل کر سکتا ہے۔';
+
+  @override
+  String get manageMcpAddress => 'آخری صفحے کا پتہ';
+
+  @override
+  String get manageMcpAddressWrong =>
+      'یہ اس سائن ان کا پتہ نہیں۔ آخری صفحے کا پورا پتہ کاپی کریں۔';
+
+  @override
+  String get manageMcpAddressRefused =>
+      'سرور نے یہ پتہ قبول نہیں کیا۔ اسے براؤزر سے دوبارہ کاپی کریں۔';
+
+  @override
+  String get manageMcpOpenBrowser => 'براؤزر کھولیں';
+
+  @override
+  String get manageMcpFinishing => 'سائن ان مکمل ہو رہا ہے…';
+
+  @override
+  String get manageMcpNotBegun => 'سائن ان شروع نہیں ہو سکا۔';
+
+  @override
+  String get manageMcpBeginUnknown =>
+      'معلوم نہیں کہ سائن ان شروع ہوا یا نہیں۔ دوبارہ کوشش سے پہلے چند منٹ انتظار کریں۔';
+
+  @override
+  String get manageMcpExpired => 'سائن ان کا وقت ختم ہو گیا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get manageMcpSignInFailed =>
+      'سائن ان مکمل نہیں ہوا۔ فہرست میں حالت دیکھیں اور دوبارہ کوشش کریں۔';
 }
