@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 1,
+  "artifact_seq": 2,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -17,6 +17,22 @@
       "stage": "S0",
       "supersedes": null,
       "title": "Plano #672 e modo de execucao dos blocos"
+    },
+    "A0002": {
+      "active": true,
+      "bytes": 6077,
+      "created_at": "2026-12-23T19:46:07Z",
+      "evidence": "copia em ~/cwork/plans/passagem.md no neo",
+      "id": "A0002",
+      "impact": "Fonte unica para retomar",
+      "origin": "orquestrador",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0002.md",
+      "purpose": "Continuar integralmente no neo",
+      "rerun_when": "nunca; atualizar por checkpoint",
+      "sha256": "add6dab9518887bed7a0810f0a083e8d3f44855ce83dfbcc86ad07414d098b3e",
+      "stage": "S18",
+      "supersedes": null,
+      "title": "Passagem mercury -> neo"
     }
   },
   "checklist": [
@@ -144,32 +160,32 @@
       "depends": [],
       "id": "S15",
       "label": "#667 Modo carro / Modo voz: conversa por voz com resposta lida em voz alta e controles grandes",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#667 modo carro entregue na v2.60.0 (4 commits + correcoes do review, ADR-077)",
+      "status": "done",
+      "validation": "gate exit=0 e1978a5d1; r1 de 2 helpers julgado"
     },
     {
       "depends": [],
       "id": "S16",
       "label": "#678 Aprovações: mostrar o comando inteiro e os argumentos das ferramentas MCP, inclusive no Claude Code",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#678 aprovacoes entregue na v2.58.0 (publicada)",
+      "status": "done",
+      "validation": "gate exit=0 9c479f9c6; 3 rodadas de review"
     },
     {
       "depends": [],
       "id": "S17",
       "label": "#673 Tirar da lista as conversas arquivadas fora do app",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#673 arquivadas fora da lista entregue na v2.57.0 (conteudo publicado na v2.58.0)",
+      "status": "done",
+      "validation": "gate exit=0 845e4b2dd; r1 julgado"
     },
     {
       "depends": [],
       "id": "S18",
       "label": "#687 Lista de projetos: marcar \"precisa de você\" nas conversas dos outros projetos abertos",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -693,11 +709,42 @@
     {
       "at": "2026-12-23T18:00:09Z",
       "text": "667 sobre v2.59.0; r1 judgado, nada critico: 6 correcoes minhas (pausa durante a partida do player, foco devolvido na pausa do usuario, um so microfone, instrucao de destino incerto, registro de atividade, app oculto). Rejeitados: soltar o microfone envia com contagem (regra do BEHAVIOR e teste), recall com instrucao (splitDictated ja tira), ditado para a leitura (documentado). Sem r2: locais e testados. Notas plans/667/notes-release.md e close-667."
+    },
+    {
+      "at": "2026-12-23T19:29:45Z",
+      "text": "Cota de 5 h estourou 18:1x e login trocado; agentes retomados. v2.59.0 PUBLICADA 18:12; v2.60.0 (#667) com 4 repeticoes por falta de Mac, vigia cwpublish b26ojwf4s ativo. CI main verde. 694: e85d7905a sobre v2.60.0, completo; gate, CI cw-gate-mudancas e r1 (haiku max + sonnet xhigh). avisos2: sonnet aa114cfe retomado, haiku entregue. Lane precisa criada para 687+679."
+    },
+    {
+      "at": "2026-12-23T19:40:03Z",
+      "text": "TODOS os planos prontos. avisos2: handoff em plans/avisos2/handoff.md (base sonnet xhigh; 691 sem envio com processo morto; 688 em etapas A e B, pula se o Tink quebrar 3 vezes). Senior precisa (687+679): aa5e48c3."
+    },
+    {
+      "at": "2026-12-23T19:41:04Z",
+      "text": "ORDEM DO DONO: salvar tudo e PARAR na proxima release (v2.61.0, #694) para ele continuar integralmente na maquina neo. Senior precisa recebeu ordem de gravar 687 e o wip de 679 e escrever plans/precisa/progress.md. Depois da release: copiar /home/ubuntu/cw para o neo, religar Syncthing e Rakazo, limpar mercury sem perder nada, passar as instrucoes."
+    },
+    {
+      "at": "2026-12-23T19:46:10Z",
+      "text": "PASSAGEM PARA O NEO concluida no mercury. Ler primeiro o artefato 'Passagem mercury -> neo' (tm show-artifact), igual a ~/cwork/plans/passagem.md. Area de trabalho agora e /home/helio/cwork (caminhos antigos /home/ubuntu/cw valem como /home/helio/cwork). Syncthing e Rakazo religados. 30 de 47 entregues; v2.59.0 publicada; v2.60.0 na fila do macOS."
+    },
+    {
+      "at": "2026-12-23T20:10:53Z",
+      "text": "HELPERS (ordem do dono, vale acima das skills planner e reviewer): NAO passar pelo OpenCode, helper_batch.py nem opencode_helper.py. Chamar direto no Claude Code com a ferramenta Agent, subagent_type general-purpose, dois em paralelo: model haiku + effort max (description CC-haiku-5.5-max) e model sonnet + effort xhigh (description CC-sonnet-5.6-xhigh-F). O prompt manda ler o payload gerado por ~/cwork/bin/cwpay e gravar o relatorio na pasta r1 indicada, sem ler os outros, e responder DELIVERED. Ler os relatorios so quando os dois chegarem; metricas com cwrecord. Implementador: subagent_type senior, model opus, effort high. gh no neo ja autentica pelo GITHUB_TOKEN do shell: nao precisa de login."
+    },
+    {
+      "at": "2026-12-23T20:15:30Z",
+      "text": "Retomado no neo. #694: 5 correcoes do r1 em cac2d0ab, gate native rodando (cwgate mudancas native); notas plans/v2.61.0-notes.md e close-694.md prontas. #679: senior opus high conclui na faixa precisa. v2.60.0 PUBLICADA 19:54. Commits levam tambem a linha Claude-Session (cwland e impl-rules atualizados). Heartbeat 54 ativo."
     }
   ],
-  "generation": 89,
-  "next_action": "gate i667 + APK release no neo -> cwland i667 2.60.0 '667'",
-  "pending_operation": null,
+  "generation": 101,
+  "next_action": "Gate verde: cwland mudancas 2.61.0 ~/cwork/plans/v2.61.0-notes.md 694. Depois review r1 da faixa precisa (#687+#679), gate, release v2.62.0",
+  "pending_operation": {
+    "expected_bytes": 16000,
+    "expected_seconds": 900,
+    "id": "op_cab9b6d4d228",
+    "kind": "subagent",
+    "prepared_at": "2026-12-23T20:37:01Z",
+    "purpose": "Review r1 precisa (#687+#679) haiku max + sonnet xhigh; relatorios em ~/cwork/reviews/precisa/r1"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 1464,
@@ -710,7 +757,7 @@
       "id": "R0001",
       "mitigation": "NO FIM do goal: /home/ubuntu/cw/bin/cwsync resume, conferir needBytes 0 e procurar *sync-conflict*; avisar o dono para nao editar ~/MEGA/WORK/codewalk em outra maquina enquanto isso",
       "stage": "S1",
-      "status": "open",
+      "status": "resolved",
       "text": "Syncthing pausado no mercury (pasta mega-root) por ordem do dono ate o goal acabar: ~/MEGA daqui nao sincroniza com neo, coolify e celular"
     },
     {
@@ -718,7 +765,7 @@
       "id": "R0002",
       "mitigation": "NO FIM: docker start rakazo-postgres-1, esperar ficar healthy, depois docker start rakazo-supervisor-1 rakazo-api-1 rakazo-worker-1 rakazo-web-1; sudo systemctl start rakazo-backup.timer; conferir docker ps healthy. Lista em /home/ubuntu/cw/logs/rakazo-ativos.txt",
       "stage": "S2",
-      "status": "open",
+      "status": "resolved",
       "text": "Rakazo parado no mercury por ordem do dono ate o goal acabar: 5 conteineres (api, worker, web, supervisor, postgres) com docker stop e rakazo-backup.timer parado; nada removido. Sem backup noturno enquanto isso"
     }
   ],
@@ -727,7 +774,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T18:00:09Z",
+  "updated_at": "2026-12-23T20:37:01Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
