@@ -1550,6 +1550,11 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return '\"$title\" 세션을 영구히 삭제합니다. 여기나 다른 곳에서 세션을 사용 중이면 삭제가 거부됩니다.';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return '하위 세션 $count개와 그 아래 모든 항목도 삭제됩니다.';
   }
@@ -1560,7 +1565,8 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
-  String get sessionsActionDeleteChildrenUnknown => '하위 세션과 그 아래 모든 항목도 삭제됩니다.';
+  String get sessionsActionDeleteChildrenUnknown =>
+      '하위 세션이 있으면 그 아래 모든 항목과 함께 삭제됩니다.';
 
   @override
   String get sessionsActionDeleteCounting => '하위 세션 수 세는 중…';

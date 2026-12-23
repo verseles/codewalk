@@ -10,6 +10,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/widgets/app_snack_bar.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'sessions_page.dart' show sessionCatalogFailureText;
@@ -29,9 +30,9 @@ enum SessionRowAction {
 
 /// The overflow control of a session row.
 ///
-/// The native entries follow the endpoint's own support: an entry that the
-/// endpoint did not define, or that the current rows cannot answer for, is
-/// disabled with its reason.
+/// The native entries follow the harness's own capabilities: an action it
+/// lacks is left out, and one it has but cannot run now, or that the current
+/// rows cannot answer for, is disabled with its reason.
 class SessionActionsMenu extends StatefulWidget {
   const SessionActionsMenu({
     required this.controller,
@@ -254,25 +255,27 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         enabled: enabled,
       ),
     if (widget.commands) ...[
-      _ActionItem(
-        action: SessionRowAction.rename,
-        icon: Symbols.edit,
-        label: _label(l10n.sessionsActionRename, reason),
-        enabled: enabled,
-      ),
+      if (widget.controller.offersAction(SessionActionCapabilities.rename))
+        _ActionItem(
+          action: SessionRowAction.rename,
+          icon: Symbols.edit,
+          label: _label(l10n.sessionsActionRename, reason),
+          enabled: enabled,
+        ),
       _ActionItem(
         action: SessionRowAction.fork,
         icon: Symbols.call_split,
         label: _label(l10n.sessionsActionFork, reason),
         enabled: enabled,
       ),
-      _ActionItem(
-        action: SessionRowAction.delete,
-        icon: Symbols.delete,
-        label: _label(l10n.sessionsActionDelete, reason, destructive: true),
-        enabled: enabled,
-        destructive: true,
-      ),
+      if (widget.controller.offersAction(SessionActionCapabilities.delete))
+        _ActionItem(
+          action: SessionRowAction.delete,
+          icon: Symbols.delete,
+          label: _label(l10n.sessionsActionDelete, reason, destructive: true),
+          enabled: enabled,
+          destructive: true,
+        ),
     ],
     if (widget.onChangeIcon != null) ...[
       const _ActionDivider(),
@@ -364,6 +367,10 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
   Future<void> _run(BuildContext context, SessionRowAction action) async {
     final controller = widget.controller;
     final row = widget.row;
+    // Taken before any wait: a deleted row's menu leaves with it.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = context.v2L10n.sessionsActionFailed;
+    SessionActionOutcome? outcome;
     switch (action) {
       case SessionRowAction.history:
         widget.onHistory?.call();
@@ -372,26 +379,33 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       case SessionRowAction.unpin:
         widget.onPin?.call(false);
       case SessionRowAction.markViewed:
-        await controller.markViewed(row);
+        outcome = await controller.markViewed(row);
       case SessionRowAction.rename:
         final title = await _askTitle(context);
         if (title == null) return;
-        await controller.rename(row, title);
+        outcome = await controller.rename(row, title);
       case SessionRowAction.fork:
-        await controller.fork(row);
+        outcome = await controller.fork(row);
       case SessionRowAction.delete:
         final tabs = context.read<SessionTabsController?>();
         final confirmed = await _confirmDelete(context);
         if (!confirmed) return;
         // An accepted deletion drops the session's tab glyph even when it has
         // no open tab to learn of the deletion.
-        if (await controller.delete(row) == SessionActionOutcome.accepted) {
+        outcome = await controller.delete(row);
+        if (outcome == SessionActionOutcome.accepted) {
           await tabs?.forgetIcon(row.info.ref);
         }
       case SessionRowAction.changeIcon:
         widget.onChangeIcon?.call();
       case SessionRowAction.closeProject:
         widget.onCloseProject?.call();
+    }
+    if (outcome == SessionActionOutcome.rejected ||
+        outcome == SessionActionOutcome.unavailable) {
+      // A tab's or the title's menu opens while the list, which keeps its own
+      // notice, is closed.
+      showAppSnackBar(messenger, failed);
     }
   }
 
@@ -496,9 +510,11 @@ class _RenameDialogState extends State<_RenameDialog> {
 
 /// The confirmation of a delete.
 ///
-/// The cascade warning carries the real number of direct children, and the
-/// delete stays disabled until the count is known: the count is not a lock,
-/// but the user is told what the endpoint will delete.
+/// Where the harness counts the direct children, the cascade warning carries
+/// the real number and the delete stays disabled until it is known: the count
+/// is not a lock, but the user is told what the endpoint will delete. Where
+/// the harness deletes without counting, the warning has no number and nothing
+/// is waited for.
 class _DeleteDialog extends StatefulWidget {
   const _DeleteDialog({required this.controller, required this.row});
 
@@ -510,13 +526,22 @@ class _DeleteDialog extends StatefulWidget {
 }
 
 class _DeleteDialogState extends State<_DeleteDialog> {
+  // Read once: a server change under the open dialog must not turn a failed
+  // count into one that was never expected. A source that does not say it
+  // deletes keeps the strict confirmation.
+  late final bool _counts;
+  late final bool _stopsTurn;
   int? _children;
   bool _counted = false;
 
   @override
   void initState() {
     super.initState();
-    _count();
+    final offers = widget.controller.offersAction;
+    final deletes = offers(SessionActionCapabilities.delete);
+    _counts = !deletes || offers(SessionActionCapabilities.countChildren);
+    _stopsTurn = !deletes || offers(SessionActionCapabilities.deleteRunning);
+    if (_counts) _count();
   }
 
   Future<void> _count() async {
@@ -542,9 +567,13 @@ class _DeleteDialogState extends State<_DeleteDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.sessionsActionDeleteBody(title)),
+          Text(
+            _stopsTurn
+                ? l10n.sessionsActionDeleteBody(title)
+                : l10n.sessionsActionDeleteBodyInUse(title),
+          ),
           const SizedBox(height: 8),
-          if (!_counted)
+          if (_counts && !_counted)
             Text(l10n.sessionsActionDeleteCounting)
           else if (children == null)
             Text(l10n.sessionsActionDeleteChildrenUnknown)
@@ -562,14 +591,12 @@ class _DeleteDialogState extends State<_DeleteDialog> {
           child: Text(l10n.commonCancel),
         ),
         TextButton(
-          // The delete waits for a known count: the count is not a lock, but
-          // the user is told what the endpoint will delete.
-          onPressed: _counted && children != null
+          onPressed: !_counts || children != null
               ? () => Navigator.of(context).pop(true)
               : null,
           child: Text(l10n.commonDelete),
         ),
-        if (_counted && children == null)
+        if (_counts && _counted && children == null)
           TextButton(
             onPressed: () {
               setState(() {

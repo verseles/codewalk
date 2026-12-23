@@ -71,6 +71,7 @@ void main() {
       const _NeverProber(),
     );
     addTearDown(actions.close);
+    expect(actions.actionCapabilities, isEmpty);
     expect(
       (await actions.support()).reason,
       SessionActionReason.unsupportedPlatform,

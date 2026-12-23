@@ -1226,6 +1226,19 @@ void main() {
         ),
       );
       expect(actions.viewState(row), SessionViewState.unknown);
+      // Renames and deletes, without counting the children or stopping a
+      // turn (#672).
+      expect(
+        actions.actionCapabilities.keys,
+        unorderedEquals([
+          SessionActionCapabilities.rename,
+          SessionActionCapabilities.delete,
+        ]),
+      );
+      expect(
+        actions.actionCapabilities.values.every((c) => c.isAvailable),
+        isTrue,
+      );
       expect(await actions.childCount(row), isNull);
       expect(
         (await actions.create(directory: harness.project.path)).outcome,

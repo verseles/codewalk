@@ -1547,6 +1547,11 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return '「$title」を完全に削除します。ここまたは別の場所でセッションが使用中の間は、削除は拒否されます。';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return '子セッション $count 件とその下もすべて削除されます。';
   }
@@ -1557,7 +1562,8 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
-  String get sessionsActionDeleteChildrenUnknown => '子セッションとその下もすべて削除されます。';
+  String get sessionsActionDeleteChildrenUnknown =>
+      '子セッションがある場合は、その下もすべて含めて削除されます。';
 
   @override
   String get sessionsActionDeleteCounting => '子セッションを数えています…';

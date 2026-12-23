@@ -98,6 +98,32 @@ void main() {
     }
   });
 
+  test('a source with its own creation keeps the adapter\'s capabilities', () {
+    SessionActionSource wrapped(String kind) {
+      final source = createSessionActionSource(
+        _profile(kind, kind),
+        _credential,
+        const _NeverProber(),
+        creation: const _NoCreation(),
+      );
+      addTearDown(source.close);
+      return source;
+    }
+
+    expect(
+      wrapped('claude').actionCapabilities.keys,
+      unorderedEquals([
+        SessionActionCapabilities.rename,
+        SessionActionCapabilities.delete,
+      ]),
+    );
+    expect(
+      wrapped('codex').actionCapabilities.keys,
+      unorderedEquals(SessionActionCapabilities.keys),
+    );
+    expect(wrapped('antigravity').actionCapabilities, isEmpty);
+  });
+
   test('the live directory sends Claude Code and Codex to unsupported or '
       'their adapter', () async {
     final directory = createSessionLiveDirectory()!;
@@ -179,6 +205,21 @@ void main() {
     expect(source, isNotNull);
     source?.close();
   });
+}
+
+final class _NoCreation implements SessionCreationPort {
+  const _NoCreation();
+
+  @override
+  Future<SessionActionReason> createReason() async =>
+      SessionActionReason.unavailable;
+
+  @override
+  Future<SessionCreateResult> create({
+    required String directory,
+    String? title,
+    Selection? initialSelection,
+  }) async => const SessionCreateResult(SessionActionOutcome.unavailable);
 }
 
 final class _NeverProber implements EndpointProber {

@@ -26,6 +26,19 @@ final class CodexActionSource implements SessionActionSource {
   late final CodexLease? _lease;
   bool _closed = false;
 
+  /// `deleteRunning` is assumed, not observed: no recording deletes a thread
+  /// during a turn.
+  static final _capabilities = {
+    for (final key in SessionActionCapabilities.keys)
+      key: Capability(
+        support: const OpenValue.known(Support.native),
+        verified: true,
+      ),
+  };
+
+  @override
+  Map<String, Capability> get actionCapabilities => _capabilities;
+
   @override
   Future<SessionActionSupport> support() async {
     final lease = _lease;

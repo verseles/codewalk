@@ -56,6 +56,9 @@ final class _CreationActions implements SessionActionSource {
   HarnessRef get harness => _source.harness;
 
   @override
+  Map<String, Capability> get actionCapabilities => _source.actionCapabilities;
+
+  @override
   Future<SessionActionSupport> support() async => SessionActionSupport(
     (await _source.support()).reason,
     createReason: await _creation.createReason(),
@@ -108,6 +111,8 @@ final class _NoSshActions implements SessionActionSource {
 
   @override
   final HarnessRef harness;
+  @override
+  Map<String, Capability> get actionCapabilities => const {};
   @override
   Future<SessionActionSupport> support() async =>
       const SessionActionSupport(SessionActionReason.unsupportedPlatform);

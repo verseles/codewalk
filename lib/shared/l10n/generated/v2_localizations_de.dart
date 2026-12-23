@@ -1646,6 +1646,11 @@ class V2LocalizationsDe extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'Damit wird \"$title\" endgültig gelöscht. Das Löschen wird abgelehnt, solange die Sitzung hier oder anderswo verwendet wird.';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'Damit werden auch $count untergeordnete Sitzungen und alles darunter gelöscht.';
   }
@@ -1657,7 +1662,7 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'Damit werden auch die untergeordneten Sitzungen und alles darunter gelöscht.';
+      'Etwaige untergeordnete Sitzungen und alles darunter werden ebenfalls gelöscht.';
 
   @override
   String get sessionsActionDeleteCounting =>

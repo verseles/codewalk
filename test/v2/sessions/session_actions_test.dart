@@ -41,9 +41,10 @@ void main() {
       SessionActionReason.none,
     ),
     Map<String, SessionViewState> viewStates = const {},
-    int children = 0,
+    int? children = 0,
+    Iterable<String> offers = SessionActionCapabilities.keys,
   }) async {
-    actions = FakeActionSource(endpointSupport: support);
+    actions = FakeActionSource(endpointSupport: support, offers: offers);
     final rig = CatalogRig();
     await rig.save('a');
     live = LiveDirectory();
@@ -381,8 +382,170 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.sessionsActionDelete));
     await tester.pumpAndSettle();
-    expect(find.textContaining('3'), findsWidgets);
+    expect(find.text(l10n.sessionsActionDeleteBody('First')), findsOneWidget);
+    expect(find.text(l10n.sessionsActionDeleteChildren(3)), findsOneWidget);
   });
+
+  /// Opens the first row's menu.
+  Future<void> openMenu(WidgetTester tester, CatalogSource source) async {
+    await tester.tap(
+      find.byKey(
+        ValueKey('session-actions-${source.row('first').info.ref.storageKey}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// The delete button of the open confirmation.
+  Finder confirmDelete(V2Localizations l10n) => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.widgetWithText(TextButton, l10n.commonDelete),
+  );
+
+  testWidgets('a failed child count keeps delete off until a retry answers', (
+    tester,
+  ) async {
+    final (source, l10n, _) = await open(tester, children: null);
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionDelete));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sessionsActionDeleteChildrenUnknown), findsOneWidget);
+    expect(tester.widget<TextButton>(confirmDelete(l10n)).onPressed, isNull);
+
+    actions.children = 2;
+    await tester.tap(find.text(l10n.chatRetry));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sessionsActionDeleteChildren(2)), findsOneWidget);
+    expect(find.text(l10n.chatRetry), findsNothing);
+    expect(actions.counted, 2);
+    await tester.tap(confirmDelete(l10n));
+    await tester.pumpAndSettle();
+    expect(actions.calls, contains('delete'));
+  });
+
+  testWidgets('a harness that does not count deletes without waiting', (
+    tester,
+  ) async {
+    final (source, l10n, _) = await open(
+      tester,
+      children: null,
+      offers: const [
+        SessionActionCapabilities.rename,
+        SessionActionCapabilities.delete,
+      ],
+    );
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionDelete));
+    await tester.pump();
+    expect(
+      find.text(l10n.sessionsActionDeleteBodyInUse('First')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.sessionsActionDeleteBody('First')), findsNothing);
+    expect(find.text(l10n.sessionsActionDeleteChildrenUnknown), findsOneWidget);
+    expect(find.text(l10n.sessionsActionDeleteCounting), findsNothing);
+    expect(tester.widget<TextButton>(confirmDelete(l10n)).onPressed, isNotNull);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.chatRetry), findsNothing);
+    expect(actions.counted, 0);
+    await tester.tap(confirmDelete(l10n));
+    await tester.pumpAndSettle();
+    expect(actions.calls, contains('delete'));
+  });
+
+  testWidgets('a source that no longer says it deletes keeps the strict '
+      'confirmation', (tester) async {
+    final (source, l10n, _) = await open(tester, children: null);
+    await openMenu(tester, source);
+    // The answer left between the menu and the dialog.
+    actions.actionCapabilities.clear();
+    await tester.tap(find.text(l10n.sessionsActionDelete));
+    await tester.pumpAndSettle();
+    expect(actions.counted, 1);
+    expect(tester.widget<TextButton>(confirmDelete(l10n)).onPressed, isNull);
+    expect(find.text(l10n.chatRetry), findsOneWidget);
+  });
+
+  for (final reason in [
+    SessionActionReason.none,
+    SessionActionReason.unavailable,
+  ]) {
+    testWidgets('an action the harness lacks is left out (${reason.name})', (
+      tester,
+    ) async {
+      final (source, l10n, _) = await open(
+        tester,
+        support: SessionActionSupport(reason),
+        offers: const [],
+      );
+      await openMenu(tester, source);
+      expect(find.text(l10n.sessionsActionRename), findsNothing);
+      expect(find.text(l10n.sessionsActionDelete), findsNothing);
+      final fork = tester.widget<PopupMenuItem<SessionRowAction>>(
+        find.ancestor(
+          of: find.text(l10n.sessionsActionFork),
+          matching: find.byType(PopupMenuItem<SessionRowAction>),
+        ),
+      );
+      expect(fork.enabled, reason == SessionActionReason.none);
+    });
+  }
+
+  testWidgets('a refused delete says so over the page', (tester) async {
+    final (source, l10n, _) = await open(tester);
+    actions.outcomes['delete'] = SessionActionOutcome.rejected;
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionDelete));
+    await tester.pumpAndSettle();
+    await tester.tap(confirmDelete(l10n));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(l10n.sessionsActionFailed),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  test(
+    'the OpenCode source has every action, and a failed count is null',
+    () async {
+      // The widget binding answers every request with 400 otherwise.
+      final overrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = overrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      var reads = 0;
+      server.listen((request) {
+        reads++;
+        request.response.statusCode = 500;
+        unawaited(request.response.close());
+      });
+      final source = createSessionActionSource(
+        EndpointProfile(
+          id: 'profile_a',
+          label: 'A',
+          endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+        ),
+        EndpointCredential(kind: EndpointAuthKind.password, secret: 'secret'),
+        FakeProber(),
+      );
+      addTearDown(source.close);
+      expect(
+        source.actionCapabilities.keys,
+        unorderedEquals(SessionActionCapabilities.keys),
+      );
+      expect(
+        source.actionCapabilities.values.every((c) => c.isAvailable),
+        isTrue,
+      );
+      final row = CatalogSource(profile('a')).row('one');
+      expect(await source.childCount(row), isNull);
+      expect(reads, greaterThan(0));
+    },
+  );
 
   Future<void> startDraft(
     WidgetTester tester,

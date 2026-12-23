@@ -256,6 +256,14 @@ void _fakeCodexSurfaces() {
     );
     expect(rig.actions.viewState(readRow), SessionViewState.read);
     expect(await rig.actions.childCount(readRow), 0);
+    expect(
+      rig.actions.actionCapabilities.keys,
+      unorderedEquals(SessionActionCapabilities.keys),
+    );
+    expect(
+      rig.actions.actionCapabilities.values.every((c) => c.isAvailable),
+      isTrue,
+    );
     fake.failNext('thread/fork', FakeFailure.refused);
     expect(
       (await rig.actions.fork(readRow)).outcome,

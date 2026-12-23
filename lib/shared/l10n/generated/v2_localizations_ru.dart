@@ -1625,6 +1625,11 @@ class V2LocalizationsRu extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'Это навсегда удалит \"$title\". Пока сессия используется здесь или в другом месте, удаление отклоняется.';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'Также будут удалены дочерние сессии ($count) и всё, что находится ниже них.';
   }
@@ -1636,7 +1641,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'Также будут удалены дочерние сессии и всё, что находится ниже них.';
+      'Дочерние сессии, если они есть, и всё, что находится ниже них, также будут удалены.';
 
   @override
   String get sessionsActionDeleteCounting => 'Считаем дочерние сессии…';

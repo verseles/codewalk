@@ -11,6 +11,7 @@ import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
@@ -45,6 +46,7 @@ Future<_App> _launch(
   WidgetTester tester, {
   Size size = const Size(1280, 800),
   FakeMetadataBackend? backend,
+  SessionActionSource? actions,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -64,6 +66,7 @@ Future<_App> _launch(
     endpointProber: FakeProber(),
     sessionCatalogFactory: rig.create,
     sessionLiveDirectory: () => directory,
+    sessionActionFactory: actions == null ? null : (_, _) => actions,
     draftStore: SessionDraftStore(payloads: payloads, index: metadata),
     workspaceDraftStore: WorkspaceDraftStore(
       payloads: payloads,
@@ -456,6 +459,56 @@ void main() {
     await _longPress(tester, app, 'one');
     expect(find.text(app.l10n.sessionsActionRename), findsOneWidget);
     await _dismissMenu(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a tab leaves out the actions its harness lacks (#672)', (
+    tester,
+  ) async {
+    _useMemoryPreferences();
+    final app = await _launch(
+      tester,
+      actions: FakeActionSource(offers: const []),
+    );
+    await _visit(tester, app, ['one', 'two']);
+
+    await _longPress(tester, app, 'one');
+    expect(find.text(app.l10n.sessionsActionFork), findsOneWidget);
+    expect(find.text(app.l10n.sessionsActionRename), findsNothing);
+    expect(find.text(app.l10n.sessionsActionDelete), findsNothing);
+    await _dismissMenu(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a rename refused from a tab says so over the page (#672)', (
+    tester,
+  ) async {
+    _useMemoryPreferences();
+    final actions = FakeActionSource()
+      ..outcomes['rename'] = SessionActionOutcome.rejected;
+    final app = await _launch(tester, actions: actions);
+    await _visit(tester, app, ['one', 'two']);
+
+    await _longPress(tester, app, 'one');
+    await tester.tap(find.text(app.l10n.sessionsActionRename));
+    await _settle(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Renamed',
+    );
+    await tester.tap(find.text(app.l10n.sessionsActionRenameSave));
+    await _settle(tester);
+    expect(actions.titles, ['Renamed']);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(app.l10n.sessionsActionFailed),
+      ),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -25,6 +25,7 @@ NEW_KEYS = (
     "sessionsActionRenameSave",
     "sessionsActionDeleteTitle",
     "sessionsActionDeleteBody",
+    "sessionsActionDeleteBodyInUse",
     "sessionsActionDeleteChildren",
     "sessionsActionDeleteChildrenAtLeast",
     "sessionsActionDeleteChildrenUnknown",

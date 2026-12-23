@@ -1605,6 +1605,11 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'এটি \"$title\" স্থায়ীভাবে মুছে ফেলবে। সেশনটি এখানে বা অন্য কোথাও ব্যবহৃত হলে মুছে ফেলা প্রত্যাখ্যান করা হয়।';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'এতে $countটি শিশু সেশন এবং তার নিচের সবকিছুও মুছে যাবে।';
   }
@@ -1616,7 +1621,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'এতে শিশু সেশন এবং তার নিচের সবকিছুও মুছে যাবে।';
+      'কোনো শিশু সেশন থাকলে সেগুলো এবং তার নিচের সবকিছুও মুছে যাবে।';
 
   @override
   String get sessionsActionDeleteCounting => 'শিশু সেশন গোনা হচ্ছে…';

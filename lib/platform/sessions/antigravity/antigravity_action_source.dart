@@ -83,6 +83,10 @@ final class AntigravityActionSource implements SessionActionSource {
   AntigravitySessions? _sessionsInstance;
   bool _closed = false;
 
+  /// ACP has no method to rename or delete a session.
+  @override
+  Map<String, Capability> get actionCapabilities => const {};
+
   SessionActionSupport _refusal(AntigravityServer server) =>
       SessionActionSupport(antigravityActionRefusal(server.assessment?.status));
 

@@ -320,13 +320,28 @@ final class FakeActionSource implements SessionActionSource {
     this.endpointSupport = const SessionActionSupport(SessionActionReason.none),
     this.children = 0,
     Map<String, SessionViewState> viewStates = const {},
-  }) : viewStates = {...viewStates};
+    Iterable<String> offers = SessionActionCapabilities.keys,
+  }) : viewStates = {...viewStates},
+       actionCapabilities = {
+         for (final key in offers)
+           key: Capability(
+             support: const OpenValue.known(Support.native),
+             verified: true,
+           ),
+       };
+
+  /// What the harness has; every action by default.
+  @override
+  final Map<String, Capability> actionCapabilities;
 
   /// The endpoint's support for the actions.
   SessionActionSupport endpointSupport;
 
   /// The direct children of a row, or null when the count cannot be read.
   int? children;
+
+  /// How many times the children were asked for.
+  int counted = 0;
 
   /// The unread marker of a row, by its storage key.
   Map<String, SessionViewState> viewStates = {};
@@ -363,7 +378,10 @@ final class FakeActionSource implements SessionActionSource {
       viewStates[row.info.ref.storageKey] ?? SessionViewState.unknown;
 
   @override
-  Future<int?> childCount(SessionSummary row) async => children;
+  Future<int?> childCount(SessionSummary row) async {
+    counted++;
+    return children;
+  }
 
   /// The directories the created sessions asked for.
   final created = <String>[];

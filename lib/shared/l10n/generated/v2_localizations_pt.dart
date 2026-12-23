@@ -1633,6 +1633,11 @@ class V2LocalizationsPt extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'Isto exclui \"$title\" definitivamente. A exclusão é recusada enquanto a sessão estiver em uso, aqui ou em outro lugar.';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'Isto também exclui $count sessões filhas e tudo abaixo delas.';
   }
@@ -1644,7 +1649,7 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'Isto também exclui as sessões filhas e tudo abaixo delas.';
+      'Sessões filhas, se houver, e tudo abaixo delas também são excluídas.';
 
   @override
   String get sessionsActionDeleteCounting => 'Contando as sessões filhas…';

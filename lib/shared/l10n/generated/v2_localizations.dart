@@ -3002,6 +3002,12 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
+  /// **'This deletes \"{title}\" for good. It is refused while the session is in use, here or elsewhere.'**
+  String sessionsActionDeleteBodyInUse(Object title);
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
   /// **'This also deletes {count} child sessions and everything below them.'**
   String sessionsActionDeleteChildren(Object count);
 
@@ -3014,7 +3020,7 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
-  /// **'This also deletes the child sessions and everything below them.'**
+  /// **'Any child sessions and everything below them are deleted too.'**
   String get sessionsActionDeleteChildrenUnknown;
 
   /// V2 bounded read-only session catalog

@@ -28,6 +28,11 @@ final class SessionCatalogActions {
   /// The endpoint's support for the session actions.
   SessionActionSupport get actionSupport => commands.support;
 
+  /// Whether the harness has the action [capability] names at all, whether or
+  /// not it can run now.
+  bool offers(String capability) =>
+      commands.source?.actionCapabilities[capability]?.isAvailable == true;
+
   /// The outcome of the last command that did not go through.
   SessionActionOutcome? get actionFailure => commands.failure;
 
@@ -108,7 +113,7 @@ final class SessionCatalogActions {
       run(row, (source) => source.markViewed(row));
 
   /// The direct children of the row, for the cascade warning. Null when the
-  /// count could not be read.
+  /// read failed.
   Future<int?> childCount(SessionSummary row) async =>
       commands.source?.childCount(row);
 

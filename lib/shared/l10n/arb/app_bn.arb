@@ -1413,6 +1413,10 @@
   "@sessionsActionDeleteBody": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionDeleteBodyInUse": "এটি \"{title}\" স্থায়ীভাবে মুছে ফেলবে। সেশনটি এখানে বা অন্য কোথাও ব্যবহৃত হলে মুছে ফেলা প্রত্যাখ্যান করা হয়।",
+  "@sessionsActionDeleteBodyInUse": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteChildren": "এতে {count}টি শিশু সেশন এবং তার নিচের সবকিছুও মুছে যাবে।",
   "@sessionsActionDeleteChildren": {
     "description": "V2 bounded read-only session catalog"
@@ -1421,7 +1425,7 @@
   "@sessionsActionDeleteChildrenAtLeast": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionDeleteChildrenUnknown": "এতে শিশু সেশন এবং তার নিচের সবকিছুও মুছে যাবে।",
+  "sessionsActionDeleteChildrenUnknown": "কোনো শিশু সেশন থাকলে সেগুলো এবং তার নিচের সবকিছুও মুছে যাবে।",
   "@sessionsActionDeleteChildrenUnknown": {
     "description": "V2 bounded read-only session catalog"
   },

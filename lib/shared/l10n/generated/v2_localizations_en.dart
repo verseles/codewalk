@@ -1613,6 +1613,11 @@ class V2LocalizationsEn extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'This deletes \"$title\" for good. It is refused while the session is in use, here or elsewhere.';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'This also deletes $count child sessions and everything below them.';
   }
@@ -1624,7 +1629,7 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'This also deletes the child sessions and everything below them.';
+      'Any child sessions and everything below them are deleted too.';
 
   @override
   String get sessionsActionDeleteCounting => 'Counting the child sessions…';

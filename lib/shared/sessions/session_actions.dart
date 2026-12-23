@@ -121,6 +121,11 @@ final class SessionCreateResult {
 abstract interface class SessionActionSource {
   HarnessRef get harness;
 
+  /// What the harness has, by [SessionActionCapabilities] key: fixed by the
+  /// adapter and known before any probe. [support] says whether it can run
+  /// now.
+  Map<String, Capability> get actionCapabilities;
+
   /// The endpoint's support for the actions.
   ///
   /// The version is the one the profile's own probe observed, so the
@@ -130,8 +135,9 @@ abstract interface class SessionActionSource {
   /// The unread marker of one row, from the endpoint's own epochs.
   SessionViewState viewState(SessionSummary row);
 
-  /// The direct children of one row, for the cascade warning. Null when the
-  /// count could not be read.
+  /// The direct children of one row, for the cascade warning. Null only when
+  /// the read failed; asked only of a harness that has
+  /// [SessionActionCapabilities.countChildren].
   Future<int?> childCount(SessionSummary row);
 
   /// Creates a session at the given canonical directory.

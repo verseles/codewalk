@@ -1993,6 +1993,10 @@
   "@sessionsActionDeleteBody": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionDeleteBodyInUse": "This deletes \"{title}\" for good. It is refused while the session is in use, here or elsewhere.",
+  "@sessionsActionDeleteBodyInUse": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteChildren": "This also deletes {count} child sessions and everything below them.",
   "@sessionsActionDeleteChildren": {
     "description": "V2 bounded read-only session catalog"
@@ -2001,7 +2005,7 @@
   "@sessionsActionDeleteChildrenAtLeast": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionDeleteChildrenUnknown": "This also deletes the child sessions and everything below them.",
+  "sessionsActionDeleteChildrenUnknown": "Any child sessions and everything below them are deleted too.",
   "@sessionsActionDeleteChildrenUnknown": {
     "description": "V2 bounded read-only session catalog"
   },

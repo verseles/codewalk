@@ -141,6 +141,7 @@ void main() {
       (await actions.create(directory: harness.project)).outcome,
       SessionActionOutcome.unavailable,
     );
+    expect(actions.actionCapabilities, isEmpty);
     expect(await actions.rename(row, 'New'), SessionActionOutcome.unavailable);
     expect(await actions.delete(row), SessionActionOutcome.unavailable);
     expect(

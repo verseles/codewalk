@@ -79,6 +79,23 @@ abstract final class SessionListCapabilities {
   static const keys = <String>[search];
 }
 
+/// Canonical capability keys for what a harness can do with a listed
+/// session (v2-plan §6.7, #672). An action it lacks is not offered.
+abstract final class SessionActionCapabilities {
+  static const rename = 'history.rename';
+  static const delete = 'history.delete';
+
+  /// Telling how many child sessions a delete takes with it. Without it the
+  /// confirmation warns without a number instead of waiting for one.
+  static const countChildren = 'history.countChildren';
+
+  /// Deleting a session in use, which stops its turn. Without it such a
+  /// delete is refused, and the confirmation says so.
+  static const deleteRunning = 'history.deleteRunning';
+
+  static const keys = <String>[rename, delete, countChildren, deleteRunning];
+}
+
 /// Canonical capability keys for interactive terminals and one-shot composer
 /// shell execution (v2-plan §6.7, #291).
 abstract final class TerminalCapabilities {

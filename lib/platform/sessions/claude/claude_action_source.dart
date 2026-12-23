@@ -6,6 +6,7 @@ import 'package:harness_claude/harness_claude.dart';
 import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/sessions/session_actions.dart';
 import '../../../shared/sessions/session_live_source.dart';
+import 'claude_composer_catalog.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 
@@ -81,6 +82,16 @@ final class ClaudeActionSource implements SessionActionSource {
   late final ClaudeLease? _lease;
   ClaudeSessions? _sessionsInstance;
   bool _closed = false;
+
+  /// The subagent conversations are not counted, and a conversation in use is
+  /// refused instead of stopped.
+  static final _capabilities = {
+    SessionActionCapabilities.rename: claudeNativeCapability,
+    SessionActionCapabilities.delete: claudeNativeCapability,
+  };
+
+  @override
+  Map<String, Capability> get actionCapabilities => _capabilities;
 
   SessionActionSupport _refusal(ClaudeServer server) =>
       SessionActionSupport(claudeActionRefusal(server.assessment?.status));

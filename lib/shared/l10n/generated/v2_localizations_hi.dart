@@ -1614,6 +1614,11 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return 'यह \"$title\" को स्थायी रूप से हटा देता है। जब तक सत्र यहाँ या कहीं और उपयोग में है, हटाना अस्वीकार किया जाता है।';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return 'यह $count चाइल्ड सत्र और उनके नीचे की हर चीज़ भी हटा देता है।';
   }
@@ -1625,7 +1630,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get sessionsActionDeleteChildrenUnknown =>
-      'यह चाइल्ड सत्र और उनके नीचे की हर चीज़ भी हटा देता है।';
+      'यदि कोई चाइल्ड सत्र हों, तो वे और उनके नीचे की हर चीज़ भी हटा दी जाती है।';
 
   @override
   String get sessionsActionDeleteCounting => 'चाइल्ड सत्र गिने जा रहे हैं…';

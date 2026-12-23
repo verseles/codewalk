@@ -299,13 +299,16 @@ description of this code.
 - **When** the row's overflow control is opened
 - **Then** it offers mark as viewed (only on a row the endpoint reports as unread), rename, fork from here and delete
 - **Then** an action the connected endpoint's own version does not define is disabled and shows the reason, and a command already running for that row disables the control
+- **Then** rename and delete are left out where the harness has no such action, in the list, in a tab's menu and in the title's, also while its server cannot be reached
 - **Then** the unread marker is the endpoint's own: the session went idle and that transition was not seen yet
 - **Then** a rename refuses an empty title locally, and the new title appears after the next authoritative read
-- **Then** a delete asks for a confirmation that names the session, says the action cannot be undone and that a running turn is stopped, and warns with the real number of child sessions; the confirmation waits for that count
+- **Then** a delete asks for a confirmation that names the session, says the action cannot be undone, and says whether a running turn is stopped or the delete is refused while the session is in use
+- **Then** where the harness counts child sessions, the confirmation warns with their real number and waits for it, and a count that failed keeps Delete off and offers a retry; where it does not count them, the warning has no number and Delete is available at once
 - **Then** a fork copies the whole session history, because a catalog row has no message position
 - **Then** no command patches a row: the effect is observed by the next authoritative read, and a refused or uncertain command leaves the rows as the endpoint last answered them
 - **Then** the command is checked again right before it is sent: a profile, a credential, an endpoint version, the currency of the rows or the row itself that changed while the dialog was open refuses the command
 - **Then** a command whose answer was lost is reconciled by the next authoritative read and never sent again, and the list says that the command did not go through
+- **Then** a command that was refused or not sent also says that it did not go through in a message over the page, wherever the menu was opened
 - **Then** the unread marker follows the endpoint's own idle transitions: a session that finishes while the list is open is marked unread without a manual refresh
 
 ### V2 session creation
@@ -1114,7 +1117,7 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** Allow all, on by default, answers each ordinary tool permission once, one at a time, only while the conversation is open in the app; it never answers a question or a plan approval, and it saves no persistent rule
 - **Then** stopping shows "Stop requested…" until the turn ends; a prompt waiting in the queue can be cancelled before it runs
 - **Then** a prompt whose answer was lost is sent again with the same message identity, and Claude Code does not run that identity twice, so the prompt never runs twice
-- **Then** renaming and deleting work from the list without starting anything, and are refused while the conversation is running here or held by another process elsewhere; Continue in a copy starts a new conversation in the same project, titled with the localized "(copy)" suffix, and copies its uploaded attachments into the copy's private uploads folder with their paths rewritten; the copy is removed if that fails
+- **Then** renaming and deleting work from the list without starting anything, and are refused while the conversation is running here or held by another process elsewhere; the delete confirmation says so and warns, without a number, that the subagent conversations go too, and the delete also removes the uploads and run journals CodeWalk kept for that conversation; Continue in a copy starts a new conversation in the same project, titled with the localized "(copy)" suffix, and copies its uploaded attachments into the copy's private uploads folder with their paths rewritten; the copy is removed if that fails
 - **Then** undo restores the project's files to the checkpoint of the message it is pressed on and keeps the conversation whole; the app first confirms that only files are restored and sends nothing without that confirmation; there is no redo
 - **Then** a goal can be started, as an objective of up to 4,000 characters sent to Claude Code, from the composer's Goal control as on other servers or typed as `/goal <objective>`; it shows as met once Claude Code reports its condition met, in the open conversation and on reopening, and a queued goal that is cancelled before it starts leaves the previous goal in place; `/goal clear` is not taken as an objective; there is no pause, resume or clear for it here, and a read-only conversation shows the goal's status without starting one
 - **Then** the conversation's title at the top is the one the list shows, taken from the transcript or the name another `claude` process gave it, never a generic "Claude Code"

@@ -60,6 +60,17 @@ final class _NativeSource implements SessionActionSource {
   String? _version;
   bool _closed = false;
 
+  static final _capabilities = {
+    for (final key in SessionActionCapabilities.keys)
+      key: Capability(
+        support: const OpenValue.known(Support.native),
+        verified: true,
+      ),
+  };
+
+  @override
+  Map<String, Capability> get actionCapabilities => _capabilities;
+
   @override
   Future<SessionActionSupport> support() async {
     final known = _support;

@@ -1521,6 +1521,11 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
+  String sessionsActionDeleteBodyInUse(Object title) {
+    return '这将永久删除“$title”。会话在此处或其他地方使用期间，删除会被拒绝。';
+  }
+
+  @override
   String sessionsActionDeleteChildren(Object count) {
     return '这还会删除 $count 个子会话及其下的一切。';
   }
@@ -1531,7 +1536,7 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
-  String get sessionsActionDeleteChildrenUnknown => '这还会删除子会话及其下的一切。';
+  String get sessionsActionDeleteChildrenUnknown => '如有子会话，它们及其下的一切也会被删除。';
 
   @override
   String get sessionsActionDeleteCounting => '正在统计子会话…';

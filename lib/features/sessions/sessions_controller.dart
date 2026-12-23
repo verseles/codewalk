@@ -347,6 +347,9 @@ class SessionsController extends ChangeNotifier {
   /// The endpoint's support for the session actions.
   SessionActionSupport get actionSupport => _actionsApi.actionSupport;
 
+  /// Whether the harness has a [SessionActionCapabilities] action at all; one
+  /// it lacks is left out, not disabled.
+  bool offersAction(String capability) => _actionsApi.offers(capability);
 
   /// The outcome of the last command that did not go through.
   SessionActionOutcome? get actionFailure => _actionsApi.actionFailure;

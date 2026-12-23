@@ -1413,6 +1413,10 @@
   "@sessionsActionDeleteBody": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionDeleteBodyInUse": "Cela supprime \"{title}\" définitivement. La suppression est refusée tant que la session est utilisée, ici ou ailleurs.",
+  "@sessionsActionDeleteBodyInUse": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteChildren": "Cela supprime aussi {count} sessions enfants et tout ce qu''elles contiennent.",
   "@sessionsActionDeleteChildren": {
     "description": "V2 bounded read-only session catalog"
@@ -1421,7 +1425,7 @@
   "@sessionsActionDeleteChildrenAtLeast": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionDeleteChildrenUnknown": "Cela supprime aussi les sessions enfants et tout ce qu''elles contiennent.",
+  "sessionsActionDeleteChildrenUnknown": "Les éventuelles sessions enfants et tout ce qu''elles contiennent sont aussi supprimés.",
   "@sessionsActionDeleteChildrenUnknown": {
     "description": "V2 bounded read-only session catalog"
   },
