@@ -84,6 +84,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
+import '../shared/voice/voice_send_words.dart';
 import 'app_dependencies.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
@@ -453,6 +454,7 @@ AppDependencies createAppDependencies({
           voiceDictionary,
         ),
     voiceDictionary: voiceDictionary,
+    voiceSendWords: VoiceSendWords(metadata: metadata),
     localStt: speechDictation == null ? LocalSttController.instance : null,
     attachmentBlobs: blobs,
     attachmentStaging: staging,
@@ -530,6 +532,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.quickReplies?.initialize();
   await dependencies.goalsSeen?.initialize();
   await dependencies.voiceDictionary?.load();
+  await dependencies.voiceSendWords?.load();
   await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();

@@ -7528,6 +7528,78 @@ abstract class V2Localizations {
   /// **'The dictionary could not be saved.'**
   String get voiceDictionaryNotSaved;
 
+  /// Above the composer, before a dictated message goes (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'Sending in {seconds} s'**
+  String composerSendCountdown(int seconds);
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'Send words'**
+  String get voiceSendWordsTitle;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'Words that send the message when you say them'**
+  String get voiceSendWordsDescription;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'End what you dictate with one of these words and pause. The microphone stops, the word is left out, and the message goes after 3 seconds unless you cancel. It only works while the microphone is listening.'**
+  String get voiceSendWordsInfo;
+
+  /// Send words to pick from, at least 4 letters each, divided by |; the first is a rare one (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'over and out|over|roger that|send message'**
+  String get voiceSendWordsSuggestions;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'Your own word or phrase'**
+  String get voiceSendWordsOwn;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 4 letters. A word as short as “OK” could send a message by accident.'**
+  String get voiceSendWordsTooShort;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'“{word}” often ends an ordinary sentence. A rarer one, such as “{example}”, is safer.'**
+  String voiceSendWordsCommon(String word, String example);
+
+  /// Words that often end a sentence, at least 4 letters each, divided by | (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'send|send it|message|done|finished|ready|okay|alright|right|good|great|thanks|thank you|please|yeah|stop|enter|submit|that is it'**
+  String get voiceSendWordsCommonList;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'The recognition you chose writes only after you stop the microphone, so the send word counts once you stop it.'**
+  String get voiceSendWordsAfterStop;
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'For hands-free use, choose {model} in the Recognition tab: it hears the send word while you speak and listens through your pauses.'**
+  String voiceSendWordsTryLive(String model);
+
+  /// Send words (#669)
+  ///
+  /// In en, this message translates to:
+  /// **'The send words could not be saved.'**
+  String get voiceSendWordsNotSaved;
+
   /// Settings > Voice input, dictation through a speech-to-text service (#639)
   ///
   /// In en, this message translates to:

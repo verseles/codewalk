@@ -4049,6 +4049,51 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceDictionaryNotSaved => '无法保存词典。';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds 秒后发送';
+  }
+
+  @override
+  String get voiceSendWordsTitle => '发送词';
+
+  @override
+  String get voiceSendWordsDescription => '说出后即发送消息的词语';
+
+  @override
+  String get voiceSendWordsInfo =>
+      '口述结束时说出其中一个词，然后停顿一下。麦克风会停止，该词会被去掉，如果你不取消，消息会在 3 秒后发送。仅在麦克风聆听时有效。';
+
+  @override
+  String get voiceSendWordsSuggestions => '通话完毕|完毕发送|发送消息|可以发送了';
+
+  @override
+  String get voiceSendWordsOwn => '自定义词语或短语';
+
+  @override
+  String get voiceSendWordsTooShort => '请至少使用 4 个字。像“OK”这样短的词可能会误发消息。';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word”常出现在普通句子的结尾。换成“$example”这样少见的词更稳妥。';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      '发送一下|请你发送|没有问题|没问题了|就这样吧|就是这样|我知道了|好的谢谢|非常感谢|麻烦你了';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      '你选择的识别方式只在麦克风停止后才输入文字，因此发送词在你停止麦克风后才生效。';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return '想要免手操作，请在“识别”标签页中选择 $model：它在你说话时就能听到发送词，停顿时也会继续聆听。';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => '无法保存发送词。';
+
+  @override
   String get voiceApiTitle => '在线服务';
 
   @override

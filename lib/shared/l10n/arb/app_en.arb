@@ -5154,6 +5154,72 @@
   "@voiceDictionaryNotSaved": {
     "description": "Shown when a dictionary change could not be saved"
   },
+  "composerSendCountdown": "Sending in {seconds} s",
+  "@composerSendCountdown": {
+    "description": "Above the composer, before a dictated message goes (#669)",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceSendWordsTitle": "Send words",
+  "@voiceSendWordsTitle": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsDescription": "Words that send the message when you say them",
+  "@voiceSendWordsDescription": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsInfo": "End what you dictate with one of these words and pause. The microphone stops, the word is left out, and the message goes after 3 seconds unless you cancel. It only works while the microphone is listening.",
+  "@voiceSendWordsInfo": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsSuggestions": "over and out|over|roger that|send message",
+  "@voiceSendWordsSuggestions": {
+    "description": "Send words to pick from, at least 4 letters each, divided by |; the first is a rare one (#669)"
+  },
+  "voiceSendWordsOwn": "Your own word or phrase",
+  "@voiceSendWordsOwn": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsTooShort": "Use at least 4 letters. A word as short as “OK” could send a message by accident.",
+  "@voiceSendWordsTooShort": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsCommon": "“{word}” often ends an ordinary sentence. A rarer one, such as “{example}”, is safer.",
+  "@voiceSendWordsCommon": {
+    "description": "Send words (#669)",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceSendWordsCommonList": "send|send it|message|done|finished|ready|okay|alright|right|good|great|thanks|thank you|please|yeah|stop|enter|submit|that is it",
+  "@voiceSendWordsCommonList": {
+    "description": "Words that often end a sentence, at least 4 letters each, divided by | (#669)"
+  },
+  "voiceSendWordsAfterStop": "The recognition you chose writes only after you stop the microphone, so the send word counts once you stop it.",
+  "@voiceSendWordsAfterStop": {
+    "description": "Send words (#669)"
+  },
+  "voiceSendWordsTryLive": "For hands-free use, choose {model} in the Recognition tab: it hears the send word while you speak and listens through your pauses.",
+  "@voiceSendWordsTryLive": {
+    "description": "Send words (#669)",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceSendWordsNotSaved": "The send words could not be saved.",
+  "@voiceSendWordsNotSaved": {
+    "description": "Send words (#669)"
+  },
   "voiceApiTitle": "Online service",
   "@voiceApiTitle": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"

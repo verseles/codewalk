@@ -11,13 +11,16 @@ import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/stt_model_catalog.dart';
 import '../../shared/voice/tinyasr_catalog.dart';
 import '../../shared/voice/voice_dictionary.dart';
+import '../../shared/voice/voice_send_words.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'voice_api_section.dart';
 import 'voice_dictionary_section.dart';
+import 'voice_send_words_section.dart';
 
 /// Settings > Voice input (#625, #640): what the mic dictates with, the local
 /// speech models, downloaded here on request, and the service it can send to
-/// instead (#639).
+/// instead (#639); then the user's dictionary, and the words that send a
+/// dictated message (#669), the one part iOS and the Web have.
 class VoiceInputSettingsPage extends StatelessWidget {
   const VoiceInputSettingsPage({super.key, this.controller});
 
@@ -28,32 +31,42 @@ class VoiceInputSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller ?? LocalSttController.instance;
     final l10n = context.v2L10n;
-    if (c == null) return const SizedBox.shrink();
-    final dictionary = context.read<VoiceDictionary?>();
-    final models = _Recognition(controller: c);
-    if (dictionary == null) return models;
+    final dictionary = c == null ? null : context.read<VoiceDictionary?>();
+    final sendWords = context.read<VoiceSendWords?>();
+    final sections = [
+      if (c != null)
+        ('recognition', l10n.voiceInputRecognition, _Recognition(controller: c)),
+      if (dictionary != null)
+        (
+          'dictionary',
+          l10n.voiceDictionaryTitle,
+          VoiceDictionarySection(dictionary: dictionary),
+        ),
+      if (sendWords != null)
+        (
+          'send-words',
+          l10n.voiceSendWordsTitle,
+          VoiceSendWordsSection(words: sendWords, models: c),
+        ),
+    ];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    if (sections.length == 1) return sections.single.$3;
     return DefaultTabController(
-      length: 2,
+      length: sections.length,
       child: Column(
         children: [
           TabBar(
+            // Three names in any language outgrow a third of a phone.
+            isScrollable: true,
+            tabAlignment: TabAlignment.center,
             tabs: [
-              Tab(
-                key: const ValueKey('voice-input-tab-recognition'),
-                text: l10n.voiceInputRecognition,
-              ),
-              Tab(
-                key: const ValueKey('voice-input-tab-dictionary'),
-                text: l10n.voiceDictionaryTitle,
-              ),
+              for (final (name, title, _) in sections)
+                Tab(key: ValueKey('voice-input-tab-$name'), text: title),
             ],
           ),
           Expanded(
             child: TabBarView(
-              children: [
-                models,
-                VoiceDictionarySection(dictionary: dictionary),
-              ],
+              children: [for (final (_, _, section) in sections) section],
             ),
           ),
         ],

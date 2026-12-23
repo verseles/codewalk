@@ -4284,6 +4284,53 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceDictionaryNotSaved => 'অভিধান সংরক্ষণ করা যায়নি।';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds সেকেন্ডে পাঠানো হবে';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'পাঠানোর শব্দ';
+
+  @override
+  String get voiceSendWordsDescription => 'যে শব্দ বললে বার্তা পাঠানো হয়';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'আপনার কথা এই শব্দগুলোর একটি দিয়ে শেষ করে একটু থামুন। মাইক থেমে যায়, শব্দটি বাদ দেওয়া হয় এবং বাতিল না করলে ৩ সেকেন্ড পর বার্তা চলে যায়। মাইক শোনার সময়েই কেবল এটি কাজ করে।';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'বার্তা শেষ|ওভার অ্যান্ড আউট|মেসেজ পাঠাও|বার্তা পাঠাও';
+
+  @override
+  String get voiceSendWordsOwn => 'আপনার নিজের শব্দ বা বাক্যাংশ';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'অন্তত ৪টি অক্ষর দিন। “OK”-র মতো ছোট শব্দ ভুল করে বার্তা পাঠিয়ে দিতে পারে।';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” প্রায়ই সাধারণ বাক্যের শেষে আসে। “$example”-এর মতো কম ব্যবহৃত শব্দ বেশি নিরাপদ।';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'পাঠিয়ে দাও|করে দাও|হয়ে গেছে|শেষ হয়েছে|ঠিক আছে|ধন্যবাদ|দয়া করে|এখন পাঠাও';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'আপনার বেছে নেওয়া শনাক্তকরণ মাইক থামানোর পরেই লেখে, তাই পাঠানোর শব্দটি মাইক থামালে কাজ করে।';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'হাত ছাড়া ব্যবহারের জন্য শনাক্তকরণ ট্যাবে $model বেছে নিন: আপনি বলার সময়ই এটি পাঠানোর শব্দ শোনে এবং আপনি থামলেও শুনতে থাকে।';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'পাঠানোর শব্দ সংরক্ষণ করা যায়নি।';
+
+  @override
   String get voiceApiTitle => 'অনলাইন পরিষেবা';
 
   @override

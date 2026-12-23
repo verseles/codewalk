@@ -4363,6 +4363,55 @@ class V2LocalizationsFr extends V2Localizations {
       'Impossible d’enregistrer le dictionnaire.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Envoi dans $seconds s';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Mots d’envoi';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Des mots qui envoient le message quand vous les dites';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Terminez votre dictée par l’un de ces mots et marquez une pause. Le micro s’arrête, le mot est retiré et le message part après 3 secondes, sauf si vous annulez. Cela ne fonctionne que pendant que le micro écoute.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'message terminé|terminé|tu peux envoyer|envoie le message';
+
+  @override
+  String get voiceSendWordsOwn => 'Votre propre mot ou expression';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Utilisez au moins 4 lettres. Un mot aussi court que « OK » pourrait envoyer un message par accident.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '« $word » termine souvent une phrase ordinaire. Un mot plus rare, comme « $example », est plus sûr.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'envoyer|envoie|envoyez|message|fini|prêt|voilà|okay|bien|parfait|d’accord|merci|s’il te plaît|s’il vous plaît|c’est bon|maintenant';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'La reconnaissance choisie n’écrit qu’après l’arrêt du micro : le mot d’envoi compte une fois le micro arrêté.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Pour un usage mains libres, choisissez $model dans l’onglet Reconnaissance : il entend le mot d’envoi pendant que vous parlez et continue d’écouter pendant vos pauses.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved =>
+      'Impossible d’enregistrer les mots d’envoi.';
+
+  @override
   String get voiceApiTitle => 'Service en ligne';
 
   @override

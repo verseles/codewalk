@@ -4299,6 +4299,54 @@ class V2LocalizationsEn extends V2Localizations {
   String get voiceDictionaryNotSaved => 'The dictionary could not be saved.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Sending in $seconds s';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Send words';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Words that send the message when you say them';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'End what you dictate with one of these words and pause. The microphone stops, the word is left out, and the message goes after 3 seconds unless you cancel. It only works while the microphone is listening.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'over and out|over|roger that|send message';
+
+  @override
+  String get voiceSendWordsOwn => 'Your own word or phrase';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Use at least 4 letters. A word as short as “OK” could send a message by accident.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” often ends an ordinary sentence. A rarer one, such as “$example”, is safer.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'send|send it|message|done|finished|ready|okay|alright|right|good|great|thanks|thank you|please|yeah|stop|enter|submit|that is it';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'The recognition you chose writes only after you stop the microphone, so the send word counts once you stop it.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'For hands-free use, choose $model in the Recognition tab: it hears the send word while you speak and listens through your pauses.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'The send words could not be saved.';
+
+  @override
   String get voiceApiTitle => 'Online service';
 
   @override

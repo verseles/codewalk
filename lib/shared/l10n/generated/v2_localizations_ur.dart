@@ -4287,6 +4287,54 @@ class V2LocalizationsUr extends V2Localizations {
   String get voiceDictionaryNotSaved => 'لغت محفوظ نہیں ہو سکی۔';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds سیکنڈ میں بھیجا جائے گا';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'بھیجنے کے الفاظ';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'وہ الفاظ جنہیں بولنے پر پیغام بھیج دیا جاتا ہے';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'اپنی بات ان میں سے کسی لفظ پر ختم کریں اور ذرا رکیں۔ مائیک رک جاتا ہے، وہ لفظ نکال دیا جاتا ہے اور منسوخ نہ کرنے پر 3 سیکنڈ بعد پیغام چلا جاتا ہے۔ یہ صرف اس وقت کام کرتا ہے جب مائیک سن رہا ہو۔';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'پیغام ختم|اوور اینڈ آؤٹ|پیغام بھیجو|میسج بھیج دو';
+
+  @override
+  String get voiceSendWordsOwn => 'آپ کا اپنا لفظ یا فقرہ';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'کم از کم 4 حروف رکھیں۔ “OK” جتنا چھوٹا لفظ غلطی سے پیغام بھیج سکتا ہے۔';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” اکثر عام جملوں کے آخر میں آتا ہے۔ “$example” جیسا کم استعمال ہونے والا لفظ زیادہ محفوظ ہے۔';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'بھیج دو|بھیجو|پیغام|کر دو|ہو گیا|ختم ہو گیا|ٹھیک ہے|شکریہ|مہربانی|براہ کرم';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'آپ کی منتخب کردہ شناخت مائیک روکنے کے بعد ہی لکھتی ہے، اس لیے بھیجنے کا لفظ مائیک روکنے پر کام کرتا ہے۔';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'ہاتھ لگائے بغیر استعمال کے لیے شناخت ٹیب میں $model منتخب کریں: یہ بولتے وقت ہی بھیجنے کا لفظ سن لیتا ہے اور آپ کے رکنے پر بھی سنتا رہتا ہے۔';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'بھیجنے کے الفاظ محفوظ نہیں ہو سکے۔';
+
+  @override
   String get voiceApiTitle => 'آن لائن سروس';
 
   @override

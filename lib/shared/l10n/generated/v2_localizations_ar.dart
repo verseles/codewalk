@@ -4258,6 +4258,53 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceDictionaryNotSaved => 'تعذّر حفظ القاموس.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'سيُرسل خلال $seconds ث';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'كلمات الإرسال';
+
+  @override
+  String get voiceSendWordsDescription => 'كلمات ترسل الرسالة عندما تقولها';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'اختم ما تمليه بإحدى هذه الكلمات ثم توقف قليلاً. يتوقف الميكروفون وتُحذف الكلمة وتُرسل الرسالة بعد 3 ثوانٍ ما لم تلغِ. يعمل هذا فقط أثناء استماع الميكروفون.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'انتهى الإرسال|أرسل الرسالة|يمكنك الإرسال|أرسلها الآن';
+
+  @override
+  String get voiceSendWordsOwn => 'كلمتك أو عبارتك الخاصة';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'استخدم 4 أحرف على الأقل. كلمة قصيرة مثل “OK” قد ترسل رسالة دون قصد.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return 'كثيراً ما تنتهي الجمل العادية بـ“$word”. كلمة أندر مثل “$example” أكثر أماناً.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'أرسل|إرسال|رسالة|تمام|جاهز|انتهيت|حسنا|حسناً|موافق|شكرا|شكراً|من فضلك|لو سمحت|الآن';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'التعرّف الذي اخترته يكتب فقط بعد إيقاف الميكروفون، لذلك تُحتسب كلمة الإرسال عند إيقافه.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'للاستخدام دون يدين، اختر $model في تبويب التعرّف: يسمع كلمة الإرسال أثناء كلامك ويواصل الاستماع خلال توقفاتك.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'تعذّر حفظ كلمات الإرسال.';
+
+  @override
   String get voiceApiTitle => 'خدمة عبر الإنترنت';
 
   @override

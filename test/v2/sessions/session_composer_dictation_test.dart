@@ -9,6 +9,7 @@ import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
+import 'package:codewalk/shared/voice/voice_send_words.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -37,13 +38,16 @@ final class _Shell implements SessionShellRunPort {
   }
 }
 
-/// A dictated message in the live composer: the mark it is sent with (#659).
+/// A dictated message in the live composer: the mark it is sent with (#659)
+/// and the words that send it (#669).
 void main() {
   late SessionLiveController live;
   late LiveHandle handle;
   late FakeOutbox outbox;
   late FakeDictation dictation;
   late SessionDraftStore drafts;
+  late VoiceSendWords sendWords;
+  late ValueNotifier<bool> shown;
 
   Future<void> open(
     WidgetTester tester, {
@@ -67,6 +71,8 @@ void main() {
     final directory = LiveDirectory();
     outbox = FakeOutbox();
     dictation = FakeDictation();
+    sendWords = VoiceSendWords();
+    shown = ValueNotifier(true);
     live = SessionLiveController(
       hosts: rig.hosts,
       profile: profile('a'),
@@ -101,18 +107,30 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      Provider<SpeechDictation?>.value(
-        value: dictation,
+      MultiProvider(
+        providers: [
+          Provider<SpeechDictation?>.value(value: dictation),
+          ListenableProvider<VoiceSendWords?>.value(value: sendWords),
+        ],
         child: MaterialApp(
           localizationsDelegates: V2Localizations.localizationsDelegates,
           supportedLocales: V2Localizations.supportedLocales,
           home: Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
-              child: SessionComposer(
-                controller: live.composer,
-                text: live.draft,
-                maxHeight: 600,
+              // As the live page hides it while messages are selected.
+              child: ValueListenableBuilder(
+                valueListenable: shown,
+                builder: (context, visible, child) => Visibility(
+                  visible: visible,
+                  maintainState: true,
+                  child: child!,
+                ),
+                child: SessionComposer(
+                  controller: live.composer,
+                  text: live.draft,
+                  maxHeight: 600,
+                ),
               ),
             ),
           ),
@@ -348,6 +366,321 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(again.draft.text, 'from before');
       expect(again.draft.dictated, isTrue);
+    });
+  });
+
+  group('a send word (#669)', () {
+    final bar = find.byKey(const ValueKey('composer-send-countdown'));
+
+    Future<void> ready(WidgetTester tester, {bool word = true}) async {
+      await open(tester);
+      if (word) expect(await sendWords.add('câmbio'), isTrue);
+    }
+
+    var listening = false;
+    setUp(() => listening = false);
+
+    /// Hears [words], not final yet, starting to listen if it does not.
+    Future<void> say(WidgetTester tester, String words) async {
+      if (!listening) {
+        await tester.tap(_mic);
+        await tester.pump();
+      }
+      listening = true;
+      dictation.words!(words, false);
+      await tester.pump();
+    }
+
+    /// Ends the dictation, with its final [words] if any.
+    Future<void> finish(
+      WidgetTester tester, [
+      String? words,
+      SpeechDictationEnd end = SpeechDictationEnd.finished,
+    ]) async {
+      if (words != null) dictation.words!(words, true);
+      dictation.end!(end);
+      listening = false;
+      await tester.pump();
+    }
+
+    Future<void> seconds(WidgetTester tester, int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump();
+    }
+
+    testWidgets('stops the mic after a pause, counts down and sends', (
+      tester,
+    ) async {
+      await ready(tester);
+      await say(tester, 'fix it câmbio');
+      await tester.pump(const Duration(milliseconds: 900));
+      // The same words, punctuated again, are nothing new.
+      await say(tester, 'Fix it, câmbio...');
+      expect(dictation.stops, 0);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(dictation.stops, 1);
+      expect(bar, findsNothing);
+      await finish(tester, 'Fix it, câmbio.');
+      expect(live.draft.text, 'Fix it');
+      expect(bar, findsOneWidget);
+      expect(find.text('Sending in 3 s'), findsOneWidget);
+      await seconds(tester, 1);
+      expect(find.text('Sending in 2 s'), findsOneWidget);
+      expect(outbox.drafts, isEmpty);
+      await seconds(tester, 2);
+      await tester.pumpAndSettle();
+      expect(outbox.drafts.single.text, '🎙️ Fix it');
+      expect(live.draft.text, isEmpty);
+      expect(bar, findsNothing);
+      // The mic does not listen again by itself.
+      expect(dictation.starts, 1);
+    });
+
+    testWidgets('followed by more words is one of them', (tester) async {
+      await ready(tester);
+      await say(tester, 'o câmbio');
+      await tester.pump(const Duration(milliseconds: 600));
+      await say(tester, 'o câmbio subiu');
+      await seconds(tester, 3);
+      expect(dictation.stops, 0);
+      await finish(tester, 'o câmbio subiu');
+      expect(live.draft.text, 'o câmbio subiu');
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('that the final words correct sends nothing', (tester) async {
+      await ready(tester);
+      await say(tester, 'fix the câmbio');
+      await seconds(tester, 1);
+      expect(dictation.stops, 1);
+      await finish(tester, 'fix the cambium');
+      expect(live.draft.text, 'fix the cambium');
+      await seconds(tester, 4);
+      expect(outbox.drafts, isEmpty);
+    });
+
+    testWidgets('counts from the last words shown without final ones', (
+      tester,
+    ) async {
+      await ready(tester);
+      await say(tester, 'fix it câmbio');
+      await finish(tester);
+      expect(live.draft.text, 'fix it');
+      expect(bar, findsOneWidget);
+      await tester.tap(bar);
+      // The mic slides back beside Send.
+      await tester.pumpAndSettle();
+
+      // The next dictation starts from nothing said before.
+      await say(tester, 'now');
+      await finish(tester);
+      expect(live.draft.text, 'fix it now');
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('sends text typed before it, marked as spoken', (tester) async {
+      await ready(tester);
+      await tester.enterText(_field, 'typed');
+      await tester.pump();
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'Câmbio.');
+      expect(live.draft.text, 'typed');
+      expect(live.draft.dictated, isFalse);
+      await seconds(tester, 3);
+      await tester.pumpAndSettle();
+      expect(outbox.drafts.single.text, '🎙️ typed');
+    });
+
+    testWidgets('leaves a canceled draft as it was', (tester) async {
+      await ready(tester);
+      await tester.enterText(_field, 'typed');
+      await tester.pump();
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'câmbio');
+      await tester.tap(
+        find.byKey(const ValueKey('composer-send-countdown-cancel')),
+      );
+      await seconds(tester, 4);
+      expect(outbox.drafts, isEmpty);
+      expect(live.draft.text, 'typed');
+      await send(tester);
+      expect(outbox.drafts.single.text, 'typed');
+    });
+
+    testWidgets('sends once when Send is pressed meanwhile', (tester) async {
+      await ready(tester);
+      await tester.enterText(_field, 'typed');
+      await tester.pump();
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'câmbio');
+      await tester.tap(_sendButton);
+      await seconds(tester, 4);
+      await tester.pumpAndSettle();
+      expect(outbox.drafts.single.text, '🎙️ typed');
+    });
+
+    testWidgets('waits for no one who types, speaks, hides or leaves', (
+      tester,
+    ) async {
+      await ready(tester);
+      final ways = <String, Future<void> Function()>{
+        'typing': () => tester.enterText(_field, 'fix it now'),
+        'the mic': () async {
+          await tester.tap(_mic);
+          await tester.pump();
+          await finish(tester);
+        },
+        'Escape': () async {
+          await tester.showKeyboard(_field);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        },
+        'the background': () async {
+          for (final state in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+        },
+        'selecting messages': () async {
+          shown.value = false;
+          await tester.pump();
+          await tester.pump();
+          shown.value = true;
+        },
+      };
+      for (final MapEntry(key: way, value: act) in ways.entries) {
+        live.draft.clear();
+        await tester.pump();
+        await tester.tap(_mic);
+        await tester.pump();
+        await finish(tester, 'fix it câmbio');
+        expect(bar, findsOneWidget, reason: way);
+        await act();
+        await tester.pump();
+        expect(bar, findsNothing, reason: way);
+        await seconds(tester, 4);
+        expect(outbox.drafts, isEmpty, reason: way);
+        expect(live.draft.text, startsWith('fix it'), reason: way);
+      }
+    });
+
+    testWidgets('sends nothing under a page or where it cannot send', (
+      tester,
+    ) async {
+      await ready(tester);
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'fix it câmbio');
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push<void>(
+        MaterialPageRoute(builder: (_) => const Scaffold()),
+      );
+      await seconds(tester, 4);
+      expect(outbox.drafts, isEmpty);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(live.draft.text, 'fix it');
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('after a recording that broke sends nothing', (tester) async {
+      await ready(tester);
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'fix it câmbio', SpeechDictationEnd.failed);
+      expect(bar, findsNothing);
+      await seconds(tester, 4);
+      expect(outbox.drafts, isEmpty);
+      expect(live.draft.text, startsWith('fix it'));
+    });
+
+    testWidgets('is an ordinary word in a command, in the shell, alone, and '
+        'before any is chosen', (tester) async {
+      await ready(tester, word: false);
+      await say(tester, 'fix it câmbio');
+      await seconds(tester, 2);
+      expect(dictation.stops, 0);
+      await finish(tester, 'fix it câmbio');
+      expect(live.draft.text, 'fix it câmbio');
+      expect(bar, findsNothing);
+
+      expect(await sendWords.add('câmbio'), isTrue);
+      for (final before in ['', '/compact']) {
+        live.draft.text = before;
+        await tester.pump();
+        await tester.tap(_mic);
+        await tester.pump();
+        dictation.words!('câmbio', false);
+        await seconds(tester, 2);
+        expect(dictation.stops, 0, reason: before);
+        await finish(tester, 'câmbio');
+        expect(live.draft.text, '$before câmbio'.trim());
+        expect(bar, findsNothing, reason: before);
+      }
+
+      live.draft.clear();
+      final shell = _Shell();
+      handle.shellRun = shell;
+      await tester.tap(_field);
+      await tester.enterText(_field, '!');
+      await tester.pumpAndSettle();
+      await tester.tap(_mic);
+      await tester.pump();
+      dictation.words!('ls câmbio', false);
+      await seconds(tester, 2);
+      expect(dictation.stops, 0);
+      await finish(tester, 'ls câmbio');
+      await seconds(tester, 4);
+      expect(live.draft.text, 'ls câmbio');
+      expect(shell.commands, isEmpty);
+    });
+
+    testWidgets('waits for a held mic to be let go', (tester) async {
+      await ready(tester);
+      final press = await tester.startGesture(tester.getCenter(_mic));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(dictation.starts, 1);
+      dictation.words!('fix it câmbio', false);
+      await seconds(tester, 2);
+      expect(dictation.stops, 0);
+      await press.up();
+      await tester.pump();
+      expect(dictation.stops, 1);
+      await finish(tester, 'fix it câmbio');
+      expect(bar, findsOneWidget);
+      await tester.tap(bar);
+      await tester.pump();
+    });
+
+    testWidgets('its countdown fits a small phone and large text', (
+      tester,
+    ) async {
+      await ready(tester);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      final semantics = tester.ensureSemantics();
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'fix it câmbio');
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(bar).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(find.text('Sending in 3 s')),
+        isSemantics(isLiveRegion: true, label: 'Sending in 3 s'),
+      );
+      semantics.dispose();
+      await tester.tap(bar);
+      await tester.pump();
     });
   });
 }

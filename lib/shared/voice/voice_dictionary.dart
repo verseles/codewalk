@@ -8,6 +8,13 @@ import 'speech_dictation.dart';
 /// What the mic writes in place of what it hears (#640).
 typedef VoiceReplacement = ({String heard, String written});
 
+/// A letter or digit of a script that puts spaces between words, as a
+/// pattern; the others have no boundary to look for.
+const voiceWordLetter =
+    r'(?![\p{Script=Han}\p{scx=Hiragana}\p{scx=Katakana}'
+    r'\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])'
+    r'[\p{L}\p{M}\p{N}]';
+
 /// The user's own replacements for dictated text, kept on this device:
 /// whole words or phrases, whatever their case, written exactly as typed.
 final class VoiceDictionary extends ChangeNotifier {
@@ -134,15 +141,8 @@ final class VoiceDictionary extends ChangeNotifier {
   }
 
   static final _spaces = RegExp(r'\s+');
-  static final _wordStart = RegExp('^$_letter', unicode: true);
-  static final _wordEnd = RegExp('$_letter\$', unicode: true);
-
-  /// A letter or digit of a script that puts spaces between words; the
-  /// others have no boundary to look for.
-  static const _letter =
-      r'(?![\p{Script=Han}\p{scx=Hiragana}\p{scx=Katakana}'
-      r'\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])'
-      r'[\p{L}\p{M}\p{N}]';
+  static final _wordStart = RegExp('^$voiceWordLetter', unicode: true);
+  static final _wordEnd = RegExp('$voiceWordLetter\$', unicode: true);
 
   static String _key(String heard) =>
       heard.trim().replaceAll(_spaces, ' ').toLowerCase();
@@ -162,9 +162,9 @@ final class VoiceDictionary extends ChangeNotifier {
     }
     return [
       for (final (start, end, phrases) in runs)
-        '${start ? '(?<!$_letter)' : ''}'
+        '${start ? '(?<!$voiceWordLetter)' : ''}'
             '(?:${phrases.join('|')})'
-            '${end ? '(?!$_letter)' : ''}',
+            '${end ? '(?!$voiceWordLetter)' : ''}',
     ].join('|');
   }
 

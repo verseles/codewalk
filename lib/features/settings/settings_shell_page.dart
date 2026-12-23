@@ -16,6 +16,7 @@ import '../../shared/layout/window_size_class.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/voice/local_stt.dart';
+import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
 import '../quotas/provider_quota_controller.dart';
@@ -92,10 +93,11 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       // A link to Read aloud where no voice service can run opens nothing.
       final readAloud =
           context.read<ReadAloudController?>()?.providers.isNotEmpty ?? false;
-      // Nor does one to Voice input where the mic needs no model (#625).
+      // Nor does one to Voice input where nothing can dictate.
       final unavailable =
           (widget.initial == SettingsSection.readAloud && !readAloud) ||
-          (widget.initial == SettingsSection.voiceInput && !localSttPlatform);
+          (widget.initial == SettingsSection.voiceInput &&
+              !_voiceInputOffered);
       _selected ??= unavailable ? null : widget.initial;
     }
     if (wide) {
@@ -106,6 +108,12 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     }
     _wasWide = wide;
   }
+
+  /// The recognizers, the dictionary and the send words where the mic can use
+  /// a local model (#625); on iOS and the Web the send words alone (#669).
+  bool get _voiceInputOffered =>
+      localSttPlatform ||
+      (context.read<SpeechDictation?>()?.supported ?? false);
 
   UpdateCheckController? _checks;
 
@@ -343,12 +351,14 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           '${l.readAloudProviderNim}',
           l.settingsNavigationGroupExperience,
         );
-    // Only where the mic uses the local model (#625).
+    final voiceInputDescription = localSttPlatform
+        ? l.voiceInputDescription
+        : l.voiceSendWordsDescription;
     final voiceInput =
-        localSttPlatform &&
+        _voiceInputOffered &&
         matches(
           l.voiceInputTitle,
-          l.voiceInputDescription,
+          '$voiceInputDescription ${l.voiceSendWordsTitle}',
           l.settingsNavigationGroupInput,
         );
     final shortcuts =
@@ -422,6 +432,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             !appearance &&
             !behavior &&
             !readAloud &&
+            !voiceInput &&
             !shortcuts &&
             !logs &&
             !updates &&
@@ -482,7 +493,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           _destination(
             SettingsSection.voiceInput,
             l.voiceInputTitle,
-            l.voiceInputDescription,
+            voiceInputDescription,
             Symbols.mic,
           ),
         if (shortcuts) ...[

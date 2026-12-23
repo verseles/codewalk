@@ -4112,6 +4112,52 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceDictionaryNotSaved => '辞書を保存できませんでした。';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds 秒後に送信します';
+  }
+
+  @override
+  String get voiceSendWordsTitle => '送信ワード';
+
+  @override
+  String get voiceSendWordsDescription => '話すとメッセージを送信する言葉';
+
+  @override
+  String get voiceSendWordsInfo =>
+      '口述の最後にこれらの言葉のどれかを言い、少し間を置いてください。マイクが止まり、その言葉は除かれ、キャンセルしなければ 3 秒後にメッセージが送信されます。マイクが聞き取っている間だけ働きます。';
+
+  @override
+  String get voiceSendWordsSuggestions => '以上どうぞ|送信どうぞ|送信して|メッセージ送信';
+
+  @override
+  String get voiceSendWordsOwn => '自分で決めた単語や語句';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      '4 文字以上にしてください。「OK」のような短い言葉では、意図せず送信されることがあります。';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '「$word」は普通の文の終わりによく使われます。「$example」のような珍しい言葉のほうが安全です。';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      '送ってください|お願いします|おねがいします|よろしくお願いします|ありがとう|ありがとうございます|わかりました|終わりました|大丈夫です|してください|オーケー';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      '選択中の認識はマイクを止めてから書き込むため、送信ワードはマイクを止めたときに働きます。';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'ハンズフリーで使うなら、「認識」タブで $model を選んでください。話している間に送信ワードを聞き取り、間が空いても聞き続けます。';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => '送信ワードを保存できませんでした。';
+
+  @override
   String get voiceApiTitle => 'オンラインサービス';
 
   @override

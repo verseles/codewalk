@@ -408,6 +408,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a send word sends the first prompt, typed or not (#669)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    await open(tester, dictation: dictation);
+    await app.voiceSendWords!.add('câmbio');
+    await tester.pump(ComposerFrame.voiceTakeDelay);
+    await tester.pumpAndSettle();
+    final mic = find.byKey(const ValueKey('composer-voice-button'));
+    final bar = find.byKey(const ValueKey('composer-send-countdown'));
+    Future<void> say(String words) async {
+      await tester.tap(mic);
+      await tester.pump();
+      dictation.words!(words, true);
+      dictation.end!(SpeechDictationEnd.finished);
+      await tester.pump();
+    }
+
+    // Alone it has nothing to send.
+    await say('câmbio');
+    expect(bar, findsNothing);
+    app.workspaceDrafts!.draft.clear();
+    await tester.pump();
+
+    // Final words only, as an online service writes, into an empty field.
+    await say('start here câmbio');
+    expect(app.workspaceDrafts!.draft.text, 'start here');
+    expect(bar, findsOneWidget);
+    app.workspaceDrafts!.draft.text = 'start there';
+    await tester.pump();
+    expect(bar, findsNothing);
+
+    await say('câmbio');
+    expect(bar, findsOneWidget);
+    final outbox = await firstPrompt(tester, () async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+    expect(outbox.drafts.single.text, '🎙️ start there');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('draft text opens the composer without the keyboard (#637)', (
     tester,
   ) async {

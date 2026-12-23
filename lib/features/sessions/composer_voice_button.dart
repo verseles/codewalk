@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
+import '../../shared/voice/voice_send_words.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
@@ -31,6 +32,8 @@ class ComposerVoiceButton extends StatefulWidget {
     this.enabled = true,
     this.onListening,
     this.onHeard,
+    this.takesSend,
+    this.onSendRequested,
   });
 
   /// The field the words go into, at its cursor.
@@ -46,6 +49,14 @@ class ComposerVoiceButton extends StatefulWidget {
   /// can show where it ends (#634): a change made by code never scrolls a
   /// field by itself.
   final VoidCallback? onHeard;
+
+  /// Whether the composer would send [text] now; a send word (#669) stays an
+  /// ordinary word while it would not.
+  final bool Function(String text)? takesSend;
+
+  /// Told once a dictation has ended whose last words were a send word, by
+  /// then out of [text].
+  final VoidCallback? onSendRequested;
 
   /// One slow breath while listening, in and out.
   static const breath = Duration(milliseconds: 1800);
@@ -89,6 +100,16 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   /// Whether the draft had dictated words before this dictation (#659).
   bool _wasDictated = false;
 
+  /// The latest words shown that are not final yet: a session that ends
+  /// without final ones is checked for a send word with them (#669).
+  String? _lastSpoken;
+
+  /// The final words asked for the send; it goes when the session ends well.
+  bool _sendRequested = false;
+
+  /// Runs while nothing follows a send word; the mic stops at its end.
+  Timer? _sendPause;
+
   /// The voice level: the latest target (0 to 1) and what is drawn, eased
   /// toward it each frame.
   double _target = 0;
@@ -114,10 +135,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     // ends it rather than take its words.
     if (oldWidget.text != widget.text) {
       oldWidget.text.removeListener(_edited);
-      if (_listening) {
-        _written = null;
-        _letGo(_dictation?.cancel());
-      }
+      if (_listening) _drop();
     }
     // A field that stops taking edits (a send, the server offline) ends the
     // dictation into it.
@@ -127,8 +145,20 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   /// Ends a dictation at once and drops anything it would still write.
   void cancel() {
     if (!_listening) return;
+    _drop();
+  }
+
+  /// Lets go of the dictation: nothing it still hears is written or sent.
+  void _drop() {
     _written = null;
+    _forgetSend();
     _letGo(_dictation?.cancel());
+  }
+
+  void _forgetSend() {
+    _sendPause?.cancel();
+    _lastSpoken = null;
+    _sendRequested = false;
   }
 
   /// Keeps the plugin's cancel until it returns, so a start waits for it.
@@ -235,6 +265,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void dispose() {
     _closing = true;
     _onRefused = null;
+    _sendPause?.cancel();
     final ended = _end;
     _end = null;
     if (ended != null && !ended.isCompleted) ended.complete();
@@ -271,6 +302,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _after = value.text.substring(at);
     _written = value.text;
     _wasDictated = widget.text.hasDictation;
+    _forgetSend();
     _target = 0;
     _level.value = 0;
     _floor = null;
@@ -299,25 +331,71 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       cancel();
       return;
     }
-    final spoken = words.trim();
+    final heard = words.trim();
+    var spoken = heard;
+    if (done) {
+      _forgetSend();
+      if (_withoutSendWord(heard) case final rest?) {
+        spoken = rest;
+        _sendRequested = true;
+      }
+    } else if (heard.isNotEmpty) {
+      _awaitPause(heard);
+    }
     // An empty final text takes back the words shown (#640).
     if (spoken.isEmpty && (!done || _written == '$_before$_after')) return;
+    // Words heard: the device took the mic, so no refusal comes now.
+    _onRefused = null;
+    _write(spoken);
+  }
+
+  void _write(String spoken) {
+    final value = _with(spoken);
+    _written = value.text;
+    widget.text.hasDictation = spoken.isNotEmpty || _wasDictated;
+    widget.text.value = value;
+    widget.onHeard?.call();
+  }
+
+  /// The field with [spoken] at the cursor where the dictation started.
+  TextEditingValue _with(String spoken) {
     final lead = _before.isEmpty || RegExp(r'\s$').hasMatch(_before) ? '' : ' ';
     final trail =
         spoken.isEmpty || _after.isEmpty || _after.startsWith(RegExp(r'\s'))
         ? ''
         : ' ';
     final head = spoken.isEmpty ? _before : '$_before$lead$spoken';
-    final text = '$head$trail$_after';
-    _written = text;
-    // Words heard: the device took the mic, so no refusal comes now.
-    _onRefused = null;
-    widget.text.hasDictation = spoken.isNotEmpty || _wasDictated;
-    widget.text.value = TextEditingValue(
-      text: text,
+    return TextEditingValue(
+      text: '$head$trail$_after',
       selection: TextSelection.collapsed(offset: head.length),
     );
-    widget.onHeard?.call();
+  }
+
+  /// [heard] without the send word that ends it (#669); null when it ends
+  /// with none, or the composer would not send what is left.
+  String? _withoutSendWord(String heard) {
+    if (widget.onSendRequested == null) return null;
+    final rest = context.read<VoiceSendWords?>()?.strip(heard);
+    return rest != null && (widget.takesSend?.call(_with(rest).text) ?? false)
+        ? rest
+        : null;
+  }
+
+  /// Stops the mic once nothing follows a send word for a moment; the final
+  /// words then decide. The same words again, as a recognizer that rewrites
+  /// its punctuation reports, do not restart the wait.
+  void _awaitPause(String heard) {
+    final last = _lastSpoken;
+    _lastSpoken = heard;
+    if (last != null && VoiceSendWords.same(last, heard)) return;
+    _sendPause?.cancel();
+    if (_stopping || _withoutSendWord(heard) == null) return;
+    _sendPause = Timer(VoiceSendWords.pause, () {
+      // A held mic stops when it is let go.
+      if (mounted && _listening && !_stopping && !_holding) {
+        unawaited(_toggle());
+      }
+    });
   }
 
   /// Levels arrive in decibels on a scale each platform sets, so the button
@@ -353,10 +431,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   /// A user's own edit while listening wins: the dictation stops and keeps
   /// their text, as does a send that clears the field.
   void _edited() {
-    if (_listening && widget.text.text != _written) {
-      _written = null;
-      _letGo(_dictation?.cancel());
-    }
+    if (_listening && widget.text.text != _written) _drop();
   }
 
   void _ended(SpeechDictationEnd end) {
@@ -366,7 +441,22 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     if (ended != null && !ended.isCompleted) ended.complete();
     final refused = _onRefused;
     _onRefused = null;
-    if (end != SpeechDictationEnd.finished) refused?.call();
+    final finished = end == SpeechDictationEnd.finished;
+    if (!finished) refused?.call();
+    if (finished &&
+        mounted &&
+        !_closing &&
+        _written != null &&
+        !routeCovered(context)) {
+      if (_lastSpoken case final last?) {
+        if (_withoutSendWord(last) case final rest?) {
+          _write(rest);
+          _sendRequested = true;
+        }
+      }
+    }
+    final sends = finished && _sendRequested;
+    _forgetSend();
     // Words after the end, or after the user's own edit, never land.
     _written = null;
     if (_closing) return;
@@ -382,6 +472,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       if (end == SpeechDictationEnd.unavailable) _unavailable = true;
     });
     widget.onListening?.call(false);
+    if (sends && !routeCovered(context)) widget.onSendRequested?.call();
     final l10n = context.v2L10n;
     final message = switch (end) {
       SpeechDictationEnd.finished => null,

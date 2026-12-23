@@ -4376,6 +4376,55 @@ class V2LocalizationsDe extends V2Localizations {
       'Das Wörterbuch konnte nicht gespeichert werden.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Wird in $seconds s gesendet';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Sendewörter';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Wörter, die die Nachricht senden, wenn du sie sagst';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Beende dein Diktat mit einem dieser Wörter und mach eine Pause. Das Mikrofon stoppt, das Wort wird weggelassen und die Nachricht geht nach 3 Sekunden raus, wenn du nicht abbrichst. Das funktioniert nur, während das Mikrofon zuhört.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'Ende und aus|abschicken|Nachricht senden|over';
+
+  @override
+  String get voiceSendWordsOwn => 'Eigenes Wort oder eigener Ausdruck';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Nimm mindestens 4 Buchstaben. Ein so kurzes Wort wie „OK“ könnte versehentlich eine Nachricht senden.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '„$word“ steht oft am Ende gewöhnlicher Sätze. Etwas Selteneres wie „$example“ ist sicherer.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'senden|sende|schicken|schick|Nachricht|fertig|Ende|okay|genau|gut so|passt|super|stimmt|alles klar|danke|bitte|jetzt|genug';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'Die gewählte Erkennung schreibt erst, wenn du das Mikrofon stoppst; das Sendewort zählt also nach dem Stoppen.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Für freihändige Nutzung wähle $model im Tab „Erkennung“: Es hört das Sendewort, während du sprichst, und hört auch in Pausen weiter zu.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved =>
+      'Die Sendewörter konnten nicht gespeichert werden.';
+
+  @override
   String get voiceApiTitle => 'Onlinedienst';
 
   @override

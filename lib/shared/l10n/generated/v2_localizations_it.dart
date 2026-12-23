@@ -4360,6 +4360,55 @@ class V2LocalizationsIt extends V2Localizations {
   String get voiceDictionaryNotSaved => 'Impossibile salvare il dizionario.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Invio tra $seconds s';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Parole di invio';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Parole che inviano il messaggio quando le dici';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Termina ciò che detti con una di queste parole e fai una pausa. Il microfono si ferma, la parola viene tolta e il messaggio parte dopo 3 secondi, a meno che tu non annulli. Funziona solo mentre il microfono è in ascolto.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'passo e chiudo|passo|puoi inviare|invia messaggio';
+
+  @override
+  String get voiceSendWordsOwn => 'Una tua parola o frase';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Usa almeno 4 lettere. Una parola corta come “OK” potrebbe inviare un messaggio per sbaglio.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” chiude spesso frasi comuni. Una più rara, come “$example”, è più sicura.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'inviare|invia|manda|mandare|messaggio|fatto|finito|pronto|okay|bene|perfetto|esatto|basta|grazie|per favore|va bene|adesso';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'Il riconoscimento scelto scrive solo dopo che fermi il microfono, quindi la parola di invio vale quando lo fermi.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Per l’uso a mani libere scegli $model nella scheda Riconoscimento: sente la parola di invio mentre parli e continua ad ascoltare nelle pause.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved =>
+      'Impossibile salvare le parole di invio.';
+
+  @override
   String get voiceApiTitle => 'Servizio online';
 
   @override

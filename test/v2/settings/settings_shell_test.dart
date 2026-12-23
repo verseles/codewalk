@@ -85,6 +85,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  settingsTest('iOS has Voice input for its send words alone (#669)', (
+    tester,
+  ) async {
+    final graph = await mount(tester);
+    final l10n = graph.localizations.current;
+    await tester.enterText(
+      find.byKey(const ValueKey('settings_navigation_search')),
+      l10n.voiceSendWordsTitle,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.voiceSendWordsDescription), findsOneWidget);
+    expect(find.text(l10n.settingsNavigationNoResults), findsNothing);
+    await select(tester, 'voiceInput');
+    expect(find.byKey(const ValueKey('voice-send-words')), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+
+    graph.router.go('/sessions');
+    await tester.pumpAndSettle();
+    graph.router.go('/settings?section=voiceInput');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('voice-send-words')), findsOneWidget);
+  }, platform: TargetPlatform.iOS);
+
   for (final (locale, width, scale) in [
     ('en', 390.0, 1.0),
     ('ar', 390.0, 2.0),

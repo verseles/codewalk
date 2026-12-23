@@ -4336,6 +4336,54 @@ class V2LocalizationsPt extends V2Localizations {
   String get voiceDictionaryNotSaved => 'Não foi possível salvar o dicionário.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Enviando em $seconds s';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Palavras de envio';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Palavras que enviam a mensagem quando você as diz';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Termine o que você dita com uma destas palavras e faça uma pausa. O microfone para, a palavra fica de fora e a mensagem é enviada após 3 segundos, a menos que você cancele. Só funciona enquanto o microfone está ouvindo.';
+
+  @override
+  String get voiceSendWordsSuggestions => 'câmbio|pode enviar|manda|over';
+
+  @override
+  String get voiceSendWordsOwn => 'Sua própria palavra ou frase';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Use pelo menos 4 letras. Uma palavra curta como “OK” poderia enviar uma mensagem sem querer.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” costuma terminar frases comuns. Uma mais rara, como “$example”, é mais segura.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'enviar|envia|envie|mandar|mande|mensagem|pronto|feito|acabou|acabei|terminei|okay|certo|isso|beleza|valeu|obrigado|obrigada|por favor|tudo bem|agora|tchau';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'O reconhecimento que você escolheu só escreve depois que você para o microfone; a palavra de envio vale quando você o para.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Para usar sem as mãos, escolha $model na aba Reconhecimento: ele ouve a palavra de envio enquanto você fala e continua ouvindo nas suas pausas.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved =>
+      'Não foi possível salvar as palavras de envio.';
+
+  @override
   String get voiceApiTitle => 'Serviço online';
 
   @override

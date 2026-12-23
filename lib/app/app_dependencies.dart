@@ -38,6 +38,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
+import '../shared/voice/voice_send_words.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
 import 'desktop_window_controller.dart';
@@ -79,6 +80,7 @@ class AppDependencies {
     this.goalsSeen,
     this.speechDictation,
     this.voiceDictionary,
+    this.voiceSendWords,
     this.localStt,
     this.attachmentBlobs,
     this.attachmentStaging,
@@ -186,6 +188,9 @@ class AppDependencies {
   /// What the mic writes in place of what it hears (#640).
   final VoiceDictionary? voiceDictionary;
 
+  /// The words that send a dictated message (#669).
+  final VoiceSendWords? voiceSendWords;
+
   /// The local speech models, whose download the mic shows (#640); it lives
   /// as long as the app.
   final LocalSttController? localStt;
@@ -266,6 +271,7 @@ class AppDependencies {
     quickReplies?.dispose();
     goalsSeen?.dispose();
     voiceDictionary?.dispose();
+    voiceSendWords?.dispose();
     releaseHistory?.dispose();
     releaseAnnouncements?.dispose();
     updateScheduler?.dispose();

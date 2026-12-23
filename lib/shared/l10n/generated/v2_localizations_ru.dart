@@ -4330,6 +4330,54 @@ class V2LocalizationsRu extends V2Localizations {
   String get voiceDictionaryNotSaved => 'Не удалось сохранить словарь.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Отправка через $seconds с';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Слова отправки';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Слова, которые отправляют сообщение, когда вы их произносите';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Закончите диктовку одним из этих слов и сделайте паузу. Микрофон остановится, слово будет убрано, а сообщение уйдёт через 3 секунды, если вы не отмените. Это работает, только пока микрофон слушает.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'конец связи|приём|отправляй|отправить сообщение';
+
+  @override
+  String get voiceSendWordsOwn => 'Своё слово или фраза';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Нужно не меньше 4 букв. Такое короткое слово, как «ОК», может случайно отправить сообщение.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '«$word» часто заканчивает обычные фразы. Надёжнее что-то редкое, например «$example».';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'отправить|отправь|сообщение|готово|конец|закончил|закончила|окей|хорошо|ладно|понятно|давай|спасибо|пожалуйста|сейчас|всего';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'Выбранное распознавание пишет только после остановки микрофона, поэтому слово отправки сработает, когда вы его остановите.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Чтобы обходиться без рук, выберите $model на вкладке «Распознавание»: он слышит слово отправки, пока вы говорите, и продолжает слушать в паузах.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'Не удалось сохранить слова отправки.';
+
+  @override
   String get voiceApiTitle => 'Онлайн-сервис';
 
   @override

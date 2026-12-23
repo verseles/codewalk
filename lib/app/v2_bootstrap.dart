@@ -41,6 +41,7 @@ import '../shared/theme/chat_appearance.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
+import '../shared/voice/voice_send_words.dart';
 import 'app_dependencies.dart';
 import 'app_keyboard_shortcuts.dart';
 import 'app_preferences_controller.dart';
@@ -179,6 +180,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<VoiceDictionary?>.value(
           value: dependencies.voiceDictionary,
+        ),
+        ListenableProvider<VoiceSendWords?>.value(
+          value: dependencies.voiceSendWords,
         ),
         ListenableProvider<QuickReplyStore?>.value(
           value: dependencies.quickReplies,

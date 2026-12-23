@@ -4349,6 +4349,55 @@ class V2LocalizationsEs extends V2Localizations {
   String get voiceDictionaryNotSaved => 'No se pudo guardar el diccionario.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return 'Enviando en $seconds s';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'Palabras de envío';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'Palabras que envían el mensaje cuando las dices';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'Termina lo que dictas con una de estas palabras y haz una pausa. El micrófono se detiene, la palabra se omite y el mensaje se envía a los 3 segundos, salvo que canceles. Solo funciona mientras el micrófono escucha.';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'cambio y fuera|mensaje listo|enviar mensaje|puedes enviar';
+
+  @override
+  String get voiceSendWordsOwn => 'Tu propia palabra o frase';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'Usa al menos 4 letras. Una palabra tan corta como «OK» podría enviar un mensaje sin querer.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '«$word» suele terminar frases corrientes. Una más rara, como «$example», es más segura.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'enviar|envía|manda|mandar|mensaje|cambio|listo|hecho|terminé|okay|vale|bueno|claro|perfecto|gracias|por favor|está bien|ahora|adiós';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'El reconocimiento que elegiste solo escribe cuando detienes el micrófono, así que la palabra de envío cuenta al detenerlo.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'Para usarlo sin manos, elige $model en la pestaña Reconocimiento: oye la palabra de envío mientras hablas y sigue escuchando en tus pausas.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved =>
+      'No se pudieron guardar las palabras de envío.';
+
+  @override
   String get voiceApiTitle => 'Servicio en línea';
 
   @override

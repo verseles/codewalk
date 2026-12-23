@@ -176,7 +176,10 @@ class WorkspaceDraftController extends ChangeNotifier {
     return pending;
   }
 
-  bool get canSend =>
+  bool get canSend => canSendText(draft.text);
+
+  /// Whether [text] in the field could go as the first prompt now.
+  bool canSendText(String text) =>
       isDraftActive &&
       _currentKey != null &&
       !_loading &&
@@ -185,7 +188,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       _catalog.hosts.pendingBindingChange != _profile &&
       status == WorkspaceDraftStatus.ready &&
       !_store.isUnreadable(_currentKey!) &&
-      (draft.text.trim().isNotEmpty || attachments.isNotEmpty) &&
+      (text.trim().isNotEmpty || attachments.isNotEmpty) &&
       (_location.isEmpty || _location == '/' || _location == '/sessions') &&
       !_catalog.loading &&
       _catalog.createReason == SessionActionReason.none;

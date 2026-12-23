@@ -4113,6 +4113,52 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceDictionaryNotSaved => '사전을 저장하지 못했습니다.';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds초 후에 보냅니다';
+  }
+
+  @override
+  String get voiceSendWordsTitle => '전송어';
+
+  @override
+  String get voiceSendWordsDescription => '말하면 메시지를 보내는 단어';
+
+  @override
+  String get voiceSendWordsInfo =>
+      '받아쓰기를 이 단어 중 하나로 끝내고 잠시 멈추세요. 마이크가 멈추고 그 단어는 빠지며, 취소하지 않으면 3초 후에 메시지를 보냅니다. 마이크가 듣고 있을 때만 작동합니다.';
+
+  @override
+  String get voiceSendWordsSuggestions => '오버 앤 아웃|메시지 전송|메시지 보내줘|지금 전송해';
+
+  @override
+  String get voiceSendWordsOwn => '직접 정한 단어나 구절';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      '4글자 이상으로 정하세요. “OK”처럼 짧은 단어는 실수로 메시지를 보낼 수 있습니다.';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word”은(는) 평범한 문장 끝에 자주 나옵니다. “$example”처럼 드문 말이 더 안전합니다.';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      '보내 주세요|보내주세요|부탁해요|부탁합니다|감사합니다|고맙습니다|알겠습니다|해 주세요|해주세요|끝났습니다|됐습니다|괜찮습니다';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      '선택한 인식은 마이크를 멈춘 뒤에만 받아쓰므로, 전송어는 마이크를 멈추면 적용됩니다.';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return '손을 쓰지 않으려면 인식 탭에서 $model을(를) 선택하세요. 말하는 동안 전송어를 듣고, 잠시 멈춰도 계속 듣습니다.';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => '전송어를 저장하지 못했습니다.';
+
+  @override
   String get voiceApiTitle => '온라인 서비스';
 
   @override

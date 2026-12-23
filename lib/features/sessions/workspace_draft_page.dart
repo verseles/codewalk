@@ -4,15 +4,18 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
@@ -20,6 +23,7 @@ import 'composer_completion_controller.dart';
 import 'composer_input.dart';
 import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
+import 'composer_send_countdown.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -87,6 +91,40 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     endDictation: () => _voice.currentState?.cancel(),
   );
 
+  /// Runs after a dictation that ended with a send word (#669).
+  late final _countdown = ComposerSendCountdown(
+    onSend: () {
+      final c = widget.controller;
+      final sent = c.draft.text;
+      unawaited(
+        _send(
+          c,
+          isCurrent: () => mounted && c.draft.text == sent,
+          dictated: true,
+        ),
+      );
+    },
+  );
+
+  /// Whether [text] can go as a prompt a spoken word sends: `/` commands
+  /// wait for a press on Send.
+  bool _takesSpokenSend(String text) =>
+      !slashLike(text) && widget.controller.canSendText(text);
+
+  void _countDown() {
+    final c = widget.controller;
+    final text = c.draft.text;
+    final key = c.currentKey;
+    _countdown.start(
+      () =>
+          mounted &&
+          c.draft.text == text &&
+          c.currentKey == key &&
+          _takesSpokenSend(text) &&
+          !routeCovered(context),
+    );
+  }
+
   /// The draft the quick reply in hand, if any, was tapped in.
   WorkspaceDraftKey? _quickKey;
 
@@ -116,6 +154,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   bool _resolvingCommand = false;
 
   void _listening(bool listening) {
+    if (listening) _countdown.cancel();
     // Told once the tree is free: a dictation can end while it builds.
     scheduleMicrotask(() {
       if (mounted && _dictating != listening) {
@@ -139,12 +178,15 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   void initState() {
     super.initState();
     _composerFocus.addListener(_composerFocusChanged);
+    widget.controller.draft.addListener(_countdown.recheck);
     _bindCompletion(notify: false);
   }
 
   @override
   void dispose() {
     _composerFocus.removeListener(_composerFocusChanged);
+    widget.controller.draft.removeListener(_countdown.recheck);
+    _countdown.dispose();
     _directory.dispose();
     _composerFocus.dispose();
     _quick.dispose();
@@ -201,6 +243,9 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     bool? dictated,
   }) async {
     _voice.currentState?.cancel();
+    // Send pressed while it counts down is still the spoken send (#669).
+    if (_countdown.running) dictated ??= true;
+    _countdown.cancel();
     final sent = c.draft.text;
     final command = parseSessionBuiltinCommand(sent);
     if (command != null) return _run(command);
@@ -506,6 +551,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                 completion: _completion,
                                 maxHeight: pickerRoom,
                               ),
+                              ComposerSendCountdownBar(countdown: _countdown),
                               SessionFieldHeightReporter(
                                 onHeight: _fieldMeasured,
                                 child: ComposerFrame(
@@ -530,6 +576,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     text: c.draft,
                                     enabled: !c.sending && !c.endpointOffline,
                                     onListening: _listening,
+                                    takesSend: _takesSpokenSend,
+                                    onSendRequested: _countDown,
                                     onHeard: () => composerRevealCaret(
                                       _composerFocus,
                                       c.draft,
@@ -547,6 +595,13 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     onKeyEvent: (_, event) {
                                       if (_quick.extras.handleKey(event) ==
                                           KeyEventResult.handled) {
+                                        return KeyEventResult.handled;
+                                      }
+                                      if (_countdown.running &&
+                                          event is KeyDownEvent &&
+                                          event.logicalKey ==
+                                              LogicalKeyboardKey.escape) {
+                                        _countdown.cancel();
                                         return KeyEventResult.handled;
                                       }
                                       if (_commands.handleKey(

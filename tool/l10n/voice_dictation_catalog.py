@@ -2,4 +2,16 @@
 
 NEW_KEYS = (
     "messageDictated",
+    "composerSendCountdown",
+    "voiceSendWordsTitle",
+    "voiceSendWordsDescription",
+    "voiceSendWordsInfo",
+    "voiceSendWordsSuggestions",
+    "voiceSendWordsOwn",
+    "voiceSendWordsTooShort",
+    "voiceSendWordsCommon",
+    "voiceSendWordsCommonList",
+    "voiceSendWordsAfterStop",
+    "voiceSendWordsTryLive",
+    "voiceSendWordsNotSaved",
 )

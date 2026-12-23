@@ -15,6 +15,7 @@ import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 import 'package:codewalk/shared/voice/tinyasr_catalog.dart';
 import 'package:codewalk/shared/voice/voice_dictionary.dart';
+import 'package:codewalk/shared/voice/voice_send_words.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
@@ -530,6 +531,134 @@ void main() {
     final field = tester.widget<TextField>(heard);
     expect(field.controller!.text, 'palavra 29');
     expect(field.focusNode!.hasFocus, isTrue);
+  });
+
+  Future<VoiceSendWords> sendWordsPage(
+    WidgetTester tester,
+    LocalSttController? c,
+  ) async {
+    final words = VoiceSendWords();
+    if (c != null) await tester.runAsync(c.refresh);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ListenableProvider<VoiceDictionary?>.value(value: VoiceDictionary()),
+          ListenableProvider<VoiceSendWords?>.value(value: words),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(body: VoiceInputSettingsPage(controller: c)),
+        ),
+      ),
+    );
+    await tester.pump();
+    return words;
+  }
+
+  testWidgets('send words are picked or written in their own tab (#669)', (
+    tester,
+  ) async {
+    final c = _stt(_Store());
+    final words = await sendWordsPage(tester, c);
+    await tester.tap(find.byKey(const ValueKey('voice-input-tab-send-words')));
+    await tester.pumpAndSettle();
+    Finder pick(String word) =>
+        find.byKey(ValueKey('voice-send-words-suggestion-$word'));
+    for (final word in ['over and out', 'over']) {
+      await tester.tap(pick(word));
+      await tester.pumpAndSettle();
+    }
+    expect(words.entries, ['over and out', 'over']);
+    await tester.tap(pick('over'));
+    await tester.pumpAndSettle();
+    expect(words.entries, ['over and out']);
+
+    final field = find.byKey(const ValueKey('voice-send-words-field'));
+    final add = find.byKey(const ValueKey('voice-send-words-add'));
+    Future<void> write(String word) async {
+      await tester.enterText(field, word);
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+    }
+
+    await write('OK');
+    expect(find.textContaining('at least 4 letters'), findsOneWidget);
+    expect(words.entries, hasLength(1));
+    await write('Over and out!');
+    expect(words.entries, hasLength(1), reason: 'the same word');
+    expect(find.textContaining('at least 4 letters'), findsNothing);
+    expect(find.textContaining('ordinary sentence'), findsNothing);
+    await write('Thank you');
+    // It stays said while the word is there, and names a rarer one.
+    expect(find.textContaining('“over and out”'), findsOneWidget);
+    await write('Zanzibar');
+    expect(words.entries, ['over and out', 'Thank you', 'Zanzibar']);
+    expect(find.textContaining('ordinary sentence'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('voice-send-words-own-Thank you')),
+        matching: find.byTooltip('Remove'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(words.entries, ['over and out', 'Zanzibar']);
+    expect(find.textContaining('ordinary sentence'), findsNothing);
+
+    for (var i = 0; !words.full; i++) {
+      await words.add('another $i');
+    }
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+    expect(tester.widget<FilterChip>(pick('over')).onSelected, isNull);
+    expect(
+      tester.widget<FilterChip>(pick('over and out')).onSelected,
+      isNotNull,
+    );
+  });
+
+  testWidgets('send words say what the chosen recognizer allows (#669)', (
+    tester,
+  ) async {
+    final c = _stt(_Store());
+    await sendWordsPage(tester, c);
+    await tester.tap(find.byKey(const ValueKey('voice-input-tab-send-words')));
+    await tester.pumpAndSettle();
+    final afterStop = find.byKey(
+      const ValueKey('voice-send-words-after-stop'),
+      skipOffstage: false,
+    );
+    final tryLive = find.byKey(
+      const ValueKey('voice-send-words-try-live'),
+      skipOffstage: false,
+    );
+    for (final (choice, stops, live) in [
+      (SttChoice.system, false, true),
+      (SttChoice.parakeet, true, true),
+      (SttChoice.api, true, true),
+      (SttChoice.tinyasr, false, false),
+    ]) {
+      await tester.runAsync(() => c.choose(choice));
+      await tester.pumpAndSettle();
+      expect(afterStop, stops ? findsOneWidget : findsNothing, reason: '$choice');
+      expect(tryLive, live ? findsOneWidget : findsNothing, reason: '$choice');
+    }
+  });
+
+  testWidgets('without a local model the page is the send words (#669)', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await sendWordsPage(tester, null);
+    debugDefaultTargetPlatformOverride = null;
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byKey(const ValueKey('voice-send-words')), findsOneWidget);
+    expect(find.byKey(const ValueKey('voice-dictionary')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('voice-send-words-try-live')),
+      findsNothing,
+    );
   });
 
   group('local dictation (#625)', () {

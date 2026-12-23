@@ -4296,6 +4296,54 @@ class V2LocalizationsHi extends V2Localizations {
   String get voiceDictionaryNotSaved => 'शब्दकोश सहेजा नहीं जा सका।';
 
   @override
+  String composerSendCountdown(int seconds) {
+    return '$seconds सेकंड में भेजा जाएगा';
+  }
+
+  @override
+  String get voiceSendWordsTitle => 'भेजने वाले शब्द';
+
+  @override
+  String get voiceSendWordsDescription =>
+      'वे शब्द जिन्हें बोलने पर मैसेज भेजा जाता है';
+
+  @override
+  String get voiceSendWordsInfo =>
+      'अपनी बात इनमें से किसी शब्द पर खत्म करें और थोड़ा रुकें। माइक रुक जाता है, वह शब्द हटा दिया जाता है और रद्द न करने पर 3 सेकंड बाद मैसेज चला जाता है। यह तभी काम करता है जब माइक सुन रहा हो।';
+
+  @override
+  String get voiceSendWordsSuggestions =>
+      'संदेश समाप्त|ओवर एंड आउट|मैसेज भेज दो|संदेश भेजो';
+
+  @override
+  String get voiceSendWordsOwn => 'आपका अपना शब्द या वाक्यांश';
+
+  @override
+  String get voiceSendWordsTooShort =>
+      'कम से कम 4 अक्षर रखें। “OK” जितना छोटा शब्द गलती से मैसेज भेज सकता है।';
+
+  @override
+  String voiceSendWordsCommon(String word, String example) {
+    return '“$word” अक्सर आम वाक्यों के अंत में आता है। “$example” जैसा कम बोला जाने वाला शब्द ज़्यादा सुरक्षित है।';
+  }
+
+  @override
+  String get voiceSendWordsCommonList =>
+      'भेज दीजिए|कर दीजिए|हो गया है|बस इतना ही|समझ गया|शुक्रिया|धन्यवाद|कृपया करें|ठीक है धन्यवाद';
+
+  @override
+  String get voiceSendWordsAfterStop =>
+      'आपकी चुनी हुई पहचान माइक रोकने के बाद ही लिखती है, इसलिए भेजने वाला शब्द माइक रोकने पर काम करता है।';
+
+  @override
+  String voiceSendWordsTryLive(String model) {
+    return 'बिना हाथ लगाए इस्तेमाल के लिए पहचान टैब में $model चुनें: यह बोलते समय ही भेजने वाला शब्द सुन लेता है और आपके रुकने पर भी सुनता रहता है।';
+  }
+
+  @override
+  String get voiceSendWordsNotSaved => 'भेजने वाले शब्द सहेजे नहीं जा सके।';
+
+  @override
   String get voiceApiTitle => 'ऑनलाइन सेवा';
 
   @override

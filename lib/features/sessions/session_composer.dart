@@ -22,6 +22,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
 import '../voice/read_aloud_actions.dart';
 import 'composer_attach_button.dart';
@@ -31,6 +32,7 @@ import 'composer_goal.dart';
 import 'composer_input.dart';
 import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
+import 'composer_send_countdown.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -133,6 +135,36 @@ class _SessionComposerState extends State<SessionComposer> {
     seen: () => mounted ? context.read<GoalSeenStore?>() : null,
   );
 
+  /// Runs after a dictation that ended with a send word (#669).
+  late final _countdown = ComposerSendCountdown(
+    onSend: () {
+      final sent = _text.text;
+      unawaited(
+        _send(isCurrent: () => mounted && _text.text == sent, dictated: true),
+      );
+    },
+  );
+
+  /// Whether [text] can go as a prompt a spoken word sends: the shell and
+  /// `/` commands wait for a press on Send.
+  bool _takesSpokenSend(String text) =>
+      !_shellMode.active &&
+      !slashLike(text) &&
+      widget.controller.canSend &&
+      (text.trim().isNotEmpty ||
+          widget.controller.live.attachments.isNotEmpty);
+
+  void _countDown() {
+    final text = _text.text;
+    _countdown.start(
+      () =>
+          mounted &&
+          _text.text == text &&
+          _takesSpokenSend(text) &&
+          !routeCovered(context),
+    );
+  }
+
   /// The field's focus: the page's, or the composer's own.
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
@@ -163,6 +195,12 @@ class _SessionComposerState extends State<SessionComposer> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (_quick.extras.handleKey(event) == KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
+    if (_countdown.running &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _countdown.cancel();
       return KeyEventResult.handled;
     }
     if (_shellMode.handleKey(event, _text.value) == KeyEventResult.handled) {
@@ -318,6 +356,10 @@ class _SessionComposerState extends State<SessionComposer> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller.live, widget.controller.live) ||
         !identical(oldWidget.text, widget.text)) {
+      // Another conversation's field: told once the tree is free.
+      scheduleMicrotask(() {
+        if (mounted) _countdown.cancel();
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _quick.reset();
@@ -355,6 +397,7 @@ class _SessionComposerState extends State<SessionComposer> {
   void dispose() {
     _quick.dispose();
     _goal.dispose();
+    _countdown.dispose();
     _shellMode
       ..removeListener(_textChanged)
       ..dispose();
@@ -379,7 +422,10 @@ class _SessionComposerState extends State<SessionComposer> {
     draft.text = split.text;
   }
 
-  void _textChanged() => setState(() {});
+  void _textChanged() {
+    _countdown.recheck();
+    setState(() {});
+  }
 
   /// A local command runs whenever no send is pending; shell mode sends
   /// directly via [SessionShellRunPort]; text or staged attachments need a
@@ -468,6 +514,9 @@ class _SessionComposerState extends State<SessionComposer> {
     // A dictation in flight ends first, so nothing it hears lands after the
     // text is read.
     _voice.currentState?.cancel();
+    // Send pressed while it counts down is still the spoken send (#669).
+    if (_countdown.running) dictated ??= true;
+    _countdown.cancel();
     // A new prompt ends the conversation's reading (#541).
     stopReadingIn(context, widget.controller.live.session);
     final draft = _text;
@@ -922,6 +971,7 @@ class _SessionComposerState extends State<SessionComposer> {
                   maxHeight: _pickerRoom,
                 ),
               ],
+              ComposerSendCountdownBar(countdown: _countdown),
               SessionFieldHeightReporter(
                 onHeight: _fieldMeasured,
                 child: CallbackShortcuts(
@@ -964,13 +1014,18 @@ class _SessionComposerState extends State<SessionComposer> {
                       text: _text,
                       enabled: voiceEnabled,
                       onHeard: () => composerRevealCaret(_focus, _text),
-                      // Told once the tree is free: a dictation can end
-                      // while it builds, as when the server goes offline.
-                      onListening: (listening) => scheduleMicrotask(() {
-                        if (mounted && _dictating != listening) {
-                          setState(() => _dictating = listening);
-                        }
-                      }),
+                      takesSend: _takesSpokenSend,
+                      onSendRequested: _countDown,
+                      onListening: (listening) {
+                        if (listening) _countdown.cancel();
+                        // Told once the tree is free: a dictation can end
+                        // while it builds, as when the server goes offline.
+                        scheduleMicrotask(() {
+                          if (mounted && _dictating != listening) {
+                            setState(() => _dictating = listening);
+                          }
+                        });
+                      },
                     ),
                     voiceTakesAction: voiceTakesAction,
                     listening: _dictating,
