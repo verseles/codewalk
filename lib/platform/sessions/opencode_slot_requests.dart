@@ -107,18 +107,18 @@ bool openCodeUnrestrictedDecided(SessionUnrestrictedState state) =>
     state.phase != SessionUnrestrictedPhase.unknown &&
     state.phase != SessionUnrestrictedPhase.unavailable;
 
-/// The highest conversation known above [ref]: itself when it has no parent.
-/// An ancestor [parentOf] knows nothing about ends the walk and is returned.
-SessionRef openCodeTreeRoot(
-  SessionRef ref,
+/// [path], the sessions from the one that asks up to the one shown, extended
+/// to the highest conversation known above them. An ancestor [parentOf] knows
+/// nothing about ends it.
+List<SessionRef> openCodeTreePath(
+  List<SessionRef> path,
   SessionRef? Function(SessionRef) parentOf,
 ) {
-  final seen = {ref};
-  var at = ref;
+  final whole = [...path];
   while (true) {
-    final parent = parentOf(at);
-    if (parent == null || !seen.add(parent)) return at;
-    at = parent;
+    final parent = parentOf(whole.last);
+    if (parent == null || whole.contains(parent)) return whole;
+    whole.add(parent);
   }
 }
 

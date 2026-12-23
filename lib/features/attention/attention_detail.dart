@@ -3,7 +3,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/attention/attention.dart';
 import '../../shared/voice/speakable_text.dart';
 
-/// What [state], the open view of the session that asks or of its parent,
+/// What [state], the open view of the session that asks or of one above it,
 /// tells of [item]: the command or files and the reason of a permission, a
 /// question, an error's message or the words of the last answer. Null when it
 /// tells nothing more. The text may hold secrets: only [attentionNotice]

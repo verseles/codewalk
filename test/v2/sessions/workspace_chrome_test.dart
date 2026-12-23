@@ -754,6 +754,9 @@ void main() {
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
     rig.chrome.locationChanged('/s/profile_a/ses_main');
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    // So is it in the conversation between them (#679).
+    rig.chrome.locationChanged('/s/profile_a/ses_kid');
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
 
     // A sibling's request is not.
     await waits({kid, sibling});

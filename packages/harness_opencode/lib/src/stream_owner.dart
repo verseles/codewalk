@@ -5,15 +5,13 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
 import 'event_projection.dart';
-import 'execution_projection.dart';
 import 'goal_client.dart';
-import 'interaction_projection.dart';
-import 'plan_projection.dart';
 import 'session_projection.dart';
 import 'session_reader.dart';
 import 'shell_client.dart';
 import 'shell_observation.dart';
 import 'stream_owner_children.dart';
+import 'stream_owner_family.dart';
 import 'stream_owner_updates.dart';
 import 'stream_owner_watch.dart';
 
@@ -117,10 +115,10 @@ final class OpenCodeStreamOwner {
     if (_foreground == ref) _foreground = null;
   }
 
-  /// Projects the permission requests of each watched session's direct
-  /// children (sub-agents) into that session, owned by the child with the
-  /// parent as origin (ADR-059 §6), and counts the running ones as its work.
-  /// Children are never watched for this.
+  /// Projects the permission requests of each watched session's sub-agents,
+  /// at any depth (#679), into that session, owned by the sub-agent with the
+  /// session as origin (ADR-059 §6), and counts its running direct children as
+  /// its work. Sub-agents are never watched for this.
   final bool observeChildren;
 
   /// Projects harness-observed shell processes (`/api/shell` + `shell.*` SSE)
@@ -143,6 +141,14 @@ final class OpenCodeStreamOwner {
   final _locationCatalogs = StreamController<String>.broadcast();
   final _watched = <SessionRef, OpenCodeWatch>{};
   final _children = <SessionRef, Set<SessionRef>>{};
+  late final _family = OpenCodeFamily(
+    reader,
+    followed: (top) => _children[top],
+    schedule: _schedule,
+  );
+
+  /// Those whose place is being read because they asked.
+  final _placing = <SessionRef>{};
   final _shellLocations = <String, String>{};
   StreamSubscription<SseRecoveryUpdate>? _subscription;
   ConnectionKind? _connectionKind;
@@ -184,9 +190,18 @@ final class OpenCodeStreamOwner {
 
   Iterable<SessionRef> get watched => List.unmodifiable(_watched.keys);
 
-  /// The children whose permission requests [parent] currently shows.
+  /// The sub-agents whose requests [parent] shows: its direct children and the
+  /// deeper ones that asked.
   Set<SessionRef> childrenOf(SessionRef parent) =>
-      Set.unmodifiable(_children[parent] ?? const <SessionRef>{});
+      Set.unmodifiable({...?_children[parent], ..._family.askersOf(parent)});
+
+  /// `[from, ..., top]` when the server proved that [from] is below [top].
+  List<SessionRef>? pathTo(SessionRef from, SessionRef top) =>
+      _family.path(from, top);
+
+  /// The parent the server gave [ref]; [knownRoot] tells null from unknown.
+  SessionRef? knownParent(SessionRef ref) => _family.parentOf(ref);
+  bool knownRoot(SessionRef ref) => _family.isRoot(ref);
 
   /// One coalesced re-read of [ref], for example after a reply was refused
   /// because someone else answered first. Does not consume the error repair
@@ -297,19 +312,13 @@ final class OpenCodeStreamOwner {
       );
       final result = store.apply(
         ref,
-        ShellChanged(
-          meta: EventMeta(
-            owner: SessionOwner(ref),
-            position: _position(++_seq),
-            receivedAt: _now(),
-            source: SourceProvenance(
-              harness: harness,
-              version: sourceVersion,
-              nativeType: 'shell.list',
-              durability: const OpenValue.known(Durability.ephemeral),
-            ),
-          ),
-          items: merged,
+        openCodeShellsChanged(
+          ref,
+          merged,
+          nativeType: 'shell.list',
+          sourceVersion: sourceVersion,
+          position: _position(++_seq),
+          receivedAt: _now(),
         ),
       );
       _emit(OpenCodeSessionUpdated(ref, result.state, result.effects));
@@ -363,22 +372,16 @@ final class OpenCodeStreamOwner {
     if (state == null || !state.shells.any((s) => s.id == shellId)) return;
     final result = store.apply(
       ref,
-      ShellChanged(
-        meta: EventMeta(
-          owner: SessionOwner(ref),
-          position: _position(++_seq),
-          receivedAt: _now(),
-          source: SourceProvenance(
-            harness: harness,
-            version: sourceVersion,
-            nativeType: 'shell.deleted',
-            durability: const OpenValue.known(Durability.ephemeral),
-          ),
-        ),
-        items: [
+      openCodeShellsChanged(
+        ref,
+        [
           for (final shell in state.shells)
             if (shell.id != shellId) shell,
         ],
+        nativeType: 'shell.deleted',
+        sourceVersion: sourceVersion,
+        position: _position(++_seq),
+        receivedAt: _now(),
       ),
     );
     _emit(OpenCodeSessionUpdated(ref, result.state, result.effects));
@@ -454,83 +457,33 @@ final class OpenCodeStreamOwner {
       if (!_current(ref, watch, generation) || cancellation.isCancelled) {
         return false;
       }
-      final next = page.nextCursor;
       final result = store.applySnapshot(
         ref,
-        SessionSnapshot(
-          ref: ref,
-          hydrationGeneration: '$generation',
-          timeline: SnapshotCollection(
-            values: page.items,
-            boundary: SnapshotBoundary(
-              owner: SessionOwner(ref),
-              hydrationGeneration: '$generation',
-              readStart: readStart,
-              readStartedAt: started,
-              readCompletedAt: completed,
-              source: SourceProvenance(
-                harness: harness,
-                version: sourceVersion,
-                nativeType: 'session.message.list',
-              ),
-              authority: const OpenValue.known(SnapshotAuthority.authoritative),
-            ),
-            complete: false,
-          ),
-          nextHistoryCursor: next == null ? null : HistoryCursor(next),
-          hasMoreHistory: next != null,
+        openCodeOlderSnapshot(
+          ref,
+          page.items,
+          next: page.nextCursor,
+          generation: '$generation',
+          sourceVersion: sourceVersion,
+          readStart: readStart,
+          started: started,
+          completed: completed,
         ),
       );
       if (page.items.isNotEmpty) watch.oldestCovered = page.items.first.id;
       _noteTrim(ref, watch);
       _emit(OpenCodeSessionUpdated(ref, result.state, result.effects));
       _handle(ref, result.effects);
-      // Fill an initially unknown (or unproven empty after revert) plan from the
-      // merged timeline without ever replacing a newer plan already observed.
-      final existingPlan = result.state.plan;
-      final needsPlanFill =
-          existingPlan == null ||
-          (existingPlan.entries.isEmpty && existingPlan.anchor == null);
-      if (needsPlanFill) {
-        final stagedCut = result.state.revert?.kind.known == RevertKind.staged
-            ? result.state.revert?.anchor
-            : null;
-        final scanItems = stagedCut == null
-            ? result.state.timeline
-            : [
-                for (final item in result.state.timeline)
-                  if (item.meta.anchor == null ||
-                      item.meta.anchor!.compareTo(stagedCut) < 0)
-                    item,
-              ];
-        final older = openCodeLatestPlan(
-          scanItems,
-          ref: ref,
-          sourceVersion: sourceVersion,
-          hasMoreHistory: result.state.hasMoreHistory,
-        );
-        if (older.authoritative &&
-            older.snapshot != null &&
-            older.snapshot != existingPlan) {
-          final filled = store.apply(
-            ref,
-            PlanChanged(
-              meta: EventMeta(
-                owner: SessionOwner(ref),
-                position: _position(++_seq),
-                receivedAt: _now(),
-                source: SourceProvenance(
-                  harness: harness,
-                  version: sourceVersion,
-                  nativeType: 'session.message.list',
-                ),
-              ),
-              plan: older.snapshot!,
-            ),
-          );
-          _emit(OpenCodeSessionUpdated(ref, filled.state, filled.effects));
-          _handle(ref, filled.effects);
-        }
+      final plan = openCodeOlderPlan(
+        result.state,
+        sourceVersion: sourceVersion,
+        position: () => _position(++_seq),
+        now: _now,
+      );
+      if (plan != null) {
+        final filled = store.apply(ref, plan);
+        _emit(OpenCodeSessionUpdated(ref, filled.state, filled.effects));
+        _handle(ref, filled.effects);
       }
       return true;
     } on OpenCodeSessionReadException catch (error) {
@@ -547,12 +500,10 @@ final class OpenCodeStreamOwner {
   }
 
   bool _adopt(SessionRef parent, Iterable<SessionRef> children) {
-    final before = _children[parent];
-    _reconcileChildren(parent, [...children, ...?before]);
-    final after = _children[parent];
-    if (before == null) return after != null && after.isNotEmpty;
-    if (after == null || before.length != after.length) return true;
-    return !after.containsAll(before);
+    final before = _children[parent] ?? const {};
+    _reconcileChildren(parent, [...children, ...before]);
+    final after = _children[parent]!;
+    return after.length != before.length || !after.containsAll(before);
   }
 
   void _reconcileChildren(SessionRef parent, Iterable<SessionRef> listed) {
@@ -589,6 +540,7 @@ final class OpenCodeStreamOwner {
     final watch = _watched.remove(ref);
     if (watch == null) return;
     _children.remove(ref);
+    _family.forget(ref);
     _clearHeld(watch);
     watch.cancelWork();
     store.close(ref);
@@ -601,6 +553,7 @@ final class OpenCodeStreamOwner {
     for (final watch in _watched.values) {
       watch.cancelWork();
     }
+    _family.close();
     await _subscription?.cancel();
     await _updates.close();
     await _catalogChanges.close();
@@ -798,11 +751,33 @@ final class OpenCodeStreamOwner {
               childSummaries = const [];
             }
             if (!_current(ref, watch, generation) || watch.stalled) return;
+            for (final child in childSummaries) {
+              _family.learn(child.info.ref, ref);
+            }
             _reconcileChildren(ref, childSummaries.map((s) => s.info.ref));
           }
           final followed = observeChildren
               ? Set<SessionRef>.of(_children[ref] ?? const <SessionRef>{})
               : const <SessionRef>{};
+          // The deeper sub-agents known to ask, unless one between is gone.
+          final deeper = {
+            ...watch.deeper,
+            if (store.read(ref) case final state?)
+              ...openCodeAskingBelow(state),
+          }.difference(followed)..removeWhere((at) => pathTo(at, ref) == null);
+          // Beside the other reads: a worktree sub-agent asks in its own
+          // folder, the others in the conversation's.
+          final askers = followed.isEmpty
+              ? Future.value(deeper)
+              : _family.askingBelow(
+                  ref,
+                  [
+                    store.peek(ref)?.info,
+                    ...?childSummaries?.map((child) => child.info),
+                  ].map((info) => info?.project?.canonicalDirectory).nonNulls,
+                  also: deeper,
+                  attempt: cancellation,
+                );
           final shellLocations = <String, String>{};
           final snapshot = await reader.hydrateSession(
             ref,
@@ -814,6 +789,7 @@ final class OpenCodeStreamOwner {
             cancellation: cancellation,
             children: followed,
             childSummaries: childSummaries,
+            askers: askers,
             residentInteractions: store.read(ref)?.interactions ?? const [],
             observeShells: observeShells,
             residentShells: store.read(ref)?.shells ?? const [],
@@ -823,6 +799,15 @@ final class OpenCodeStreamOwner {
             onShellLocations: shellLocations.addAll,
           );
           if (!_current(ref, watch, generation) || watch.stalled) return;
+          if (observeChildren) {
+            _family.learn(ref, snapshot.info?.value.lineage.parent);
+            // Who decides for a sub-agent is above it, known before its
+            // requests are (#679).
+            if (_family.unknownAbove(ref) != null) {
+              await _family.placeWithin(ref, cancellation);
+              if (!_current(ref, watch, generation) || watch.stalled) return;
+            }
+          }
           _recordShellLocations(shellLocations);
           final priorState = store.read(ref);
           final reconciled = openCodeReconcileTailSnapshot(
@@ -841,7 +826,11 @@ final class OpenCodeStreamOwner {
           }
           watch
             ..ready = true
-            ..stalled = false;
+            ..stalled = false
+            ..deeper.removeAll(deeper);
+          for (final asker in openCodeAskingBelow(result.state)) {
+            _family.asked(ref, asker);
+          }
           if (reconciled.preservedPrefix) {
             watch.oldestCovered ??= priorState?.timeline.firstOrNull?.id;
           } else {
@@ -907,16 +896,7 @@ final class OpenCodeStreamOwner {
           }
           final current = store.read(ref);
           if (current != null && followed.isNotEmpty) {
-            final resident = {
-              for (final work in current.work)
-                if (work.parent == ref && work.child != null) work.child!,
-              for (final request in current.interactions)
-                if (request.owner case SessionOwner(
-                  :final session,
-                  :final origin,
-                ))
-                  if (origin == ref) session,
-            };
+            final resident = openCodeShownBelow(current);
             // A missing record frees its slot only after newer events replay.
             // Children adopted after this read began belong to the next repair.
             _children[ref]?.removeWhere(
@@ -1042,6 +1022,7 @@ final class OpenCodeStreamOwner {
   void _evict(SessionRef ref) {
     deprioritize(ref);
     _children.remove(ref);
+    _family.forget(ref);
     final watch = _watched.remove(ref);
     if (watch != null) {
       watch.cancelWork();
@@ -1120,14 +1101,8 @@ final class OpenCodeStreamOwner {
       return;
     }
     final data = value['data'];
-    Object? session;
-    if (data is Map<String, Object?>) {
-      final form = data['form'];
-      session =
-          data['sessionID'] ??
-          (form is Map<String, Object?> ? form['sessionID'] : null);
-    }
-    if (session is! String || session.isEmpty) return;
+    final session = openCodeFrameSession(data);
+    if (session == null) return;
     if (session == 'global') {
       final type = value['type'];
       if (type is String && type.startsWith('form.')) {
@@ -1250,12 +1225,14 @@ final class OpenCodeStreamOwner {
         return;
       }
       final parent = SessionRef(harness.host, harness.harness, parentId);
+      _family.learn(ref, parent);
       if (_watched.containsKey(parent) && _adopt(parent, [ref])) {
         _refresh(parent);
       }
       return;
     }
     if (type == 'session.deleted') {
+      final above = _above(ref);
       for (final MapEntry(key: parent, value: known)
           in _children.entries.toList()) {
         if (!known.remove(ref)) continue;
@@ -1269,6 +1246,15 @@ final class OpenCodeStreamOwner {
         // child as running.
         if (shown || watch.hydrating) _refresh(parent);
       }
+      for (final (top, watch) in above) {
+        final state = store.read(top);
+        if (watch.hydrating ||
+            state != null && openCodeShowsChild(state, ref)) {
+          _refresh(top);
+        }
+      }
+      // What was below it is reached no more.
+      _family.learn(ref, null);
       return;
     }
     if (type != 'permission.asked' &&
@@ -1286,6 +1272,43 @@ final class OpenCodeStreamOwner {
       if (watch == null || watch.stalled) continue;
       _hold(parent, watch, value, seq, ref);
     }
+    if (type is! String || type.startsWith('session.execution.')) return;
+    for (final (top, watch) in _above(ref)) {
+      _family.asked(top, ref);
+      _hold(top, watch, value, seq, ref);
+    }
+    if (type != 'permission.asked' && type != 'form.created') return;
+    if (_family.unknownAbove(ref) != null &&
+        _children.values.any((children) => children.isNotEmpty)) {
+      unawaited(_placeAsker(ref));
+    }
+  }
+
+  /// The watched conversations [ref] is below without being a child they
+  /// follow.
+  List<(SessionRef, OpenCodeWatch)> _above(SessionRef ref) => [
+    for (final MapEntry(key: top, value: watch) in _watched.entries)
+      if (top != ref &&
+          !watch.stalled &&
+          !(_children[top]?.contains(ref) ?? false) &&
+          _family.path(ref, top) != null)
+        (top, watch),
+  ];
+
+  /// Finds the conversations above [ref], which asked from a place not known,
+  /// and reads them again: its frame is late by then, and may be settled.
+  Future<void> _placeAsker(SessionRef ref) async {
+    final generation = _generation;
+    if (!_placing.add(ref)) return;
+    await _family.place(ref);
+    _placing.remove(ref);
+    if (_closed || generation == null || generation != _generation) return;
+    for (final (top, watch) in _above(ref)) {
+      final state = store.read(top);
+      if (state != null && openCodeShowsChild(state, ref)) continue;
+      watch.deeper.add(ref);
+      _refresh(top);
+    }
   }
 
   void _applyChild(
@@ -1301,32 +1324,14 @@ final class OpenCodeStreamOwner {
     }
     final SessionEvent? event;
     try {
-      final type = value['type'];
-      event = type == 'session.deleted'
-          ? openCodeChildDeleted(
-              state,
-              child,
-              sourceVersion: sourceVersion,
-              position: _position(seq),
-              receivedAt: _now(),
-            )
-          : type is String && type.startsWith('session.execution.')
-          ? projectOpenCodeChildExecutionEvent(
-              value,
-              state,
-              child: child,
-              sourceVersion: sourceVersion,
-              position: _position(seq),
-              receivedAt: _now(),
-            )
-          : projectOpenCodeInteractionEvent(
-              value,
-              state,
-              sourceVersion: sourceVersion,
-              position: _position(seq),
-              receivedAt: _now(),
-              child: child,
-            );
+      event = openCodeChildEvent(
+        value,
+        state,
+        child,
+        sourceVersion: sourceVersion,
+        position: _position(seq),
+        receivedAt: _now(),
+      );
     } on Exception {
       _repair(parent);
       return;
@@ -1374,16 +1379,8 @@ final class OpenCodeStreamOwner {
       if (shellEvent == null) return;
       final watch = _watched[ref];
       if (watch != null && watch.shellsRefreshing) {
-        final data = value['data'];
-        if (data is Map<String, Object?>) {
-          final rawId = type == 'shell.created'
-              ? (data['info'] is Map<String, Object?>
-                    ? (data['info']! as Map<String, Object?>)['id']
-                    : null)
-              : data['id'];
-          if (rawId is String && rawId.isNotEmpty) {
-            watch.mutatedShellIdsWhileRefreshing.add(rawId);
-          }
+        if (openCodeShellFrameId(value) case final id?) {
+          watch.mutatedShellIdsWhileRefreshing.add(id);
         }
       }
       final result = store.apply(ref, shellEvent);

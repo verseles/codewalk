@@ -293,4 +293,54 @@ void main() {
       );
     });
   });
+
+  group('effectiveAlong a chain of sub-agents (#679)', () {
+    final path = [ref('ses_grand'), ref('ses_middle'), ref('ses_top')];
+
+    Future<SessionPermissionModeState> along(
+      Map<String, PermissionMode> own, {
+      String? global,
+    }) async {
+      final backend = FakeMetadataBackend();
+      if (global != null) {
+        backend.values[PermissionModeStore.globalKey] = global;
+      }
+      final store = PermissionModeStore(store: storeWith(backend));
+      await store.initialize();
+      for (final MapEntry(key: id, value: mode) in own.entries) {
+        await store.setSessionMode(ref(id), mode);
+      }
+      return store.effectiveAlong(path);
+    }
+
+    test('an explicit Ask of any of them wins', () async {
+      for (final id in ['ses_grand', 'ses_middle', 'ses_top']) {
+        final state = await along({
+          for (final other in path) other.nativeId: PermissionMode.allowAll,
+          id: PermissionMode.ask,
+        });
+        expect(state.mode, PermissionMode.ask, reason: id);
+        expect(state.source, PermissionModeSource.session, reason: id);
+        expect(state.answering, isFalse, reason: id);
+      }
+    });
+
+    test('then an explicit Allow all of any of them', () async {
+      for (final id in ['ses_grand', 'ses_middle', 'ses_top']) {
+        final state = await along({id: PermissionMode.allowAll}, global: 'ask');
+        expect(state.answering, isTrue, reason: id);
+        expect(state.source, PermissionModeSource.session, reason: id);
+      }
+    });
+
+    test('then the default, and nothing while it is unknown', () async {
+      expect((await along({})).answering, isTrue);
+      expect((await along({}, global: 'ask')).answering, isFalse);
+      final unknown = await along({}, global: 'newer');
+      expect(unknown.answering, isFalse);
+      expect(unknown.reason, isNotNull);
+      final cold = PermissionModeStore(store: storeWith(FakeMetadataBackend()));
+      expect(cold.effectiveAlong(path).reason, 'loading');
+    });
+  });
 }

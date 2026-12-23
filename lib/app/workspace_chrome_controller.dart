@@ -217,7 +217,8 @@ final class WorkspaceChromeController extends ChangeNotifier {
   }
 
   /// Whether [row] or a sub-agent below it waits for the user, the sub-agent
-  /// on screen left out: its request is there (#685).
+  /// on screen and those below it left out: their requests are there (#685,
+  /// #679).
   bool _waits(SessionSummary row) => catalog.waitsForUser(
     row,
     live: tabs.liveExecution(row.info.ref),

@@ -93,6 +93,17 @@ interruption terminates its own execution and produces native parent notificatio
 and continuation. A child completion notice can arrive before the child's own
 terminal event; preserve independent child lifecycle and notification provenance.
 
+Read in the v2.6.7 source (2026-12-23): sub-agents may start sub-agents down to
+depth 2 by default, configurable (`packages/core/src/session/subagent-depth.ts`);
+a child is created in its parent's location; deleting a session publishes
+`session.deleted` for each descendant. `GET /api/session?parentID=` matches direct
+children only. `GET /api/permission/request` and `GET /api/form` list every pending
+request of one `location[directory]`, of sessions at any depth, without their
+lineage: CodeWalk uses them only to discover who asks (#679), takes the lineage
+from `parentID` of `session.created` or the session record, and reads what is
+asked from the per-session lists. A session moved to another directory is listed
+there, not in its parent's.
+
 An actual tracked-file edit followed by stage(files=true), clear,
 stage(files=false), repeated stage and commit preserves each recorded physical
 byte/digest effect and native history boundary. **Clear calls `execution.wake`**:

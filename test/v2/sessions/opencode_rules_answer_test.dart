@@ -137,27 +137,30 @@ void main() {
     });
   });
 
-  group('openCodeTreeRoot (#495)', () {
+  group('openCodeTreePath (#495, #679)', () {
     final top = _ref('ses_top');
     final middle = _ref('ses_middle');
     final leaf = _ref('ses_leaf');
 
-    test('walks to the highest known conversation', () {
+    test('goes on to the highest known conversation', () {
       final parents = {leaf: middle, middle: top};
-      expect(openCodeTreeRoot(leaf, (at) => parents[at]), top);
-      expect(openCodeTreeRoot(middle, (at) => parents[at]), top);
-      expect(openCodeTreeRoot(top, (at) => parents[at]), top);
+      SessionRef? up(SessionRef at) => parents[at];
+      expect(openCodeTreePath([leaf], up), [leaf, middle, top]);
+      expect(openCodeTreePath([leaf, middle], up), [leaf, middle, top]);
+      expect(openCodeTreePath([top], up), [top]);
     });
 
     test('an ancestor nothing is known about ends the walk', () {
-      // The middle names no parent here, so it is returned as the top.
-      final parents = {leaf: middle};
-      expect(openCodeTreeRoot(leaf, (at) => parents[at]), middle);
+      // The middle names no parent here, so it is taken as the top.
+      expect(openCodeTreePath([leaf], (at) => {leaf: middle}[at]), [
+        leaf,
+        middle,
+      ]);
     });
 
     test('a lineage cycle ends', () {
       final parents = {leaf: middle, middle: leaf};
-      expect(openCodeTreeRoot(leaf, (at) => parents[at]), middle);
+      expect(openCodeTreePath([leaf], (at) => parents[at]), [leaf, middle]);
     });
   });
 }

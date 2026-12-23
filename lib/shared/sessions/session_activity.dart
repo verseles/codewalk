@@ -51,7 +51,8 @@ final class SessionActivity {
   /// This activity as the lists show it (#685): a session that runs or waits
   /// counts for each known session above it too, by [parents] and the lineage
   /// of [rows]; an archived row counts for none. What the sessions of [except]
-  /// wait for is left out, for them and for those above.
+  /// and those below them wait for is left out, for everyone: the cards of the
+  /// one on screen hold the requests below it too (#679).
   SessionActivity withAncestors(
     Iterable<SessionSummary> rows, {
     Set<SessionRef> except = const {},
@@ -74,10 +75,22 @@ final class SessionActivity {
       return all;
     }
 
+    bool leftOut(SessionRef ref) {
+      final climbed = <SessionRef>{};
+      SessionRef? at = ref;
+      while (at != null && climbed.add(at)) {
+        if (except.contains(at)) return true;
+        at = above[at];
+      }
+      return false;
+    }
+
     return SessionActivity(
       running: raised(running),
       directories: directories,
-      waiting: raised(waiting?.where((ref) => !except.contains(ref))),
+      waiting: raised(
+        except.isEmpty ? waiting : waiting?.where((ref) => !leftOut(ref)),
+      ),
       parents: parents,
       asks: asks,
     );

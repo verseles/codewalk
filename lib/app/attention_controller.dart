@@ -505,8 +505,7 @@ final class AttentionController extends ChangeNotifier {
   }
 
   /// Whether [item] is handled without a notification: turned off, muted,
-  /// deleted, not allowed, or in front of the user. A request shows on the page of the
-  /// session that asks and on its parent's.
+  /// deleted, not allowed, or in front of the user.
   bool _quiet(AttentionItem item) {
     if (preferences.attentionMode(item.kind) == AttentionMode.off ||
         _deleted.contains(item.session) ||
@@ -519,10 +518,26 @@ final class AttentionController extends ChangeNotifier {
       return true;
     }
     final shown = _shown;
-    return _attended &&
-        shown != null &&
-        (shown == item.asker || shown == _lineage.parent(item.asker));
+    return _attended && shown != null && _answers(shown, item);
   }
+
+  /// Whether the page of [session] answers [item]: that of the one that asks,
+  /// of its parent, or of a conversation further above whose open view shows
+  /// the request (#679).
+  bool _answers(SessionRef session, AttentionItem item) =>
+      session == item.asker ||
+      session == _lineage.parent(item.asker) ||
+      _observed.any(
+        (live) =>
+            live.session == session &&
+            !live.canRetry &&
+            (live.state?.interactions ?? const <InteractionRequest>[]).any(
+              (request) => switch (request.owner) {
+                SessionOwner(session: final asker) => asker == item.asker,
+                _ => false,
+              },
+            ),
+      );
 
   /// Whether [item] waits: for the permission and the mutes to be known, for
   /// somebody who can answer the question about the permission, and a finished
@@ -641,21 +656,16 @@ final class AttentionController extends ChangeNotifier {
   }
 
   /// The conversation, where its own requests and its direct sub-agents' are
-  /// answered; the page of the one that asks for a deeper one.
+  /// answered, and a deeper one's that it is known to show; otherwise the page
+  /// of the one that asks, which always does.
   SessionRef _target(AttentionItem item) =>
-      item.asker == item.session || _lineage.parent(item.asker) == item.session
-      ? item.session
-      : item.asker;
+      _answers(item.session, item) ? item.session : item.asker;
 
   /// What the open view of [item] shows of it; a conversation that is not
   /// open tells only its title.
   String? _detail(AttentionItem item) {
     for (final live in _observed) {
-      if (live.canRetry ||
-          live.session != item.asker &&
-              live.session != _lineage.parent(item.asker)) {
-        continue;
-      }
+      if (live.canRetry || !_answers(live.session, item)) continue;
       if (attentionDetail(item, live.state) case final detail?) return detail;
     }
     return null;

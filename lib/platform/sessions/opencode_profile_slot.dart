@@ -1217,7 +1217,7 @@ final class OpenCodeProfileSlot {
     // The answered fence only shrinks on an authoritative live snapshot that
     // no longer lists the request. Native ids are unique, so a removed request
     // never returns and cannot re-open a replay window. A parent's snapshot
-    // is authoritative for the children it follows too.
+    // is authoritative for the sub-agents it shows too.
     if (state != null && view.phase == SessionLivePhase.live && !view.stale) {
       final prefixes = [
         '${ref.storageKey}|',
@@ -1252,21 +1252,17 @@ final class OpenCodeProfileSlot {
     if (policy == null || !policy.loaded) return false;
     final owning = _owning(request);
     if (owning == null) return false;
-    final SessionPermissionModeState state;
-    if (owning == ref) {
-      final parentRef = view(ref).state?.info?.lineage.parent;
-      state = parentRef != null
-          ? policy.effectiveForChild(child: ref, parent: parentRef)
-          : policy.effectiveFor(ref);
-    } else {
-      state = policy.effectiveForChild(child: owning, parent: ref);
-    }
+    // Only a proven chain says who decides for a sub-agent (#679).
+    final below = owning == ref ? [ref] : _owner?.pathTo(owning, ref);
+    if (below == null) return false;
+    final path = openCodeTreePath(below, _parentOf);
+    final root = path.last;
+    // An explicit Ask may be above what is known: the local mode then waits.
+    final whole =
+        _views[root]?.state?.info != null || (_owner?.knownRoot(root) ?? false);
+    final local = whole && policy.effectiveAlong(path).answering;
     if (supportsUnrestricted) {
       final shown = unrestrictedState(ref);
-      final root = openCodeTreeRoot(
-        ref,
-        (at) => _views[at]?.state?.info?.lineage.parent,
-      );
       SessionUnrestrictedState other(SessionRef at) => at == ref
           ? shown
           : openCodeTrustedRules(_views[at], _unrestricted[at]);
@@ -1274,10 +1270,10 @@ final class OpenCodeProfileSlot {
         shown: shown,
         own: other(owning),
         top: root == owning ? null : other(root),
-        localAnswering: state.answering,
+        localAnswering: local,
       );
       if (!answers) return false;
-    } else if (!state.answering) {
+    } else if (!local) {
       return false;
     }
     // The native `once` choice is the only thing this path may send.
@@ -1285,6 +1281,9 @@ final class OpenCodeProfileSlot {
     if (answered.contains(_requestKey(request))) return false;
     return canReply(ref, request);
   }
+
+  SessionRef? _parentOf(SessionRef ref) =>
+      _views[ref]?.state?.info?.lineage.parent ?? _owner?.knownParent(ref);
 
   /// Re-runs automatic eligibility for watched sessions after a policy change.
   void considerAutoApproval() {

@@ -72,13 +72,13 @@ mixin SessionWaiting on ChangeNotifier {
 
   /// [activityReader]'s answer rolled up to the sessions above (#685), kept
   /// until the answer or the rows change, and the same without what the
-  /// sessions last left out wait for.
+  /// sessions last left out, and those below them, wait for.
   SessionActivity? _raised;
   (Set<SessionRef>, SessionActivity)? _raisedExcept;
   SessionActivity? _raisedFrom;
 
-  /// The activity the lists show. What the sessions of [except] wait for
-  /// counts for nobody.
+  /// The activity the lists show. What the sessions of [except], and those
+  /// below them, wait for counts for nobody.
   SessionActivity _shownActivity([Set<SessionRef> except = const {}]) {
     final told = activityReader.activity;
     if (!identical(told, _raisedFrom)) {
@@ -86,8 +86,10 @@ mixin SessionWaiting on ChangeNotifier {
       _raised = _raisedExcept = null;
     }
     final rows = heldRows.followedBy(_unlisted.values.nonNulls);
-    final left = except.intersection(told.waiting ?? const {});
-    if (left.isEmpty) return _raised ??= told.withAncestors(rows);
+    final raised = _raised ??= told.withAncestors(rows);
+    // One that waits in no way, by itself or by those below, changes nothing.
+    final left = except.intersection(raised.waiting ?? const {});
+    if (left.isEmpty) return raised;
     if (_raisedExcept case (
       final last,
       final activity,
@@ -181,8 +183,8 @@ mixin SessionWaiting on ChangeNotifier {
   /// not answer: an answered request re-reads those, not the rows.
   ///
   /// A sub-agent that waits, at any depth, makes the sessions above it wait
-  /// (#685), unless it is one of [except], such as the one on screen, whose
-  /// request the user sees already.
+  /// (#685), unless it is one of [except], such as the one on screen, or is
+  /// below one: the user sees its request already (#679).
   ///
   /// Unlike [activityMarks], it holds while the list reads again, as on a
   /// project switch; a failed read or a dropped feed proves nothing.

@@ -101,6 +101,35 @@ void main() {
       expect(one.waiting, isEmpty);
       expect(one.running, {_ref('kid'), _ref('root')});
     });
+
+    test('leaves out what waits below an exception (#679)', () {
+      final all = [...rows, row('sibling', parent: 'root')];
+      final deep = SessionActivity(waiting: {_ref('grandkid')});
+      for (final id in ['grandkid', 'kid', 'root']) {
+        expect(
+          deep.withAncestors(all, except: {_ref(id)}).waiting,
+          isEmpty,
+          reason: id,
+        );
+      }
+      // One beside it still counts for the conversation above both.
+      expect(
+        SessionActivity(
+          waiting: {_ref('grandkid'), _ref('sibling')},
+        ).withAncestors(all, except: {_ref('kid')}).waiting,
+        {_ref('sibling'), _ref('root')},
+      );
+      // A chain that is not known, or that closes, ends the climb.
+      expect(
+        SessionActivity(waiting: {_ref('stray'), _ref('a')})
+            .withAncestors(
+              [row('a', parent: 'b'), row('b', parent: 'a')],
+              except: {_ref('kid')},
+            )
+            .waiting,
+        {_ref('stray'), _ref('a'), _ref('b')},
+      );
+    });
   });
 
   group('the list', () {
@@ -194,6 +223,24 @@ void main() {
       expect(rig.sessions.activityMarks(held('root')), isEmpty);
       expect(rig.sessions.busy(held('root')), isFalse);
       expect(rig.sessions.waitsForUser(held('far')), isFalse);
+    });
+
+    test('what waits below the one on screen marks nobody (#679)', () async {
+      await open(activity: SessionActivity(waiting: {_ref('deep')}));
+      source().reads.single.$2.completion.complete(
+        source().row('deep', directory: '/work/b', parent: 'farkid'),
+      );
+      await _settle();
+      final sessions = rig.sessions;
+      expect(sessions.waitsForUser(held('far')), isTrue);
+      for (final id in ['deep', 'farkid', 'far']) {
+        expect(
+          sessions.waitsForUser(held('far'), except: {_ref(id)}),
+          isFalse,
+          reason: id,
+        );
+      }
+      expect(sessions.waitsForUser(held('far'), except: {_ref('kid')}), isTrue);
     });
 
     test('a sub-agent that loads later marks at once', () async {

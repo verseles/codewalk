@@ -54,46 +54,40 @@ abstract class EditablePermissionModePolicy extends PermissionModePolicy {
 
 extension ChildPermissionModePolicy on PermissionModePolicy {
   /// The acknowledged effective policy for a child request shown in [parent].
-  ///
-  /// Precedence (ADR-059 §8):
-  /// 1. Fail-closed: if the policy is not loaded or either session is unavailable,
-  ///    returns unavailable.
-  /// 2. Explicit Ask floor: an explicit per-session Ask on either child or parent
-  ///    always wins.
-  /// 3. Child explicit override: if the child has its own per-session override,
-  ///    that mode applies.
-  /// 4. Parent inherited mode: otherwise, the child inherits the parent's
-  ///    effective mode (whether explicit Allow all, or global default).
   SessionPermissionModeState effectiveForChild({
     required SessionRef child,
     required SessionRef parent,
-  }) {
+  }) => effectiveAlong([child, parent]);
+
+  /// The acknowledged effective policy for a request of the first session of
+  /// [path], which goes from it up to the conversation at the top of its tree
+  /// (#679).
+  ///
+  /// Precedence (ADR-059 §8):
+  /// 1. Fail-closed: if the policy is not loaded or any session is unavailable,
+  ///    returns unavailable.
+  /// 2. Explicit Ask floor: an explicit per-session Ask on any of them always
+  ///    wins.
+  /// 3. Explicit override: otherwise the per-session override nearest to the one
+  ///    that asks applies.
+  /// 4. Inherited mode: otherwise the top's effective mode, its global default.
+  SessionPermissionModeState effectiveAlong(List<SessionRef> path) {
     if (!loaded) {
       return const SessionPermissionModeState.unavailable('loading');
     }
-    final childState = effectiveFor(child);
-    final parentState = effectiveFor(parent);
-    if (childState.reason != null) return childState;
-    if (parentState.reason != null) return parentState;
-
-    final childExplicitAsk =
-        childState.source == PermissionModeSource.session &&
-        childState.mode == PermissionMode.ask;
-    final parentExplicitAsk =
-        parentState.source == PermissionModeSource.session &&
-        parentState.mode == PermissionMode.ask;
-
-    if (childExplicitAsk || parentExplicitAsk) {
+    final states = path.map(effectiveFor).toList();
+    for (final state in states) {
+      if (state.reason != null) return state;
+    }
+    final own = states.where(
+      (state) => state.source == PermissionModeSource.session,
+    );
+    if (own.any((state) => state.mode == PermissionMode.ask)) {
       return const SessionPermissionModeState(
         mode: PermissionMode.ask,
         source: PermissionModeSource.session,
       );
     }
-
-    if (childState.source == PermissionModeSource.session) {
-      return childState;
-    }
-
-    return parentState;
+    return own.firstOrNull ?? states.last;
   }
 }

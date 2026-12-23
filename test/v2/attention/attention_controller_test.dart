@@ -277,6 +277,35 @@ void main() {
     expect(rig.port.onScreen, isEmpty);
   });
 
+  testWidgets('a deeper one leads to the open conversation that shows it '
+      '(#679)', (tester) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final child = _ref('child');
+    final deeper = _ref('deeper');
+    // The conversation between them is open too, and was opened last.
+    final top = await rig.open(rig.row('one'));
+    final middle = await rig.open(rig.row('child', parent: 'one'));
+    rig
+      ..show(top, asks: [askOf(deeper, 'per_1', origin: one)])
+      ..show(middle, asks: [askOf(deeper, 'per_1', origin: child)]);
+    await rig.wait();
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
+    expect(rig.port.shown.single.title, 'Title of one');
+
+    // Every page that shows it has it in front of the user.
+    for (final (i, page) in [one, child, deeper].indexed) {
+      rig.attention.locationChanged('/s/profile_a/${page.nativeId}');
+      final id = 'per_front_$i';
+      rig
+        ..show(top, asks: [askOf(deeper, id, origin: one)])
+        ..show(middle, asks: [askOf(deeper, id, origin: child)]);
+      await rig.wait(4);
+      expect(rig.port.shown, hasLength(1), reason: page.nativeId);
+      expect(rig.port.onScreen, isEmpty, reason: page.nativeId);
+    }
+  });
+
   testWidgets('a sub-agent its conversation already shows leads there', (
     tester,
   ) async {

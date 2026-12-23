@@ -802,8 +802,10 @@ final class OpenCodeSessionReader {
   ///
   /// A session absent from the active map is idle, with the last outcome of
   /// the history page; each of [children] the map shows running becomes a
-  /// running child record of the work. Inbox rows, permissions and forms map exactly like the
-  /// live producers; an inbox entry whose message is already in the history
+  /// running child record of the work. [askers], the deeper sub-agents that may
+  /// ask, are awaited before the pending requests of [children] and theirs are
+  /// read; they are no work. Inbox rows, permissions and forms map exactly like
+  /// the live producers; an inbox entry whose message is already in the history
   /// page is settled there and is neither pending nor admitted again. The
   /// timeline is complete only when the page has no older continuation.
   Future<SessionSnapshot> hydrateSession(
@@ -816,6 +818,7 @@ final class OpenCodeSessionReader {
     RequestCancellation? cancellation,
     Iterable<SessionRef> children = const [],
     Iterable<SessionSummary>? childSummaries,
+    Future<Set<SessionRef>>? askers,
     Iterable<InteractionRequest> residentInteractions = const [],
     bool observeShells = false,
     Iterable<ShellWork> residentShells = const [],
@@ -1012,13 +1015,23 @@ final class OpenCodeSessionReader {
     );
     // Children's pending requests join the parent's authoritative collection,
     // owned by the child with the parent as origin, so a re-hydration never
-    // drops them and a request raised before connecting is still shown.
+    // drops them and a request raised before connecting is still shown. So do
+    // those of the deeper [askers] (#679), which are never its work.
+    final below = [
+      for (final asker in await askers ?? const <SessionRef>{})
+        if (asker != ref &&
+            asker.harnessRef == harness &&
+            !childRefs.contains(asker))
+          asker,
+    ].take(maxChildSessions * 2);
+    final asked = [
+      ...childRefs.where((c) => !missingChildren.contains(c)),
+      ...below,
+    ];
     final childRequests = <SessionRef, List<InteractionRequest>>{};
     final failedReads = <(SessionRef, InteractionKind)>{};
     var childEnd = formEnd;
-    await forChildren(childRefs.where((c) => !missingChildren.contains(c)), (
-      child,
-    ) async {
+    await forChildren(asked, (child) async {
       final requests = childRequests[child] = <InteractionRequest>[];
       try {
         final (rows, _, end) = await timed(
@@ -1092,7 +1105,7 @@ final class OpenCodeSessionReader {
     final interactions = [
       ...permissions,
       ...forms,
-      for (final child in childRefs) ...?childRequests[child],
+      for (final child in asked) ...?childRequests[child],
       for (final request in residentInteractions)
         if (request.owner case SessionOwner(:final session, :final origin))
           if (origin == ref &&

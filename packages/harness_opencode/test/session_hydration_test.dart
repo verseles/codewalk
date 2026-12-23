@@ -167,6 +167,7 @@ Future<SessionSnapshot> hydrate(
   String generation = 'gen-1',
   int readStart = 10,
   Iterable<SessionRef> children = const [],
+  Set<SessionRef>? askers,
 }) {
   final reader = OpenCodeSessionReader(
     server.transport,
@@ -181,6 +182,7 @@ Future<SessionSnapshot> hydrate(
     historyLimit: limit,
     now: () => DateTime.utc(2026, 10, 14, 0, 0, tick++),
     children: children,
+    askers: askers == null ? null : Future.value(askers),
   );
 }
 
@@ -549,6 +551,57 @@ void main() {
     // Without children, the work is an authoritative empty list.
     expect((await hydrate(Server())).work!.values, isEmpty);
   });
+
+  test(
+    'deeper sub-agents are asked for requests and are no work (#679)',
+    () async {
+      SessionRef at(String id) =>
+          SessionRef(historyRef.host, historyRef.harness, id);
+      final server = Server(
+        active: {
+          'data': {
+            'ses_child': {'type': 'running'},
+            'ses_grand': {'type': 'running'},
+          },
+        },
+        permissions: const [],
+        forms: const [],
+      );
+      final snapshot = await hydrate(
+        server,
+        children: [at('ses_child')],
+        askers: {
+          at('ses_grand'),
+          // Neither the conversation, a child nor another harness's session is.
+          historyRef,
+          at('ses_child'),
+          SessionRef(
+            historyRef.host,
+            const HarnessInstanceId('another'),
+            'ses_foreign',
+          ),
+        },
+      );
+      expect(snapshot.work!.values.single.child, at('ses_child'));
+      expect(snapshot.interactions!.complete, isTrue);
+      for (final list in ['permission', 'form']) {
+        expect(
+          [
+            for (final path in server.paths)
+              if (Uri.parse(path).pathSegments case [
+                _,
+                _,
+                final id,
+                final tail,
+              ] when tail == list)
+                id,
+          ],
+          unorderedEquals([historyRef.nativeId, 'ses_child', 'ses_grand']),
+          reason: list,
+        );
+      }
+    },
+  );
 
   test(
     'a rehydration replaces a live retry or pending resume with the active map',

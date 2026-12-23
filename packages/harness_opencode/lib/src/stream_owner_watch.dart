@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
 import 'bounded_structure.dart';
+import 'plan_projection.dart';
 import 'retry_after.dart';
 import 'stream_owner.dart';
 
@@ -23,6 +24,87 @@ bool openCodeHasOpenAdmission(SessionState state) =>
           (item.delivery.known == DeliveryState.accepted ||
               item.delivery.known == DeliveryState.queued),
     );
+
+/// An older page of [ref] as a partial timeline snapshot.
+SessionSnapshot openCodeOlderSnapshot(
+  SessionRef ref,
+  List<TimelineItem> items, {
+  required String? next,
+  required String generation,
+  required String sourceVersion,
+  required StreamPosition readStart,
+  required DateTime started,
+  required DateTime completed,
+}) => SessionSnapshot(
+  ref: ref,
+  hydrationGeneration: generation,
+  timeline: SnapshotCollection(
+    values: items,
+    boundary: SnapshotBoundary(
+      owner: SessionOwner(ref),
+      hydrationGeneration: generation,
+      readStart: readStart,
+      readStartedAt: started,
+      readCompletedAt: completed,
+      source: SourceProvenance(
+        harness: ref.harnessRef,
+        version: sourceVersion,
+        nativeType: 'session.message.list',
+      ),
+      authority: const OpenValue.known(SnapshotAuthority.authoritative),
+    ),
+    complete: false,
+  ),
+  nextHistoryCursor: next == null ? null : HistoryCursor(next),
+  hasMoreHistory: next != null,
+);
+
+/// The plan an older page fills in [state], whose own is unknown (or an
+/// unproven empty one after a revert), read from the merged timeline; null
+/// when it proves none. A newer plan already observed is never replaced.
+PlanChanged? openCodeOlderPlan(
+  SessionState state, {
+  required String sourceVersion,
+  required StreamPosition Function() position,
+  required DateTime Function() now,
+}) {
+  final existing = state.plan;
+  if (existing != null &&
+      (existing.entries.isNotEmpty || existing.anchor != null)) {
+    return null;
+  }
+  final stagedCut = state.revert?.kind.known == RevertKind.staged
+      ? state.revert?.anchor
+      : null;
+  final older = openCodeLatestPlan(
+    stagedCut == null
+        ? state.timeline
+        : [
+            for (final item in state.timeline)
+              if (item.meta.anchor == null ||
+                  item.meta.anchor!.compareTo(stagedCut) < 0)
+                item,
+          ],
+    ref: state.ref,
+    sourceVersion: sourceVersion,
+    hasMoreHistory: state.hasMoreHistory,
+  );
+  final plan = older.snapshot;
+  if (!older.authoritative || plan == null || plan == existing) return null;
+  return PlanChanged(
+    meta: EventMeta(
+      owner: SessionOwner(state.ref),
+      position: position(),
+      receivedAt: now(),
+      source: SourceProvenance(
+        harness: state.ref.harnessRef,
+        version: sourceVersion,
+        nativeType: 'session.message.list',
+      ),
+    ),
+    plan: plan,
+  );
+}
 
 /// Per-session mutable watch state for one connection generation.
 final class OpenCodeWatch {
@@ -55,6 +137,10 @@ final class OpenCodeWatch {
   /// Frames kept while the first snapshot is read; a child frame names its
   /// child. Before that read starts nothing is kept: it will cover them.
   final held = <(int, Map<String, Object?>, SessionRef?)>[];
+
+  /// The sub-agents of sub-agents found to ask since a read began (#679): the
+  /// next one reads what they ask.
+  final deeper = <SessionRef>{};
 
   /// The size of the frames in [held].
   int heldBytes = 0;
@@ -386,3 +472,47 @@ bool openCodeHasStuckTool(SessionState state) => state.timeline.any(
       (item.status.known == ItemStatus.streaming ||
           item.status.known == ItemStatus.pending),
 );
+
+/// The shells of [ref] replaced by [items].
+ShellChanged openCodeShellsChanged(
+  SessionRef ref,
+  List<ShellWork> items, {
+  required String nativeType,
+  required String sourceVersion,
+  required StreamPosition position,
+  required DateTime receivedAt,
+}) => ShellChanged(
+  meta: EventMeta(
+    owner: SessionOwner(ref),
+    position: position,
+    receivedAt: receivedAt,
+    source: SourceProvenance(
+      harness: ref.harnessRef,
+      version: sourceVersion,
+      nativeType: nativeType,
+      durability: const OpenValue.known(Durability.ephemeral),
+    ),
+  ),
+  items: items,
+);
+
+/// The shell a lifecycle frame is about, or null.
+String? openCodeShellFrameId(Map<String, Object?> value) {
+  final data = value['data'];
+  if (data is! Map<String, Object?>) return null;
+  final info = data['info'];
+  final id = value['type'] == 'shell.created'
+      ? (info is Map<String, Object?> ? info['id'] : null)
+      : data['id'];
+  return id is String && id.isNotEmpty ? id : null;
+}
+
+/// The session a frame's [data] names, or null.
+String? openCodeFrameSession(Object? data) {
+  if (data is! Map<String, Object?>) return null;
+  final form = data['form'];
+  final session =
+      data['sessionID'] ??
+      (form is Map<String, Object?> ? form['sessionID'] : null);
+  return session is String && session.isNotEmpty ? session : null;
+}
