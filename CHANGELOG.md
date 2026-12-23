@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.60.0 - 2026-12-23
+
+> 📣 Car mode: talk to your agent and hear its answers while you drive, with one large button.
+
+### Car mode
+
+- **Hands on the wheel:** turn on car mode and, with Read aloud on, new answers are spoken, with one large button to talk, cancel or send. What you dictate is sent 3 seconds after you stop, with Cancel in the same place. On a computer it is called voice mode.
+- **Approvals stay yours:** a request is announced by voice, and only your tap answers it.
+- **Offered when you need it:** on Android, CodeWalk can notice a trip from your car's Bluetooth, Android Auto or your movement, and shows the button then. Movement needs a permission that you can refuse, and nothing about your trips is stored or sent. You can also keep the button always visible in Settings.
+- **Reading aloud:** pausing before the audio starts now works, and other apps' sound returns while a reading is paused.
+
 ## v2.59.0 - 2026-12-23
 
 > 📣 CodeWalk now tells you when a conversation needs you. And a message you stopped too early comes back to the field.
