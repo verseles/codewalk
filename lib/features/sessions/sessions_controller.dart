@@ -1184,7 +1184,9 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// Renames the row. The effect is observed by the authoritative re-read.
   Future<SessionActionOutcome> rename(SessionSummary row, String title) async {
     final outcome = await _actionsApi.rename(row, title);
-    if (outcome == SessionActionOutcome.accepted) titles.replaced(row);
+    if (outcome == SessionActionOutcome.accepted && title != row.info.title) {
+      titles.replaced(row);
+    }
     return outcome;
   }
 

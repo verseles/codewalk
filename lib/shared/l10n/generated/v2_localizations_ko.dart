@@ -1562,7 +1562,7 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsTitleUnchanged => '이번에는 새 제목이 없습니다. 현재 제목이 유지됩니다.';
 
   @override
-  String get sessionsTitleUncertain => '서버가 확인하지 않았습니다. 현재 제목이 유지됩니다.';
+  String get sessionsTitleUncertain => '서버가 확인하지 않았습니다. 제목이 바뀌었을 수 있습니다.';
 
   @override
   String get sessionsActionDeleteTitle => '세션 삭제';

@@ -58,13 +58,17 @@ final class ClaudeAgent {
     final hasPid = json.containsKey('pid');
     final pid = json['pid'];
     if (hasPid && (pid is! int || pid <= 0)) return null;
+    final name = nonempty(json['name'] ?? json['title']);
     return ClaudeAgent(
       pid: hasPid ? pid as int : null,
       sessionId: nonempty(json['sessionId'] ?? json['session_id']),
       cwd: nonempty(json['cwd']),
       status: nonempty(json['status'] ?? json['state']),
       kind: nonempty(json['kind']),
-      name: nonempty(json['name'] ?? json['title']),
+      // It is shown as the session's title.
+      name: name == null
+          ? null
+          : nonempty(safeText(sessionTitleText(name), 200)),
     );
   }
 

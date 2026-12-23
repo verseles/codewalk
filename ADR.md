@@ -4710,8 +4710,8 @@ OpenCode titles a session once, from its first message, so the title does not fo
 1. **Generation is the harness's.** OpenCode: `title: ""`, waited for up to 90 s on a transport of its own, never repeated, followed by one read. Codex: one `thread/sample` and `thread/name/set`. No hidden session, agent or process anywhere; a harness without its own way does not offer the action.
 2. **Two capabilities.** `sessions.title.regenerate` offers "Suggest new title"; `sessions.title.origin` allows renewals by themselves. OpenCode has both, Codex the first, Claude Code and Antigravity neither.
 3. **The origin lives on the session.** `metadata.codewalk.title` is `{v, session, renews, auto, previous, turns, turn, at}`. Only a create without a title sets `renews`; a rename, a suggestion or a title other than `auto` ends it for good. `session` voids inherited copies; the stamp written at the create cannot name the session and counts only on a root that is no fork. Every write reads first, replaces that one key and runs alone for its session.
-4. **At most three renewals**, after the successful replies 1, 3 and 8, counted in the mark by the device that sent the run's last message, and given up after the 10th.
-5. **Authorship is proven by observation.** A title is recorded as automatic only when the live view saw exactly one change without a gap: the first within 60 s of the first message, a renewed one at most 2 s before the answer to the request. Without the proof the title is taken as a person's and the renewals end.
+4. **At most three renewals**, after the successful replies 1, 3 and 8, counted in the mark by the device that sent the run's last message, and given up after the 10th. The reply and its milestone are written as spent before the request, and given back only when it was refused or not sent, so a closed tab or a killed app never pays twice.
+5. **Authorship is proven by observation.** A title is recorded as automatic only when the live view saw exactly one change without a gap: the first within 60 s of the first message, a renewed one at most 2 s before the answer to the request. A re-read on the same connection is no gap. Without the proof the title is taken as a person's and the end is written in the mark, with the title before it.
 6. **No undo and no setting.** The rename dialog offers the previous title.
 
 ### Rationale
@@ -4723,10 +4723,10 @@ OpenCode titles a session once, from its first message, so the title does not fo
 
 ### Consequences
 
-- ✅ Titles follow the conversation and a person's title is never replaced by itself, within the two windows below.
-- ⚠️ Two windows remain, since the server names no author: a rename in another client between our last read and the server's own read of the title, and one in the last 2 s of a generation or, for the first title, one that arrives before the server's within 60 s of the first message.
+- ✅ Titles follow the conversation and a person's title is never replaced by itself, but for the residual below.
+- ⚠️ Known residual, since the server names no author: a rename in another client that lands while the server writes its first title (the server then drops its own), or within about 2 s of a renewal's answer, cannot be told from the server's own title and may be renewed later. The previous title stays one tap away in Rename.
 - ⚠️ Another client's metadata written in the milliseconds between our read and our write is lost.
-- ⚠️ Each generation uses the server's model; at most six for a session, and none for one that nobody continues in CodeWalk.
+- ⚠️ Each generation uses the server's model; at most three by themselves for a session, and none for one that nobody continues in CodeWalk.
 - ⚠️ Every doubt ends the renewals of that session: a phone locked right after the first message keeps the server's first title.
 - **Rollback:** drop `sessions.title.origin` from the OpenCode adapter; the marks stay unread.
 - **Later:** renewals of forks, and Codex's by themselves once their quota cost is measured.

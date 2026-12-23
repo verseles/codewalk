@@ -1639,7 +1639,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get sessionsTitleUncertain =>
-      'Сервер не подтвердил. Остаётся текущее название.';
+      'Сервер не подтвердил. Название могло измениться.';
 
   @override
   String get sessionsActionDeleteTitle => 'Удалить сессию';

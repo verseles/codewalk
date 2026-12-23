@@ -1627,7 +1627,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get sessionsTitleUncertain =>
-      'سرور نے تصدیق نہیں کی۔ موجودہ عنوان برقرار ہے۔';
+      'سرور نے تصدیق نہیں کی۔ ممکن ہے عنوان بدل گیا ہو۔';
 
   @override
   String get sessionsActionDeleteTitle => 'سیشن حذف کریں';

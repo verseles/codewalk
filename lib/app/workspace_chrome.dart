@@ -24,21 +24,23 @@ import 'workspace_actions.dart';
 import 'workspace_chrome_controller.dart';
 import 'workspace_menu_reorder.dart';
 
-String workspaceBadgeText(V2Localizations l, WorkspaceBadge badge) =>
-    switch (badge.kind) {
-      WorkspaceBadgeKind.none => '',
-      WorkspaceBadgeKind.serverAlert => l.chatBadgeServerNeedsAttention,
-      WorkspaceBadgeKind.error => l.chatBadgeConversationError(badge.title),
-      WorkspaceBadgeKind.needsInput => l.chatBadgeConversationNeedsInput(
-        badge.title,
-      ),
-      WorkspaceBadgeKind.updateReady => l.updatesCachedInstall,
-      WorkspaceBadgeKind.updateAvailable => l.settingsAboutUpdateAvailable(
-        badge.title,
-      ),
-      WorkspaceBadgeKind.unread => l.chatBadgeConversationNewReply(badge.title),
-      WorkspaceBadgeKind.syncAlert => l.chatBadgeSyncing,
-    };
+String workspaceBadgeText(V2Localizations l, WorkspaceBadge badge) {
+  final title = badge.title.trim().isEmpty
+      ? l.sessionExportUntitled
+      : badge.title;
+  return switch (badge.kind) {
+    WorkspaceBadgeKind.none => '',
+    WorkspaceBadgeKind.serverAlert => l.chatBadgeServerNeedsAttention,
+    WorkspaceBadgeKind.error => l.chatBadgeConversationError(title),
+    WorkspaceBadgeKind.needsInput => l.chatBadgeConversationNeedsInput(title),
+    WorkspaceBadgeKind.updateReady => l.updatesCachedInstall,
+    WorkspaceBadgeKind.updateAvailable => l.settingsAboutUpdateAvailable(
+      badge.title,
+    ),
+    WorkspaceBadgeKind.unread => l.chatBadgeConversationNewReply(title),
+    WorkspaceBadgeKind.syncAlert => l.chatBadgeSyncing,
+  };
+}
 
 class WorkspaceMenuButton extends StatelessWidget {
   const WorkspaceMenuButton({required this.openDrawer, super.key});

@@ -1559,7 +1559,7 @@ class V2LocalizationsJa extends V2Localizations {
   String get sessionsTitleUnchanged => '今回は新しいタイトルがありませんでした。現在のタイトルのままです。';
 
   @override
-  String get sessionsTitleUncertain => 'サーバーの確認が取れませんでした。現在のタイトルのままです。';
+  String get sessionsTitleUncertain => 'サーバーの確認が取れませんでした。タイトルが変わった可能性があります。';
 
   @override
   String get sessionsActionDeleteTitle => 'セッションを削除';

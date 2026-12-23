@@ -700,7 +700,7 @@ void _fakeCodexSurfaces() {
     expect(await titles.suggest(row), SessionTitleOutcome.uncertain);
     await until(() => handle.current.phase == SessionLivePhase.live, 'back');
     fake.failNext('thread/sample', FakeFailure.drop);
-    expect(await titles.suggest(row), SessionTitleOutcome.unavailable);
+    expect(await titles.suggest(row), SessionTitleOutcome.uncertain);
     await until(() => handle.current.phase == SessionLivePhase.live, 'back2');
     expect(title(), 'Mixins in Dart');
   });

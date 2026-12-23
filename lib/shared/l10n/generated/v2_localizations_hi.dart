@@ -1628,7 +1628,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get sessionsTitleUncertain =>
-      'सर्वर ने पुष्टि नहीं की। मौजूदा शीर्षक बना रहेगा।';
+      'सर्वर ने पुष्टि नहीं की। हो सकता है शीर्षक बदल गया हो।';
 
   @override
   String get sessionsActionDeleteTitle => 'सत्र हटाएँ';

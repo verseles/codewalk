@@ -58,6 +58,59 @@ void main() {
       expect(server.asked, 0);
     });
 
+    test('whose mark could not be written is still nobody else\'s', () async {
+      final server = TitleServer()..failReads = 1;
+      final titles = titlesOf(server);
+      await titles.rename(ref, 'Mine');
+      expect(server.mark!.open, isTrue);
+      expect(
+        await titles.adopt(ref, 'Mine', cancelled: never),
+        SessionTitleOutcome.closed,
+      );
+      expect(server.mark!.open, isFalse);
+      expect(server.mark!.automatic, isNull);
+
+      // Also while the server still cannot be read.
+      final later = TitleServer()..failReads = 2;
+      final others = titlesOf(later);
+      await others.rename(ref, 'Mine');
+      expect(
+        await others.adopt(ref, 'Mine', cancelled: never),
+        SessionTitleOutcome.closed,
+      );
+      expect(later.mark!.open, isTrue);
+      expect(
+        await others.renew(
+          ref,
+          turn: 'msg_1',
+          repliesSince: (_) => 1,
+          proof: (_, _) async => true,
+          cancelled: never,
+        ),
+        SessionTitleOutcome.closed,
+      );
+      expect(later.mark!.open, isFalse);
+      expect(later.title, 'Mine');
+    });
+
+    test('to the title it has only marks it as chosen', () async {
+      final server = TitleServer(
+        title: '\u{1F399}\uFE0F Sourdough',
+        metadata: marked(
+          const SessionTitleMark(
+            renews: true,
+            automatic: '\u{1F399}\uFE0F Sourdough',
+            previous: 'Greeting',
+          ),
+        ),
+      );
+      final receipt = await titlesOf(server).rename(ref, 'Sourdough');
+      expect(receipt!.state.known, ReceiptState.accepted);
+      expect(server.log, ['read', 'mark']);
+      expect(server.title, '\u{1F399}\uFE0F Sourdough');
+      expect(server.mark, const SessionTitleMark(previous: 'Greeting'));
+    });
+
     test('goes alone when the metadata cannot be read or kept', () async {
       final unread = TitleServer(title: 'Old')..failReads = 1;
       final before = unread.metadata;
@@ -243,22 +296,47 @@ void main() {
       expect(server.metadata!['plugin'], 1);
     });
 
-    test('a milestone without a new title is tried once more', () async {
+    test('a milestone is spent by one request, whatever it brings', () async {
+      for (final lost in [false, true]) {
+        final server = TitleServer(
+          title: 'T0',
+          metadata: marked(
+            const SessionTitleMark(renews: true, automatic: 'T0'),
+          ),
+        )..loseAnswer = lost;
+        for (var n = 1; n <= 8; n++) {
+          expect(await turn(server, n), SessionTitleOutcome.unchanged);
+        }
+        expect(await turn(server, 9), SessionTitleOutcome.closed);
+        expect(server.asked, 3);
+        expect((server.mark!.turns, server.mark!.renewedAt), (8, 8));
+      }
+    });
+
+    test('one interrupted is never paid for again', () async {
       final server = TitleServer(
         title: 'T0',
         metadata: marked(const SessionTitleMark(renews: true, automatic: 'T0')),
-      );
-      expect(await turn(server, 1), SessionTitleOutcome.unchanged);
-      expect((server.mark!.turns, server.mark!.renewedAt), (1, 0));
-      expect(await turn(server, 2), SessionTitleOutcome.unchanged);
-      expect((server.mark!.turns, server.mark!.renewedAt), (2, 1));
-      expect(server.asked, 2);
-      server.generated.add('T1');
-      expect(await turn(server, 3), SessionTitleOutcome.changed);
-      expect(server.mark!.renewedAt, 3);
-      expect(await turn(server, 4), SessionTitleOutcome.unchanged);
-      expect(server.asked, 3);
-      expect(server.mark!.turns, 4);
+      )..model = Completer();
+      final closed = Completer<void>();
+      final renewal = turn(server, 1, cancelled: closed.future);
+      await pumpEventQueue();
+      expect(server.asked, 1);
+      closed.complete();
+      await renewal;
+      server.model = null;
+      await turn(server, 1);
+      await turn(server, 2);
+      expect(server.asked, 1);
+    });
+
+    test('nothing is asked unless the reply could be counted', () async {
+      final server = TitleServer(
+        title: 'T0',
+        metadata: marked(const SessionTitleMark(renews: true, automatic: 'T0')),
+      )..metadataStatus = 429;
+      expect(await turn(server, 1), SessionTitleOutcome.rejected);
+      expect(server.asked, 0);
     });
 
     test('a refused or unreadable one keeps its milestone', () async {
@@ -331,8 +409,12 @@ void main() {
         ),
       ]) {
         server.generated.add('T1');
+        // A fork and a child are left alone, not written to.
+        final ends = (server.mark?.open ?? false) && server.fields.isEmpty;
         expect(await turn(server, 1), SessionTitleOutcome.closed);
-        expect(server.log, ['read']);
+        // The end is kept with the session, for every device.
+        expect(server.log, ['read', if (ends) 'mark']);
+        if (ends) expect(server.mark!.open, isFalse);
       }
     });
 
@@ -386,7 +468,8 @@ void main() {
               ..loseAnswer = lost
               ..generated.add('T1');
         expect(await turn(server, 1, proven: lost), SessionTitleOutcome.closed);
-        expect(server.mark!.automatic, 'T0');
+        expect(server.mark!.open, isFalse);
+        expect(server.mark!.previous, 'T0');
         expect(await turn(server, 3), SessionTitleOutcome.closed);
       }
     });
@@ -408,7 +491,7 @@ void main() {
       await renewal;
       server.model!.complete();
       await pumpEventQueue();
-      expect(server.log, ['read', 'generate']);
+      expect(server.log, ['read', 'mark', 'generate']);
       expect(server.title, 'T0');
     });
   });

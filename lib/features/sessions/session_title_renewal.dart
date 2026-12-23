@@ -57,6 +57,9 @@ final class SessionTitleRenewal {
 
   // What this view saw since it last became current.
   bool _watching = false;
+
+  /// The connection it is watched on.
+  String? _generation;
   int _views = 0;
   String _title = '';
   final _changes = <({String title, DateTime at})>[];
@@ -82,14 +85,26 @@ final class SessionTitleRenewal {
     final info = state?.info;
     final mark = info?.titleMark;
     // Most conversations end here: nothing marked them when they were created.
-    if (state == null || info == null || mark == null || !mark.open) {
+    // The last renewal under way already reads as spent.
+    if (state == null ||
+        info == null ||
+        mark == null ||
+        (!mark.open && !_busy)) {
       _gap();
       return;
     }
+    final same = _watching && state.hydrationGeneration == _generation;
     if (!_current) {
-      _gap();
+      // The conversation is read again on the same connection, as when a
+      // sub-agent starts: no change is missed, but nothing is decided on it.
+      if (same && live.phase == SessionLivePhase.hydrating) {
+        _observe(state, info);
+      } else {
+        _gap();
+      }
       return;
     }
+    if (_watching && !same) _gap();
     _observe(state, info);
     if (_busy) return;
     if (mark.automatic != null) _adopted = true;
@@ -115,6 +130,7 @@ final class SessionTitleRenewal {
   void _observe(SessionState state, SessionInfo info) {
     if (!_watching) {
       _watching = true;
+      _generation = state.hydrationGeneration;
       _views++;
       _title = info.title;
       _seenEmpty = info.title.isEmpty && _lastMessage(state) == null;

@@ -409,6 +409,12 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       case SessionRowAction.rename:
         final title = await _askTitle(context);
         if (title == null) return;
+        // The title can have been renewed while the dialog was open.
+        final info = (controller.findSession(row.info.ref) ?? row).info;
+        // Saved as it was, it is no rename, but it is now a chosen title.
+        if (title == info.title.trim() && !(info.titleMark?.open ?? false)) {
+          return;
+        }
         outcome = await controller.rename(row, title);
       case SessionRowAction.suggestTitle:
         // A new title just appears; only an answer without one is told.
@@ -528,9 +534,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   void _submit() {
     final trimmed = _text.text.trim();
     if (trimmed.isEmpty) return;
-    // Left as it was, it is no rename: the title may hold what is not shown.
-    final same = trimmed == widget.row.info.title.trim();
-    Navigator.of(context).pop(same ? null : trimmed);
+    Navigator.of(context).pop(trimmed);
   }
 
   @override

@@ -1654,7 +1654,7 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get sessionsTitleUncertain =>
-      'Le serveur n\'a pas confirmé. Le titre actuel reste.';
+      'Le serveur n\'a pas confirmé. Le titre a peut-être changé.';
 
   @override
   String get sessionsActionDeleteTitle => 'Supprimer la session';

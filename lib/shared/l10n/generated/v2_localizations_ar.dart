@@ -1614,7 +1614,7 @@ class V2LocalizationsAr extends V2Localizations {
       'لا عنوان جديد هذه المرة. يبقى العنوان الحالي.';
 
   @override
-  String get sessionsTitleUncertain => 'لم يؤكّد الخادم. يبقى العنوان الحالي.';
+  String get sessionsTitleUncertain => 'لم يؤكّد الخادم. ربما تغيّر العنوان.';
 
   @override
   String get sessionsActionDeleteTitle => 'حذف الجلسة';

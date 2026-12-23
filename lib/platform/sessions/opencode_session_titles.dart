@@ -37,28 +37,70 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
   final _turns = <SessionRef, Future<void>>{};
   final _renewing = <SessionRef, RequestCancellation>{};
 
+  /// The sessions renamed here whose mark could not be written: it still says
+  /// that the title is nobody's.
+  final _unmarked = <SessionRef>{};
+
   /// Gives the session [title] and ends its automatic renewals in the same
-  /// request, so no read finds one without the other. Null without a client.
+  /// request, so no read finds one without the other. The title it already has
+  /// is only marked as chosen. Null without a client.
   Future<CommandReceipt?> rename(SessionRef session, String title) async {
     final client = _client();
     if (client == null) return null;
     _renewing[session]?.cancel();
     return _alone(session, () async {
-      // Without the metadata the title goes alone: it differs from the last
-      // automatic one, which ends the renewals too.
       final record = await _reader.read(session);
       final old = record == null ? '' : openCodeTitle(record.title);
-      final mark = record?.mark ?? const SessionTitleMark();
-      final attempt = await client.rename(
-        session: session,
-        id: mintCommandId(),
-        title: title,
-        metadata: record?.merge(
-          mark.closed(previous: old.isEmpty || old == title ? null : old),
+      final metadata = record?.merge(
+        (record.mark ?? const SessionTitleMark()).closed(
+          previous: old.isEmpty || old == title ? null : old,
         ),
       );
-      return attempt.receipt;
+      final attempt = metadata != null && old == title
+          ? await client.replaceMetadata(
+              session: session,
+              id: mintCommandId(),
+              metadata: metadata,
+            )
+          : await client.rename(
+              session: session,
+              id: mintCommandId(),
+              title: title,
+              metadata: metadata,
+            );
+      final receipt = attempt.receipt;
+      switch (receipt.state.known) {
+        case ReceiptState.accepted when metadata != null:
+          _unmarked.remove(session);
+        case ReceiptState.accepted || ReceiptState.uncertain
+            when metadata == null:
+          _unmarked.add(session);
+        default:
+          break;
+      }
+      return receipt;
     });
+  }
+
+  /// Ends the renewals [record] still allows, when it is of a session renamed
+  /// here without its mark. Whether it was one.
+  Future<bool> _markRenamed(
+    OpenCodeSessionLifecycleClient client,
+    SessionRef session,
+    OpenCodeTitleRecord? record,
+    RequestCancellation stop,
+  ) async {
+    if (!_unmarked.contains(session)) return false;
+    if (record != null) {
+      final mark = record.mark;
+      if (mark == null ||
+          !mark.renews ||
+          await _write(client, record, mark.closed(), stop) ==
+              SessionTitleOutcome.changed) {
+        _unmarked.remove(session);
+      }
+    }
+    return true;
   }
 
   @override
@@ -78,7 +120,9 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
       final mark = record.mark;
       if (mark == null || !mark.renews) return null;
       // Before asking, so a lost answer cannot leave the renewals on.
-      return switch (await _write(client, record, mark.closed())) {
+      final written = await _write(client, record, mark.closed());
+      if (written == SessionTitleOutcome.changed) _unmarked.remove(session);
+      return switch (written) {
         SessionTitleOutcome.changed || SessionTitleOutcome.closed => null,
         final failed => failed,
       };
@@ -120,6 +164,9 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
     final stop = _stopOn(cancelled);
     return _alone(session, () async {
       final record = await _reader.read(session, cancellation: stop);
+      if (await _markRenamed(client, session, record, stop)) {
+        return SessionTitleOutcome.closed;
+      }
       if (record == null) return SessionTitleOutcome.unavailable;
       final mark = record.mark;
       if (mark == null ||
@@ -161,36 +208,42 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
     try {
       late final OpenCodeTitleRecord before;
       late final SessionTitleMark counted;
+      late final SessionTitleMark spent;
       final settled = await _alone(session, () async {
         final record = await _reader.read(session, cancellation: stop);
+        if (await _markRenamed(client, session, record, stop)) {
+          return SessionTitleOutcome.closed;
+        }
         if (record == null) return SessionTitleOutcome.unavailable;
         final mark = record.mark;
-        if (mark == null ||
-            !mark.open ||
-            !record.root ||
-            record.archived ||
-            // The harness's own title, or none yet.
-            !(mark.automatic == null
-                ? record.untitled
-                : mark.automatic == record.title)) {
+        if (mark == null || !mark.open || !record.root || record.archived) {
+          return SessionTitleOutcome.closed;
+        }
+        // Only the harness's own title is renewed, or none yet.
+        final own = mark.automatic == null
+            ? record.untitled
+            : mark.automatic == record.title;
+        if (!own) {
+          await _write(client, record, mark.closed(), stop);
           return SessionTitleOutcome.closed;
         }
         final replies = repliesSince(mark.lastTurn);
         if (replies <= 0) return SessionTitleOutcome.unchanged;
         final next = mark.copyWith(turns: mark.turns + replies, lastTurn: turn);
         if (!next.open) return SessionTitleOutcome.closed;
-        if (next.due == null) {
-          final written = await _write(client, record, next, stop);
-          return written == SessionTitleOutcome.changed
-              ? SessionTitleOutcome.unchanged
-              : written;
-        }
+        // Written before asking: whatever interrupts the request, no other is
+        // paid for this reply or this milestone.
+        final due = next.due;
+        final asking = due == null ? next : next.copyWith(renewedAt: due);
+        final written = await _write(client, record, asking, stop);
+        if (written != SessionTitleOutcome.changed) return written;
+        if (due == null) return SessionTitleOutcome.unchanged;
         before = record;
         counted = next;
+        spent = asking;
         return null;
       });
       if (settled != null) return settled;
-      final due = counted.due!;
       final asked = await _generate(generator, session, stop);
       final answeredAt = _now();
       if (stop.isCancelled) return SessionTitleOutcome.closed;
@@ -199,19 +252,12 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
           asked == SessionTitleOutcome.uncertain;
       final after = await _alone(session, () async {
         final record = await _reader.read(session, cancellation: stop);
-        if (record != null &&
+        if (!sent &&
+            record != null &&
             record.title == before.title &&
-            record.mark == before.mark) {
-          // A milestone passed without a new title is tried once more after
-          // the next reply; a refusal keeps it due.
-          await _write(
-            client,
-            record,
-            sent && counted.turns > due
-                ? counted.copyWith(renewedAt: due)
-                : counted,
-            stop,
-          );
+            record.mark == spent) {
+          // Nothing was asked: the milestone is due after the next reply.
+          await _write(client, record, counted, stop);
         }
         return record;
       });
@@ -219,27 +265,25 @@ final class OpenCodeSessionTitles implements SessionTitleRenewalSource {
       if (after.title == before.title) {
         return sent ? SessionTitleOutcome.unchanged : asked;
       }
-      // Without the proof the title may be a person's: it stays unmarked,
-      // which ends the renewals.
-      if (asked != SessionTitleOutcome.changed ||
-          !await proof(openCodeTitle(after.title), answeredAt)) {
-        return SessionTitleOutcome.closed;
-      }
+      final proven =
+          asked == SessionTitleOutcome.changed &&
+          await proof(openCodeTitle(after.title), answeredAt);
+      if (stop.isCancelled) return SessionTitleOutcome.closed;
       return await _alone(session, () async {
         final record = await _reader.read(session, cancellation: stop);
         if (record == null) return SessionTitleOutcome.uncertain;
-        if (record.title != after.title || record.mark != before.mark) {
+        if (record.mark != spent) return SessionTitleOutcome.closed;
+        final old = openCodeTitle(before.title);
+        final previous = old.isEmpty ? null : old;
+        if (!proven || record.title != after.title) {
+          // The title may be a person's: from now on it is.
+          await _write(client, record, spent.closed(previous: previous), stop);
           return SessionTitleOutcome.closed;
         }
-        final previous = openCodeTitle(before.title);
         return _write(
           client,
           record,
-          counted.copyWith(
-            automatic: record.title,
-            previous: previous.isEmpty ? null : previous,
-            renewedAt: due,
-          ),
+          spent.copyWith(automatic: record.title, previous: previous),
           stop,
         );
       });

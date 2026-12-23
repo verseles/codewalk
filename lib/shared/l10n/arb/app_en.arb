@@ -2009,7 +2009,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "The server did not confirm. The current title stays.",
+  "sessionsTitleUncertain": "The server did not confirm. The title may have changed.",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

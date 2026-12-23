@@ -1426,7 +1426,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "Сервер не подтвердил. Остаётся текущее название.",
+  "sessionsTitleUncertain": "Сервер не подтвердил. Название могло измениться.",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

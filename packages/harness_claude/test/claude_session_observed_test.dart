@@ -225,6 +225,16 @@ void main() {
     expect(sessions.store.peek(ref)!.info!.title, 'Named elsewhere');
   });
 
+  test('the name of the owner process is cleaned as any title', () {
+    String? name(Object? value) =>
+        ClaudeAgent.fromJson({'pid': 1, 'name': value})!.name;
+    expect(name('\u{1F399}\uFE0F Fix the login'), 'Fix the login');
+    expect(name('use password=hunter2-hunter2'), isNot(contains('hunter2')));
+    expect(name('x' * 300), hasLength(200));
+    expect(name('\u{1F399}\uFE0F'), isNull);
+    expect(name(null), isNull);
+  });
+
   test('a known /goal subcommand is not an objective', () async {
     expect(claudeGoalObjective('/goal clear'), isNull);
     expect(claudeGoalObjective('/goal pause'), isNull);

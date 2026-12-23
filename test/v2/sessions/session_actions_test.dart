@@ -678,6 +678,49 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('saving a title that still renews makes it a chosen one', (
+    tester,
+  ) async {
+    SessionSummary row(CatalogSource source, String title, bool renews) {
+      final plain = source.row('first');
+      return SessionSummary(
+        info: SessionInfo(
+          ref: plain.info.ref,
+          title: title,
+          ownership: plain.info.ownership,
+          titleMark: SessionTitleMark(renews: renews, automatic: title),
+        ),
+        updatedAt: plain.updatedAt,
+      );
+    }
+
+    final (source, l10n, _) = await open(
+      tester,
+      rows: (s) => [row(s, 'First', true)],
+    );
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionRename));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.sessionsActionRenameSave));
+    await tester.pumpAndSettle();
+    expect(actions.titles, ['First']);
+
+    // Renewed while the dialog was open: what is saved is a rename again.
+    await tester.pump(const Duration(seconds: 1));
+    source.respond([row(source, 'First', false)]);
+    await tester.pumpAndSettle();
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionRename));
+    await tester.pumpAndSettle();
+    live.feeds.last.emit(const SessionCatalogChanged());
+    await tester.pump(const Duration(seconds: 3));
+    source.respond([row(source, 'Renewed', false)]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.sessionsActionRenameSave));
+    await tester.pumpAndSettle();
+    expect(actions.titles, ['First', 'First']);
+  });
+
   test('without a mark the title replaced in this run is remembered', () async {
     final titles = _Suggests();
     final asked = titleActionsOf(titles);
@@ -691,6 +734,14 @@ void main() {
     // Until the list reads the new one, the old one is not "previous".
     expect(asked.previous(old), isNull);
     expect(asked.previous(source.row('one', title: 'New')), 'Old');
+
+    // An answer that was lost can have replaced it too.
+    final two = source.row('two', title: 'Old');
+    final lost = asked.suggest(two);
+    await pumpEventQueue();
+    titles.answers.last.complete(SessionTitleOutcome.uncertain);
+    expect(await lost, SessionTitleOutcome.uncertain);
+    expect(asked.previous(source.row('two', title: 'New')), 'Old');
   });
 
   testWidgets('a refused delete says so over the page', (tester) async {

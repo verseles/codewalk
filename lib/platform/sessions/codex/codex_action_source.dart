@@ -258,10 +258,11 @@ final class CodexActionSource
         'disableMcp': true,
       }, timeout: const Duration(seconds: 90));
       if (sampled != SessionActionOutcome.accepted) {
-        // Asking changes nothing in the thread, answered or not.
-        return sampled == SessionActionOutcome.rejected
-            ? SessionTitleOutcome.rejected
-            : SessionTitleOutcome.unavailable;
+        return switch (sampled) {
+          SessionActionOutcome.rejected => SessionTitleOutcome.rejected,
+          SessionActionOutcome.uncertain => SessionTitleOutcome.uncertain,
+          _ => SessionTitleOutcome.unavailable,
+        };
       }
       final title = codexTitleAnswer(jsonText(answer['text']));
       // A name given meanwhile is newer than what was asked.

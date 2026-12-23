@@ -1619,7 +1619,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get sessionsTitleUncertain =>
-      'সার্ভার নিশ্চিত করেনি। বর্তমান শিরোনামটিই থাকছে।';
+      'সার্ভার নিশ্চিত করেনি। শিরোনামটি বদলে গিয়ে থাকতে পারে।';
 
   @override
   String get sessionsActionDeleteTitle => 'সেশন মুছুন';

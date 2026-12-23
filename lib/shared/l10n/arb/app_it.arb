@@ -1426,7 +1426,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "Il server non ha confermato. Resta il titolo attuale.",
+  "sessionsTitleUncertain": "Il server non ha confermato. Il titolo potrebbe essere cambiato.",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

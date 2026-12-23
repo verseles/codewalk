@@ -465,10 +465,11 @@ class SessionComposerController extends ChangeNotifier {
     return null;
   }
 
-  /// The messages already here when each accepted `/` command was sent: the
-  /// first one that is not among them is what the command became. No ledger
-  /// knows it, as [sentHere] does a prompt.
-  final _commandsSent = <Set<ItemId>>[];
+  /// The messages already here when each accepted `/` command was sent, and
+  /// the outcomes when it was accepted: the first message that is not among
+  /// them is what the command became. No ledger knows it, as [sentHere] does a
+  /// prompt.
+  final _commandsSent = <({Set<ItemId> messages, Set<ItemId> outcomes})>[];
   final _commandMessages = <ItemId>{};
 
   /// Whether this device started the turn of the message [id], as a prompt or
@@ -476,19 +477,27 @@ class SessionComposerController extends ChangeNotifier {
   bool startedHere(ItemId id) =>
       _commandMessages.contains(id) || sentHere(id) != null;
 
-  Set<ItemId> get _messageIds => {
+  Set<ItemId> _idsOf<T extends TimelineItem>() => {
     for (final item in live.state?.timeline ?? const <TimelineItem>[])
-      if (item is UserInput) item.id,
+      if (item is T) item.id,
   };
 
+  /// Finds the message each command became. A command that adds none, such as
+  /// one that only changes a setting, is forgotten when its run ends; so is one
+  /// that several messages could be, since another device may have sent them.
   void _findCommandMessages() {
     if (_commandsSent.isEmpty) return;
-    for (final id in _messageIds) {
-      if (_commandsSent.isEmpty) return;
-      if (_commandsSent.first.contains(id) || startedHere(id)) continue;
-      _commandMessages.add(id);
-      _commandsSent.removeAt(0);
-    }
+    final messages = _idsOf<UserInput>();
+    final outcomes = _idsOf<TurnOutcome>();
+    _commandsSent.removeWhere((sent) {
+      final found = [
+        for (final id in messages)
+          if (!sent.messages.contains(id) && !startedHere(id)) id,
+      ];
+      if (found.length == 1) _commandMessages.add(found.single);
+      return found.isNotEmpty ||
+          outcomes.any((id) => !sent.outcomes.contains(id));
+    });
   }
 
   /// Whether a composer `!` one-shot shell command can be dispatched right now
@@ -596,7 +605,7 @@ class SessionComposerController extends ChangeNotifier {
     }
     sending = true;
     notice = ComposerNotice.none;
-    final before = _messageIds;
+    final before = _idsOf<UserInput>();
     _notify();
     try {
       final outcome = await runner.run(
@@ -608,7 +617,10 @@ class SessionComposerController extends ChangeNotifier {
       if (_disposed) return false;
       switch (outcome) {
         case SessionCommandOutcome.accepted:
-          _commandsSent.add(before);
+          _commandsSent.add((
+            messages: before,
+            outcomes: _idsOf<TurnOutcome>(),
+          ));
           _findCommandMessages();
           notice = ComposerNotice.none;
           return true;

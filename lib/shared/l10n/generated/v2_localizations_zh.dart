@@ -1533,7 +1533,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsTitleUnchanged => '这次没有新标题。保留当前标题。';
 
   @override
-  String get sessionsTitleUncertain => '服务器未确认。保留当前标题。';
+  String get sessionsTitleUncertain => '服务器未确认。标题可能已更改。';
 
   @override
   String get sessionsActionDeleteTitle => '删除会话';

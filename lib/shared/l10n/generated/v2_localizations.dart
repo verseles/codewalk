@@ -3026,7 +3026,7 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
-  /// **'The server did not confirm. The current title stays.'**
+  /// **'The server did not confirm. The title may have changed.'**
   String get sessionsTitleUncertain;
 
   /// V2 bounded read-only session catalog

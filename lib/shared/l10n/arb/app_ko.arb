@@ -1426,7 +1426,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "서버가 확인하지 않았습니다. 현재 제목이 유지됩니다.",
+  "sessionsTitleUncertain": "서버가 확인하지 않았습니다. 제목이 바뀌었을 수 있습니다.",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

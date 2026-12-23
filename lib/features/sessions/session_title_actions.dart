@@ -40,7 +40,11 @@ final class SessionTitleActions {
           SessionTitleOutcome.unavailable => SessionActionOutcome.unavailable,
         };
       }, holds: false);
-      if (result == SessionTitleOutcome.changed) replaced(row);
+      // An unconfirmed one may still have replaced it.
+      if (result == SessionTitleOutcome.changed ||
+          result == SessionTitleOutcome.uncertain) {
+        replaced(row);
+      }
       return result;
     } finally {
       _suggesting.remove(ref);

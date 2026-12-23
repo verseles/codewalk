@@ -1426,7 +1426,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "サーバーの確認が取れませんでした。現在のタイトルのままです。",
+  "sessionsTitleUncertain": "サーバーの確認が取れませんでした。タイトルが変わった可能性があります。",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

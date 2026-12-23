@@ -1425,7 +1425,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "لم يؤكّد الخادم. يبقى العنوان الحالي.",
+  "sessionsTitleUncertain": "لم يؤكّد الخادم. ربما تغيّر العنوان.",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },

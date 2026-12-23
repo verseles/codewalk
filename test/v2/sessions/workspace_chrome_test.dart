@@ -121,6 +121,24 @@ final class _Rig {
 }
 
 void main() {
+  test('a conversation without a title is named as untitled', () {
+    final l = V2LocalizationsEn();
+    for (final kind in [
+      WorkspaceBadgeKind.error,
+      WorkspaceBadgeKind.needsInput,
+      WorkspaceBadgeKind.unread,
+    ]) {
+      expect(
+        workspaceBadgeText(l, WorkspaceBadge(kind)),
+        contains(l.sessionExportUntitled),
+      );
+      expect(
+        workspaceBadgeText(l, WorkspaceBadge(kind, title: 'Login')),
+        contains('Login'),
+      );
+    }
+  });
+
   testWidgets('a list catching up shows nothing and a server back retries it', (
     tester,
   ) async {

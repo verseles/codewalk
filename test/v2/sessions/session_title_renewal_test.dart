@@ -351,6 +351,57 @@ void main() {
     });
   });
 
+  _test('a re-read on the same connection is no gap', (tester) async {
+    // A sub-agent starting has its parent read again.
+    final server = TitleServer()..generated.addAll(['T1', 'T2']);
+    final rig = _Rig(tester, server);
+    await rig.open();
+    await rig.ask(1);
+    rig.phase = SessionLivePhase.hydrating;
+    rig.emit();
+    await rig.settle();
+    server.rename('T0');
+    await rig.settle();
+    expect(server.log, isEmpty, reason: 'decided once it is live again');
+    rig.phase = SessionLivePhase.live;
+    rig.emit();
+    await rig.settle();
+    expect(server.mark!.automatic, 'T0');
+
+    server.model = Completer();
+    rig.reply(1);
+    await rig.end();
+    expect(server.asked, 1);
+    rig.phase = SessionLivePhase.hydrating;
+    rig.emit();
+    await rig.settle();
+    server.model!.complete();
+    await rig.settle();
+    rig.phase = SessionLivePhase.live;
+    rig.emit();
+    await rig.settle();
+    expect(server.mark!.automatic, 'T1');
+    expect(server.mark!.open, isTrue);
+  });
+
+  _test('the last renewal is proven though its milestone reads as spent', (
+    tester,
+  ) async {
+    final server = _titled(_auto(turns: 7, at: 3, last: 'msg_7'))
+      ..model = Completer();
+    final rig = _Rig(tester, server);
+    await rig.open();
+    await rig.turn(8);
+    expect(server.asked, 1);
+    rig
+      ..mark = server.mark
+      ..emit();
+    await rig.settle();
+    server.model!.complete();
+    await rig.settle();
+    expect(server.mark!.automatic, 'T1');
+  });
+
   _test('a first title another device recorded is renewed here too', (
     tester,
   ) async {
@@ -441,6 +492,43 @@ void main() {
     expect(server.mark!.turns, 1);
   });
 
+  _test('a command that adds no message claims nobody else\'s', (tester) async {
+    final server = _titled(_auto());
+    final rig = _Rig(tester, server, elsewhere: {1, 2, 3});
+    await rig.open();
+    final composer = rig.live.composer;
+    await composer.sendCommand(name: 'goal');
+    // Its run ended with no message of its own.
+    rig.items.add(
+      TurnOutcome(
+        meta: rig._meta('msg_0', 'outcome'),
+        kind: const OpenValue.known(OutcomeKind.succeeded),
+      ),
+    );
+    await rig.end();
+    await rig.turn(1);
+    expect(composer.startedHere(rig.items[1].id), isFalse);
+
+    // Two at once: neither can be told to be its own.
+    await composer.sendCommand(name: 'goal');
+    rig.items.add(
+      UserInput(
+        meta: rig._meta('msg_2', 'user'),
+        text: 'prompt 2',
+        delivery: const OpenValue.known(DeliveryState.delivered),
+        confirmed: true,
+      ),
+    );
+    await rig.turn(3);
+    expect(
+      rig.items.whereType<UserInput>().where(
+        (item) => composer.startedHere(item.id),
+      ),
+      isEmpty,
+    );
+    expect(server.log, isEmpty);
+  });
+
   _test('a run that answered several messages counts each', (tester) async {
     final server = _titled(_auto(turns: 1, at: 1, last: 'msg_1'));
     final rig = _Rig(tester, server);
@@ -487,7 +575,8 @@ void main() {
     server.model!.complete();
     await rig.settle();
     expect(server.title, 'Typed');
-    expect(server.mark!.automatic, 'T0');
+    expect(server.mark!.open, isFalse);
+    expect(server.mark!.previous, 'T0');
     await rig.turn(2);
     await rig.turn(3);
     expect(server.asked, 1);
@@ -502,7 +591,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await rig.settle();
     expect(server.title, 'T1');
-    expect(server.mark!.automatic, 'T0');
+    expect(server.mark!.open, isFalse);
     await rig.turn(3);
     expect(server.asked, 1);
   });
@@ -518,7 +607,7 @@ void main() {
     server.model!.complete();
     await rig.settle();
     expect(server.title, 'T0');
-    expect(server.log, ['read', 'generate']);
+    expect(server.log, ['read', 'mark', 'generate']);
   });
 
   _test('without the mark or the capability nothing is sent', (tester) async {

@@ -1426,7 +1426,7 @@
   "@sessionsTitleUnchanged": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsTitleUncertain": "सर्वर ने पुष्टि नहीं की। मौजूदा शीर्षक बना रहेगा।",
+  "sessionsTitleUncertain": "सर्वर ने पुष्टि नहीं की। हो सकता है शीर्षक बदल गया हो।",
   "@sessionsTitleUncertain": {
     "description": "V2 bounded read-only session catalog"
   },
