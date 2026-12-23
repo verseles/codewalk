@@ -161,6 +161,7 @@ class _SessionComposerState extends State<SessionComposer> {
           mounted &&
           _text.text == text &&
           _takesSpokenSend(text) &&
+          !_quick.extras.open &&
           !routeCovered(context),
     );
   }
@@ -195,12 +196,6 @@ class _SessionComposerState extends State<SessionComposer> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (_quick.extras.handleKey(event) == KeyEventResult.handled) {
-      return KeyEventResult.handled;
-    }
-    if (_countdown.running &&
-        event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.escape) {
-      _countdown.cancel();
       return KeyEventResult.handled;
     }
     if (_shellMode.handleKey(event, _text.value) == KeyEventResult.handled) {
@@ -347,6 +342,7 @@ class _SessionComposerState extends State<SessionComposer> {
       text: _text,
     )..addListener(_textChanged);
     _bindCompletion(notify: false);
+    _quick.extras.addListener(_countdown.recheck);
     _text.addListener(_textChanged);
     widget.controller.live.attachments.addListener(_textChanged);
   }
@@ -395,6 +391,7 @@ class _SessionComposerState extends State<SessionComposer> {
 
   @override
   void dispose() {
+    _quick.extras.removeListener(_countdown.recheck);
     _quick.dispose();
     _goal.dispose();
     _countdown.dispose();

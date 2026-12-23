@@ -440,6 +440,25 @@ void main() {
     await tester.pump();
     expect(bar, findsNothing);
 
+    // The + panel over the composer ends it.
+    final plus = find.byKey(const ValueKey('composer-attach'));
+    await say('câmbio');
+    expect(bar, findsOneWidget);
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    // And so does Escape, wherever the focus is.
+    await say('câmbio');
+    expect(bar, findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(bar, findsNothing);
+    expect(app.workspaceDrafts!.draft.text, 'start there');
+
     await say('câmbio');
     expect(bar, findsOneWidget);
     final outbox = await firstPrompt(tester, () async {

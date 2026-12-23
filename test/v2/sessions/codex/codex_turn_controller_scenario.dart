@@ -17,7 +17,18 @@ import 'codex_rig.dart';
 import 'fake_codex.dart';
 
 void defineCodexTurnControllerScenario() {
-  test('stageUndo puts the whole restored turn in the draft', () async {
+  const slow = 'SCRIPT:slow', steered = 'SCRIPT:text steered';
+  for (final (name, first, steer, dictated) in [
+    ('typed', slow, steered, false),
+    ('with a dictated steer', slow, '🎙️ $steered', true),
+    ('dictated twice', '🎙️ $slow', '🎙️ $steered', true),
+  ]) {
+    _stageUndo(name, first, steer, dictated);
+  }
+}
+
+void _stageUndo(String name, String first, String steer, bool dictated) {
+  test('stageUndo puts the whole restored turn in the draft: $name', () async {
     final codex = FakeCodex();
     addTearDown(codex.stop);
     final servers = serversOf(codex);
@@ -48,8 +59,8 @@ void defineCodexTurnControllerScenario() {
             as CodexLiveHandle;
     await until(() => handle.current.phase == SessionLivePhase.live, 'live');
     for (final (text, delivery) in [
-      ('SCRIPT:slow', Delivery.immediate),
-      ('SCRIPT:text steered', Delivery.steer),
+      (first, Delivery.immediate),
+      (steer, Delivery.steer),
     ]) {
       await handle.outbox!.submit(
         session: handle.session,
@@ -107,6 +118,8 @@ void defineCodexTurnControllerScenario() {
     await pumpEventQueue();
     final restored = await live.turn.stageUndo(target: target);
     expect(restored.applied, isTrue);
+    // One prompt again: its mark, if any, comes back with the next send.
     expect(live.draft.text, 'SCRIPT:slow\n\nSCRIPT:text steered');
+    expect(live.draft.dictated, dictated);
   });
 }

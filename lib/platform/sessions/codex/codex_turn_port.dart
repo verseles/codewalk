@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../../shared/sessions/dictation_mark.dart';
 import '../../../shared/sessions/session_turn_actions.dart';
 import 'codex_slot.dart';
 
@@ -74,6 +75,9 @@ final class CodexTurnPort implements SessionTurnActionPort {
           (item) => (codexTurnOf(item) ?? '').compareTo(turn) >= 0,
         );
     final first = said.firstOrNull;
+    // Joined as one prompt, with one dictation mark at its start (#659).
+    final parts = [for (final item in said) splitDictated(item.text)];
+    final text = parts.map((part) => part.text).join('\n\n');
     return SessionTurnResult(
       receipt: receipt,
       applied:
@@ -83,7 +87,9 @@ final class CodexTurnPort implements SessionTurnActionPort {
           ? null
           : UserInput(
               meta: first.meta,
-              text: said.map((item) => item.text).join('\n\n'),
+              text: parts.any((part) => part.dictated)
+                  ? markDictated(text).text
+                  : text,
               attachments: first.attachments,
               delivery: first.delivery,
               confirmed: true,

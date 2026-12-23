@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -121,6 +120,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
           c.draft.text == text &&
           c.currentKey == key &&
           _takesSpokenSend(text) &&
+          !_quick.extras.open &&
           !routeCovered(context),
     );
   }
@@ -179,6 +179,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     super.initState();
     _composerFocus.addListener(_composerFocusChanged);
     widget.controller.draft.addListener(_countdown.recheck);
+    _quick.extras.addListener(_countdown.recheck);
     _bindCompletion(notify: false);
   }
 
@@ -186,6 +187,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   void dispose() {
     _composerFocus.removeListener(_composerFocusChanged);
     widget.controller.draft.removeListener(_countdown.recheck);
+    _quick.extras.removeListener(_countdown.recheck);
     _countdown.dispose();
     _directory.dispose();
     _composerFocus.dispose();
@@ -595,13 +597,6 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     onKeyEvent: (_, event) {
                                       if (_quick.extras.handleKey(event) ==
                                           KeyEventResult.handled) {
-                                        return KeyEventResult.handled;
-                                      }
-                                      if (_countdown.running &&
-                                          event is KeyDownEvent &&
-                                          event.logicalKey ==
-                                              LogicalKeyboardKey.escape) {
-                                        _countdown.cancel();
                                         return KeyEventResult.handled;
                                       }
                                       if (_commands.handleKey(

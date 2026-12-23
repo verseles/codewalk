@@ -549,6 +549,25 @@ void main() {
     expect(handoff?.dictated, isTrue);
   });
 
+  test('a spoken send of typed text is fenced as dictated (#669)', () async {
+    await rig.setupServerAndProjects();
+    final c = rig.controller;
+    await c.openDraft(directory: '/work/project-a');
+    c.draft.text = 'typed';
+    rig.actions.createdSessionRef = const SessionRef(
+      HostId('profile_srv1'),
+      HarnessInstanceId('profile_srv1'),
+      'ses_created',
+    );
+    final pending = c.sendFirstPrompt(onBound: (_, _, _) {}, dictated: true);
+    await rig.completeCreatedRead();
+    expect(await pending, isTrue);
+    expect(c.entry?.dictated, isTrue);
+    expect(c.draft.dictated, isFalse);
+    c.locationChanged('/s/profile_srv1/ses_created');
+    expect(c.firstPromptFor(c.entry!.createdSession!)?.dictated, isTrue);
+  });
+
   test(
     'refresh during draft: background catalog reload does not exit draft',
     () async {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/app_shapes.dart';
@@ -28,13 +29,33 @@ class ComposerSendCountdown extends ChangeNotifier {
   /// still what it was, and can still go.
   void start(bool Function() current) {
     cancel();
-    if (!current()) return;
+    // Nothing goes out while nobody can see it, or stop it.
+    if (const {
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState) ||
+        !current()) {
+      return;
+    }
     _current = current;
     _left = seconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-    // Nothing goes out while nobody can see it, or stop it.
     _lifecycle = AppLifecycleListener(onHide: cancel, onPause: cancel);
+    FocusManager.instance.addEarlyKeyEventHandler(_key);
     notifyListeners();
+  }
+
+  /// Escape cancels wherever the focus is, unless what covers the composer
+  /// already ended the countdown: then the key is theirs.
+  KeyEventResult _key(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    final holds = _current?.call() ?? false;
+    cancel();
+    return holds ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   void _tick() {
@@ -60,6 +81,8 @@ class ComposerSendCountdown extends ChangeNotifier {
   }
 
   void _stop() {
+    if (!running) return;
+    FocusManager.instance.removeEarlyKeyEventHandler(_key);
     _timer?.cancel();
     _lifecycle?.dispose();
     _lifecycle = null;
@@ -115,7 +138,9 @@ class _BarState extends State<_Bar> {
     final l10n = context.v2L10n;
     final scheme = Theme.of(context).colorScheme;
     final left = widget.countdown.secondsLeft;
-    return Padding(
+    // A tap here is no tap outside the field, which keeps its focus.
+    return TextFieldTapRegion(
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
         key: const ValueKey('composer-send-countdown'),
@@ -161,6 +186,7 @@ class _BarState extends State<_Bar> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

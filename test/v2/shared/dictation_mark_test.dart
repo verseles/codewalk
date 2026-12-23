@@ -76,7 +76,16 @@ void main() {
   });
 
   test('a command and a prompt without words take no mark', () {
-    for (final text in ['/compact', '  /unknown thing', '', ' \n']) {
+    for (final text in [
+      '/compact',
+      '  /unknown thing',
+      '',
+      ' \n',
+      // Its own microphone would show twice.
+      '🎙️',
+      '\u{1F399}',
+      ' 🎙️ ',
+    ]) {
       expect(markDictated(text).text, text);
     }
   });

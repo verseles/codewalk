@@ -58,6 +58,18 @@ void main() {
     expect(await metadata.read(VoiceSendWords.key), '["câmbio", 7]');
   });
 
+  test('a kept word too short to use sends nothing and can go', () async {
+    final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+    await metadata.write(VoiceSendWords.key, '["OK", "câmbio"]');
+    final w = VoiceSendWords(metadata: metadata);
+    await w.load();
+    expect(w.entries, ['OK', 'câmbio']);
+    expect(w.strip('tudo ok'), isNull);
+    expect(w.strip('vai câmbio'), 'vai');
+    expect(await w.remove('OK'), isTrue);
+    expect(await metadata.read(VoiceSendWords.key), '["câmbio"]');
+  });
+
   test('a word that ends what was said is cut with what joined it', () async {
     final w = await words(['câmbio', 'enviar', 'pode enviar', 'over and out']);
     for (final (spoken, rest) in [

@@ -574,7 +574,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     // whole, and the draft stays as it was.
     bool going() => wanted() && (isCurrent?.call() ?? true);
     final text = draft.text;
-    final draftDictated = draft.dictated;
+    final marked = dictated ?? draft.dictated;
     final id = _commandIds();
     _sending = true;
     _notice = WorkspaceDraftNotice.none;
@@ -586,7 +586,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         commandId: id.value,
         text: text,
         mentions: sendMentions,
-        dictated: draftDictated,
+        dictated: marked,
       )) {
         if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
         return false;
@@ -687,7 +687,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         profile: profile,
         attachments: attachments.toAttachmentRefs(),
         mentions: sendMentions,
-        dictated: dictated ?? draftDictated,
+        dictated: marked,
         serverCommand: serverCommand,
       );
       _activeDraftContexts.remove(key);

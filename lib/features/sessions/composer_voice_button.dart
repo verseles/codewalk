@@ -104,8 +104,10 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   /// without final ones is checked for a send word with them (#669).
   String? _lastSpoken;
 
-  /// The final words asked for the send; it goes when the session ends well.
-  bool _sendRequested = false;
+  /// The last words as heard, while the send word that ended them is out of
+  /// the field: the send goes when the session ends well, and the word comes
+  /// back when it does not.
+  String? _sendCut;
 
   /// Runs while nothing follows a send word; the mic stops at its end.
   Timer? _sendPause;
@@ -158,7 +160,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void _forgetSend() {
     _sendPause?.cancel();
     _lastSpoken = null;
-    _sendRequested = false;
+    _sendCut = null;
   }
 
   /// Keeps the plugin's cancel until it returns, so a start waits for it.
@@ -337,7 +339,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       _forgetSend();
       if (_withoutSendWord(heard) case final rest?) {
         spoken = rest;
-        _sendRequested = true;
+        _sendCut = heard;
       }
     } else if (heard.isNotEmpty) {
       _awaitPause(heard);
@@ -443,19 +445,18 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _onRefused = null;
     final finished = end == SpeechDictationEnd.finished;
     if (!finished) refused?.call();
-    if (finished &&
-        mounted &&
-        !_closing &&
-        _written != null &&
-        !routeCovered(context)) {
-      if (_lastSpoken case final last?) {
+    if (mounted && !_closing && _written != null) {
+      if (_sendCut case final cut? when !finished) {
+        _write(cut);
+      } else if (_lastSpoken case final last?
+          when finished && !routeCovered(context)) {
         if (_withoutSendWord(last) case final rest?) {
           _write(rest);
-          _sendRequested = true;
+          _sendCut = last;
         }
       }
     }
-    final sends = finished && _sendRequested;
+    final sends = finished && _sendCut != null;
     _forgetSend();
     // Words after the end, or after the user's own edit, never land.
     _written = null;

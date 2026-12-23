@@ -535,9 +535,16 @@ void main() {
           await tester.pump();
           await finish(tester);
         },
-        'Escape': () async {
-          await tester.showKeyboard(_field);
+        'Escape, with the focus elsewhere': () async {
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        },
+        'the + panel': () async {
+          await tester.tap(find.byKey(const ValueKey('composer-attach')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('composer-attach')));
+          await tester.pumpAndSettle();
         },
         'the background': () async {
           for (final state in [
@@ -572,6 +579,42 @@ void main() {
       }
     });
 
+    testWidgets('does not count while the app is hidden', (tester) async {
+      await ready(tester);
+      await tester.tap(_mic);
+      await tester.pump();
+      const states = [AppLifecycleState.inactive, AppLifecycleState.hidden];
+      states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      dictation.words!('fix it câmbio', true);
+      dictation.end!(SpeechDictationEnd.finished);
+      states.reversed.skip(1).forEach(
+        tester.binding.handleAppLifecycleStateChanged,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(bar, findsNothing);
+      await seconds(tester, 4);
+      expect(outbox.drafts, isEmpty);
+      expect(live.draft.text, 'fix it');
+    });
+
+    testWidgets('canceled with a tap leaves the field its focus', (
+      tester,
+    ) async {
+      await ready(tester);
+      await tester.showKeyboard(_field);
+      await tester.pumpAndSettle();
+      await tester.tap(_mic);
+      await tester.pump();
+      await finish(tester, 'fix it câmbio');
+      final focus = tester.widget<TextField>(_field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+      await tester.tap(bar);
+      await tester.pump();
+      expect(bar, findsNothing);
+      expect(focus.hasFocus, isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
     testWidgets('sends nothing under a page or where it cannot send', (
       tester,
     ) async {
@@ -595,11 +638,12 @@ void main() {
       await ready(tester);
       await tester.tap(_mic);
       await tester.pump();
-      await finish(tester, 'fix it câmbio', SpeechDictationEnd.failed);
+      await finish(tester, 'fix it, câmbio.', SpeechDictationEnd.failed);
       expect(bar, findsNothing);
       await seconds(tester, 4);
       expect(outbox.drafts, isEmpty);
-      expect(live.draft.text, startsWith('fix it'));
+      // The word was only cut to send: it comes back as heard.
+      expect(live.draft.text, 'fix it, câmbio.');
     });
 
     testWidgets('is an ordinary word in a command, in the shell, alone, and '

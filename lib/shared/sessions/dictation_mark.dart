@@ -11,6 +11,9 @@ final _mark = RegExp(
   unicode: true,
 );
 
+/// A message that is only the microphone; marked, it would show two.
+final _alone = RegExp(r'^\s*\u{1F399}\uFE0F?\s*$', unicode: true);
+
 /// A first line that opens a Markdown block, or a blank one: the mark goes
 /// on a line of its own then, since beside it the block would become plain
 /// text. A false match only costs a blank line.
@@ -33,13 +36,16 @@ bool slashLike(String text) => text.trimLeft().startsWith('/');
 int dictationMarkLength(String text) => _mark.matchAsPrefix(text)?.end ?? 0;
 
 /// [text] as it is sent when part of it was dictated: the mark in front,
-/// once, with [mentions] still on their words. A `/` command and a prompt of
-/// attachments alone stay as they are.
+/// once, with [mentions] still on their words. A `/` command, a microphone
+/// alone and a prompt of attachments alone stay as they are.
 ({String text, List<MentionRef> mentions}) markDictated(
   String text, [
   List<MentionRef> mentions = const [],
 ]) {
-  if (text.trim().isEmpty || slashLike(text) || dictationMarkLength(text) > 0) {
+  if (text.trim().isEmpty ||
+      slashLike(text) ||
+      _alone.hasMatch(text) ||
+      dictationMarkLength(text) > 0) {
     return (text: text, mentions: mentions);
   }
   final lead = '$dictationMark${_block.hasMatch(text) ? '\n\n' : ' '}';

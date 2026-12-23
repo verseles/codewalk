@@ -43,7 +43,9 @@ final class VoiceSendWords extends ChangeNotifier {
       if (raw == null) return;
       final entries = <String>[];
       for (final entry in jsonDecode(raw as String) as List) {
-        if (entry is String && longEnough(entry)) {
+        if (entry is String) {
+          // One too short for today's rule sends nothing, but stays listed
+          // to be removed.
           entries.add(entry);
         } else {
           // The rest still applies, but saving would drop this one.
@@ -110,10 +112,11 @@ final class VoiceSendWords extends ChangeNotifier {
 
   void _set(List<String> entries) {
     _entries = List.unmodifiable(entries);
-    _pattern = entries.isEmpty
+    final usable = entries.where(longEnough);
+    _pattern = usable.isEmpty
         ? null
         : RegExp(
-            '(?:${entries.map(_phrase).join('|')})$_between*\$',
+            '(?:${usable.map(_phrase).join('|')})$_between*\$',
             unicode: true,
           );
     if (!_disposed) notifyListeners();
