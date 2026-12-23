@@ -291,6 +291,18 @@ void main() {
       expect(timelineArrived(seen([1, 2, 3]), seen([1, 2])), isFalse);
     });
 
+    test('what an undo leaves is not one', () {
+      final known = [for (var i = 0; i < 10; i++) _answer('a$i', text: 'x')];
+      // Every loaded row went, and older ones took their place.
+      expect(timelineArrived(seen([8, 9]), seen([1, 2]), known: known), isFalse);
+      expect(
+        timelineArrived(seen([8, 9]), seen([1, 2, 77]), known: known),
+        isTrue,
+      );
+      // The first of them alone went, with older ones loaded above.
+      expect(timelineArrived(seen([5, 6, 7]), seen([1, 2, 6, 7])), isFalse);
+    });
+
     test('what comes with an unload is', () {
       expect(timelineArrived(seen([1, 2, 3]), seen([2, 3, 4])), isTrue);
       expect(timelineArrived(seen([1, 2, 3]), seen([3, 4])), isTrue);

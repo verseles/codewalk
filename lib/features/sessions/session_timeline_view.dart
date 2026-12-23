@@ -19,7 +19,7 @@ class SessionTimelineList extends StatelessWidget {
   const SessionTimelineList({
     super.key,
     required this.controller,
-    required this.centerKey,
+    required this.lists,
     required this.rows,
     required this.olderCount,
     required this.leads,
@@ -34,8 +34,8 @@ class SessionTimelineList extends StatelessWidget {
 
   final ScrollController controller;
 
-  /// The center sliver's key, which the scroll view anchors to.
-  final Key centerKey;
+  /// Names the lists around the center: another number starts them anew.
+  final int lists;
   final List<SessionTimelineRow> rows;
 
   /// How many of [rows] come before the center.
@@ -56,6 +56,7 @@ class SessionTimelineList extends StatelessWidget {
     final rowIndex = {for (final (i, row) in rows.indexed) row.key: i};
     final lead = leads.length;
     final side = timelineSideInset(context);
+    final centerKey = ValueKey(('center', lists));
     return CustomScrollView(
       controller: controller,
       center: centerKey,
@@ -73,6 +74,7 @@ class SessionTimelineList extends StatelessWidget {
         // Older history, built from the center outwards: index 0 is the row
         // right above the center.
         SliverPadding(
+          key: ValueKey(('older', lists)),
           padding: EdgeInsets.symmetric(horizontal: side),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(

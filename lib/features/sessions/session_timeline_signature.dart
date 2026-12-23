@@ -88,27 +88,28 @@ TimelineItemSignature _itemSignature(TimelineItem item) => (
   },
 );
 
-/// Whether [now] holds content [previous] did not show. A removal
-/// is not an arrival, and neither is history that loaded above the rows
-/// [previous] saw, nor the rows it saw that were unloaded.
+/// Whether [now] holds content [previous] did not show. A removal is not an
+/// arrival, and neither is history that loaded above the rows [previous] saw,
+/// nor the rows it saw that were unloaded.
+///
+/// With no row in common, [known] tells the items that were resident then: an
+/// undo that removes every loaded row shows older ones, which did not arrive.
 bool timelineArrived(
   List<TimelineItemSignature>? previous,
-  List<TimelineItemSignature> now,
-) {
+  List<TimelineItemSignature> now, {
+  List<TimelineItem> known = const [],
+}) {
   if (previous == null) return false;
-  var before = previous;
-  var after = now;
-  if (previous.isNotEmpty && now.isNotEmpty) {
-    final above = now.indexWhere((s) => s.id == previous.first.id);
-    if (above >= 0) {
-      after = now.sublist(above);
-    } else {
-      final unloaded = previous.indexWhere((s) => s.id == now.first.id);
-      // Nothing in common: all of it arrived.
-      if (unloaded < 0) return true;
-      before = previous.sublist(unloaded);
-    }
+  if (previous.isEmpty) return now.isNotEmpty;
+  // Both are compared from the first row they share on.
+  for (final (seen, row) in previous.indexed) {
+    final at = now.indexWhere((s) => s.id == row.id);
+    if (at < 0) continue;
+    final before = previous.sublist(seen);
+    final after = now.sublist(at);
+    return after.length > before.length ||
+        (after.length == before.length && !listEquals(after, before));
   }
-  return after.length > before.length ||
-      (after.length == before.length && !listEquals(after, before));
+  final resident = {for (final item in known) item.id};
+  return now.any((row) => !resident.contains(row.id));
 }

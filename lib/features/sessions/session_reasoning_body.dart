@@ -105,7 +105,7 @@ class _SessionReasoningBodyState extends State<SessionReasoningBody> {
   }
 
   void _toggle() {
-    SessionTimelineScope.maybeOf(context)?.onReaderToggle();
+    SessionTimelineScope.maybeOf(context)?.onReaderToggle(context);
     final next = !_open;
     setState(() => _open = next);
     _saveOpen(next);

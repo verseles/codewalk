@@ -50,7 +50,7 @@ Widget _host(
         bucket: PageStorageBucket(),
         child: SessionTimelineScope(
           items: ValueNotifier<List<TimelineItem>>(const []),
-          onReaderToggle: onReaderToggle ?? () {},
+          onReaderToggle: (_) => onReaderToggle?.call(),
           child: SizedBox(width: width, child: child),
         ),
       ),

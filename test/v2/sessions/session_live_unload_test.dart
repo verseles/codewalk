@@ -186,6 +186,28 @@ final class _Timeline {
       )
       .fold(0, (sum, list) => sum + list.delegate.estimatedChildCount!);
 
+  /// The rows above the center.
+  int get older => tester
+      .widgetList<SliverList>(
+        find.descendant(
+          of: list,
+          matching: find.byType(SliverList, skipOffstage: false),
+          skipOffstage: false,
+        ),
+      )
+      .first
+      .delegate
+      .estimatedChildCount!;
+
+  /// Whether the last item's row ends where the list does, with no blank
+  /// space under it.
+  bool get endsFull {
+    final last = visible[items.last.id.value];
+    if (last == null) return false;
+    final bottom = last.$1 + (last.$2.renderObject! as RenderBox).size.height;
+    return (tester.getRect(list).bottom - bottom).abs() < 60;
+  }
+
   /// Where the rows on the screen are, and their elements.
   Map<String, (double, Element)> get visible {
     final view = tester.getRect(list);
@@ -663,31 +685,20 @@ void main() {
       'whose work collapses after the center moved fills the screen',
       (tester) async {
         final t = _timeline(tester);
-        final history = _turns(30);
-        final work = [
+        List<TimelineItem> work({required bool done}) => [
+          ..._answers(40),
           _prompt(500),
-          for (var i = 0; i < 40; i++) _tool('w$i', done: false),
+          for (var i = 0; i < 40; i++) _tool('w$i', done: done),
+          if (done) _answer(500, text: 'done'),
         ];
-        await t.settle(history);
-        for (var i = 1; i <= work.length; i++) {
-          await t.show([...history, ...work.take(i)]);
-          await tester.pump(const Duration(milliseconds: 16));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await tester.pump(const Duration(milliseconds: 100));
-        await t.show([
-          ...history,
-          _prompt(500),
-          for (var i = 0; i < 40; i++) _tool('w$i'),
-          _answer(500, text: 'done'),
-        ]);
-        t.settled = true;
-        await t.settle();
+        await t.settle(_answers(40));
+        await t.settle(work(done: false));
+        // The unload left the center among the calls.
+        expect(t.loaded, lessThan(70));
+        expect(t.older, greaterThan(20));
+        await t.settle(work(done: true));
         expect(t.atEnd, isTrue);
-        expect(
-          tester.getRect(t.list).bottom - 60,
-          lessThan(tester.getBottomLeft(find.text('done')).dy + 60),
-        );
+        expect(t.endsFull, isTrue);
         expect(t.visible.length, greaterThan(4));
       },
     );
@@ -738,7 +749,271 @@ void main() {
     });
   });
 
+  group('away from the newest content', () {
+    // Forty answers, then more: the unload leaves the center near the end.
+    Future<_Timeline> away(
+      WidgetTester tester,
+      List<TimelineItem> items,
+    ) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(40));
+      await t.settle(items);
+      expect(t.older, greaterThan(0));
+      return t;
+    }
+
+    testWidgets('a group above the center opens and closes in place', (
+      tester,
+    ) async {
+      final header = find.byKey(const ValueKey('work-w0'));
+      final t = await away(tester, [
+        ..._answers(40),
+        _prompt(100),
+        for (var i = 0; i < 60; i++) _tool('w$i'),
+        _answer(100, text: 'after the work'),
+        ..._answers(18, from: 200),
+      ]);
+      while (header.hitTestable().evaluate().isEmpty) {
+        await t.drag(200);
+      }
+      await t.drag(100);
+      final at = tester.getTopLeft(header).dy;
+      for (final rows in [60, -60]) {
+        final loaded = t.loaded;
+        await tester.tap(header);
+        // No frame shows it elsewhere.
+        for (var frame = 0; frame < 6; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            tester.getTopLeft(header).dy,
+            moreOrLessEquals(at, epsilon: 0.01),
+            reason: '$rows, frame $frame',
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(header).dy,
+          moreOrLessEquals(at, epsilon: 0.01),
+        );
+        expect(t.loaded, loaded + rows);
+      }
+    });
+
+    testWidgets('a report above the center opens and closes in place', (
+      tester,
+    ) async {
+      final t = await away(tester, [
+        ..._answers(40),
+        Notice(
+          meta: _meta('n0'),
+          kind: const OpenValue.known(NoticeKind.system),
+          text: 'reported${'\n\nline' * 60}',
+          report: const SubagentReport(
+            agent: 'scout',
+            outcome: OutcomeKind.succeeded,
+          ),
+        ),
+        ..._answers(18, from: 200),
+      ]);
+      final summary = find.textContaining('scout');
+      while (summary.hitTestable().evaluate().isEmpty) {
+        await t.drag(200);
+      }
+      await t.drag(100);
+      final at = tester.getTopLeft(summary).dy;
+      for (final open in [true, false]) {
+        await tester.tap(summary);
+        for (var frame = 0; frame < 6; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            tester.getTopLeft(summary).dy,
+            moreOrLessEquals(at, epsilon: 0.01),
+            reason: '$open, frame $frame',
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('reported'),
+          open ? findsOneWidget : findsNothing,
+        );
+      }
+    });
+
+    testWidgets('an undo of the center and the rest lands on the new end', (
+      tester,
+    ) async {
+      // With the first loaded message left, and with it gone too.
+      for (final left in [44, 20]) {
+        final t = await away(tester, _answers(60));
+        await t.drag(300);
+        expect(t.scroll.following, isFalse);
+        await t.show(_answers(left));
+        await tester.pump();
+        expect(t.endsFull, isTrue, reason: '$left');
+        await tester.pumpAndSettle();
+        expect(t.endsFull, isTrue, reason: '$left');
+        expect(t.scroll.unreadBelow, isFalse, reason: '$left');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a removal around the center moves no row left on the screen', (
+      tester,
+    ) async {
+      final t = await away(tester, _answers(60));
+      await t.drag(150);
+      final before = t.visible;
+      final first = int.parse(before.keys.first.substring(1));
+      await t.show([
+        for (final (i, item) in _answers(60).indexed)
+          if (i < first - 8 || i >= first) item,
+      ]);
+      await tester.pumpAndSettle();
+      for (final id in before.keys) {
+        expect(
+          t.visible[id]?.$1,
+          moreOrLessEquals(before[id]!.$1, epsilon: 0.01),
+          reason: id,
+        );
+        expect(t.visible[id]!.$2, same(before[id]!.$2));
+      }
+      expect(t.scroll.unreadBelow, isFalse);
+    });
+
+    testWidgets('a run that becomes a group takes its place', (tester) async {
+      List<TimelineItem> work({required bool done}) => [
+        ..._answers(40),
+        _prompt(500),
+        for (var i = 0; i < 60; i++) _tool('w$i', done: done),
+        if (done) _answer(500, text: 'done${'\n\nline' * 80}'),
+      ];
+      final t = await away(tester, work(done: false));
+      await t.drag(150);
+      final (id, at) = (t.visible.keys.first, t.visible.values.first.$1);
+      expect(id, startsWith('w'));
+      await t.show(work(done: true));
+      await tester.pumpAndSettle();
+      final header = find.byKey(const ValueKey('work-w0'));
+      expect(tester.getTopLeft(header).dy, moreOrLessEquals(at, epsilon: 0.01));
+      expect(t.scroll.following, isFalse);
+      expect(t.scroll.unreadBelow, isTrue);
+    });
+  });
+
+  group('a jump', () {
+    testWidgets('to the newest content ends a fling', (tester) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(200));
+      while (t.loaded <= 41) {
+        await t.drag(400);
+      }
+      await tester.fling(t.list, const Offset(0, 200), 6000);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(t.position.isScrollingNotifier.value, isTrue);
+      await tester.tap(find.byKey(const ValueKey('live-jump-latest')));
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(t.endsFull, isTrue, reason: 'frame $frame');
+      }
+      expect(t.scroll.following, isTrue);
+    });
+
+    testWidgets('to the first message never passes the newest', (tester) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(40));
+      await t.settle(_answers(60));
+      await t.drag(700);
+      // The rows from the center on now fit the screen, so its offset is the
+      // end of the list.
+      t.size = const Size(390, 1300);
+      await t.settle();
+      expect(t.position.maxScrollExtent, 0);
+      expect(t.scroll.following, isFalse);
+      await tester.tap(find.byKey(const ValueKey('live-jump-first')));
+      await tester.pump();
+      expect(t.visible, contains('a0'));
+      await tester.pumpAndSettle();
+      expect(t.visible, contains('a0'));
+      expect(t.loaded, 61);
+      expect(t.scroll.following, isFalse);
+    });
+
+    testWidgets('to a first message taller than the rest shows its start', (
+      tester,
+    ) async {
+      final t = _timeline(tester);
+      await t.settle([
+        _answer(0, text: 'the start${'\n\nline' * 60}'),
+        for (var i = 1; i < 100; i++) _answer(i, text: 'answer $i'),
+      ]);
+      await t.drag(500);
+      await tester.tap(find.byKey(const ValueKey('live-jump-first')));
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          tester.getTopLeft(find.textContaining('the start')).dy,
+          inInclusiveRange(0, 60),
+          reason: 'frame $frame',
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(t.position.pixels, t.position.minScrollExtent);
+    });
+
+    testWidgets('leaves the next single step to the reader', (tester) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(200));
+      await t.drag(600);
+      while (t.loaded <= 41) {
+        await t.drag(400);
+      }
+      await tester.tap(find.byKey(const ValueKey('live-jump-latest')));
+      await tester.pumpAndSettle();
+      expect(t.scroll.following, isTrue);
+      // As a screen reader shows a row above: one step, with no direction.
+      t.position.jumpTo(t.position.pixels - 200);
+      final place = t.position.pixels;
+      await t.settle(_answers(201));
+      expect(t.scroll.following, isFalse);
+      expect(t.position.pixels, moreOrLessEquals(place, epsilon: 0.01));
+      expect(t.scroll.unreadBelow, isTrue);
+    });
+  });
+
+  testWidgets('a reader who stops at the top gets the page of the harness', (
+    tester,
+  ) async {
+    final t = _timeline(tester);
+    var pages = 0;
+    t.onLoadOlder = () async => pages++;
+    // The last resident message is one short row, and the others are alike, so
+    // each step lands on the top at once.
+    await t.settle([
+      _answer(0, text: 'first'),
+      for (var i = 1; i < 41; i++) _answer(i, text: 'answer $i\n\nline'),
+    ]);
+    for (var i = 0; i < 2; i++) {
+      expect(t.loaded, lessThan(42));
+      expect(pages, 0);
+      t.position.jumpTo(t.position.minScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(t.loaded, 42);
+    expect(pages, 1);
+  });
+
   group('the screen stays full', () {
+    testWidgets('when it grows with a page above the center', (tester) async {
+      final t = _timeline(tester)..size = const Size(390, 420);
+      await t.settle(_answers(8, from: 100));
+      await t.settle(_answers(38, from: 70));
+      expect(t.older, 30);
+      t.size = const Size(390, 1600);
+      await t.settle();
+      expect(t.atEnd, isTrue);
+      expect(t.endsFull, isTrue);
+    });
+
     testWidgets('of work that collapsed, with no unload to undo it', (
       tester,
     ) async {

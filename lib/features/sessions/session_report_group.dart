@@ -42,7 +42,7 @@ class _SessionReportGroupState extends State<SessionReportGroup> {
   }
 
   void _toggle(VoidCallback change) {
-    SessionTimelineScope.maybeOf(context)?.onReaderToggle();
+    SessionTimelineScope.maybeOf(context)?.onReaderToggle(context);
     setState(change);
   }
 
@@ -260,7 +260,7 @@ class _SessionSubagentCallsState extends State<SessionSubagentCalls> {
                   failed: failed > 0 || interrupted > 0,
                   wrapStatus: true,
                   onTap: () {
-                    SessionTimelineScope.maybeOf(context)?.onReaderToggle();
+                    SessionTimelineScope.maybeOf(context)?.onReaderToggle(context);
                     setState(() {
                       if (expanded) {
                         anchors.removeAll(calls.map((call) => call.item.id));

@@ -391,7 +391,7 @@ void main() {
         home: Scaffold(
           body: SessionTimelineScope(
             items: live,
-            onReaderToggle: () {},
+            onReaderToggle: (_) {},
             child: ListView(
               children: [
                 SessionTimelineTile(item: short),

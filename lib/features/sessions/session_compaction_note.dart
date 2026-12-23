@@ -82,7 +82,7 @@ class _SessionCompactionNoteState extends State<SessionCompactionNote> {
   }
 
   void _toggle() {
-    SessionTimelineScope.maybeOf(context)?.onReaderToggle();
+    SessionTimelineScope.maybeOf(context)?.onReaderToggle(context);
     setState(() {
       _open = !_open;
       _saveOpen(_open);

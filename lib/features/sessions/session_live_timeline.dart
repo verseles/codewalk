@@ -14,6 +14,7 @@ import 'session_error_card.dart';
 import 'session_live_scroll.dart';
 import 'session_message_turn.dart';
 import 'session_timeline_controls.dart';
+import 'session_timeline_place.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_signature.dart';
 import 'session_timeline_tile.dart';
@@ -181,6 +182,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// that changed is not laid out.
   List<TimelineItemSignature>? _lastSignature;
 
+  /// The resident items the previous build saw.
+  List<TimelineItem> _lastItems = const [];
+
   /// What the previous signature showed: a change of it is the reader's
   /// choice, not an arrival.
   _Display? _lastDisplay;
@@ -204,7 +208,15 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// The first row of the center sliver; every row before it is older
   /// history that paged in above. It changes only when that row leaves the
   /// window, and then the center restarts at the window's first row.
-  ItemId? _pivot;
+  ///
+  /// The row's key goes with the item it opens with: a call of an opened
+  /// group has a row of its own, below the header that opens with it too.
+  ({ItemId item, Key row})? _pivot;
+
+  /// Names the two lists around the center. A list keeps the offset each
+  /// index had, so a center that restarts, or moves to a row the center list
+  /// has not built, needs new ones; [_places] takes the rows along.
+  int _lists = 0;
 
   /// The rows read above the center so far, in chronological order.
   int _olderCount = 0;
@@ -224,13 +236,14 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// An unload measured after a layout, for the next build to apply: the
   /// first item it keeps, the new center, if it moves, and what that adds to
   /// the offset.
-  ({ItemId from, ItemId? pivot, double shift})? _cut;
+  ({ItemId from, ({ItemId item, Key row})? pivot, double shift})? _cut;
 
   /// Whether this frame already loaded resident rows.
   bool _residentLoaded = false;
 
-  /// The center sliver's key, which the scroll view anchors to.
-  final _centerKey = UniqueKey();
+  /// Whether this frame already moved the center, so the last layout no longer
+  /// tells where the rows are.
+  bool _centerMoved = false;
 
   /// What each row keeps while it is not built.
   final _rowState = PageStorageBucket();
@@ -281,13 +294,14 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
           timelineOverloaded(widget.items, memory.from, units: _units)) {
         // It outgrew its rows while hidden, and its reader follows the
         // newest content: only that is loaded.
-        widget.scroll.startOver();
+        _land();
       } else {
         _pivot = memory.pivot;
         _from = memory.from;
         _rebased = memory.rebased;
       }
       _lastSignature = memory.signature;
+      _lastItems = memory.items;
       _lastDisplay = memory.display;
       if (memory.settled != widget.settled) _settledChanged();
     } else {
@@ -333,8 +347,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     }
   }
 
-  /// The context of each row the list built, by row key, for [_reveal].
-  final _rowContexts = <Key, BuildContext>{};
+  /// Which rows are built, and where.
+  final _places = TimelineRowPlaces();
 
   /// The rows of the last build, and the ones they are the end of: every row
   /// from the start of the turn that holds the first one.
@@ -381,7 +395,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
         );
         if (index < 0) {
           // An unloaded match is loaded first.
-          if (!_loadThrough(target)) return;
+          if (!(scroll.loadThrough?.call(target) ?? false)) return;
           await WidgetsBinding.instance.endOfFrame;
           continue;
         }
@@ -395,7 +409,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
           continue;
         }
       }
-      final shown = _rowContexts[rows[index].key];
+      final shown = _places.contextOf(rows[index]);
       if (shown != null && shown.mounted) {
         scroll.runProgrammatic(
           () => Scrollable.ensureVisible(
@@ -410,7 +424,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       if (!controller.hasClients) return;
       final built = [
         for (final (i, row) in rows.indexed)
-          if (_rowContexts[row.key]?.mounted ?? false) i,
+          if (_places.contextOf(row) != null) i,
       ];
       if (built.isEmpty) return;
       final position = controller.position;
@@ -458,6 +472,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       rebased: _rebased,
       units: _units,
       signature: _lastSignature,
+      items: _lastItems,
       display: _lastDisplay,
       settled: widget.settled,
     );
@@ -520,9 +535,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       _afterNextFrame(() {
         _residentLoaded = false;
         final controller = widget.scroll.controller;
-        if (_from != null &&
-            !widget.scroll.following &&
-            controller.hasClients) {
+        // Still at the top once the last of them came: the harness has more.
+        if (!widget.scroll.following && controller.hasClients) {
           _considerOlder(controller.position);
         }
       });
@@ -576,13 +590,43 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// The reader opened or closed a row's content: the growth that makes is
   /// the reader's own, so the follow does not chase it, and no unload that
   /// waits moves it.
-  void _onReaderToggle() {
+  ///
+  /// A row above the center grows upwards, which would carry its header away:
+  /// the first row on the screen becomes the center, so [pressed] and all
+  /// that follows grow downwards.
+  void _onReaderToggle([Key? pressed]) {
     _lastMaxScrollExtent = null;
     _cut = null;
+    final at = _rows.indexWhere((row) => row.key == pressed);
+    if (at < 0 || at >= _olderCount) return;
+    if (_onScreen().firstOrNull case final first?) {
+      setState(() => _centerOn(first));
+    }
+  }
+
+  /// The loaded rows from the first one on the screen on, as the last layout
+  /// placed them; none when it no longer tells.
+  List<TimelineRowPlace> _onScreen() {
+    final controller = widget.scroll.controller;
+    if (_centerMoved || !controller.hasClients) return const [];
+    return _places.onScreen(_rows, controller.position.pixels);
+  }
+
+  /// Makes [row] the center, showing where the last layout had its offset.
+  void _centerOn(TimelineRowPlace row) {
+    final (:at, :offset) = row;
+    final item = _rows[at].items.firstOrNull;
+    if (item == null) return;
+    _pivot = (item: item.id, row: _rows[at].key);
+    _olderCount = at;
+    _rebased = true;
+    _lists++;
+    _moved();
+    widget.scroll.shift(SessionTimelineList.centerTop - offset);
   }
 
   void _toggle(String id) {
-    _onReaderToggle();
+    _onReaderToggle(ValueKey(id));
     setState(() => _presentation.toggle(id));
   }
 
@@ -680,18 +724,47 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// Opens the center on the first loaded row again and lands on the newest
   /// content.
   void _recenter() {
+    _restartCenter();
+    _land();
+  }
+
+  /// Opens the center on the first loaded row again, whatever place the last
+  /// layout gave it.
+  void _restartCenter() {
     _cut = null;
     _pivot = null;
+    _moved();
+  }
+
+  void _moved() {
+    _centerMoved = true;
+    _afterNextFrame(() => _centerMoved = false);
+  }
+
+  /// Lands the next layout on the newest content. A reader's scroll in
+  /// progress ends there, and the next one is told apart from the landing.
+  void _land() {
     widget.scroll.startOver();
+    _afterNextFrame(() {
+      final controller = widget.scroll.controller;
+      if (!controller.hasClients) return;
+      final position = controller.position;
+      if (position.isScrollingNotifier.value) {
+        widget.scroll.runProgrammatic(
+          () => position.jumpTo(position.maxScrollExtent),
+        );
+      }
+      widget.scroll.onViewportChanged();
+    });
     if (widget.scroll.following) _requestFollow();
   }
 
-  /// Leaves no blank space under the newest row: once the rows after a moved
+  /// Leaves no blank space under the newest row: once the rows after the
   /// center no longer fill the viewport, as when their work collapses or the
   /// keyboard closes, the older ones above it have to.
   bool _closeGap() {
     final controller = widget.scroll.controller;
-    if (!_rebased || _olderCount == 0 || !controller.hasClients) return false;
+    if (_olderCount == 0 || !controller.hasClients) return false;
     final position = controller.position;
     if (position.maxScrollExtent > 0 ||
         position.pixels < position.maxScrollExtent ||
@@ -806,7 +879,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   void _unloadOlder() {
     final items = widget.items;
     if (!_mayUnload) return;
-    // A row that holds the focus or a text selection waits longer.
+    // While a control or a text in the timeline holds the focus, both limits
+    // double.
     final busy =
         FocusManager.instance.primaryFocus?.context
             ?.findAncestorStateOfType<_SessionLiveTimelineState>() ==
@@ -819,8 +893,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       return;
     }
     final rows = _rows;
-    bool built(SessionTimelineRow row) =>
-        _rowContexts[row.key]?.mounted ?? false;
+    bool built(SessionTimelineRow row) => _places.contextOf(row) != null;
     final top = rows.lastIndexWhere((row) => !built(row)) + 1;
     // A row kept alive above, as by its open menu, would be lost.
     if (top == rows.length ||
@@ -830,16 +903,14 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             .any(
               (row) =>
                   lazyListPlace(
-                    _rowContexts[row.key]!.findRenderObject(),
+                    _places.contextOf(row)!.findRenderObject(),
                   )?.keptAlive ??
                   false,
             )) {
       return;
     }
     final center = rows[top].items.firstOrNull?.id;
-    // The center has to be found again as this row, not as the header of the
-    // group it is in.
-    if (center == null || timelineRowOf(rows, center) != top) return;
+    if (center == null) return;
     final from = timelineUnloadTo(
       items,
       rows,
@@ -852,14 +923,14 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       setState(() => _cut = (from: from, pivot: null, shift: 0));
       return;
     }
-    final box = _rowContexts[rows[top].key]!.findRenderObject();
+    final box = _places.contextOf(rows[top])!.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     // From the layout alone: the follow may have moved the offset since.
     final at = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
     setState(
       () => _cut = (
         from: from,
-        pivot: center,
+        pivot: (item: center, row: rows[top].key),
         shift: SessionTimelineList.centerTop - at,
       ),
     );
@@ -886,13 +957,12 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final items = widget.items;
     if (timelineIndexOf(items, cut.from) < 0) return;
     if (cut.pivot case final pivot?) {
-      if (timelineIndexOf(items, pivot) < 0) return;
+      if (timelineIndexOf(items, pivot.item) < 0) return;
       _pivot = pivot;
       _rebased = true;
-      final position = widget.scroll.controller.position;
-      position.correctPixels(position.pixels + cut.shift);
+      widget.scroll.shift(cut.shift);
       // What arrives with it is followed in the same layout.
-      widget.scroll.startOver();
+      _land();
     }
     _from = cut.from;
     _requestFollow();
@@ -936,22 +1006,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       SessionItemRow(prompt, messageHeader: false),
   ];
 
-  /// The index of the row that stands for [id], or for the nearest item
-  /// before it when it has none now, as an answer the Block render mode holds
-  /// or a call the reader hid; -1 for none.
-  int _rowAt(List<SessionTimelineRow> rows, ItemId? id) {
-    if (id == null) return -1;
-    var row = timelineRowOf(rows, id);
-    for (
-      var i = timelineIndexOf(widget.items, id) - 1;
-      row < 0 && i >= 0;
-      i--
-    ) {
-      row = timelineRowOf(rows, widget.items[i].id);
-    }
-    return row;
-  }
-
   /// The index of the row of the last assistant answer.
   int? _lastAnswerIndex(List<SessionTimelineRow> rows) {
     for (var i = rows.length - 1; i >= 0; i--) {
@@ -976,33 +1030,53 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final last = _lastDisplay;
     _applyCut();
     if (timelineIndexOf(items, _from) < 0) _from = null;
-    if (widget.scroll.following &&
+    final pivot = _pivot?.item;
+    final centerLost =
+        timelineIndexOf(items, pivot) < 0 &&
+        !widget.waiting.any((prompt) => prompt.id == pivot);
+    // An undo took the center and all that followed it: the reader's place is
+    // the new end.
+    final undone =
+        centerLost &&
+        pivot != null &&
+        _lastItems.isNotEmpty &&
+        timelineIndexOf(items, _lastItems.last.id) < 0;
+    // Too few of the loaded rows may be left to fill the screen.
+    if (undone) _from = null;
+    if (centerLost &&
         _from == null &&
-        timelineIndexOf(items, _pivot) < 0 &&
+        (widget.scroll.following || undone) &&
         timelineOverloaded(items, _from, units: _units)) {
       // A conversation shown for the first time, or replaced, opens with its
       // newest messages.
       _from = timelineLoadedFrom(items, end: items.length, units: _units);
-      if (_landed) {
-        widget.scroll.startOver();
-        _requestFollow();
-      }
+      if (_landed && !undone) _land();
     }
+    if (undone) _land();
     final start = timelineTurnStart(items, _from);
     final before = last == null || last == display
         ? null
         : timelineShownSignature(_project(items, start, last));
     final projected = _projected = _project(items, start, display);
     // A row that stands for more than the first loaded item is loaded whole.
-    final loaded = max(0, _rowAt(projected, _from));
+    final loaded = max(0, timelineRowAt(items, projected, _from));
     if (_from != null) {
       _from = projected.elementAtOrNull(loaded)?.items.firstOrNull?.id;
     }
     final rows = loaded == 0 ? projected : projected.sublist(loaded);
+    final old = _rows;
+    final center = _olderCount;
+    final screen = undone || widget.scroll.following
+        ? const <TimelineRowPlace>[]
+        : _onScreen();
     _rows = rows;
-    _rowContexts.removeWhere((_, context) => !context.mounted);
+    _places.prune();
     final signature = timelineShownSignature(rows);
-    if (timelineArrived(_lastSignature, before ?? signature)) {
+    if (timelineArrived(
+      _lastSignature,
+      before ?? signature,
+      known: _lastItems,
+    )) {
       // Content arrived, even if the row that changed is not laid out.
       _arrivalPending = true;
       // A turn that ran and ended while the session was hidden is offered
@@ -1016,6 +1090,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       _requestFollow();
     }
     _lastSignature = signature;
+    _lastItems = items;
     _lastDisplay = display;
     if (!identical(_liveItems.value, items)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1023,6 +1098,19 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       });
     }
     _placePivot(rows);
+    // Rows between the center and a reader away from the newest content left,
+    // or joined a group: the place holds.
+    if (timelineHeldRow(
+          items,
+          old: old,
+          oldCenter: center,
+          screen: screen,
+          now: rows,
+          center: _olderCount,
+        )
+        case final held?) {
+      _centerOn(held);
+    }
     if (items.isEmpty) _fillPages = 0;
     if (widget.onFillOlder != null && widget.scroll.following) {
       _scheduleFillOlder();
@@ -1068,12 +1156,13 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                   // lazily built list and come back.
                   child: SessionTimelineScope(
                     items: _liveItems,
-                    onReaderToggle: _onReaderToggle,
+                    onReaderToggle: (context) =>
+                        _onReaderToggle(_places.rowOf(context)),
                     child: PageStorage(
                       bucket: _rowState,
                       child: SessionTimelineList(
                         controller: widget.scroll.controller,
-                        centerKey: _centerKey,
+                        lists: _lists,
                         rows: rows,
                         olderCount: _olderCount,
                         leads: leads,
@@ -1130,17 +1219,22 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// the center when it opens.
   void _placePivot(List<SessionTimelineRow> rows) {
     final pivot = _pivot;
-    final at = _rowAt(rows, pivot);
+    var at = rows.indexWhere((row) => row.key == pivot?.row);
+    if (at < 0) at = timelineRowAt(widget.items, rows, pivot?.item);
     if (at >= 0) {
-      _pivot = rows[at].items.first.id;
+      _pivot = (item: rows[at].items.first.id, row: rows[at].key);
       _olderCount = at;
       return;
     }
     _rebased = false;
-    // The pending row holds no item.
     if (pivot != null) _fillPages = 0;
-    _pivot = rows.expand((row) => row.items).firstOrNull?.id;
     _olderCount = 0;
+    // The pending row holds no item.
+    final first = rows.where((row) => row.items.isNotEmpty).firstOrNull;
+    _pivot = first == null
+        ? null
+        : (item: first.items.first.id, row: first.key);
+    if (first != null) _lists++;
   }
 
   /// One row. Every row has the same shape, so a row keeps its element when
@@ -1164,8 +1258,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       key: row.key,
       builder: (context) {
         if (isAnswer) _answerContext = context;
-        _rowContexts[row.key] = context;
         return SessionTimelineRowView(
+          key: _places.keyOf(row),
           timeline: widget,
           row: row,
           found: found,
@@ -1202,14 +1296,13 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     // one call below, and a layout that lands at the top must not read
     // another.
     _olderArmed = false;
-    _cut = null;
     // Every resident row is loaded, and the first one opens the center, so
     // the landing builds no row in between.
     setState(() {
       _from = null;
-      _pivot = null;
+      _restartCenter();
     });
-    widget.scroll.runProgrammatic(() => controller.jumpTo(0));
+    widget.scroll.startAtFirst();
     final load = widget.onLoadOlder;
     if (load == null) return;
     // The page is read after the request, so the jump waits for it and lands
@@ -1254,10 +1347,10 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     // Only the newest messages are laid out, not all that lie in between.
     setState(() {
       _from = timelineLoadedFrom(items, end: items.length, units: _units);
-      _pivot = null;
+      _restartCenter();
     });
     widget.scroll.jumpToLatest(move: false);
-    _requestFollow();
+    _land();
   }
 
   List<SessionTimelineRow>? _turnsOf;
@@ -1281,11 +1374,12 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 /// row, the rows loaded, the signature of the rows it last saw and whether
 /// the session was settled then.
 typedef _Memory = ({
-  ItemId? pivot,
+  ({ItemId item, Key row})? pivot,
   ItemId? from,
   bool rebased,
   int units,
   List<TimelineItemSignature>? signature,
+  List<TimelineItem> items,
   _Display? display,
   bool settled,
 });

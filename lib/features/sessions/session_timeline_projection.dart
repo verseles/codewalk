@@ -661,8 +661,9 @@ class SessionTimelineScope extends InheritedWidget {
   final ValueListenable<List<TimelineItem>> items;
 
   /// Called before a row opens or closes content because the reader asked,
-  /// so the timeline does not follow the growth that makes.
-  final VoidCallback onReaderToggle;
+  /// with a context inside that row, so the timeline does not follow the
+  /// growth that makes and keeps the row where it is.
+  final ValueChanged<BuildContext> onReaderToggle;
 
   /// The scope above [context]; null outside the live timeline, as in the
   /// read-only history.

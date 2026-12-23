@@ -234,16 +234,32 @@ final class SessionLiveScroll extends ChangeNotifier {
     }
   }
 
-  /// Forgets the offset last observed: the timeline is about to give the same
-  /// place another offset, which is not a move of the reader.
-  void forgetOffset() => _lastPixels = null;
+  /// Gives the reader's place the offset [by] further on, because the rows are
+  /// laid out from another center: it is not a move of the reader.
+  void shift(double by) {
+    final position = controller.position;
+    position.correctPixels(position.pixels + by);
+    _lastPixels = position.pixels;
+  }
 
   /// Drops the offset for rows laid out anew: their first layout lands on the
   /// newest content, so no frame shows another place.
   void startOver() {
-    forgetOffset();
+    _lastPixels = null;
     _landing = true;
   }
+
+  /// Drops the offset for rows laid out anew from the first one on. The rows
+  /// still laid out never scroll to it: it is another place there, even the
+  /// newest content.
+  void startAtFirst() {
+    _stop();
+    shift(-controller.position.pixels);
+  }
+
+  /// Ends the scroll in progress, whose target is a place in rows about to be
+  /// laid out anew.
+  void _stop() => runProgrammatic(() => controller.jumpTo(controller.offset));
 
   set _landing(bool value) {
     if (controller case final _KeptScrollController kept) kept.landing = value;
@@ -261,6 +277,7 @@ final class SessionLiveScroll extends ChangeNotifier {
     _unreadBelow = false;
     syncJumpToFirst();
     if (!move) {
+      if (controller.hasClients) _stop();
       startOver();
     } else if (controller.hasClients) {
       runProgrammatic(
@@ -339,8 +356,8 @@ final class _KeptScrollPosition extends ScrollPositionWithSingleContext {
         return false;
       }
       _kept.landing = false;
-      _landings = 0;
     }
+    _landings = 0;
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
   }
 }
