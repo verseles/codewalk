@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.48.0 - 2026-12-23
+
+> 📣 Claude Code conversations can be deleted from the app again, and the conversation menu only offers what each agent can really do.
+
+### Conversations
+
+- **Delete on Claude Code:** the Delete button of the confirmation works. It used to stay off forever, because the app waited for a number of child conversations that Claude Code does not report. The confirmation now says that conversations of its subagents go too, and that a conversation in use is not deleted.
+- **Only what works:** Antigravity conversations no longer show Rename and Delete, which did nothing there.
+- **Refusals are visible:** when a rename, copy, delete or "mark as viewed" is refused, a message says so from every menu. Before, from a tab or from the conversation title, nothing appeared.
+
 ## v2.47.1 - 2026-12-22
 
 > 📣 Claude Code plans can now be approved or sent back from the app, questions show what each option means, the current OpenCode QR code pairs again, and live updates use far less data.
