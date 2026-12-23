@@ -26,6 +26,14 @@ import 'live_fakes.dart';
 
 final _deepSeek = ModelEntry(
   id: 'deepseek-v4.1-flash',
+  providerId: 'deepseek',
+  label: 'DeepSeek V4.1 Flash',
+  variants: const ['low', 'high'],
+);
+
+/// The same model through a provider that sets its own prices (#671).
+final _routed = ModelEntry(
+  id: 'deepseek-v4.1-flash',
   providerId: 'opencode-go',
   label: 'DeepSeek V4.1 Flash',
   variants: const ['low', 'high'],
@@ -227,6 +235,36 @@ void main() {
             greaterThanOrEqualTo(4.5),
             reason: '$name $label contrast=$ratio',
           );
+          // A picker row is colored for its own surface: the sheet's or the
+          // dialog's (#671).
+          for (final surface in [
+            theme.colorScheme.surfaceContainerLow,
+            theme.colorScheme.surfaceContainerHigh,
+          ]) {
+            await tester.pumpWidget(
+              _app(
+                theme: theme,
+                child: Scaffold(
+                  backgroundColor: surface,
+                  body: DeepSeekWindowLabel.row(
+                    status: deepSeekWindowAt(instant),
+                    textKey: const ValueKey('row-pricing'),
+                    surface: surface,
+                    longPressTooltip: true,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final row = tester.widget<Text>(
+              find.byKey(const ValueKey('row-pricing')),
+            );
+            expect(
+              contrastRatio(row.style!.color!, surface),
+              greaterThanOrEqualTo(4.5),
+              reason: '$name $label row on $surface',
+            );
+          }
         }
       }
       await tester.pumpWidget(const SizedBox.shrink());
@@ -246,7 +284,7 @@ void main() {
         SessionSelectionState(
           selection: const Selection(
             modelId: 'deepseek-v4.1-flash',
-            modelProviderId: 'opencode-go',
+            modelProviderId: 'deepseek',
             modelVariant: 'high',
             agentId: 'build',
           ),
@@ -316,6 +354,35 @@ void main() {
         findsNothing,
       );
 
+      // Hidden for the same model through another provider (#671).
+      final routedLive = await _controller(
+        rig,
+        SessionSelectionState(
+          selection: const Selection(
+            modelId: 'deepseek-v4.1-flash',
+            modelProviderId: 'opencode-go',
+            agentId: 'build',
+          ),
+          models: [_deepSeek, _routed],
+          agents: [_build],
+        ),
+      );
+      addTearDown(routedLive.dispose);
+      await tester.pumpWidget(
+        _app(
+          child: Scaffold(
+            body: Center(
+              child: SessionModelChip(live: routedLive, clock: peakClock),
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('live-model-chip')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('composer-deepseek-pricing')),
+        findsNothing,
+      );
+
       // Hidden during pending or unconfirmed switch.
       for (final phase in [
         SessionSelectionPhase.pending,
@@ -326,7 +393,7 @@ void main() {
           SessionSelectionState(
             selection: const Selection(
               modelId: 'deepseek-v4.1-flash',
-              modelProviderId: 'opencode-go',
+              modelProviderId: 'deepseek',
               agentId: 'build',
             ),
             models: [_deepSeek],
@@ -357,7 +424,7 @@ void main() {
         SessionSelectionState(
           selection: const Selection(
             modelId: 'deepseek-v4.1-flash',
-            modelProviderId: 'opencode-go',
+            modelProviderId: 'deepseek',
             agentId: 'build',
           ),
           models: [_deepSeek],
@@ -454,7 +521,7 @@ void main() {
         SessionSelectionState(
           selection: const Selection(
             modelId: 'deepseek-v4.1-flash',
-            modelProviderId: 'opencode-go',
+            modelProviderId: 'deepseek',
             modelVariant: 'high',
             agentId: 'build',
           ),

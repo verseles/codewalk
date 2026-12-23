@@ -63,31 +63,28 @@ void main() {
       }
     });
 
-    test(
-      'Friday 10:00 UTC and all weekend jump straight to Monday 01:00 UTC',
-      () {
-        final mondayPeak = DateTime.utc(2026, 12, 14, 1);
-        for (final instant in [
-          // Friday 2026-12-11 at 10:00 UTC.
-          DateTime.utc(2026, 12, 11, 10, 0, 0),
-          DateTime.utc(2026, 12, 11, 23, 59, 59),
-          // Saturday 2026-12-12 during weekday peak hours.
-          DateTime.utc(2026, 12, 12, 2, 30),
-          DateTime.utc(2026, 12, 12, 8, 0),
-          // Sunday 2026-12-13 during weekday peak hours and just before midnight.
-          DateTime.utc(2026, 12, 13, 1, 30),
-          DateTime.utc(2026, 12, 13, 23, 59, 59),
-        ]) {
-          final status = deepSeekWindowAt(instant);
-          expect(
-            status.window,
-            DeepSeekPricingWindow.offPeak,
-            reason: '$instant',
-          );
-          expect(status.nextTransitionUtc, mondayPeak, reason: '$instant');
-        }
-      },
-    );
+    test('Friday 10:00 UTC and all weekend jump straight to Monday 01:00 UTC', () {
+      final mondayPeak = DateTime.utc(2026, 12, 14, 1);
+      for (final instant in [
+        // Friday 2026-12-11 at 10:00 UTC.
+        DateTime.utc(2026, 12, 11, 10, 0, 0),
+        DateTime.utc(2026, 12, 11, 23, 59, 59),
+        // Saturday 2026-12-12 during weekday peak hours.
+        DateTime.utc(2026, 12, 12, 2, 30),
+        DateTime.utc(2026, 12, 12, 8, 0),
+        // Sunday 2026-12-13 during weekday peak hours and just before midnight.
+        DateTime.utc(2026, 12, 13, 1, 30),
+        DateTime.utc(2026, 12, 13, 23, 59, 59),
+      ]) {
+        final status = deepSeekWindowAt(instant);
+        expect(
+          status.window,
+          DeepSeekPricingWindow.offPeak,
+          reason: '$instant',
+        );
+        expect(status.nextTransitionUtc, mondayPeak, reason: '$instant');
+      }
+    });
 
     test('evaluates equivalent local and UTC instants identically', () {
       // Sunday 22:00 UTC-3 == Monday 01:00 UTC (PEAK 2x).
@@ -99,169 +96,185 @@ void main() {
     });
   });
 
-  group('isDeepSeekSelection (#576)', () {
-    final dsGo = ModelEntry(
+  group('official DeepSeek models (#576, #671)', () {
+    final byId = ModelEntry(
       id: 'deepseek-v4.1-flash',
-      providerId: 'opencode-go',
-      label: 'DeepSeek V4.1 Flash',
+      providerId: deepSeekProviderId,
+      label: 'V4.1 Flash',
     );
-    final dsOpenRouter = ModelEntry(
-      id: 'deepseek/deepseek-r1',
-      providerId: 'openrouter',
-      label: 'DeepSeek R1',
-    );
-    final dsFamilyOnly = ModelEntry(
+    final byFamily = ModelEntry(
       id: 'custom-alias',
-      providerId: 'proxy',
+      providerId: deepSeekProviderId,
       label: 'Fast Alias',
       family: 'deepseek-v4',
     );
-    final nonDsOnDsProvider = ModelEntry(
-      id: 'other-model',
-      providerId: 'deepseek',
-      label: 'Other Model',
+    final byLabel = ModelEntry(
+      id: 'chat',
+      providerId: deepSeekProviderId,
+      label: 'DeepSeek Chat',
     );
-    final falseMatchName = ModelEntry(
-      id: 'deepseeker-v1',
-      providerId: 'other',
-      label: 'DeepSeeker V1',
-    );
-    final genericDs = ModelEntry(
-      id: 'ds-v4',
-      providerId: 'other',
-      label: 'DS V4',
-    );
-    final descriptiveMention = ModelEntry(
-      id: 'qwen-distill',
-      providerId: 'other',
-      label: 'Qwen Fine-tuned from DeepSeek',
-    );
+    // The same models through anyone else, who sets its own prices.
+    final routed = [
+      ModelEntry(
+        id: 'deepseek-v4.1-flash',
+        providerId: 'opencode-go',
+        label: 'DeepSeek V4.1 Flash',
+      ),
+      ModelEntry(
+        id: 'deepseek/deepseek-r1',
+        providerId: 'openrouter',
+        label: 'DeepSeek R1',
+      ),
+      ModelEntry(
+        id: 'deepseek-ai/DeepSeek-V4',
+        providerId: 'nvidia',
+        label: 'DeepSeek V4',
+      ),
+      ModelEntry(
+        id: 'custom-alias',
+        providerId: 'proxy',
+        label: 'Fast Alias',
+        family: 'deepseek-v4',
+      ),
+      ModelEntry(
+        id: 'deepseek-chat',
+        providerId: 'minha-deepseek',
+        label: 'DeepSeek Chat',
+      ),
+    ];
+    // Other models of the official provider: the brand decides.
+    final unbranded = [
+      for (final (id, label) in [
+        ('other-model', 'Other Model'),
+        ('deepseeker-v1', 'DeepSeeker V1'),
+        ('ds-v4', 'DS V4'),
+        ('qwen-distill', 'Qwen Fine-tuned from DeepSeek'),
+      ])
+        ModelEntry(id: id, providerId: deepSeekProviderId, label: label),
+    ];
     final claude = ModelEntry(
       id: 'claude-opus',
       providerId: 'anthropic',
       label: 'Claude Opus',
     );
+    Selection explicit(ModelEntry model) =>
+        Selection(modelId: model.id, modelProviderId: model.providerId);
+    const byDefault = Selection(agentId: 'build');
 
-    test('matches canonical explicit DeepSeek IDs, families, and labels', () {
-      for (final model in [dsGo, dsOpenRouter, dsFamilyOnly]) {
-        final state = SessionSelectionState(
-          selection: Selection(
-            modelId: model.id,
-            modelProviderId: model.providerId,
-          ),
-          models: [model, claude],
-        );
-        expect(isDeepSeekSelection(state), isTrue, reason: model.id);
-      }
-
-      // Clearly branded explicit ID still matches even before catalog loads.
-      expect(
-        isDeepSeekSelection(
-          const SessionSelectionState(
-            selection: Selection(
-              modelId: 'deepseek-ai/DeepSeek-V4',
-              modelProviderId: 'nvidia',
+    test('match by id, family or label under the official provider', () {
+      for (final model in [byId, byFamily, byLabel]) {
+        expect(isOfficialDeepSeekModel(model), isTrue, reason: model.id);
+        expect(
+          isDeepSeekSelection(
+            SessionSelectionState(
+              selection: explicit(model),
+              models: [model, claude],
             ),
           ),
-        ),
+          isTrue,
+          reason: model.id,
+        );
+      }
+      // A branded id matches before the catalog loads.
+      expect(
+        isDeepSeekSelection(SessionSelectionState(selection: explicit(byId))),
         isTrue,
       );
     });
 
-    test(
-      'rejects false positives and explicit non-DeepSeek over DeepSeek default',
-      () {
-        for (final model in [
-          nonDsOnDsProvider,
-          falseMatchName,
-          genericDs,
-          descriptiveMention,
-          claude,
+    test('never match through another provider', () {
+      for (final model in routed) {
+        final reason = '${model.providerId}/${model.id}';
+        expect(isOfficialDeepSeekModel(model), isFalse, reason: reason);
+        for (final models in [
+          <ModelEntry>[],
+          [model, byId],
         ]) {
-          final state = SessionSelectionState(
-            selection: Selection(
-              modelId: model.id,
-              modelProviderId: model.providerId,
+          expect(
+            isDeepSeekSelection(
+              SessionSelectionState(selection: explicit(model), models: models),
             ),
-            models: [model, dsGo],
-            defaultModel: 'DeepSeek V4.1 Flash',
-            defaultModelRef: (
-              providerId: 'opencode-go',
-              id: 'deepseek-v4.1-flash',
-            ),
+            isFalse,
+            reason: '$reason, ${models.length} listed',
           );
-          expect(isDeepSeekSelection(state), isFalse, reason: model.id);
         }
+      }
+    });
 
-        // Unhydrated selection is never matched.
+    test('reject other models, also over a DeepSeek default', () {
+      for (final model in [...unbranded, claude]) {
+        expect(isOfficialDeepSeekModel(model), isFalse, reason: model.id);
         expect(
           isDeepSeekSelection(
             SessionSelectionState(
-              models: [dsGo],
+              selection: explicit(model),
+              models: [model, byId],
               defaultModel: 'DeepSeek V4.1 Flash',
-              defaultModelRef: (
-                providerId: 'opencode-go',
-                id: 'deepseek-v4.1-flash',
-              ),
+              defaultModelRef: (providerId: byId.providerId, id: byId.id),
             ),
           ),
           isFalse,
+          reason: model.id,
         );
-      },
-    );
+      }
+      // An unhydrated selection is never matched.
+      expect(
+        isDeepSeekSelection(
+          SessionSelectionState(
+            models: [byId],
+            defaultModel: 'DeepSeek V4.1 Flash',
+            defaultModelRef: (providerId: byId.providerId, id: byId.id),
+          ),
+        ),
+        isFalse,
+      );
+    });
 
-    test(
-      'resolves server/agent defaults via defaultModelRef or defaultModel string',
-      () {
-        expect(
-          isDeepSeekSelection(
-            SessionSelectionState(
-              selection: const Selection(agentId: 'build'),
-              models: [dsGo, claude],
-              defaultModel: 'DeepSeek V4.1 Flash#high',
-              defaultModelRef: (
-                providerId: 'opencode-go',
-                id: 'deepseek-v4.1-flash',
+    test('a selection without provider needs one catalog entry', () {
+      final selection = Selection(modelId: byId.id);
+      bool matches(List<ModelEntry> models) => isDeepSeekSelection(
+        SessionSelectionState(selection: selection, models: models),
+      );
+      expect(matches([byId, claude]), isTrue);
+      expect(matches([byId, routed.first]), isFalse);
+      expect(matches([routed.first]), isFalse);
+      expect(matches(const []), isFalse);
+    });
+
+    test('a default needs its provider, not only a name', () {
+      for (final (provider, expected) in [
+        (deepSeekProviderId, true),
+        ('opencode-go', false),
+      ]) {
+        for (final models in [
+          <ModelEntry>[],
+          [byId, routed.first, claude],
+        ]) {
+          expect(
+            isDeepSeekSelection(
+              SessionSelectionState(
+                selection: byDefault,
+                models: models,
+                defaultModel: 'DeepSeek V4.1 Flash#high',
+                defaultModelRef: (providerId: provider, id: byId.id),
               ),
             ),
+            expected,
+            reason: '$provider, ${models.length} listed',
+          );
+        }
+      }
+      // Not even when one official model has that very name.
+      expect(
+        isDeepSeekSelection(
+          SessionSelectionState(
+            selection: byDefault,
+            models: [byLabel],
+            defaultModel: 'DeepSeek Chat#high',
           ),
-          isTrue,
-        );
-
-        // Without catalog or defaultModelRef, branded defaultModel string still works.
-        expect(
-          isDeepSeekSelection(
-            const SessionSelectionState(
-              selection: Selection(agentId: 'build'),
-              defaultModel: 'DeepSeek V4 Pro#high',
-            ),
-          ),
-          isTrue,
-        );
-
-        // Unrecognized defaultModel without ref stays hidden.
-        expect(
-          isDeepSeekSelection(
-            const SessionSelectionState(
-              selection: Selection(agentId: 'build'),
-              defaultModel: 'DS V4#high',
-            ),
-          ),
-          isFalse,
-        );
-
-        // Unique catalog label match without ref resolves family.
-        expect(
-          isDeepSeekSelection(
-            SessionSelectionState(
-              selection: const Selection(agentId: 'build'),
-              models: [dsFamilyOnly],
-              defaultModel: 'Fast Alias#high',
-            ),
-          ),
-          isTrue,
-        );
-      },
-    );
+        ),
+        isFalse,
+      );
+    });
   });
 }

@@ -21,9 +21,9 @@ import 'session_variant_menu.dart';
 /// the current agent's color, opening the one pick of agent, model, variant
 /// and permissions (#485). When an explicit effort variant is active on an
 /// offered model, tapping the effort segment opens the effort menu directly
-/// (#583). A DeepSeek model optionally shows its `OFF-PEAK` / `PEAK 2x` status
-/// beside the pill (#576). A sub-conversation keeps its parent's choice, so
-/// its chip shows locked.
+/// (#583). A model of the official DeepSeek provider optionally shows its
+/// `OFF-PEAK` / `PEAK 2x` status beside the pill (#576, #671). A
+/// sub-conversation keeps its parent's choice, so its chip shows locked.
 class SessionModelChip extends StatelessWidget {
   const SessionModelChip({
     super.key,
@@ -149,7 +149,8 @@ class SessionModelChip extends StatelessWidget {
             )
           : null;
 
-      void openPicker() => unawaited(showSessionSelection(chipContext, live));
+      void openPicker() =>
+          unawaited(showSessionSelection(chipContext, live, clock: clock));
 
       Widget buildBody(
         BuildContext bodyContext,

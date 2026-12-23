@@ -98,6 +98,10 @@ DeepSeekWindowStatus deepSeekWindowAt(DateTime now) {
   );
 }
 
+/// Provider id of DeepSeek's own service, the only one this schedule is known
+/// to price (#671).
+const deepSeekProviderId = 'deepseek';
+
 final _idBrand = RegExp(
   r'(?:^|[/:])deepseek(?:$|[-_/\s.\d])',
   caseSensitive: false,
@@ -109,51 +113,28 @@ bool _matchesModelEntry(ModelEntry model) =>
     (model.family != null && _idBrand.hasMatch(model.family!)) ||
     _labelBrand.hasMatch(model.label.trim());
 
-String _stripDefaultVariant(String value) {
-  final hash = value.lastIndexOf('#');
-  if (hash <= 0) return value;
-  final variant = value.substring(hash + 1);
-  if (variant.isEmpty || variant.contains(RegExp(r'\s'))) return value;
-  final name = value.substring(0, hash);
-  if (name.trimRight() != name) return value;
-  return name;
-}
+/// Whether [model] is a recognizable DeepSeek model served by DeepSeek's own
+/// provider (#671). The same model through any other provider is not: that
+/// provider sets its own prices.
+bool isOfficialDeepSeekModel(ModelEntry model) =>
+    model.providerId == deepSeekProviderId && _matchesModelEntry(model);
 
-/// Whether [state]'s effective model is a recognizable DeepSeek model (#576).
+/// Whether [state]'s effective model is an official DeepSeek model (#576,
+/// #671): its catalog entry, or its own or the default's provider and model
+/// ids while the catalog does not list it.
 ///
-/// Uses only unshortened canonical model IDs, catalog family/label, and
-/// server-default identity; never branches on harness name, never matches
-/// provider names alone, generic `DS`, or unrelated words such as `deepseeker`.
+/// An unknown provider (a default known only by name, an id several providers
+/// share) never matches.
 bool isDeepSeekSelection(SessionSelectionState state) {
   final selection = state.selection;
   if (selection == null) return false;
-
   final catalog = state.effectiveCatalogModel;
-  final explicitModelId = selection.modelId;
-  if (explicitModelId != null) {
-    if (_idBrand.hasMatch(explicitModelId)) return true;
-    return catalog != null && _matchesModelEntry(catalog);
-  }
-
-  // Server/agent default path when no explicit model is selected.
-  if (catalog != null) return _matchesModelEntry(catalog);
-  final defaultRef = state.defaultModelRef;
-  if (defaultRef != null) return _idBrand.hasMatch(defaultRef.id);
-
-  final rawDefault = state.defaultModel;
-  if (rawDefault == null || rawDefault.trim().isEmpty) return false;
-  final base = _stripDefaultVariant(rawDefault).trim();
-  if (_idBrand.hasMatch(base) || _labelBrand.hasMatch(base)) return true;
-
-  // Fallback for hosts that supply only a default display name/id without ref:
-  // use catalog metadata only when it uniquely identifies one model.
-  ModelEntry? unique;
-  for (final m in state.models) {
-    final label = m.label.trim().isEmpty ? m.id : m.label.trim();
-    if (m.id == base || label == base) {
-      if (unique != null) return false;
-      unique = m;
-    }
-  }
-  return unique != null && _matchesModelEntry(unique);
+  if (catalog != null) return isOfficialDeepSeekModel(catalog);
+  final modelId = selection.modelId;
+  final (providerId, id) = modelId != null
+      ? (selection.modelProviderId, modelId)
+      : (state.defaultModelRef?.providerId, state.defaultModelRef?.id);
+  return providerId == deepSeekProviderId &&
+      id != null &&
+      _idBrand.hasMatch(id);
 }

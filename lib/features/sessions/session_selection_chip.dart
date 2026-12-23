@@ -11,10 +11,13 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../quotas/provider_quota_widgets.dart';
 import 'session_agent_color.dart';
+import 'session_deepseek_window.dart';
+import 'session_deepseek_window_label.dart';
 import 'session_live_controller.dart';
 import 'session_model_options.dart';
 import 'session_selection_host.dart';
@@ -236,11 +239,13 @@ bool canShowSessionSelection(SessionSelectionHost live) {
 /// bottom sheet on compact widths, a dialog otherwise. Every entry point (the
 /// composer's chip, `/model`, `/agent`, error recovery) opens it. The lists
 /// are read again on open, unless nothing can be picked: that change is only
-/// checked when the user asks. A pick closes it and sends one switch.
+/// checked when the user asks. A pick closes it and sends one switch. [clock]
+/// times the DeepSeek price signal of its rows (#671), injectable in tests.
 Future<void> showSessionSelection(
   BuildContext context,
-  SessionSelectionHost live,
-) async {
+  SessionSelectionHost live, {
+  DateTime Function() clock = DateTime.now,
+}) async {
   if (live.canChangeSelection) unawaited(live.refreshSelection());
   final compact = MediaQuery.sizeOf(context).width < 600;
   final pick = compact
@@ -256,7 +261,7 @@ Future<void> showSessionSelection(
             ),
             child: FractionallySizedBox(
               heightFactor: 0.8,
-              child: _SelectionPanel(live: live, fill: true),
+              child: _SelectionPanel(live: live, clock: clock, fill: true),
             ),
           ),
         )
@@ -265,7 +270,7 @@ Future<void> showSessionSelection(
           builder: (context) => Dialog(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
-              child: _SelectionPanel(live: live, autofocus: true),
+              child: _SelectionPanel(live: live, clock: clock, autofocus: true),
             ),
           ),
         );
@@ -338,11 +343,13 @@ final class _Pick {
 class _SelectionPanel extends StatefulWidget {
   const _SelectionPanel({
     required this.live,
+    required this.clock,
     this.fill = false,
     this.autofocus = false,
   });
 
   final SessionSelectionHost live;
+  final DateTime Function() clock;
 
   /// The panel takes its whole height (a sheet) instead of fitting its
   /// content (a dialog).
@@ -468,8 +475,24 @@ class _SelectionPanelState extends State<_SelectionPanel> {
     }
   }
 
+  /// One timer updates every DeepSeek row (#671). Its builder always wraps the
+  /// panel, so models arriving late never remount the search or the list.
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) {
+    final shown = ChatAppearance.showDeepSeekPricingWindowOf(context);
+    return ListenableBuilder(
+      listenable: _shown,
+      builder: (context, _) => DeepSeekWindowBuilder(
+        active:
+            shown &&
+            widget.live.selectionState.models.any(isOfficialDeepSeekModel),
+        clock: widget.clock,
+        builder: (context, status) => _panel(shown ? status : null),
+      ),
+    );
+  }
+
+  Widget _panel(DeepSeekWindowStatus? deepSeek) => ListenableBuilder(
     listenable: Listenable.merge([_shown, _search]),
     builder: (context, _) {
       final live = widget.live;
@@ -556,6 +579,31 @@ class _SelectionPanelState extends State<_SelectionPanel> {
         // toggles the favorite and a bar on the start edge marks it (#516).
         final compact = widget.fill;
         final canFavorite = live.canFavoriteModels;
+        // Outside its provider's group a model names its provider.
+        final provider = section == null && !namesProvider
+            ? null
+            : Text(
+                state.providers[model.providerId] ?? model.providerId,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              );
+        // On the second line, so the model name keeps its room (#671).
+        final pricing = deepSeek != null && isOfficialDeepSeekModel(model)
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: DeepSeekWindowLabel.row(
+                  status: deepSeek,
+                  textKey: ValueKey(
+                    'live-selection-deepseek-${section ?? 'model'}-$key',
+                  ),
+                  surface: compact
+                      ? theme.colorScheme.surfaceContainerLow
+                      : theme.colorScheme.surfaceContainerHigh,
+                  // The sheet's long press is the favorite's.
+                  longPressTooltip: !compact,
+                ),
+              )
+            : null;
         final tile = ListTile(
           key: ValueKey(
             section == null
@@ -569,13 +617,14 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          // Outside its provider's group a model names its provider.
-          subtitle: section == null && !namesProvider
-              ? null
-              : Text(
-                  state.providers[model.providerId] ?? model.providerId,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          // The tile stretches its subtitle; the wrap keeps the signal's
+          // tooltip to its own text.
+          subtitle: pricing == null
+              ? provider
+              : Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [?provider, pricing],
                 ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,

@@ -4,6 +4,8 @@ library;
 import 'dart:async';
 
 import 'package:codewalk/features/sessions/session_composer_controls.dart';
+import 'package:codewalk/features/sessions/session_deepseek_window.dart';
+import 'package:codewalk/features/sessions/session_deepseek_window_label.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_selection_chip.dart';
 import 'package:codewalk/platform/sessions/model_preference_store.dart';
@@ -11,6 +13,7 @@ import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
+import 'package:codewalk/shared/theme/chat_appearance.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -79,6 +82,8 @@ void main() {
     double textScale = 1,
     ThemeData? theme,
     SessionSelectionState? state,
+    DateTime Function() clock = DateTime.now,
+    bool deepSeekPricing = true,
   }) async {
     final seed = ModelPreferenceStore(store: V2MetadataStore(backend: backend));
     await seed.initialize();
@@ -138,12 +143,17 @@ void main() {
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child ?? const SizedBox.shrink(),
+          child: ChatAppearance(
+            mathRendering: true,
+            conversationTextScale: 1,
+            showDeepSeekPricingWindow: deepSeekPricing,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
         home: Scaffold(
           body: Align(
             alignment: Alignment.bottomCenter,
-            child: SessionModelChip(live: live),
+            child: SessionModelChip(live: live, clock: clock),
           ),
         ),
       ),
@@ -155,8 +165,16 @@ void main() {
   /// Opens the one pick, as the chip, `/model` and `/agent` do (#485).
   Future<void> openPicker(WidgetTester tester) async {
     final chip = find.byKey(const ValueKey('live-model-chip'));
-    final live = tester.widget<SessionModelChip>(find.byType(SessionModelChip));
-    unawaited(showSessionSelection(tester.element(chip), live.live));
+    final widget = tester.widget<SessionModelChip>(
+      find.byType(SessionModelChip),
+    );
+    unawaited(
+      showSessionSelection(
+        tester.element(chip),
+        widget.live,
+        clock: widget.clock,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -1022,6 +1040,364 @@ void main() {
     );
     expect(tester.widget<IconButton>(star).onPressed, isNull);
     expect(backend.values[ModelPreferenceStore.key], 'not json');
+  });
+
+  group('DeepSeek price signal (#671)', () {
+    const phone = Size(390, 844);
+    ModelEntry deepSeek(
+      String id, {
+      String provider = 'deepseek',
+      List<String> variants = const [],
+    }) => ModelEntry(
+      id: id,
+      providerId: provider,
+      label: 'Model $id',
+      variants: variants,
+    );
+    final chat = deepSeek('deepseek-chat');
+    final flash = deepSeek('deepseek-flash');
+    final pro = deepSeek('deepseek-pro');
+    final other = deepSeek('other-model');
+    final routed = deepSeek('deepseek-chat', provider: 'opencode-go');
+    final all = [_alpha, chat, flash, pro, other, routed];
+    DateTime peak() => DateTime.utc(2026, 12, 7, 2);
+    DateTime offPeak() => DateTime.utc(2026, 12, 7, 12);
+    SessionSelectionState offering(List<ModelEntry> models) =>
+        SessionSelectionState(
+          selection: _selection(_alpha, 'high'),
+          models: models,
+        );
+    Finder signal(String key) =>
+        find.byKey(ValueKey('live-selection-deepseek-$key'));
+    // The chip under the pick has a signal of its own.
+    Finder inPick(Finder finder, {Type route = Dialog}) =>
+        find.descendant(of: find.byType(route), matching: finder);
+    Finder signals({Type route = Dialog}) =>
+        inPick(find.byType(DeepSeekWindowLabel), route: route);
+    String text(WidgetTester tester, Finder finder) =>
+        tester.widget<Text>(finder).data!;
+
+    for (final (clock, label) in [
+      (peak, deepSeekPeakLabel),
+      (offPeak, deepSeekOffPeakLabel),
+    ]) {
+      testWidgets('$label is on every row of the official provider', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          favorites: ['deepseek/deepseek-chat'],
+          recents: ['deepseek/deepseek-flash'],
+          clock: clock,
+          state: offering(all),
+        );
+        await openPicker(tester);
+        for (final key in [
+          'favorite-deepseek/deepseek-chat',
+          'recent-deepseek/deepseek-flash',
+          'model-deepseek/deepseek-pro',
+        ]) {
+          expect(
+            find.descendant(of: row(key), matching: signal(key)),
+            findsOneWidget,
+            reason: key,
+          );
+          expect(text(tester, signal(key)), label);
+        }
+        // Another provider's DeepSeek and another model of this one are
+        // listed without it.
+        expect(row('model-opencode-go/deepseek-chat'), findsOneWidget);
+        expect(row('model-deepseek/other-model'), findsOneWidget);
+        expect(signals(), findsNWidgets(3));
+        // Beside the provider's name where the row has one.
+        final provider = find.descendant(
+          of: row('favorite-deepseek/deepseek-chat'),
+          matching: find.text('deepseek'),
+        );
+        final mark = signal('favorite-deepseek/deepseek-chat');
+        expect(
+          tester.getTopLeft(mark).dx,
+          greaterThan(tester.getTopRight(provider).dx),
+        );
+        // One timer serves the whole pick.
+        expect(inPick(find.byType(DeepSeekWindowBuilder)), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'deepseek-chat');
+        await tester.pumpAndSettle();
+        expect(row('model-opencode-go/deepseek-chat'), findsOneWidget);
+        expect(signal('model-deepseek/deepseek-chat'), findsOneWidget);
+        expect(signals(), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    testWidgets('a boundary updates the open pick and keeps the search', (
+      tester,
+    ) async {
+      var now = DateTime.utc(2026, 12, 7, 0, 59, 30);
+      await open(tester, clock: () => now, state: offering(all));
+      await openPicker(tester);
+      await tester.enterText(find.byType(TextField), 'deepseek');
+      await tester.pumpAndSettle();
+      List<String> shown() => [
+        for (final label in tester.widgetList<DeepSeekWindowLabel>(signals()))
+          label.status!.label,
+      ];
+      expect(shown(), List.filled(3, deepSeekOffPeakLabel));
+      final field = tester.state<EditableTextState>(find.byType(EditableText));
+
+      now = DateTime.utc(2026, 12, 7, 1, 0, 1);
+      await tester.pump(const Duration(seconds: 31));
+      expect(shown(), List.filled(3, deepSeekPeakLabel));
+      expect(tester.state(find.byType(EditableText)), same(field));
+      expect(field.widget.focusNode.hasFocus, isTrue);
+      expect(field.textEditingValue.text, 'deepseek');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a boundary keeps the scroll of the list', (tester) async {
+      var now = DateTime.utc(2026, 12, 7, 0, 59, 30);
+      await open(
+        tester,
+        clock: () => now,
+        state: offering([
+          _alpha,
+          for (var i = 0; i < 30; i++) deepSeek('deepseek-$i'),
+        ]),
+      );
+      await openPicker(tester);
+      final list = inPick(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      ).last;
+      final position = tester.state<ScrollableState>(list).position;
+      position.jumpTo(400);
+      await tester.pump();
+      now = DateTime.utc(2026, 12, 7, 1, 0, 1);
+      await tester.pump(const Duration(seconds: 31));
+      expect(find.text(deepSeekPeakLabel), findsWidgets);
+      expect(find.text(deepSeekOffPeakLabel), findsNothing);
+      expect(tester.state<ScrollableState>(list).position, same(position));
+      expect(position.pixels, 400);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('models that arrive late show it without losing the search', (
+      tester,
+    ) async {
+      var now = DateTime.utc(2026, 12, 7, 0, 59, 30);
+      final (_, handle) = await open(
+        tester,
+        clock: () => now,
+        state: offering([_alpha]),
+      );
+      await openPicker(tester);
+      final field = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(field.widget.focusNode.hasFocus, isTrue);
+      expect(signals(), findsNothing);
+
+      // Read after a boundary passed with no signal to update.
+      now = DateTime.utc(2026, 12, 7, 1, 30);
+      handle.selectionState = offering([_alpha, chat]);
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        text(tester, signal('model-deepseek/deepseek-chat')),
+        deepSeekPeakLabel,
+      );
+      expect(tester.state(find.byType(EditableText)), same(field));
+      expect(field.widget.focusNode.hasFocus, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('the Display toggle hides it', (tester) async {
+      await open(
+        tester,
+        clock: peak,
+        deepSeekPricing: false,
+        favorites: ['deepseek/deepseek-chat'],
+        state: offering(all),
+      );
+      await openPicker(tester);
+      expect(row('favorite-deepseek/deepseek-chat'), findsOneWidget);
+      expect(signals(), findsNothing);
+      // A group row is back to its one line.
+      expect(
+        tester.widget<ListTile>(row('model-deepseek/deepseek-pro')).subtitle,
+        isNull,
+      );
+    });
+
+    testWidgets('in the sheet it leaves the long press to the favorite', (
+      tester,
+    ) async {
+      final (_, handle) = await open(
+        tester,
+        size: phone,
+        clock: peak,
+        state: offering([_alpha, chat]),
+      );
+      await openPicker(tester);
+      await tester.longPress(signal('model-deepseek/deepseek-chat'));
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), ['deepseek/deepseek-chat']);
+      expect(find.text(l10n.composerDeepSeekPeakTooltip), findsNothing);
+      expect(switches(handle), isEmpty);
+      // A tap picks the model, as anywhere on the row.
+      await tester.tap(signal('favorite-deepseek/deepseek-chat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(switches(handle), ['model:deepseek/deepseek-chat']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('in the dialog a long press explains it', (tester) async {
+      final (_, handle) = await open(
+        tester,
+        clock: peak,
+        state: offering([_alpha, chat]),
+      );
+      await openPicker(tester);
+      await tester.longPress(signal('model-deepseek/deepseek-chat'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(l10n.composerDeepSeekPeakTooltip), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(switches(handle), isEmpty);
+      expect(preferences.favorites(_server), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('it stays while the session cannot switch', (tester) async {
+      final (live, handle) = await open(
+        tester,
+        clock: peak,
+        state: offering([_alpha, chat]),
+      );
+      await openPicker(tester);
+      handle.emit(
+        SessionLiveView(
+          session: live.summary.info.ref,
+          phase: SessionLivePhase.reconnecting,
+          state: liveState(live.summary.info.ref),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tile = row('model-deepseek/deepseek-chat');
+      expect(tester.widget<ListTile>(tile).enabled, isFalse);
+      expect(signal('model-deepseek/deepseek-chat'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a session model not offered here has none', (tester) async {
+      await open(
+        tester,
+        clock: peak,
+        state: SessionSelectionState(
+          selection: _selection(chat),
+          models: [_alpha],
+        ),
+      );
+      await openPicker(tester);
+      expect(find.text(l10n.liveSelectionNotOffered), findsOneWidget);
+      expect(signals(), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a screen reader hears it as part of the row', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(
+        tester,
+        size: phone,
+        clock: peak,
+        state: offering([_alpha, chat]),
+      );
+      await openPicker(tester);
+      final label = tester
+          .getSemantics(row('model-deepseek/deepseek-chat'))
+          .label;
+      expect(label, contains('Model deepseek-chat'));
+      expect(label, contains(l10n.composerDeepSeekPeakTooltip));
+      // The favorite's action stays on that same node (#516).
+      tester.semantics.customAction(
+        find.semantics.byLabel(
+          RegExp(RegExp.escape(l10n.composerDeepSeekPeakTooltip)),
+        ),
+        CustomSemanticsAction(label: l10n.liveModelFavoriteAdd),
+      );
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), ['deepseek/deepseek-chat']);
+      semantics.dispose();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    for (final (name, favorites, key) in [
+      ('group', <String>[], 'model-deepseek/deepseek-long'),
+      (
+        'favorite',
+        ['deepseek/deepseek-long'],
+        'favorite-deepseek/deepseek-long',
+      ),
+    ]) {
+      testWidgets('a narrow $name row keeps its name and controls', (
+        tester,
+      ) async {
+        final long = ModelEntry(
+          id: 'deepseek-long',
+          providerId: 'deepseek',
+          label: 'DeepSeek Long Model Name',
+          variants: const ['low', 'high'],
+        );
+        Future<Rect> title({required bool pricing}) async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await open(
+            tester,
+            size: const Size(320, 640),
+            locale: const Locale('ar'),
+            textScale: 2,
+            favorites: favorites,
+            clock: offPeak,
+            deepSeekPricing: pricing,
+            state: SessionSelectionState(
+              selection: _selection(long, 'high'),
+              models: [long],
+              providers: const {'deepseek': 'DeepSeek Official Provider'},
+            ),
+          );
+          await openPicker(tester);
+          expect(tester.takeException(), isNull);
+          return tester.getRect(
+            find.descendant(of: row(key), matching: find.text(long.label)),
+          );
+        }
+
+        final plain = await title(pricing: false);
+        final signed = await title(pricing: true);
+        expect(signed.width, plain.width);
+        final tile = tester.getRect(row(key));
+        final mark = tester.getRect(signal(key));
+        expect(tile.contains(mark.topLeft), isTrue);
+        expect(tile.contains(mark.bottomRight), isTrue);
+        expect(mark.top, greaterThanOrEqualTo(signed.bottom));
+        if (favorites.isNotEmpty) {
+          final provider = tester.getRect(
+            find.descendant(
+              of: row(key),
+              matching: find.text('DeepSeek Official Provider'),
+            ),
+          );
+          expect(provider.overlaps(mark), isFalse);
+        }
+        final menu = tester.getRect(
+          find.byKey(ValueKey('live-selection-variant-menu-$key')),
+        );
+        expect(menu.overlaps(mark), isFalse);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   });
 
   for (final (name, size, locale, finder) in [

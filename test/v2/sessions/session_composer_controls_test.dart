@@ -1355,7 +1355,7 @@ void main() {
     (tester) async {
       final deepSeek = ModelEntry(
         id: 'deepseek-v4.1-flash',
-        providerId: 'opencode-go',
+        providerId: 'deepseek',
         label: 'DeepSeek V4.1 Flash',
         variants: const ['low', 'high'],
       );
@@ -1363,7 +1363,7 @@ void main() {
       handle.selectionState = SessionSelectionState(
         selection: const Selection(
           modelId: 'deepseek-v4.1-flash',
-          modelProviderId: 'opencode-go',
+          modelProviderId: 'deepseek',
           modelVariant: 'high',
           agentId: 'build',
         ),
@@ -1377,6 +1377,8 @@ void main() {
       final l10n = V2Localizations.of(
         tester.element(find.byType(SessionModelChip)),
       );
+      final signal = find.byKey(const ValueKey('composer-deepseek-pricing'));
+      expect(signal, findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('live-model-effort-trigger')));
       await tester.pumpAndSettle();
 
@@ -1393,11 +1395,13 @@ void main() {
       );
       handle.emit(handle.current);
       await tester.pump();
+      await tester.pump();
+      expect(signal, findsNothing);
 
       await tester.tap(
         find.byKey(
           const ValueKey(
-            'live-selection-variant-opencode-go/deepseek-v4.1-flash#low',
+            'live-selection-variant-deepseek/deepseek-v4.1-flash#low',
           ),
         ),
       );

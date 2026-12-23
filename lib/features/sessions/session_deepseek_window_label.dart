@@ -8,14 +8,23 @@ import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/theme/contrast_color.dart';
 import 'session_deepseek_window.dart';
 
-/// Text color for [window] on the composer surface, ensured to meet 4.5:1
-/// contrast in both light and dark themes and across custom presets (#576).
-Color deepSeekWindowColor(BuildContext context, DeepSeekPricingWindow window) {
+/// Text color for [window] on [surface] (the composer's by default), ensured to
+/// meet 4.5:1 contrast in both light and dark themes and across custom presets
+/// (#576).
+Color deepSeekWindowColor(
+  BuildContext context,
+  DeepSeekPricingWindow window, {
+  Color? surface,
+}) {
   final tokens = Theme.of(context).surfaceTokens;
   final base = window == DeepSeekPricingWindow.peak
       ? tokens.statusOffline
       : tokens.statusOnline;
-  return ensureForegroundContrast(base, tokens.composerSurface, minRatio: 4.5);
+  return ensureForegroundContrast(
+    base,
+    surface ?? tokens.composerSurface,
+    minRatio: 4.5,
+  );
 }
 
 /// Provides the current [DeepSeekWindowStatus] and arms a single one-shot timer
@@ -107,7 +116,7 @@ class _DeepSeekWindowBuilderState extends State<DeepSeekWindowBuilder> {
 }
 
 /// Lightweight inline status (`OFF-PEAK` / `PEAK 2x`) beside a DeepSeek model
-/// chip (#576).
+/// chip (#576), or on a model row of the picker (#671).
 ///
 /// When [status] is supplied (e.g. from an ancestor [DeepSeekWindowBuilder]),
 /// renders directly without creating a duplicate boundary timer; otherwise
@@ -118,33 +127,60 @@ class DeepSeekWindowLabel extends StatelessWidget {
     this.active = true,
     this.clock = DateTime.now,
     this.status,
-  });
+  }) : textKey = const ValueKey('composer-deepseek-pricing'),
+       surface = null,
+       inRow = false,
+       longPressTooltip = true;
+
+  /// On a picker row: heard as part of the row, and colored for [surface].
+  /// The one ancestor [DeepSeekWindowBuilder] of the picker owns the timer.
+  const DeepSeekWindowLabel.row({
+    super.key,
+    required DeepSeekWindowStatus this.status,
+    required this.textKey,
+    required Color this.surface,
+    required this.longPressTooltip,
+  }) : active = true,
+       clock = DateTime.now,
+       inRow = true;
 
   final bool active;
   final DateTime Function() clock;
   final DeepSeekWindowStatus? status;
+  final Key textKey;
+  final Color? surface;
+  final bool inRow;
+
+  /// Whether a touch long press shows the tooltip; off where the row itself
+  /// takes the long press. A mouse hover shows it either way.
+  final bool longPressTooltip;
 
   Widget _buildStatus(BuildContext context, DeepSeekWindowStatus current) {
     final l10n = context.v2L10n;
     final tooltip = current.isPeak
         ? l10n.composerDeepSeekPeakTooltip
         : l10n.composerDeepSeekOffPeakTooltip;
-    final color = deepSeekWindowColor(context, current.window);
+    final color = deepSeekWindowColor(
+      context,
+      current.window,
+      surface: surface,
+    );
     final style = Theme.of(context).textTheme.labelSmall?.copyWith(
       color: color,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.2,
     );
     return Semantics(
-      container: true,
+      container: !inRow,
       label: tooltip,
       excludeSemantics: true,
       child: Tooltip(
         excludeFromSemantics: true,
         message: tooltip,
+        triggerMode: longPressTooltip ? null : TooltipTriggerMode.manual,
         child: Text(
           current.label,
-          key: const ValueKey('composer-deepseek-pricing'),
+          key: textKey,
           maxLines: 1,
           softWrap: false,
           style: style,
