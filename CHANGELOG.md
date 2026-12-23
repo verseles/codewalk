@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.57.0 - 2026-12-23
+
+### Sessions
+
+- **Archived sessions stay out of the way:** a session you archived in another OpenCode app no longer shows in the lists, the search or Recent, and its tab closes. The one you are reading stays open, and its pins and drafts are kept for when you bring it back.
+- **See where you left a draft:** a small pencil marks every session with text you typed and did not send, in the lists and on the tabs.
+- **Sub-agents count too:** when a sub-agent works or needs your approval, its main session shows it, even with the sub-agent's own session closed. On OpenCode and Codex.
+
 ## v2.56.0 - 2026-12-23
 
 ### Conversations
