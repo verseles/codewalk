@@ -1072,6 +1072,58 @@ void main() {
           : CanonicalValue({'patterns': patterns}),
     );
 
+    // Claude Code's own shape: a refusal that accepts a note once hid both
+    // answers, so nothing could be approved from the app.
+    for (final answer in ['allow', 'deny']) {
+      testWidgets('a refusal that accepts a note leaves $answer answerable', (
+        tester,
+      ) async {
+        final (:rig, :ref, :handle, :l10n) = await _mountLivePage(
+          tester,
+          size: const Size(390, 844),
+          locale: const Locale('en'),
+        );
+        addTearDown(rig.dispose);
+        final request = _ask(
+          ref,
+          'r1',
+          title: 'Bash',
+          choices: [
+            ApprovalChoice(
+              id: 'allow',
+              label: 'Allow',
+              allows: true,
+              scope: const OpenValue.known(ApprovalScope.once),
+              resolutionScope: const OpenValue.known(ResolutionScope.request),
+            ),
+            ApprovalChoice(
+              id: 'deny',
+              label: 'Deny',
+              allows: false,
+              acceptsNote: true,
+              scope: const OpenValue.known(ApprovalScope.once),
+              resolutionScope: const OpenValue.known(ResolutionScope.request),
+            ),
+          ],
+        );
+        handle.emit(
+          SessionLiveView(
+            session: ref,
+            phase: SessionLivePhase.live,
+            state: liveState(ref, interactions: [request]),
+          ),
+        );
+        await _settleFrames(tester);
+        expect(find.text(l10n.livePermissionAllowOnce), findsOneWidget);
+        expect(find.text(l10n.livePermissionReject), findsOneWidget);
+        final button = find.byKey(ValueKey('live-permission-$answer-r1'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await _settleFrames(tester);
+        expect(handle.replies.single.$2, answer);
+      });
+    }
+
     testWidgets('each is offered by its reach, and sent as it is named', (
       tester,
     ) async {

@@ -119,12 +119,13 @@ bool _native(ApprovalChoice choice) => switch (choice.id) {
 
 /// The choices of a harness with other answers than once, project and reject
 /// with a note: each is offered by what it allows and how far it reaches.
-/// Empty when any of them is not understood whole.
+/// Empty when any of them is not understood whole. A refusal may accept a note
+/// (Claude Code's does); it is sent without one here.
 List<ApprovalChoice> _scopedChoices(InteractionRequest request) =>
     request.choices.every(
       (choice) =>
           choice.isKnown &&
-          !choice.acceptsNote &&
+          (!choice.acceptsNote || !choice.allows) &&
           !const {'once', 'always', 'reject'}.contains(choice.id) &&
           (choice.scope.known != ApprovalScope.persistentRule ||
               _savePreview(choice)),
