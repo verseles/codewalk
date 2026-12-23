@@ -9,7 +9,8 @@ import '../../shared/theme/contrast_color.dart';
 /// Code, blue for Gemini, black or white for Codex, whichever reads on the
 /// surface, and the text color for the others. Orange and blue darken or
 /// lighten only as far as every surface that shows them needs to stay at
-/// 4.5:1, so they are measured a little above it on one of them.
+/// 4.5:1 at rest, so they are measured a little above it on one of them; the
+/// short wash of a row just read (#661) may take them below it.
 Color providerQuotaColor(ColorScheme scheme, QuotaProvider provider) {
   final surface = scheme.surfaceContainerHigh;
   Color readable(Color color) =>

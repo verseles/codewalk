@@ -3266,7 +3266,7 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다. \"Sign in with ChatGPT\" 로그인은 서버의 Codex CLI에 문의하므로 해당 계정의 할당량이 표시되며, 연결된 계정과 다를 수 있습니다. Gemini는 서버의 Antigravity CLI를 통해 조회합니다. 브라우저에서는 Codex와 Claude Code도 서버의 프로그램을 통해 조회합니다.';
+      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다. \"Sign in with ChatGPT\" 로그인은 서버의 Codex CLI에 문의하므로 해당 계정의 할당량이 표시되며, 연결된 계정과 다를 수 있습니다. Gemini는 서버의 Antigravity CLI를 통해 조회하며, 이 계정도 연결된 계정과 다를 수 있습니다. 브라우저에서는 Codex와 Claude Code도 서버의 프로그램을 통해 조회하며, 이 계정들도 연결된 계정과 다를 수 있습니다.';
 
   @override
   String get providerQuotaSettingsNoServers => '서비스를 선택하려면 서버를 추가하세요.';

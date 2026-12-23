@@ -3378,7 +3378,7 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، لذا تكون الحصة حصة حسابه، وقد يكون حسابًا آخر. يُستعلم عن Gemini عبر Antigravity CLI على الخادم. في المتصفح، يُستعلم أيضًا عن Codex وClaude Code عبر برامج الخادم نفسه.';
+      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، لذا تكون الحصة حصة حسابه، وقد يكون حسابًا آخر. يُستعلم عن Gemini عبر Antigravity CLI على الخادم، وقد يكون حسابه أيضًا حسابًا آخر. في المتصفح، يُستعلم أيضًا عن Codex وClaude Code عبر برامج الخادم نفسه، وقد تكون حساباتها أيضًا حسابات أخرى.';
 
   @override
   String get providerQuotaSettingsNoServers => 'أضف خادمًا لاختيار خدماته.';

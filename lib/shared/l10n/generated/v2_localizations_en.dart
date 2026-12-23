@@ -3413,7 +3413,7 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, so the quota is that of its account, which may be another one. Gemini is asked through the server’s Antigravity CLI. In the browser, Codex and Claude Code are also asked through the server’s own programs.';
+      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, so the quota is that of its account, which may be another one. Gemini is asked through the server’s Antigravity CLI, whose account may also be another one. In the browser, Codex and Claude Code are also asked through the server’s own programs, whose accounts may be other ones too.';
 
   @override
   String get providerQuotaSettingsNoServers =>

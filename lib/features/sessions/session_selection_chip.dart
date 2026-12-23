@@ -485,7 +485,8 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       builder: (context, _) => DeepSeekWindowBuilder(
         active:
             shown &&
-            widget.live.selectionState.models.any(isOfficialDeepSeekModel),
+            (widget.live.selectionState.models.any(isOfficialDeepSeekModel) ||
+                isDeepSeekSelection(widget.live.selectionState)),
         clock: widget.clock,
         builder: (context, status) => _panel(shown ? status : null),
       ),
@@ -550,12 +551,42 @@ class _SelectionPanelState extends State<_SelectionPanel> {
         leading: const Icon(Symbols.info),
         title: Text(sessionSelectionReason(reason, l10n)),
       );
+      // The sheet (below 600 dp) has no room for the star: a long press
+      // toggles the favorite and a bar on the start edge marks it (#516).
+      final compact = widget.fill;
+      Widget priceSignal(DeepSeekWindowStatus status, String key) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: DeepSeekWindowLabel.row(
+          status: status,
+          textKey: ValueKey('live-selection-deepseek-$key'),
+          surface: compact
+              ? theme.colorScheme.surfaceContainerLow
+              : theme.colorScheme.surfaceContainerHigh,
+          // The sheet's long press is the favorite's.
+          longPressTooltip: !compact,
+        ),
+      );
+      // The tile stretches its subtitle; the wrap keeps the signal's tooltip
+      // to its own text.
+      Widget? secondLine(Widget? text, Widget? pricing) => pricing == null
+          ? text
+          : Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [?text, pricing],
+            );
       // The session's value stays visible when the list does not hold it;
       // only a list that was read says it is not offered.
       Widget current(String label, {required bool listed}) => ListTile(
         enabled: false,
         title: Text(label),
-        subtitle: listed ? Text(l10n.liveSelectionNotOffered) : null,
+        subtitle: secondLine(
+          listed ? Text(l10n.liveSelectionNotOffered) : null,
+          // By the ids, as the chip does: the list has no entry for it.
+          deepSeek != null && isDeepSeekSelection(state)
+              ? priceSignal(deepSeek, 'current')
+              : null,
+        ),
         trailing: const Icon(Symbols.check),
       );
       Widget model(
@@ -575,9 +606,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             : model.variants.contains(remembered)
             ? remembered
             : null;
-        // The sheet (below 600 dp) has no room for the star: a long press
-        // toggles the favorite and a bar on the start edge marks it (#516).
-        final compact = widget.fill;
         final canFavorite = live.canFavoriteModels;
         // Outside its provider's group a model names its provider.
         final provider = section == null && !namesProvider
@@ -589,20 +617,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
               );
         // On the second line, so the model name keeps its room (#671).
         final pricing = deepSeek != null && isOfficialDeepSeekModel(model)
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                child: DeepSeekWindowLabel.row(
-                  status: deepSeek,
-                  textKey: ValueKey(
-                    'live-selection-deepseek-${section ?? 'model'}-$key',
-                  ),
-                  surface: compact
-                      ? theme.colorScheme.surfaceContainerLow
-                      : theme.colorScheme.surfaceContainerHigh,
-                  // The sheet's long press is the favorite's.
-                  longPressTooltip: !compact,
-                ),
-              )
+            ? priceSignal(deepSeek, '${section ?? 'model'}-$key')
             : null;
         final tile = ListTile(
           key: ValueKey(
@@ -617,15 +632,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          // The tile stretches its subtitle; the wrap keeps the signal's
-          // tooltip to its own text.
-          subtitle: pricing == null
-              ? provider
-              : Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [?provider, pricing],
-                ),
+          subtitle: secondLine(provider, pricing),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

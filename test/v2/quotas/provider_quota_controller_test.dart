@@ -781,6 +781,11 @@ void main() {
         ProviderLoginAvailability.available,
       );
       expect(quotas.view(id)!.reports.keys, [fast]);
+      // The failed read's time is not theirs.
+      expect(quotas.view(id)!.fetchedAt, isNull);
+      source.tasks.last.answer(now);
+      await settle();
+      expect(quotas.view(id)!.fetchedAt, now);
       lease.close();
       quotas.dispose();
     });

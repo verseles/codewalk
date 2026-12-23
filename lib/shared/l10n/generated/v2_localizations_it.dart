@@ -3467,7 +3467,7 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, quindi la quota è quella del suo account, che può essere un altro. Gemini viene interrogato tramite l’Antigravity CLI del server. Nel browser, anche Codex e Claude Code vengono interrogati tramite i programmi del server.';
+      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, quindi la quota è quella del suo account, che può essere un altro. Gemini viene interrogato tramite l’Antigravity CLI del server, il cui account può anch’esso essere un altro. Nel browser, anche Codex e Claude Code vengono interrogati tramite i programmi del server, i cui account possono anch’essi essere altri.';
 
   @override
   String get providerQuotaSettingsNoServers =>

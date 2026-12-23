@@ -1292,19 +1292,31 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('a session model not offered here has none', (tester) async {
-      await open(
-        tester,
-        clock: peak,
-        state: SessionSelectionState(
-          selection: _selection(chat),
-          models: [_alpha],
-        ),
-      );
-      await openPicker(tester);
-      expect(find.text(l10n.liveSelectionNotOffered), findsOneWidget);
-      expect(signals(), findsNothing);
-      await tester.pumpWidget(const SizedBox.shrink());
+    testWidgets('a session model not offered here has it as the chip does', (
+      tester,
+    ) async {
+      var now = DateTime.utc(2026, 12, 7, 0, 59, 30);
+      for (final (model, shown) in [(chat, true), (routed, false)]) {
+        await open(
+          tester,
+          clock: () => now,
+          state: SessionSelectionState(
+            selection: _selection(model),
+            models: [_alpha],
+          ),
+        );
+        await openPicker(tester);
+        expect(find.text(l10n.liveSelectionNotOffered), findsOneWidget);
+        expect(signals(), shown ? findsOneWidget : findsNothing);
+        if (shown) {
+          expect(text(tester, signal('current')), deepSeekOffPeakLabel);
+          // No listed model needs the timer: the session's own keeps it.
+          now = DateTime.utc(2026, 12, 7, 1, 0, 1);
+          await tester.pump(const Duration(seconds: 31));
+          expect(text(tester, signal('current')), deepSeekPeakLabel);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
 
     testWidgets('a screen reader hears it as part of the row', (tester) async {

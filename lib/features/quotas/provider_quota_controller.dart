@@ -678,7 +678,10 @@ class ProviderQuotaController extends ChangeNotifier {
     _view = ProviderQuotaView(
       loading: true,
       availability: ProviderLoginAvailability.available,
-      fetchedAt: _view.fetchedAt,
+      // The time of a read the server refused says nothing of these numbers.
+      fetchedAt: _view.availability == ProviderLoginAvailability.available
+          ? _view.fetchedAt
+          : null,
       reports: {..._view.reports, report.provider: report},
       lastOk: _lastOkWith([report], enabledNow),
     );
