@@ -4,7 +4,7 @@ import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 
 /// Reads the activity of the selected profile: the running sessions and the
-/// sessions of the shown project group that wait for the user.
+/// sessions of every open project that wait for the user (#668).
 ///
 /// One read runs at a time; a request during it becomes one more read. A read
 /// of a profile that was left is dropped, a request the new profile made
@@ -13,7 +13,7 @@ import '../../shared/sessions/session_catalog_source.dart';
 class SessionActivityReader {
   SessionActivityReader({
     required this.source,
-    required this.directory,
+    required this.directories,
     required this.notify,
   });
 
@@ -21,10 +21,11 @@ class SessionActivityReader {
   /// is gone.
   final SessionCatalogSource? Function() source;
 
-  /// The location whose pending permission requests and forms are read.
-  final String? Function() directory;
+  /// The locations whose pending permission requests and forms are read, the
+  /// shown one first.
+  final Set<String> Function() directories;
 
-  /// Tells the list's listeners that the activity changed.
+  /// Tells the list that the activity was read.
   final void Function() notify;
 
   /// The activity the endpoint last reported.
@@ -52,7 +53,7 @@ class SessionActivityReader {
     try {
       do {
         _again = false;
-        final activity = await source.activity(directory: directory());
+        final activity = await source.activity(directories: directories());
         if (!identical(source, this.source())) return;
         this.activity = activity;
         notify();

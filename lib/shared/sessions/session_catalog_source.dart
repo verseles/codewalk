@@ -64,9 +64,10 @@ abstract interface class SessionCatalogSource {
   /// loaded rows.
   SessionReadTask read(SessionRef ref);
 
-  /// Reads which sessions run now and, for [directory], which wait for the
-  /// user. It never throws: a part that could not be read is unknown.
-  Future<SessionActivity> activity({String? directory});
+  /// Reads which sessions run now and, for [directories], the shown one
+  /// first, which wait for the user. It never throws: a part that could not
+  /// be read is unknown.
+  Future<SessionActivity> activity({Set<String> directories = const {}});
 
   /// The directories of the projects this server knows.
   SessionCatalogRead<List<ProjectInfo>> projects();

@@ -10,40 +10,52 @@ import '../../shared/theme/app_surface_tokens.dart';
 import 'project_icon_view.dart';
 import 'session_tab_reconciler.dart';
 
-/// The most rows the Recent section lists.
+/// The most rows the Recent section lists, unless more wait for the user.
 const recentSessionsLimit = 5;
 
-/// The sessions of the Recent section, by the rule the tabs of a reopened
-/// project follow (#609, #610): of [rows], the root sessions that are not
-/// archived and are the session on screen, [current], one of [lastViews] (the
-/// session last shown in each project open in the last hour) or were updated
-/// within [sessionTabReopenWindow]. Those [needsAttention] names come first,
-/// each band by its last update, and at most [recentSessionsLimit] are listed,
-/// [current] always among them (#666).
+/// The sessions of the Recent section (#610): of [rows], the root sessions
+/// that are not archived and are the session on screen, [current], one of
+/// [lastViews] (the session last shown in each project open in the last hour),
+/// wait for the user, as [waiting] tells (#668), or were updated within
+/// [sessionTabReopenWindow]. The waiting ones come first, then those
+/// [needsAttention] names, each band by its last update. At most
+/// [recentSessionsLimit] are listed, but never cut are [current] (#666) and
+/// the ones waiting, however many.
 List<SessionSummary> recentSessionsOf(
   Iterable<SessionSummary> rows, {
   required DateTime now,
   Set<SessionRef> lastViews = const {},
   SessionRef? current,
   bool Function(SessionSummary row)? needsAttention,
+  bool Function(SessionSummary row)? waiting,
 }) {
   final start = now.subtract(sessionTabReopenWindow);
   final seen = <SessionRef>{};
+  final waits = {
+    if (waiting != null)
+      for (final row in rows)
+        if (waiting(row)) row.info.ref,
+  };
   final listed = <SessionSummary>[
     for (final row in rows)
       if (isPrimarySummary(row) &&
           row.archivedAt == null &&
           (row.info.ref == current ||
+              waits.contains(row.info.ref) ||
               lastViews.contains(row.info.ref) ||
               (row.updatedAt?.isAfter(start) ?? false)) &&
           seen.add(row.info.ref))
         row,
   ];
-  bool attention(SessionSummary row) => needsAttention?.call(row) ?? false;
+  int band(SessionSummary row) => waits.contains(row.info.ref)
+      ? 0
+      : (needsAttention?.call(row) ?? false)
+      ? 1
+      : 2;
   final order = {for (final (i, row) in listed.indexed) row.info.ref: i};
   listed.sort((a, b) {
-    final byAttention = (attention(b) ? 1 : 0) - (attention(a) ? 1 : 0);
-    if (byAttention != 0) return byAttention;
+    final byBand = band(a) - band(b);
+    if (byBand != 0) return byBand;
     final at = a.updatedAt, bt = b.updatedAt;
     final byUpdate = at == null || bt == null
         ? (bt == null ? 0 : 1) - (at == null ? 0 : 1)
@@ -52,12 +64,14 @@ List<SessionSummary> recentSessionsOf(
         ? byUpdate
         : order[a.info.ref]!.compareTo(order[b.info.ref]!);
   });
-  if (listed.length <= recentSessionsLimit) return listed;
-  final shown = listed.sublist(0, recentSessionsLimit);
-  // The session on screen is never the one cut: it takes the last place.
-  final open = listed.indexWhere((row) => row.info.ref == current);
-  if (open >= recentSessionsLimit) shown.last = listed[open];
-  return shown;
+  bool never(SessionSummary row) =>
+      row.info.ref == current || waits.contains(row.info.ref);
+  // The others take the places these leave.
+  var left = recentSessionsLimit - listed.where(never).length;
+  return [
+    for (final row in listed)
+      if (never(row) || left-- > 0) row,
+  ];
 }
 
 /// How long until the first of [listed] leaves Recent by its age, or null

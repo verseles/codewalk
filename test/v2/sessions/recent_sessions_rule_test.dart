@@ -118,4 +118,64 @@ void main() {
       's4',
     ]);
   });
+
+  group('a session that waits for the user (#668)', () {
+    final fresh = [
+      for (var i = 0; i < 8; i++) _row('s$i', hoursAgo: 0.1 * (i + 1)),
+    ];
+    List<String> listed(List<SessionSummary> rows, {String? current}) => _ids(
+      recentSessionsOf(
+        rows,
+        now: _noon,
+        current: current == null ? null : SessionRef(_host, _harness, current),
+        needsAttention: (row) => row.info.ref.nativeId == 's2',
+        waiting: (row) => row.info.ref.nativeId.startsWith('w'),
+      ),
+    );
+
+    test('leads whatever its age, then failed or unread ones', () {
+      expect(
+        listed([
+          ...fresh.take(3),
+          _row('w_old', hoursAgo: 90, directory: '/q'),
+          _row('w_new', hoursAgo: 50),
+          _row('old', hoursAgo: 50),
+        ]),
+        ['w_new', 'w_old', 's2', 's0', 's1'],
+      );
+    });
+
+    test('is listed past five, and the others fill up to five', () {
+      List<SessionSummary> waiting(int count) => [
+        for (var i = 0; i < count; i++) _row('w$i', hoursAgo: 10.0 + i),
+      ];
+      expect(listed([...fresh, ...waiting(7)]), [
+        for (var i = 0; i < 7; i++) 'w$i',
+      ]);
+      expect(listed([...fresh, ...waiting(2)]), ['w0', 'w1', 's2', 's0', 's1']);
+      // The open session is not cut behind them, nor cuts one (#666).
+      expect(listed([...fresh, ...waiting(5)], current: 's7'), [
+        for (var i = 0; i < 5; i++) 'w$i',
+        's7',
+      ]);
+      expect(listed([...fresh, ...waiting(2)], current: 's7'), [
+        'w0',
+        'w1',
+        's2',
+        's0',
+        's7',
+      ]);
+      expect(listed([...fresh, ...waiting(6)], current: 'w5'), hasLength(6));
+    });
+
+    test('is not listed as a child or once archived', () {
+      expect(
+        listed([
+          _row('w_child', hoursAgo: 0.1, parent: 's0'),
+          _row('w_gone', hoursAgo: 0.1, archived: true),
+        ]),
+        isEmpty,
+      );
+    });
+  });
 }

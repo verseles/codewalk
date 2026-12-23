@@ -398,17 +398,17 @@ final class ClaudeCatalogSource
   });
 
   @override
-  Future<SessionActivity> activity({String? directory}) async {
+  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
     try {
       final snapshot = await _load();
-      if (_closed) return SessionActivity(directory: directory);
+      if (_closed) return const SessionActivity();
       return SessionActivity(
         running: snapshot.runningKnown ? snapshot.running : null,
-        directory: directory,
+        directories: directories,
         waiting: snapshot.runningKnown ? const <SessionRef>{} : null,
       );
     } on Object {
-      return SessionActivity(directory: directory);
+      return const SessionActivity();
     }
   }
 

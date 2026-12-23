@@ -201,58 +201,21 @@ class ProjectContextsController extends ChangeNotifier {
     _notify();
   }
 
-  /// Opens [directory], or reopens it from the history, and shows it. A
-  /// project that was not open, or was last shown more than an hour ago, is
-  /// listed anew once its sessions are read (#609).
-  Future<bool> openContext(String directory) => _transition((profile) async {
-    final reopening = _reopens(profile, directory);
-    final result = await _store.open(profile, directory, nowMs: _nowMs);
-    if (reopening && result == ProjectStoreResult.saved) {
-      _tabs?.requestReopen(profile, directory);
-    }
-    return result;
-  });
+  /// Opens [directory], or reopens it from the history, and shows it.
+  Future<bool> openContext(String directory) =>
+      _transition((profile) => _store.open(profile, directory, nowMs: _nowMs));
 
   /// Shows the open context at [directory].
-  Future<bool> activate(String directory) => _transition((profile) async {
-    final reopening = _reopens(profile, directory);
-    final result = await _store.activate(profile, directory, nowMs: _nowMs);
-    if (reopening && result == ProjectStoreResult.saved) {
-      _tabs?.requestReopen(profile, directory);
-    }
-    return result;
-  });
-
-  /// Whether showing [directory] now reopens it: it is not open, or it is
-  /// not the shown one and was last shown more than
-  /// [sessionTabReopenWindow] ago. A project never stamped is not reopened.
-  bool _reopens(String profile, String directory) {
-    final workspace = _store.workspace(profile);
-    if (!workspace.open.contains(directory)) return true;
-    return workspace.active != directory && _away(workspace, directory);
-  }
-
-  /// Whether [directory] was last shown more than [sessionTabReopenWindow]
-  /// ago, by its stamp in [workspace].
-  bool _away(ProjectWorkspace workspace, String directory) {
-    final shown = workspace.shown[directory];
-    return shown != null &&
-        _nowMs - shown > sessionTabReopenWindow.inMilliseconds;
-  }
+  Future<bool> activate(String directory) => _transition(
+    (profile) => _store.activate(profile, directory, nowMs: _nowMs),
+  );
 
   /// Closes [directory]: its pins leave with it in the same write, and its
   /// tabs, rows and remembered view are dropped locally. The server keeps
   /// every session.
   Future<bool> close(String directory) => _transition((profile) async {
-    final before = _store.workspace(profile);
     final result = await _store.close(profile, directory);
     if (result == ProjectStoreResult.saved) {
-      // The project the close hands over to is reopened like any other
-      // shown after a while away (#609).
-      final next = _store.workspace(profile).active;
-      if (next != null && next != before.active && _away(before, next)) {
-        _tabs?.requestReopen(profile, next);
-      }
       // Another server's view and draft guard stay with that server.
       if (catalog.selectedProfile?.id == profile) {
         _views.remove(directory);
@@ -514,11 +477,7 @@ class ProjectContextsController extends ChangeNotifier {
           _starting = false;
           return;
         }
-        final opening = !_store.workspace(profile).open.contains(chosen);
         result = await _store.open(profile, chosen);
-        if (opening && result == ProjectStoreResult.saved) {
-          _tabs?.requestReopen(profile, chosen);
-        }
       } on Object {
         result = ProjectStoreResult.unavailable;
       }

@@ -76,6 +76,45 @@ SessionSummary _row(CatalogRig rig, String id) =>
 List<SessionActivityMark> _marks(CatalogRig rig, String id) =>
     rig.sessions.activityMarks(_row(rig, id));
 
+/// The projects /work/a, which the list shows, and /work/b, both open (#668).
+/// [three] is the execution the row of /work/b tells.
+Future<CatalogRig> _projects({
+  SessionActivity activity = const SessionActivity(),
+  ExecutionState? three,
+  DateTime Function()? now,
+}) async {
+  final rig = CatalogRig(now: now);
+  addTearDown(rig.dispose);
+  await rig.save('a');
+  await rig.sessions.initialize();
+  await _settle();
+  final read = rig.sessions.selectProfile('profile_a');
+  final source = rig.sources.single;
+  source.activityAnswer = activity;
+  final rows = _rows(source);
+  source.respond([
+    ...rows.take(2),
+    SessionSummary(
+      info: rows.last.info,
+      updatedAt: rows.last.updatedAt,
+      execution: three,
+    ),
+  ]);
+  await read;
+  rig.sessions
+    ..setOpenDirectories(['/work/b', '/work/a'])
+    ..setDirectory('/work/a');
+  await _settle();
+  return rig;
+}
+
+SessionSummary _other(CatalogRig rig) =>
+    rig.sessions.contextRows('/work/b')!.single;
+
+const _waitingForInput = ExecutionState(
+  kind: OpenValue.known(ExecutionKind.waitingForInput),
+);
+
 FakeActionSource _unreadOne() => FakeActionSource(
   viewStates: {_ref('one').storageKey: SessionViewState.unread},
 );
@@ -127,7 +166,7 @@ void main() {
         ),
       );
       // The open group is /work/a: its pending lists were read.
-      expect(rig.sources.single.activityRequests.last, '/work/a');
+      expect(rig.sources.single.activityRequests.last, {'/work/a'});
       expect(_marks(rig, 'one'), [
         SessionActivityMark.needsYou,
         SessionActivityMark.unread,
@@ -230,7 +269,9 @@ void main() {
       expect(source.activityRequests, isEmpty, reason: 'one read at a time');
       gate.complete();
       await _settle();
-      expect(source.activityRequests, ['/work/b']);
+      expect(source.activityRequests, [
+        {'/work/b'},
+      ]);
       expect(rig.sessions.activityMarks(rig.sessions.sessions.single), [
         SessionActivityMark.running,
       ]);
@@ -243,8 +284,147 @@ void main() {
       expect(_marks(rig, 'three'), isEmpty);
       rig.sessions.selectProject(_row(rig, 'three').info.project);
       await _settle();
-      expect(rig.sources.single.activityRequests.last, '/work/b');
+      expect(rig.sources.single.activityRequests.last, {'/work/b'});
       expect(_marks(rig, 'three'), [SessionActivityMark.needsYou]);
+    });
+  });
+
+  group('a session of any open project that waits for the user (#668)', () {
+    test('is read with the shown project first', () async {
+      final rig = await _projects(
+        activity: SessionActivity(running: const {}, waiting: {_ref('three')}),
+      );
+      expect(rig.sources.single.activityRequests.last.toList(), [
+        '/work/a',
+        '/work/b',
+      ]);
+      expect(rig.sessions.activityMarks(_other(rig)), [
+        SessionActivityMark.needsYou,
+      ]);
+      expect(rig.sessions.waitsForUser(_other(rig)), isTrue);
+      expect(rig.sessions.waitsForUser(_row(rig, 'one')), isFalse);
+      expect(rig.sessions.busy(_other(rig)), isTrue);
+      expect(rig.sessions.busy(_row(rig, 'one')), isFalse);
+    });
+
+    test('stays unknown where the pending lists did not answer', () async {
+      final rig = await _projects(
+        activity: SessionActivity(
+          running: const {},
+          directories: const {'/work/a'},
+          waiting: {_ref('three')},
+        ),
+      );
+      expect(rig.sessions.waitsForUser(_other(rig)), isFalse);
+      expect(rig.sessions.busy(_other(rig)), isNull);
+      expect(rig.sessions.busy(_row(rig, 'one')), isFalse);
+    });
+
+    test('stays flagged while a project switch reads', () async {
+      final rig = await _projects(
+        activity: SessionActivity(waiting: {_ref('one'), _ref('three')}),
+      );
+      final one = _row(rig, 'one');
+      final source = rig.sources.single..autoContexts = false;
+      rig.sessions.setDirectory('/work/b');
+      await _settle();
+      expect(rig.sessions.loading, isTrue);
+      expect(rig.sessions.waitsForUser(one), isTrue);
+      expect(rig.sessions.waitsForUser(_row(rig, 'three')), isTrue);
+      // The marks of a list that is not current stay off, as before.
+      expect(rig.sessions.activityMarks(_row(rig, 'three')), isEmpty);
+
+      // A read that failed proves nothing, its retries included.
+      source.fail(SessionCatalogFailure.connection);
+      await _settle();
+      expect(rig.sessions.readFailing, isTrue);
+      expect(rig.sessions.waitsForUser(one), isFalse);
+      expect(rig.sessions.waitsForUser(_row(rig, 'three')), isFalse);
+    });
+
+    test('a dropped feed proves nothing', () async {
+      final rig = await _projects(
+        activity: SessionActivity(waiting: {_ref('three')}),
+      );
+      rig.sources.single.autoContexts = false;
+      rig.feed.emit(const SessionCatalogConnection(true));
+      rig.feed.emit(const SessionCatalogConnection(false));
+      await _settle();
+      expect(rig.sessions.behind, isTrue);
+      expect(rig.sessions.waitsForUser(_other(rig)), isFalse);
+    });
+
+    test('its execution counts from an open view or the shown list', () async {
+      final rig = await _projects(
+        three: _waitingForInput,
+        activity: const SessionActivity(running: {}, waiting: {}),
+      );
+      // The row of a project not shown is not read again when the request is
+      // answered, so it does not tell.
+      expect(rig.sessions.waitsForUser(_other(rig)), isFalse);
+      expect(
+        rig.sessions.waitsForUser(_other(rig), live: _waitingForInput),
+        isTrue,
+      );
+      rig.sessions.setDirectory('/work/b');
+      await _settle();
+      final shown = _row(rig, 'three');
+      expect(rig.sessions.waitsForUser(shown), isTrue);
+      // An open view is newer than the row.
+      expect(
+        rig.sessions.waitsForUser(
+          shown,
+          live: const ExecutionState(kind: OpenValue.known(ExecutionKind.idle)),
+        ),
+        isFalse,
+      );
+    });
+
+    test('one no row holds has the other projects read once', () async {
+      var clock = DateTime.utc(2026, 12, 23);
+      final rig = await _projects(now: () => clock);
+      final source = rig.sources.single;
+      int reads(String directory) => source.contextQueries
+          .where((query) => query.project!.canonicalDirectory == directory)
+          .length;
+      Future<int> readsAfter(Set<SessionRef> waiting) async {
+        final before = reads('/work/b');
+        // Past the pause between two passes.
+        clock = clock.add(const Duration(seconds: 11));
+        source.activityAnswer = SessionActivity(waiting: waiting);
+        rig.feed.emit(const SessionActivityChanged());
+        await _settle();
+        return reads('/work/b') - before;
+      }
+
+      await readsAfter(const {});
+      final shown = reads('/work/a');
+      expect(await readsAfter({_ref('three')}), 0, reason: 'held');
+      expect(await readsAfter({_ref('three'), _ref('ghost')}), 1);
+      expect(await readsAfter({_ref('ghost')}), 0, reason: 'already read for');
+      expect(await readsAfter({_ref('ghost'), _ref('other')}), 1);
+      expect(reads('/work/a'), shown, reason: 'the shown list is whole');
+    });
+
+    test('one no row holds has a partly read list read again', () async {
+      final rig = CatalogRig(withFeed: false);
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      await _settle();
+      final read = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      source.activityAnswer = SessionActivity(waiting: {_ref('ghost')});
+      List<SessionSummary> page() => [
+        for (var i = 0; i < 50; i++) source.row('$i', directory: '/work/a'),
+      ];
+      source.respond(page(), next: 'more');
+      await read;
+      await _settle();
+      expect(source.tasks, hasLength(2));
+      source.respond(page(), next: 'more');
+      await _settle();
+      expect(source.tasks, hasLength(2), reason: 'once');
     });
   });
 

@@ -841,7 +841,7 @@ void main() {
     expect(idleForeign.info.ownership.kind, OwnershipKind.runningElsewhere);
     expect(idleForeign.info.ownership.proof?.reference, '424243');
 
-    final activity = await source.activity(directory: '/recording/project');
+    final activity = await source.activity(directories: {'/recording/project'});
     expect(activity.running, isNotNull);
     expect(activity.running, contains(claudeTestRef(taskSessionId)));
     expect(activity.running, contains(claudeTestRef(textSessionId)));

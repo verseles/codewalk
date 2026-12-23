@@ -17,6 +17,7 @@ import 'package:codewalk/shared/releases/app_version.dart';
 import 'package:codewalk/shared/releases/release_source.dart';
 import 'package:codewalk/shared/releases/update_selector.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
@@ -602,6 +603,69 @@ void main() {
       }
     },
   );
+
+  testWidgets('a conversation waiting in another open project badges the menu '
+      '(#668)', (tester) async {
+    final rig = _Rig(tester);
+    await rig.start(tester);
+    final sessions = rig.catalog.sessions;
+    final source = rig.catalog.sources.single;
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    final child = source.row('kid', directory: '/work/b', parent: 'elsewhere');
+    final waiting = source.row('elsewhere', directory: '/work/b');
+    final own = source.row('own', directory: '/work/a');
+    final failed = SessionSummary(
+      info: source.row('failed', directory: '/work/a').info,
+      execution: const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.idle),
+        lastOutcome: ExecutionOutcome(
+          OpenValue.known(ExecutionOutcomeKind.failed),
+        ),
+      ),
+    );
+
+    /// Reads the server's [rows] and shows /work/a, with /work/b open too.
+    Future<void> show(List<SessionSummary> rows) async {
+      sessions.setDirectory(null);
+      final read = sessions.refresh();
+      source.respond(rows);
+      await read;
+      sessions
+        ..setOpenDirectories(['/work/a', '/work/b'])
+        ..setDirectory('/work/a');
+      await settle();
+    }
+
+    source.activityAnswer = SessionActivity(waiting: {child.info.ref});
+    await show([rig.current, own, child, waiting]);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+
+    source.activityAnswer = SessionActivity(waiting: {waiting.info.ref});
+    await show([rig.current, own, child, waiting]);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, waiting.info.ref);
+    // Not while it is the one on screen.
+    rig.chrome.locationChanged('/s/profile_a/ses_elsewhere');
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    rig.chrome.locationChanged('/s/profile_a/ses_current');
+
+    // The shown project comes first: its own waiting one, then its failure.
+    source.activityAnswer = SessionActivity(
+      waiting: {waiting.info.ref, own.info.ref},
+    );
+    await sessions.refresh();
+    await settle();
+    expect(rig.chrome.badge.session, own.info.ref);
+    await show([rig.current, own, waiting, failed]);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.error);
+    expect(rig.chrome.badge.session, failed.info.ref);
+    rig.dispose();
+  });
 }
 
 class _EmptyReleaseSource implements ReleaseSource {

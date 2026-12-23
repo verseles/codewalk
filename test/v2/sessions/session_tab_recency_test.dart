@@ -100,6 +100,28 @@ final class _Rig {
     await settle();
   }
 
+  /// Opens the server on /p and then a tab for each session of it in [shown],
+  /// and of /q, open but not shown, in [other]; all updated half an hour ago.
+  Future<void> openTabs(
+    List<String> shown, {
+    List<String> other = const [],
+  }) async {
+    List<SessionSummary> rows(List<String> ids, String directory) => [
+      for (final id in ids) _at(source.row(id, directory: directory), 0.5),
+    ];
+    await open((_) => [...rows(shown, '/p'), ...rows(other, '/q')]);
+    if (other.isNotEmpty) {
+      expect(await contexts.openContext('/q'), isTrue);
+      await settle();
+      expect(await contexts.activate('/p'), isTrue);
+      await settle();
+    }
+    for (final row in [...rows(shown, '/p'), ...rows(other, '/q')]) {
+      expect(await tabs.open(row), SessionTabOpen.opened);
+    }
+    await settle();
+  }
+
   void dispose() {
     contexts.dispose();
     tabs.dispose();
@@ -135,34 +157,130 @@ void main() {
   setUp(() => rig = _Rig());
   tearDown(() => rig.dispose());
 
-  test('the recent root sessions of the open project become tabs', () async {
-    await rig.open(
-      (source) => [
-        _at(source.row('recent', directory: '/p'), 1),
-        _at(source.row('child', directory: '/p', parent: 'recent'), 0.5),
-        _at(source.row('old', directory: '/p'), 5),
-      ],
-    );
+  test('no session becomes a tab by itself (#668)', () async {
+    List<SessionSummary> rows() => [
+      _at(rig.source.row('recent', directory: '/p'), 0.1),
+      _at(rig.source.row('waits', directory: '/p'), 0.2),
+      _at(rig.source.row('q_runs', directory: '/q'), 0.1),
+      _at(rig.source.row('q_old', directory: '/q'), 10),
+    ];
+    await rig.open((_) => rows());
     expect(rig.catalog.sessions.directory, '/p');
-    expect(rig.ids, ['recent']);
-    // Nothing was opened, so no tab is selected and nothing navigated.
-    expect(rig.tabs.selectedFor(const HostId('profile_a')), isNull);
+    expect(rig.ids, isEmpty);
+    rig.source.activityAnswer = SessionActivity(
+      running: {rows()[2].info.ref},
+      waiting: {rows()[1].info.ref},
+    );
+    await rig.reread(rows());
+    // Neither opening a project nor showing one again adds one.
+    expect(await rig.contexts.openContext('/q'), isTrue);
+    await rig.reread(rows());
+    expect(await rig.contexts.activate('/p'), isTrue);
+    await rig.reread(rows());
+    expect(rig.catalog.sessions.busy(rows()[2]), isTrue);
+    expect(rig.ids, isEmpty);
+    // What the user opens does.
+    expect(await rig.tabs.open(rows()[3]), SessionTabOpen.opened);
+    await settle();
+    expect(rig.ids, ['q_old']);
+  });
+
+  group('an app start (#668)', () {
+    SessionTab tab(String id, {double? openedHoursAgo}) => SessionTab(
+      ref: SessionRef(
+        const HostId('profile_a'),
+        const HarnessInstanceId('profile_a'),
+        'ses_$id',
+      ),
+      project: const ProjectRef(HostId('profile_a'), '/p'),
+      title: id,
+      lastOpenedAtMs: openedHoursAgo == null
+          ? 0
+          : _noon
+                .subtract(Duration(minutes: (openedHoursAgo * 60).round()))
+                .millisecondsSinceEpoch,
+    );
+    final saved = [
+      tab('auto'),
+      tab('old', openedHoursAgo: 30),
+      tab('pin', openedHoursAgo: 40),
+      tab('more', openedHoursAgo: 0.5),
+      tab('last', openedHoursAgo: 2),
+    ];
+
+    /// Saves [saved] with `last` selected and `pin` pinned, as an earlier run
+    /// left them.
+    Future<void> seed(FakeMetadataBackend tabs) async {
+      tabs.values[SessionTabsStore.key] = SessionTabsStore.encode(
+        SessionTabsState(
+          tabs: saved,
+          selected: {const HostId('profile_a'): saved.last.ref},
+        ),
+      );
+      final earlier = ProjectWorkspaceStore(
+        store: V2MetadataStore(backend: rig.backend),
+      );
+      await earlier.initialize();
+      await earlier.open('profile_a', '/p');
+      expect(
+        await earlier.setPinned(
+          'profile_a',
+          '/p',
+          saved[2].ref.storageKey,
+          pinned: true,
+        ),
+        ProjectStoreResult.saved,
+      );
+      earlier.dispose();
+    }
+
+    test('brings back the last tab, one of the last hour and pins', () async {
+      await seed(rig.backend);
+      await rig.tabs.initialize();
+      expect(rig.ids, ['pin', 'more', 'last']);
+      expect(
+        rig.tabs.selectedFor(const HostId('profile_a'))?.nativeId,
+        'ses_last',
+      );
+      // The strip asks again when it shows; only the start closes tabs.
+      rig.clock = _noon.add(const Duration(hours: 3));
+      await rig.tabs.initialize();
+      expect(rig.ids, ['pin', 'more', 'last']);
+    });
+
+    test('keeps every tab while the pins cannot be read', () async {
+      rig.dispose();
+      final tabs = FakeMetadataBackend();
+      rig = _Rig(tabsBackend: tabs);
+      await seed(tabs);
+      rig.backend.failRead = true;
+      await rig.tabs.initialize();
+      expect(rig.ids, ['auto', 'old', 'pin', 'more', 'last']);
+    });
+
+    test('keeps every tab when the change cannot be saved', () async {
+      await seed(rig.backend);
+      rig.backend.failWrite = SessionTabsStore.key;
+      await rig.tabs.initialize();
+      expect(rig.ids, ['auto', 'old', 'pin', 'more', 'last']);
+      rig.backend.failWrite = null;
+    });
   });
 
   test('a failed automatic tab write waits for external input', () async {
     rig.dispose();
     final backend = _FailingTabsBackend();
     rig = _Rig(tabsBackend: backend);
-    await rig.open((source) => [_at(source.row('s', directory: '/p'), 1)]);
+    await rig.openTabs(['s', 'shown']);
     backend.fail = true;
-    rig.clock = _noon.add(const Duration(hours: 4));
+    rig.clock = _noon.add(const Duration(hours: 25));
     // One input after the catalog settles triggers expiry. Subsequent
     // failure notifications must not cause additional write attempts.
-    rig.tabs.requestFallback('profile_a', '/not-loaded');
+    await rig.projects.setPinned('profile_a', '/p', 'other', pinned: true);
     await settle();
     expect(backend.attempts, 1);
     expect(rig.tabs.hasPersistenceError, isTrue);
-    expect(rig.ids, ['s']);
+    expect(rig.ids, ['s', 'shown']);
   });
 
   test('a cached project cannot resurrect an authoritative deletion', () async {
@@ -193,168 +311,102 @@ void main() {
     expect(rig.tabs.deleted(ref), isTrue);
     expect(rig.ids, isNot(contains('q')));
     // Another input must not admit the stale snapshot either.
-    rig.tabs.requestFallback('profile_a', '/q');
+    expect(await rig.contexts.setPinned(q, pinned: true), isTrue);
     await settle();
     expect(rig.ids, isNot(contains('q')));
   });
 
   test('known context rows do not need a full session read', () async {
-    await rig.open(
-      (source) => [
-        _at(source.row('p', directory: '/p'), 1),
-        _at(source.row('q', directory: '/q'), 1.5),
-      ],
-    );
-    expect(await rig.contexts.openContext('/q'), isTrue);
-    await settle();
-    expect(await rig.contexts.activate('/p'), isTrue);
-    await settle();
-    expect(rig.ids, containsAll(['p', 'q']));
+    await rig.openTabs(['p'], other: ['q']);
+    expect(rig.ids, ['p', 'q']);
     expect(rig.source.reads, isEmpty);
   });
 
-  test('a tab leaves once its window ends', () async {
-    await rig.open(
-      (source) => [_at(source.row('recent', directory: '/p'), 0.5)],
-    );
-    expect(rig.ids, ['recent']);
-    rig.clock = _noon.add(const Duration(hours: 2, minutes: 31));
-    await rig.reread([_at(rig.source.row('recent', directory: '/p'), 0.5)]);
-    expect(rig.ids, isEmpty);
+  test('a tab leaves once idle for 24 hours (#668)', () async {
+    await rig.openTabs(['idle', 'shown']);
+    List<SessionSummary> rows() => [
+      _at(rig.source.row('idle', directory: '/p'), 0.5),
+      _at(rig.source.row('shown', directory: '/p'), 0.5),
+    ];
+    rig.clock = _noon.add(const Duration(hours: 23, minutes: 59));
+    await rig.reread(rows());
+    expect(rig.ids, ['idle', 'shown']);
+    // The selected tab stays whatever its age.
+    rig.clock = _noon.add(const Duration(hours: 25));
+    await rig.reread(rows());
+    expect(rig.ids, ['shown']);
   });
 
   test('a tab of a project not shown leaves on time, not when shown', () async {
     // #608: an idle tab of a project in the background lingered past its
     // window and then left with the others the moment its project showed.
-    List<SessionSummary> rows({double p1 = 0.5}) => [
-      _at(rig.source.row('p1', directory: '/p'), p1),
-      _at(rig.source.row('r1', directory: '/r'), 0.5),
-    ];
-    await rig.open((_) => rows());
-    expect(await rig.contexts.openContext('/r'), isTrue);
+    await rig.openTabs(['p'], other: ['q']);
+    await rig.tabs.open(_at(rig.source.row('p', directory: '/p'), 0.5));
+    rig.clock = _noon.add(const Duration(hours: 25));
+    await rig.reread([
+      _at(rig.source.row('p', directory: '/p'), 0.5),
+      _at(rig.source.row('q', directory: '/q'), 0.5),
+    ]);
+    expect(rig.ids, ['p']);
+    expect(await rig.contexts.activate('/q'), isTrue);
     await settle();
-    expect(await rig.contexts.activate('/p'), isTrue);
-    await settle();
-    expect(rig.ids, containsAll(['p1', 'r1']));
-
-    // p1 was updated meanwhile; r1, in the project not shown, was not.
-    rig.clock = _noon.add(const Duration(hours: 2, minutes: 31));
-    await rig.reread(rows(p1: -2));
-    expect(rig.ids, ['p1']);
-    // Shown after more than an hour away, /r is reopened with its latest
-    // session (#609) instead of losing tabs at that moment.
-    expect(await rig.contexts.activate('/r'), isTrue);
-    await settle();
-    await rig.reread(rows(p1: -2));
-    expect(rig.ids, ['p1', 'r1']);
+    expect(rig.ids, ['p']);
   });
 
-  test('an unknown waiting state keeps the shown project idle tab', () async {
-    // The running read answered and the waiting read failed: the shown
-    // project's session may wait for the user, so its tab does not expire.
-    List<SessionSummary> rows() => [
-      _at(rig.source.row('s', directory: '/p'), 0.5),
-    ];
-    await rig.open((_) => rows());
-    expect(rig.ids, ['s']);
-    rig.source.activityAnswer = const SessionActivity(running: {});
-    rig.clock = _noon.add(const Duration(hours: 4));
-    await rig.reread(rows());
-    expect(rig.ids, ['s']);
-    // Once waiting is known and empty, the idle tab leaves.
-    rig.source.activityAnswer = const SessionActivity(running: {}, waiting: {});
-    await rig.reread(rows());
-    expect(rig.ids, isEmpty);
-  });
-
-  test(
-    'a reopened project lists its last tab and its last hour (#609)',
-    () async {
-      // The shown project is reopened as the app starts.
+  for (final directory in ['/p', '/q']) {
+    test('a session of $directory that may wait keeps its idle tab', () async {
+      // /p is shown and /q is not (#668).
       List<SessionSummary> rows() => [
-        _at(rig.source.row('fresh', directory: '/p'), 0.5),
-        _at(rig.source.row('older', directory: '/p'), 2),
-        _at(rig.source.row('oldest', directory: '/p'), 2.5),
+        _at(rig.source.row('s', directory: directory), 0.5),
+        _at(rig.source.row('shown', directory: '/p'), 0.5),
       ];
-      await rig.open((_) => rows());
-      expect(rig.ids, ['fresh']);
-      // The sessions held back return only with a newer update.
-      await rig.reread(rows());
-      expect(rig.ids, ['fresh']);
-      await rig.reread([
-        _at(rig.source.row('fresh', directory: '/p'), 0.5),
-        _at(rig.source.row('older', directory: '/p'), 0.1),
-        _at(rig.source.row('oldest', directory: '/p'), 2.5),
-      ]);
-      expect(rig.ids, ['fresh', 'older']);
-    },
-  );
-
-  test(
-    'a project shown after an hour away keeps its last tab (#609)',
-    () async {
-      List<SessionSummary> rows() => [
-        _at(rig.source.row('p1', directory: '/p'), 0.5),
-        _at(rig.source.row('q1', directory: '/q'), 0.2),
-        _at(rig.source.row('q2', directory: '/q'), 0.4),
-      ];
-      await rig.open((_) => rows());
-      expect(await rig.contexts.openContext('/q'), isTrue);
-      await settle();
-      expect(rig.ids, ['p1', 'q1', 'q2']);
-      await rig.tabs.open(rows()[2]);
-      await settle();
-      expect(await rig.contexts.activate('/p'), isTrue);
-      await settle();
-
-      // Back within the hour: nothing is listed anew.
-      rig.clock = _noon.add(const Duration(minutes: 50));
-      expect(await rig.contexts.activate('/q'), isTrue);
-      await settle();
-      expect(rig.ids, ['p1', 'q1', 'q2']);
-      expect(await rig.contexts.activate('/p'), isTrue);
-      await settle();
-
-      // After more than an hour away, only the last opened tab of /q stays.
-      rig.clock = _noon.add(const Duration(hours: 2));
-      await rig.tabs.open(rows()[0]);
-      await settle();
-      expect(await rig.contexts.activate('/q'), isTrue);
-      await settle();
-      await rig.reread(rows());
-      expect(rig.ids, ['p1', 'q2']);
-    },
-  );
-
-  test(
-    'a reopen waits for the activity before it holds a session back',
-    () async {
-      // The waiting read has not answered: a session of the window may wait
-      // for the user, so the pass must not close it as idle.
-      List<SessionSummary> rows() => [
-        _at(rig.source.row('p1', directory: '/p'), 0.5),
-        _at(rig.source.row('q_wait', directory: '/q'), 2),
-        _at(rig.source.row('q_new', directory: '/q'), 0.2),
-      ];
-      await rig.open((_) => rows());
-      final wait = rows()[1];
-      rig.source.activityAnswer = const SessionActivity(running: {});
-      expect(await rig.contexts.openContext('/q'), isTrue);
-      await settle();
-      await rig.reread(rows());
-      // Meanwhile the project holds only its latest session.
-      expect(rig.ids, ['p1', 'q_new']);
+      await rig.openTabs(
+        [if (directory == '/p') 's', 'shown'],
+        other: [if (directory == '/q') 's'],
+      );
+      await rig.tabs.open(rows()[1]);
+      rig.clock = _noon.add(const Duration(hours: 25));
+      // The running read answered and the pending lists of its location did
+      // not: unknown is not idle.
       rig.source.activityAnswer = SessionActivity(
         running: const {},
-        waiting: {wait.info.ref},
+        directories: {directory == '/p' ? '/q' : '/p'},
+        waiting: const {},
       );
       await rig.reread(rows());
-      expect(rig.ids, ['p1', 'q_new', 'q_wait']);
-    },
-  );
+      expect(rig.ids, containsAll(['s', 'shown']));
+      rig.source.activityAnswer = SessionActivity(
+        running: const {},
+        waiting: {rows()[0].info.ref},
+      );
+      await rig.reread(rows());
+      expect(rig.ids, containsAll(['s', 'shown']));
+      // Once known and answered, the idle tab leaves.
+      rig.source.activityAnswer = const SessionActivity(
+        running: {},
+        waiting: {},
+      );
+      await rig.reread(rows());
+      expect(rig.ids, ['shown']);
+    });
+  }
+
+  test('showing a project after an hour away changes no tab (#668)', () async {
+    await rig.openTabs(['p1', 'p2'], other: ['q1', 'q2']);
+    expect(rig.ids, ['p1', 'p2', 'q1', 'q2']);
+    rig.clock = _noon.add(const Duration(hours: 5));
+    expect(await rig.contexts.activate('/q'), isTrue);
+    await rig.reread([
+      for (final id in ['q1', 'q2', 'q3'])
+        _at(rig.source.row(id, directory: '/q'), id == 'q3' ? -4.9 : 0.5),
+      for (final id in ['p1', 'p2'])
+        _at(rig.source.row(id, directory: '/p'), 0.5),
+    ]);
+    expect(rig.ids, ['p1', 'p2', 'q1', 'q2']);
+  });
 
   test('an archived session opens without a tab (#609)', () async {
-    await rig.open((source) => [_at(source.row('live', directory: '/p'), 0.5)]);
+    await rig.openTabs(['live']);
     final row = _at(rig.source.row('gone', directory: '/p'), 0.1);
     final archived = SessionSummary(
       info: row.info,
@@ -378,6 +430,10 @@ void main() {
         archived(_at(source.row('gone', directory: '/p'), 0.2)),
       ],
     );
+    final [live, gone] = rig.catalog.sessions.loadedSessions;
+    await rig.tabs.open(live);
+    expect(await rig.contexts.setPinned(gone, pinned: true), isTrue);
+    await settle();
     expect(rig.ids, ['live']);
     await rig.reread([
       archived(_at(rig.source.row('live', directory: '/p'), 0.5)),
@@ -385,57 +441,21 @@ void main() {
     expect(rig.ids, isEmpty);
   });
 
-  test('a project opened with only old sessions gets its latest', () async {
-    await rig.open(
-      (source) => [
-        _at(source.row('p1', directory: '/p'), 1),
-        _at(source.row('q_old', directory: '/q'), 10),
-        _at(source.row('q_latest', directory: '/q'), 8),
-      ],
+  test('a closed tab stays closed until it is opened again', () async {
+    await rig.openTabs(['s']);
+    final (:removed, next: _, :unpinned) = await rig.tabs.close(
+      rig.tabs.tabs.single.ref,
     );
-    expect(rig.ids, ['p1']);
-    expect(await rig.contexts.openContext('/q'), isTrue);
-    await settle();
-    expect(rig.ids, ['p1', 'q_latest']);
-    // It stays its window, as if opened when the project opened.
-    await rig.reread([
-      _at(rig.source.row('p1', directory: '/p'), 1),
-      _at(rig.source.row('q_old', directory: '/q'), 10),
-      _at(rig.source.row('q_latest', directory: '/q'), 8),
-    ]);
-    expect(rig.ids, ['p1', 'q_latest']);
-  });
-
-  test('a closed tab stays closed until its session is updated', () async {
-    await rig.open((source) => [_at(source.row('s', directory: '/p'), 1)]);
-    final tab = rig.tabs.tabs.single;
-    final (:removed, next: _, :unpinned) = await rig.tabs.close(tab.ref);
     expect(removed, isTrue);
     expect(unpinned, isFalse);
-    await rig.reread([_at(rig.source.row('s', directory: '/p'), 1)]);
+    // A newer update does not bring it back (#668).
+    await rig.reread([_at(rig.source.row('s', directory: '/p'), 0)]);
     expect(rig.ids, isEmpty);
-    await rig.reread([_at(rig.source.row('s', directory: '/p'), 0.5)]);
-    expect(rig.ids, ['s']);
-  });
-
-  test('opening a closed session ends its close', () async {
-    await rig.open((source) => [_at(source.row('s', directory: '/p'), 1)]);
     final row = rig.catalog.sessions.loadedSessions.single;
-    await rig.tabs.close(row.info.ref);
     expect(await rig.tabs.open(row), SessionTabOpen.opened);
     await settle();
     expect(rig.tabs.tabs.single.lastOpenedAtMs, _noon.millisecondsSinceEpoch);
-    rig.tabs.dispose();
-    final restored = SessionTabsStore(
-      store: V2MetadataStore(backend: rig.backend),
-    );
-    addTearDown(restored.dispose);
-    await restored.initialize();
-    expect(restored.state.suppressed, isEmpty);
-    expect(restored.state.tabs.single.updatedAtMs, isNotNull);
-    rig.tabs = SessionTabsController(
-      store: SessionTabsStore(store: V2MetadataStore(backend: rig.backend)),
-    );
+    expect(rig.tabs.tabs.single.updatedAtMs, isNotNull);
   });
 
   /// Opens a project holding a recent session and an old pinned one.
@@ -446,8 +466,8 @@ void main() {
         _at(source.row('s', directory: '/p'), 30),
       ],
     );
-    expect(rig.ids, ['r']);
     final row = rig.catalog.sessions.loadedSessions.last;
+    await rig.tabs.open(rig.catalog.sessions.loadedSessions.first);
     expect(await rig.contexts.setPinned(row, pinned: true), isTrue);
     await settle();
     // A pin keeps its tab whatever its age.
@@ -488,11 +508,11 @@ void main() {
         );
         addTearDown(projects.dispose);
         if (unreadable) await projects.initialize();
-        rig.tabs = SessionTabsController(
-          store: SessionTabsStore(store: V2MetadataStore(backend: rig.backend)),
-          workspace: projects,
+        final store = SessionTabsStore(
+          store: V2MetadataStore(backend: rig.backend),
         );
-        await rig.tabs.initialize();
+        rig.tabs = SessionTabsController(store: store, workspace: projects);
+        await store.initialize();
         expect((await rig.tabs.close(ref)).removed, isFalse);
         expect(rig.tabs.tabs.any((tab) => tab.ref == ref), isTrue);
         expect(rig.contexts.isPinned(row), isTrue);
@@ -525,28 +545,18 @@ void main() {
     expect(rig.ids, ['r']);
   });
 
-  test('closing a project forgets the tabs closed in it', () async {
-    await rig.open(
-      (source) => [
-        _at(source.row('p1', directory: '/p'), 1),
-        _at(source.row('q1', directory: '/q'), 1.5),
-      ],
-    );
-    expect(await rig.contexts.openContext('/q'), isTrue);
-    await settle();
-    final q1 = rig.tabs.tabs.firstWhere((tab) => tab.ref.nativeId == 'ses_q1');
-    await rig.tabs.close(q1.ref);
-    expect(rig.tabs.tabs.map((tab) => tab.ref), isNot(contains(q1.ref)));
+  test('a project closed and opened again has no tab', () async {
+    await rig.openTabs(['p'], other: ['q']);
     expect(await rig.contexts.close('/q'), isTrue);
     await settle();
+    expect(rig.ids, ['p']);
     expect(await rig.contexts.openContext('/q'), isTrue);
     await settle();
-    // Opened again, the project starts afresh: its recent session is back.
-    expect(rig.ids, containsAll(['p1', 'q1']));
+    expect(rig.ids, ['p']);
   });
 
   test('a tab closed here is not a session the server lost', () async {
-    await rig.open((source) => [_at(source.row('s', directory: '/p'), 1)]);
+    await rig.openTabs(['s']);
     final ref = rig.tabs.tabs.single.ref;
     await rig.tabs.close(ref);
     expect(rig.tabs.deleted(ref), isFalse);

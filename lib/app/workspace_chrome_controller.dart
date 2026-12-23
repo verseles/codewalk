@@ -166,10 +166,8 @@ final class WorkspaceChromeController extends ChangeNotifier {
           row.info.project != project) {
         continue;
       }
-      final warm = _observed
-          .where((live) => live.session == row.info.ref)
-          .firstOrNull;
-      final execution = warm?.state?.execution ?? row.execution;
+      final live = _executionOf(row);
+      final execution = live ?? row.execution;
       final marks = catalog.activityMarks(row);
       if (execution?.lastOutcome?.kind.known == ExecutionOutcomeKind.failed) {
         return WorkspaceBadge(
@@ -178,16 +176,8 @@ final class WorkspaceChromeController extends ChangeNotifier {
           title: row.info.title,
         );
       }
-      if (marks.contains(SessionActivityMark.needsYou) ||
-          const {
-            ExecutionKind.waitingForApproval,
-            ExecutionKind.waitingForInput,
-          }.contains(execution?.kind.known)) {
-        needsInput ??= WorkspaceBadge(
-          WorkspaceBadgeKind.needsInput,
-          session: row.info.ref,
-          title: row.info.title,
-        );
+      if (catalog.waitsForUser(row, live: live)) {
+        needsInput ??= _needsInput(row);
       } else if (unread == null && marks.contains(SessionActivityMark.unread)) {
         final view = row.view;
         final fresh =
@@ -201,6 +191,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
         }
       }
     }
+    needsInput ??= _waitingElsewhere(project?.canonicalDirectory);
     if (needsInput != null) return needsInput;
     if (pendingCachedCandidate case final candidate?) {
       return WorkspaceBadge(
@@ -216,6 +207,35 @@ final class WorkspaceChromeController extends ChangeNotifier {
     }
     if (unread != null) return unread;
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
+  }
+
+  /// The execution the open view of [row] tells, if it has one.
+  ExecutionState? _executionOf(SessionSummary row) => _observed
+      .where((live) => live.session == row.info.ref)
+      .firstOrNull
+      ?.state
+      ?.execution;
+
+  WorkspaceBadge _needsInput(SessionSummary row) => WorkspaceBadge(
+    WorkspaceBadgeKind.needsInput,
+    session: row.info.ref,
+    title: row.info.title,
+  );
+
+  /// The first root conversation, other than the one on screen, that waits
+  /// for the user in an open project other than the one at [shown] (#668).
+  WorkspaceBadge? _waitingElsewhere(String? shown) {
+    for (final directory in catalog.openDirectories) {
+      if (directory == shown) continue;
+      for (final row in catalog.contextRows(directory) ?? const []) {
+        if (row.info.lineage.parent == null &&
+            row.info.ref != currentSession &&
+            catalog.waitsForUser(row, live: _executionOf(row))) {
+          return _needsInput(row);
+        }
+      }
+    }
+    return null;
   }
 
   void locationChanged(String location) {

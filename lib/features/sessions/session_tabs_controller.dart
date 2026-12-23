@@ -28,11 +28,12 @@ typedef SessionTabBulkCloseResult = ({
 /// The open session tabs of the workspace.
 ///
 /// Every tab is keyed by its full [SessionRef], so two servers with the same
-/// session id never share a tab. The tabs of the selected server follow its
-/// recent sessions (see [reconcileSessionTabs]); the pins of [workspace]
-/// keep theirs. The live view of a tab stays open while the user visits
-/// others, up to [maxWarm] of them; a restored tab opens its view only when
-/// shown.
+/// session id never share a tab. A tab is a session the user opened or pinned
+/// (#668): an app start brings back only a few (see [trimSessionTabsAtStart]),
+/// and those of the selected server close once idle for long (see
+/// [reconcileSessionTabs]). The live view of a tab stays open while the user
+/// visits others, up to [maxWarm] of them; a restored tab opens its view only
+/// when shown.
 class SessionTabsController extends ChangeNotifier {
   SessionTabsController({
     required SessionTabsStore store,
@@ -81,25 +82,39 @@ class SessionTabsController extends ChangeNotifier {
 
   /// The tabs a close or an undo is changing, left alone meanwhile.
   final _frozen = <SessionRef>{};
-
-  /// The projects just opened, by server, that get one tab if they hold none.
-  final _fallbacks = <(String, String)>{};
-
-  /// The projects to list anew, by server: the one shown as the app starts,
-  /// one opened again, or one shown after a while away (#609).
-  final _reopened = <(String, String)>{};
-
-  /// The servers whose shown project was already listed anew in this run.
-  final _started = <String>{};
   Timer? _expiry;
   bool _reconcileScheduled = false;
   SessionTabsState? _lastTabState;
   bool _tabsWereLoaded = false;
   bool _disposed = false;
   bool _launched = false;
+  Future<void>? _initialization;
 
-  Future<void> initialize() async {
-    await Future.wait([_store.initialize(), ?_icons?.initialize()]);
+  /// Reads the saved tabs and closes those an app start does not bring back
+  /// (#668), once: the strip asks again when it shows, when the user has
+  /// opened others.
+  Future<void> initialize() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
+    final workspace = _workspace;
+    await Future.wait([
+      _store.initialize(),
+      ?_icons?.initialize(),
+      ?workspace?.initialize(),
+    ]);
+    // While the pins are not known, a tab may be pinned: all of them stay.
+    if (!_disposed &&
+        workspace != null &&
+        workspace.loaded &&
+        !workspace.unreadable) {
+      await _store.update(
+        (state) => trimSessionTabsAtStart(
+          state: state,
+          nowMs: _now().millisecondsSinceEpoch,
+          isPinned: isPinned,
+        ),
+      );
+    }
     _validate();
   }
 
@@ -267,10 +282,10 @@ class SessionTabsController extends ChangeNotifier {
         next[index] = tab;
       }
       result = index < 0 ? SessionTabOpen.opened : SessionTabOpen.focused;
-      // Opening a closed session ends its close.
-      return state
-          .unsuppressing(ref)
-          .copyWith(tabs: next, selected: {...state.selected, ref.host: ref});
+      return state.copyWith(
+        tabs: next,
+        selected: {...state.selected, ref.host: ref},
+      );
     });
     if (!saved && result != SessionTabOpen.full) return SessionTabOpen.unsaved;
     if (result == SessionTabOpen.opened) {
@@ -296,7 +311,7 @@ class SessionTabsController extends ChangeNotifier {
   }
 
   /// Closes the tab of [ref] and its live view; the session stays on the
-  /// server and its tab stays closed until it is opened again or updated.
+  /// server and its tab stays closed until it is opened or pinned again.
   /// A pinned tab is unpinned first, and [unpinned] says so. [removed] is
   /// false when this call removed nothing: the tab was gone already, another
   /// close or undo of it was running, or a change was not saved, in which
@@ -323,21 +338,9 @@ class SessionTabsController extends ChangeNotifier {
         if (result == null) return none;
         unpinned = result;
       }
-      final closedAt = _now().millisecondsSinceEpoch;
-      final row = _catalog?.findSession(ref);
-      final (:removed, :selectedAfter, indices: _, failed: _) = await _remove(
-        {ref},
-        pinned: (tab) => (tab.ref == ref && unpinned) || isPinned(tab),
-        suppress: (tab) => SessionTabSuppression(
-          ref: tab.ref,
-          project: tab.project,
-          closedAtMs: closedAt,
-          updatedAtMs: _latest(
-            tab.updatedAtMs,
-            row?.updatedAt?.millisecondsSinceEpoch,
-          ),
-        ),
-      );
+      final (:removed, :selectedAfter, indices: _, failed: _) = await _remove({
+        ref,
+      }, pinned: (tab) => (tab.ref == ref && unpinned) || isPinned(tab));
       if (removed.isEmpty) {
         // The pin goes back once; a failure there is reported by the store.
         if (unpinned) await _setPin(pin!, ref, pinned: true);
@@ -383,7 +386,6 @@ class SessionTabsController extends ChangeNotifier {
     final candidateRefs = {for (final tab in candidates) tab.ref};
     _frozen.addAll(candidateRefs);
     try {
-      final closedAt = _now().millisecondsSinceEpoch;
       final (:removed, :selectedAfter, :indices, :failed) = await _remove(
         candidateRefs,
         where: (tab) =>
@@ -391,15 +393,6 @@ class SessionTabsController extends ChangeNotifier {
             parentOf(tab.ref) == null &&
             !isPinned(tab),
         preferredNext: preferredNext,
-        suppress: (tab) => SessionTabSuppression(
-          ref: tab.ref,
-          project: tab.project,
-          closedAtMs: closedAt,
-          updatedAtMs: _latest(
-            tab.updatedAtMs,
-            _catalog?.findSession(tab.ref)?.updatedAt?.millisecondsSinceEpoch,
-          ),
-        ),
       );
       if (failed) return null;
       if (removed.isEmpty) {
@@ -449,7 +442,6 @@ class SessionTabsController extends ChangeNotifier {
         pending.sort((a, b) => a.index.compareTo(b.index));
         for (final entry in pending) {
           next.insert(entry.index.clamp(0, next.length), entry.tab);
-          state = state.unsuppressing(entry.tab.ref);
           restored.add(entry.tab.ref);
         }
         return state.copyWith(tabs: next);
@@ -508,8 +500,6 @@ class SessionTabsController extends ChangeNotifier {
     var matched = false;
     bool inContext(SessionRef ref, ProjectRef? project) =>
         ref.host.value == host && project?.canonicalDirectory == directory;
-    _fallbacks.remove((host, directory));
-    _reopened.remove((host, directory));
     final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove(
       const {},
       where: (tab) {
@@ -517,8 +507,6 @@ class SessionTabsController extends ChangeNotifier {
         matched |= closes;
         return closes;
       },
-      // A project opened again starts afresh.
-      forget: (entry) => inContext(entry.ref, entry.project),
     );
     // Unreadable tabs are neither known nor closed.
     if (_store.unreadable) return false;
@@ -564,14 +552,12 @@ class SessionTabsController extends ChangeNotifier {
         if (state.tabs.length >= SessionTabsStore.maxTabs) return null;
         final next = [...state.tabs];
         next.insert(index.clamp(0, next.length), tab);
-        return state
-            .unsuppressing(tab.ref)
-            .copyWith(
-              tabs: next,
-              selected: select
-                  ? {...state.selected, tab.ref.host: tab.ref}
-                  : state.selected,
-            );
+        return state.copyWith(
+          tabs: next,
+          selected: select
+              ? {...state.selected, tab.ref.host: tab.ref}
+              : state.selected,
+        );
       });
       if (!saved) {
         if (pinned) await _setPin(at!, tab.ref, pinned: false);
@@ -629,12 +615,10 @@ class SessionTabsController extends ChangeNotifier {
   }
 
   /// Removes the tabs of [refs], or the tabs [where] picks, at the store's
-  /// turn, recording each as closed when [suppress] is given; the closed
-  /// records [forget] picks are dropped in the same write. A removed
-  /// selected tab hands its selection to its neighbour. The removed tabs,
-  /// empty when nothing was saved, and the tab each removed selected tab
-  /// handed its selection to. [keepWarm] leaves the live views of the
-  /// removed tabs open, for a removal that must not end an open route.
+  /// turn. A removed selected tab hands its selection to its neighbour. The
+  /// removed tabs, empty when nothing was saved, and the tab each removed
+  /// selected tab handed its selection to. [keepWarm] leaves the live views
+  /// of the removed tabs open, for a removal that must not end an open route.
   Future<
     ({
       List<SessionTab> removed,
@@ -647,8 +631,6 @@ class SessionTabsController extends ChangeNotifier {
     Set<SessionRef> refs, {
     bool Function()? isCurrent,
     bool Function(SessionTab tab)? where,
-    SessionTabSuppression Function(SessionTab tab)? suppress,
-    bool Function(SessionTabSuppression entry)? forget,
     bool Function(SessionTab)? pinned,
     SessionRef? preferredNext,
     bool keepWarm = false,
@@ -671,16 +653,10 @@ class SessionTabsController extends ChangeNotifier {
         for (final tab in state.tabs)
           if (where?.call(tab) ?? refs.contains(tab.ref)) tab,
       ];
-      final kept = [
-        for (final entry in state.suppressed)
-          if (forget?.call(entry) != true) entry,
-      ];
-      if (removed.isEmpty && kept.length == state.suppressed.length) {
-        return null;
-      }
+      if (removed.isEmpty) return null;
       attempted = true;
       selectedAfter.clear();
-      var current = state.copyWith(suppressed: kept);
+      var current = state;
       for (final tab in removed) {
         final ref = tab.ref;
         final selected = {...current.selected};
@@ -700,7 +676,6 @@ class SessionTabsController extends ChangeNotifier {
           ],
           selected: selected,
         );
-        if (suppress != null) current = current.suppressing(suppress(tab));
       }
       if (preferredNext != null) {
         final selected = {...current.selected};
@@ -833,18 +808,12 @@ class SessionTabsController extends ChangeNotifier {
         for (final tab in tabs)
           if (!saved.contains(tab.ref.host)) tab.ref,
       };
-      bool orphaned(SessionTabSuppression entry) =>
-          !saved.contains(entry.ref.host);
       bool orphanIcon(SessionRef ref, ProjectRef? _) =>
           hosts.complete && !hosts.profiles.any((p) => p.id == ref.host.value);
       if (_icons?.anyWhere(orphanIcon) ?? false) {
         unawaited(_icons?.removeWhere(orphanIcon));
       }
-      if (orphans.isNotEmpty || _store.state.suppressed.any(orphaned)) {
-        unawaited(_remove(orphans, forget: orphaned));
-      }
-      _fallbacks.removeWhere((entry) => !saved.contains(HostId(entry.$1)));
-      _reopened.removeWhere((entry) => !saved.contains(HostId(entry.$1)));
+      if (orphans.isNotEmpty) unawaited(_remove(orphans));
     }
     for (final ref in _reads.keys.toList()) {
       if (retired.contains(ref.host.value)) _reads.remove(ref)?.cancel();
@@ -1015,11 +984,9 @@ class SessionTabsController extends ChangeNotifier {
     // Record the authoritative absence before the removal notifies listeners:
     // a queued reconciliation may still hold an older project snapshot.
     final newlyDeleted = _deleted.add(ref);
-    final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove(
-      {ref},
-      isCurrent: () => _currentBinding(profile),
-      forget: (entry) => entry.ref == ref,
-    );
+    final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove({
+      ref,
+    }, isCurrent: () => _currentBinding(profile));
     if (_disposed || !_currentBinding(profile)) return;
     // A route can keep its view after its local tab was closed. It still
     // loses the lease when the server subsequently confirms its absence.
@@ -1033,27 +1000,6 @@ class SessionTabsController extends ChangeNotifier {
       _removed.add(removed.single.title);
     }
     if (newlyDeleted || removed.isNotEmpty) _notify();
-  }
-
-  /// Gives the project at [directory] of server [profile], just opened, one
-  /// tab once its sessions are read: its most recent visible session, when
-  /// no tab of it stays.
-  void requestFallback(String profile, String directory) {
-    if (_disposed) return;
-    _fallbacks.add((profile, directory));
-    _scheduleReconcile();
-  }
-
-  /// Lists the project at [directory] of server [profile] anew once its
-  /// sessions are read: its last opened tab and its sessions of the last
-  /// hour, or its most recent visible session when no tab of it stays
-  /// (#609).
-  void requestReopen(String profile, String directory) {
-    if (_disposed) return;
-    _reopened.add((profile, directory));
-    // Its one fallback tab does not wait for the pass to settle.
-    _fallbacks.add((profile, directory));
-    _scheduleReconcile();
   }
 
   /// A persistence-error notification changes no state and must not retry
@@ -1108,18 +1054,11 @@ class SessionTabsController extends ChangeNotifier {
     }
     final host = HostId(profile.id);
     final contexts = workspace.workspace(profile.id);
-    // The project shown as the app starts is reopened with it.
-    final shown = contexts.active;
-    if (shown != null && _started.add(profile.id)) {
-      _reopened.add((profile.id, shown));
-    }
     final candidates = <SessionRef, SessionTabCandidate>{};
-    final known = <String>{};
     for (final directory in contexts.open) {
       final rows = catalog.contextRows(directory);
-      // Rows of an earlier run open and choose no tab (#452).
+      // Rows of an earlier run decide no tab (#452).
       if (rows == null || !catalog.contextRead(directory)) continue;
-      known.add(directory);
       for (final row in rows) {
         final ref = row.info.ref;
         if (ref.host != host) continue;
@@ -1128,22 +1067,11 @@ class SessionTabsController extends ChangeNotifier {
           () => SessionTabCandidate(
             row: row,
             pinned: contexts.isPinned(directory, ref.storageKey),
-            // A project not shown has no waiting read; its running state
-            // still lets its tabs leave on time instead of all at once when
-            // it is shown (#608). The shown project's unknown stays unknown.
-            busy: catalog.busy(row) ?? catalog.runs(row),
+            busy: catalog.busy(row),
           ),
         );
       }
     }
-    final fallbacks = {
-      for (final (server, directory) in _fallbacks)
-        if (server == profile.id) directory,
-    };
-    final reopened = {
-      for (final (server, directory) in _reopened)
-        if (server == profile.id) directory,
-    };
     final now = _now().millisecondsSinceEpoch;
     SessionTabReconciliation? result;
     unawaited(
@@ -1158,9 +1086,6 @@ class SessionTabsController extends ChangeNotifier {
                 for (final entry in candidates.entries)
                   if (!_deleted.contains(entry.key)) entry.key: entry.value,
               },
-              fallbacks: fallbacks,
-              reopened: reopened,
-              knownDirectories: known,
               frozen: {..._frozen},
               children: {
                 for (final tab in state.tabs)
@@ -1177,12 +1102,6 @@ class SessionTabsController extends ChangeNotifier {
                 catalog.selectedProfile?.id != profile.id ||
                 (!saved && settled.state != null)) {
               return;
-            }
-            for (final directory in settled.consumed) {
-              _fallbacks.remove((profile.id, directory));
-            }
-            for (final directory in settled.reopened) {
-              _reopened.remove((profile.id, directory));
             }
             _expiry?.cancel();
             final next = settled.nextExpiryMs;

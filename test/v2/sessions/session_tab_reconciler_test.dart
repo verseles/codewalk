@@ -51,16 +51,12 @@ SessionTab _tab(String id, {int opened = 0, int? updated, String? host}) =>
 SessionTabReconciliation _run(
   SessionTabsState state,
   Iterable<SessionTabCandidate> candidates, {
-  Set<String> fallbacks = const {},
-  Set<String> known = const {'/work'},
   Set<SessionRef> frozen = const {},
 }) => reconcileSessionTabs(
   state: state,
   host: _host,
   nowMs: _now,
   candidates: _known(candidates),
-  fallbacks: fallbacks,
-  knownDirectories: known,
   frozen: frozen,
 );
 
@@ -69,7 +65,7 @@ List<String> _ids(SessionTabsState? state) => [
 ];
 
 void main() {
-  const window = 3 * _hour;
+  const window = 24 * _hour;
 
   test('proven children leave even when frozen or absent from the list', () {
     final result = reconcileSessionTabs(
@@ -87,18 +83,7 @@ void main() {
     expect(result.state!.selected[_host], _ref('root'));
   });
 
-  test('a session updated within three hours gets a tab, an older one not', () {
-    final result = _run(SessionTabsState(), [
-      _candidate(_row('edge', updated: _now - window)),
-      _candidate(_row('inside', updated: _now - window + 1)),
-      _candidate(_row('unknown')),
-    ]);
-    expect(_ids(result.state), ['inside']);
-    expect(result.state!.tabs.single.lastOpenedAtMs, 0);
-    expect(result.nextExpiryMs, _now + 1);
-  });
-
-  test('an idle tab leaves exactly when its window ends', () {
+  test('an idle tab leaves exactly after 24 hours (#668)', () {
     final tab = _tab('s', opened: _now - window + 5, updated: 1);
     final state = SessionTabsState(tabs: [tab]);
     final row = _row('s', updated: 1);
@@ -205,24 +190,26 @@ void main() {
     expect(result.state!.selected.containsKey(_host), isFalse);
   });
 
-  test('new tabs follow the kept ones, the most recent first', () {
-    final state = SessionTabsState(tabs: [_tab('kept', opened: _now)]);
-    final result = _run(state, [
-      _candidate(_row('old', updated: _now - 30)),
-      _candidate(_row('z', updated: _now - 10)),
-      _candidate(_row('y', updated: _now - 10)),
-      _candidate(_row('new', updated: _now - 1)),
+  test('a recent, running or waiting session is never added (#668)', () {
+    final result = _run(SessionTabsState(), [
+      _candidate(_row('recent', updated: _now)),
+      _candidate(_row('busy', updated: _now), busy: true),
+      _candidate(_row('unknown', updated: _now), busy: null),
     ]);
-    expect(_ids(result.state), ['kept', 'new', 'y', 'z', 'old']);
+    expect(result.state, isNull);
+    expect(result.nextExpiryMs, isNull);
   });
 
-  test('a busy or pinned session gets a tab whatever its age', () {
-    final result = _run(SessionTabsState(), [
-      _candidate(_row('busy', updated: 1), busy: true),
-      _candidate(_row('pin', updated: 1), pinned: true),
-      _candidate(_row('idle', updated: 1)),
+  test('a pinned session is added after the kept tabs, whatever its age', () {
+    final state = SessionTabsState(tabs: [_tab('kept', opened: _now)]);
+    final result = _run(state, [
+      _candidate(_row('old', updated: 1), pinned: true),
+      _candidate(_row('z', updated: _now - 10), pinned: true),
+      _candidate(_row('y', updated: _now - 10), pinned: true),
+      _candidate(_row('idle', updated: _now)),
     ]);
-    expect(_ids(result.state), unorderedEquals(['busy', 'pin']));
+    expect(_ids(result.state), ['kept', 'y', 'z', 'old']);
+    expect(result.state!.tabs.last.lastOpenedAtMs, 0);
     expect(result.nextExpiryMs, isNull);
   });
 
@@ -237,116 +224,113 @@ void main() {
     expect(result.state, isNull);
   });
 
-  group('a closed session', () {
-    SessionTabsState closed(String id, {int? updated}) => SessionTabsState(
-      suppressed: [
-        SessionTabSuppression(
-          ref: _ref(id),
-          project: const ProjectRef(_host, '/work'),
-          closedAtMs: _now - 1,
-          updatedAtMs: updated,
-        ),
-      ],
+  group('an app start', () {
+    // Opened before the last hour, inside it, or never.
+    const before = _now - 2 * _hour;
+    SessionTabsState? trim(
+      List<SessionTab> tabs, {
+      Map<HostId, SessionRef> selected = const {},
+      Set<String> pinned = const {},
+    }) => trimSessionTabsAtStart(
+      state: SessionTabsState(tabs: tabs, selected: selected),
+      nowMs: _now,
+      isPinned: (tab) => pinned.contains(tab.ref.nativeId),
     );
 
-    test('stays closed through a replay of the same update, even busy', () {
-      final result = _run(closed('s', updated: _now - 5), [
-        _candidate(_row('s', updated: _now - 5), busy: true),
-      ]);
-      expect(result.state, isNull);
+    test('keeps the last tab, one more of the last hour and the pins', () {
+      final result = trim(
+        [
+          _tab('auto', updated: _now),
+          _tab('pin', opened: before),
+          _tab('sooner', opened: _now - 20),
+          _tab('more', opened: _now - 10),
+          _tab('last', opened: before),
+          _tab('old', opened: before + 1),
+        ],
+        selected: {_host: _ref('last')},
+        pinned: {'pin'},
+      );
+      expect(_ids(result), ['pin', 'more', 'last']);
+      expect(result!.selected, {_host: _ref('last')});
     });
 
-    test('comes back on a strictly newer update', () {
-      final result = _run(closed('s', updated: _now - 5), [
-        _candidate(_row('s', updated: _now - 4)),
-      ]);
-      expect(_ids(result.state), ['s']);
-      expect(result.state!.suppressed, isEmpty);
+    test('the one more tab was opened strictly within the last hour', () {
+      List<String> kept(int opened) => _ids(
+        trim(
+          [_tab('auto'), _tab('more', opened: opened), _tab('last', opened: 1)],
+          selected: {_host: _ref('last')},
+        ),
+      );
+      expect(kept(_now - _hour + 1), ['more', 'last']);
+      expect(kept(_now - _hour), ['last']);
     });
 
-    test('without a known update takes the first one seen as its own', () {
-      final first = _run(closed('s'), [
-        _candidate(_row('s', updated: _now - 5)),
-      ]);
-      expect(_ids(first.state), isEmpty);
-      expect(first.state!.suppressed.single.updatedAtMs, _now - 5);
-      final again = _run(first.state!, [
-        _candidate(_row('s', updated: _now - 5)),
-      ]);
-      expect(again.state, isNull);
-      final newer = _run(first.state!, [
-        _candidate(_row('s', updated: _now - 2)),
-      ]);
-      expect(_ids(newer.state), ['s']);
+    test('counts every project of a server together', () {
+      SessionTab at(String id, String directory, int opened) => SessionTab(
+        ref: _ref(id),
+        project: ProjectRef(_host, directory),
+        title: id,
+        lastOpenedAtMs: opened,
+      );
+      final result = trim(
+        [
+          at('p1', '/p', _now - 30),
+          at('p2', '/p', _now - 5),
+          at('q1', '/q', _now - 10),
+          at('r1', '/r', _now - 20),
+        ],
+        selected: {_host: _ref('p2')},
+      );
+      expect(_ids(result), ['p2', 'q1']);
     });
 
-    test('comes back when pinned, its close forgotten', () {
-      final result = _run(closed('s', updated: _now - 5), [
-        _candidate(_row('s', updated: 1), pinned: true),
-      ]);
-      expect(_ids(result.state), ['s']);
-      expect(result.state!.suppressed, isEmpty);
+    test('each server keeps its own', () {
+      final result = trim(
+        [
+          _tab('a1', opened: _now - 3),
+          _tab('a2', opened: _now - 2),
+          _tab('a3', opened: _now - 1),
+          _tab('b1', opened: before, host: 'b'),
+          _tab('b2', opened: before + 1, host: 'b'),
+        ],
+        selected: {_host: _ref('a1')},
+      );
+      expect(_ids(result), ['a1', 'a3', 'b2']);
     });
-  });
 
-  group('a project just opened', () {
-    test('gets its most recent visible session once its rows are known', () {
-      final rows = [
-        _candidate(_row('older', updated: 10, directory: '/p')),
-        _candidate(_row('child', updated: 40, directory: '/p', parent: 'x')),
-        _candidate(_row('newest', updated: 20, directory: '/p')),
+    test('without a selection the last tab is the one opened last', () {
+      final tabs = [
+        _tab('auto', updated: _now),
+        _tab('first', opened: before),
+        _tab('tie', opened: before),
       ];
-      final unknown = _run(
-        SessionTabsState(),
-        rows,
-        fallbacks: {'/p'},
-        known: const {},
-      );
-      expect(unknown.state, isNull);
-      expect(unknown.consumed, isEmpty);
-      final result = _run(
-        SessionTabsState(),
-        rows,
-        fallbacks: {'/p'},
-        known: {'/p'},
-      );
-      expect(_ids(result.state), ['newest']);
-      expect(result.state!.tabs.single.lastOpenedAtMs, _now);
-      expect(result.nextExpiryMs, _now + 3 * _hour);
-      expect(result.consumed, {'/p'});
+      expect(_ids(trim(tabs)), ['first']);
+      expect(_ids(trim([_tab('auto'), _tab('pin')], pinned: {'pin'})), ['pin']);
+      expect(_ids(trim([_tab('auto', updated: _now)])), isEmpty);
     });
 
-    test('keeps the tabs it has and skips a closed session', () {
-      final state = SessionTabsState(
-        suppressed: [
-          SessionTabSuppression(
-            ref: _ref('closed'),
-            project: const ProjectRef(_host, '/p'),
-            closedAtMs: 1,
-            updatedAtMs: 50,
-          ),
-        ],
+    test('a pinned tab takes neither place', () {
+      final tabs = [
+        _tab('more', opened: _now - 30),
+        _tab('pin', opened: _now - 1),
+        _tab('last', opened: _now - 2),
+        _tab('old', opened: before),
+      ];
+      expect(
+        _ids(trim(tabs, selected: {_host: _ref('last')}, pinned: {'pin'})),
+        ['more', 'pin', 'last'],
       );
-      final result = _run(
-        state,
-        [
-          _candidate(_row('closed', updated: 50, directory: '/p')),
-          _candidate(_row('next', updated: 20, directory: '/p')),
-        ],
-        fallbacks: {'/p'},
-        known: {'/p'},
+    });
+
+    test('a strip that already fits changes nothing', () {
+      expect(trim(const []), isNull);
+      expect(
+        trim(
+          [_tab('last', opened: 1), _tab('more', opened: _now - 1)],
+          selected: {_host: _ref('last')},
+        ),
+        isNull,
       );
-      expect(_ids(result.state), ['next']);
-      final recent = _run(
-        SessionTabsState(),
-        [
-          _candidate(_row('recent', updated: _now, directory: '/p')),
-          _candidate(_row('older', updated: 20, directory: '/p')),
-        ],
-        fallbacks: {'/p'},
-        known: {'/p'},
-      );
-      expect(_ids(recent.state), ['recent']);
     });
   });
 
@@ -362,7 +346,7 @@ void main() {
       [
         _candidate(_row('frozen', updated: 1)),
         _candidate(_row('s', updated: 1, host: 'b')),
-        _candidate(_row('closing', updated: _now)),
+        _candidate(_row('closing', updated: _now), pinned: true),
       ],
       frozen: {_ref('frozen'), _ref('closing')},
     );

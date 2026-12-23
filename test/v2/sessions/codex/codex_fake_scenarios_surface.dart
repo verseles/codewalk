@@ -201,13 +201,13 @@ void _fakeCodexSurfaces() {
     );
     expect(rig.catalog.composerCatalog, isNotNull);
     expect(
-      (await rig.catalog.activity(directory: fake.project)).running,
+      (await rig.catalog.activity(directories: {fake.project})).running,
       isEmpty,
     );
     await _send(handle, 'SCRIPT:slow');
     await until(() => _rows(handle).length == 2, 'answering');
     expect(
-      (await rig.catalog.activity(directory: fake.project)).running,
+      (await rig.catalog.activity(directories: {fake.project})).running,
       contains(handle.session),
     );
     await until(

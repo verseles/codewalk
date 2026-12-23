@@ -5,24 +5,30 @@ import 'package:codewalk_core/codewalk_core.dart';
 /// Each part is null when it was not observed: the read failed, the platform
 /// has no read, or nothing was asked. A null part is unknown, never "none".
 final class SessionActivity {
-  const SessionActivity({this.running, this.directory, this.waiting});
+  const SessionActivity({
+    this.running,
+    this.directories = const {},
+    this.waiting,
+  });
 
   /// The sessions the endpoint runs now.
   final Set<SessionRef>? running;
 
-  /// The location whose pending permission requests and forms were read.
-  final String? directory;
+  /// The locations whose pending permission requests and forms were read; one
+  /// whose read failed is left out (#668).
+  final Set<String> directories;
 
-  /// The sessions of [directory] that wait for the user.
+  /// The sessions of [directories] that wait for the user. It is one set for
+  /// all of them: a session's project is the one of its own row.
   final Set<SessionRef>? waiting;
 
+  bool _waitingKnown(SessionSummary row) =>
+      waiting != null &&
+      directories.contains(row.info.project?.canonicalDirectory);
+
   /// Whether the read pending lists of [row]'s own location list it.
-  bool waits(SessionSummary row) {
-    final location = row.info.project?.canonicalDirectory;
-    return location != null &&
-        location == directory &&
-        (waiting?.contains(row.info.ref) ?? false);
-  }
+  bool waits(SessionSummary row) =>
+      _waitingKnown(row) && waiting!.contains(row.info.ref);
 
   /// Whether the endpoint runs [row] now.
   bool runs(SessionSummary row) => running?.contains(row.info.ref) ?? false;
@@ -30,12 +36,8 @@ final class SessionActivity {
   /// Whether [row] runs or waits for the user, or null while a part that
   /// would say so was not observed: an unknown activity is not idle.
   bool? busy(SessionSummary row) {
-    final waitingKnown =
-        row.info.project?.canonicalDirectory == directory && waiting != null;
-    if (runs(row) || (waitingKnown && waiting!.contains(row.info.ref))) {
-      return true;
-    }
-    return running != null && waitingKnown ? false : null;
+    if (runs(row) || waits(row)) return true;
+    return running != null && _waitingKnown(row) ? false : null;
   }
 
   /// The marks of [row]: what was observed here while it is [current], and

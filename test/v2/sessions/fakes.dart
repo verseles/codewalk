@@ -143,14 +143,17 @@ class CatalogSource
   /// gate that holds them.
   SessionActivity activityAnswer = const SessionActivity();
   Completer<void>? activityGate;
-  final activityRequests = <String?>[];
+  final activityRequests = <Set<String>>[];
   @override
-  Future<SessionActivity> activity({String? directory}) async {
-    activityRequests.add(directory);
+  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
+    activityRequests.add(directories);
     await activityGate?.future;
     return SessionActivity(
       running: activityAnswer.running,
-      directory: directory,
+      // The locations the answer names, else every one asked for was read.
+      directories: activityAnswer.directories.isEmpty
+          ? directories
+          : activityAnswer.directories,
       waiting: activityAnswer.waiting,
     );
   }

@@ -813,20 +813,22 @@ void main() {
           HarnessInstanceId('profile_a'),
           'ses_kid',
         );
+        final opened = DateTime.now().millisecondsSinceEpoch;
         backend.values[SessionTabsStore.key] = SessionTabsStore.encode(
           SessionTabsState(
-            tabs: const [
+            tabs: [
               SessionTab(
                 ref: root,
                 project: null,
                 title: 'Parent',
-                lastOpenedAtMs: 1,
+                // Opened within the hour, so the start keeps it (#668).
+                lastOpenedAtMs: opened - 1,
               ),
               SessionTab(
                 ref: child,
                 project: null,
                 title: 'Kid',
-                lastOpenedAtMs: 2,
+                lastOpenedAtMs: opened,
               ),
             ],
             selected: {const HostId('profile_a'): child},

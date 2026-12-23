@@ -113,15 +113,18 @@ final class _NativeSource
   @override
   SessionReadTask read(SessionRef ref) => _NativeRead(_reader, ref);
 
-  /// The active map, and the pending lists of [directory]. A part whose read
-  /// fails is left unknown; the other part still counts.
+  /// How many locations read their pending lists at once.
+  static const _pendingReads = 4;
+
+  /// The active map, and the pending lists of each of [directories], started
+  /// in their order. A part or a location whose read fails is left unknown;
+  /// the others still count.
   @override
-  Future<SessionActivity> activity({String? directory}) async {
+  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
     Set<SessionRef> refs(Set<String> ids) => {
       for (final id in ids) SessionRef(harness.host, harness.harness, id),
     };
     Set<SessionRef>? running;
-    Set<SessionRef>? waiting;
     if (!_closed) {
       try {
         running = refs(await _reader.readActiveSessions());
@@ -129,17 +132,26 @@ final class _NativeSource
         running = null;
       }
     }
-    if (!_closed && directory != null) {
-      try {
-        waiting = refs(await _reader.readPendingSessions(directory));
-      } on Object {
-        waiting = null;
+    final waiting = <SessionRef>{};
+    final read = <String>{};
+    final queue = directories.iterator;
+    Future<void> readQueue() async {
+      while (!_closed && queue.moveNext()) {
+        final directory = queue.current;
+        try {
+          waiting.addAll(refs(await _reader.readPendingSessions(directory)));
+          read.add(directory);
+        } on Object {
+          // Only this location stays unknown.
+        }
       }
     }
+
+    await Future.wait([for (var i = 0; i < _pendingReads; i++) readQueue()]);
     return SessionActivity(
       running: running,
-      directory: directory,
-      waiting: waiting,
+      directories: read,
+      waiting: read.isEmpty ? null : waiting,
     );
   }
 

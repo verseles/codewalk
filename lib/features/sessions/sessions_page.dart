@@ -35,11 +35,13 @@ import 'session_grouping.dart';
 import 'session_history_controller.dart';
 import 'session_history_page.dart';
 import 'session_list_projection.dart';
+import 'session_live_controller.dart';
 import 'session_ownership.dart';
 import 'session_row_menu.dart';
 import 'session_search_section.dart';
 import 'session_state_icon.dart';
 import 'session_tab_strip.dart' show sessionTabLocation;
+import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_page.dart';
 
@@ -308,9 +310,21 @@ class _SessionsPageState extends State<SessionsPage> {
       for (final row in everything)
         if (isPrimarySummary(row)) row,
     ];
-    // Attention is the header badge's own test (failed, waiting for the
-    // user, or an unread reply); the session on screen keeps its place by
-    // its update instead of jumping while its reply is marked viewed.
+    // Waiting and attention (failed or an unread reply) are the header
+    // badge's own tests, open views included; the session on screen keeps
+    // its place by its update instead of jumping while its reply is marked
+    // viewed.
+    final views =
+        context.read<SessionTabsController?>()?.warmViews ??
+        const <SessionLiveController>[];
+    bool waits(SessionSummary row) => controller.waitsForUser(
+      row,
+      live: views
+          .where((live) => live.session == row.info.ref && !live.disposed)
+          .firstOrNull
+          ?.state
+          ?.execution,
+    );
     final recent =
         context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
         ? recentSessionsOf(
@@ -318,17 +332,16 @@ class _SessionsPageState extends State<SessionsPage> {
             now: now,
             lastViews: contexts.recentViews,
             current: current,
+            // The session on screen is never cut anyway, and waiting does not
+            // move it.
+            waiting: (row) => row.info.ref != current && waits(row),
             needsAttention: (row) =>
                 row.info.ref != current &&
                 (row.execution?.lastOutcome?.kind.known ==
                         ExecutionOutcomeKind.failed ||
                     controller
                         .activityMarks(row)
-                        .any(
-                          (mark) =>
-                              mark == SessionActivityMark.needsYou ||
-                              mark == SessionActivityMark.unread,
-                        )),
+                        .contains(SessionActivityMark.unread)),
           )
         : const <SessionSummary>[];
     // Every emphasized row ends its hour, and a Recent row its own: by its
@@ -363,6 +376,12 @@ class _SessionsPageState extends State<SessionsPage> {
     }
     for (final row in recent) {
       final key = row.info.ref.storageKey;
+      final observed = controller.activityMarks(row);
+      final marks = [
+        if (waits(row) && !observed.contains(SessionActivityMark.needsYou))
+          SessionActivityMark.needsYou,
+        ...observed,
+      ];
       // Keyed by its session, so an open menu stays with it when the section
       // reorders.
       add(
@@ -376,14 +395,9 @@ class _SessionsPageState extends State<SessionsPage> {
           child: RecentSessionRow(
             row: row,
             selected: row.info.ref == current,
-            state: switch (controller.activityMarks(row)) {
-              [] => null,
-              final marks => SessionStateIcon(
-                row: row,
-                marks: marks,
-                keyPrefix: 'recent',
-              ),
-            },
+            state: marks.isEmpty
+                ? null
+                : SessionStateIcon(row: row, marks: marks, keyPrefix: 'recent'),
             emphasized: unreadEmphasized(row, now: now, current: current),
             onTap: available ? () => _openLive(context, controller, row) : null,
             projectIcon: controller.projects.iconFor(row.info.project),

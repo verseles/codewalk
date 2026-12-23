@@ -7,6 +7,7 @@ import 'package:codewalk/features/sessions/sessions_page.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -581,6 +582,58 @@ void main() {
     await app.choose(app.l10n.sessionsActionFork);
     expect(app.actions.calls, isEmpty);
     expect(tester.takeException(), isNull);
+    await app.close();
+  });
+
+  testWidgets('a session waiting in another project leads Recent (#668)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final app = await _open(tester);
+    final sessions = app.dependencies.sessions!;
+    final late = app.row('late', '/work/beta', 6000, title: 'LATE');
+    final mark = find.byKey(
+      ValueKey('recent-needs-you-${late.info.ref.storageKey}'),
+    );
+    app.source.autoContexts = false;
+
+    /// Reads both projects again, with [activity].
+    Future<void> reread(SessionActivity activity) async {
+      app.source.activityAnswer = activity;
+      sessions.refresh().ignore();
+      await app.settle();
+      await app.answer('/work/alpha', [
+        app.row('one', '/work/alpha', 5),
+        app.row('three', '/work/alpha', 20),
+      ]);
+      await app.answer('/work/beta', [app.row('two', '/work/beta', 10), late]);
+    }
+
+    await reread(const SessionActivity(running: {}, waiting: {}));
+    expect(app.recent('late'), findsNothing, reason: 'days old');
+
+    await reread(SessionActivity(running: const {}, waiting: {late.info.ref}));
+    expect(app.recent('late'), findsOneWidget);
+    expect(mark, findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(app.l10n.liveNeedsYou))),
+      findsWidgets,
+    );
+    expect(
+      tester.getTopLeft(app.recent('late')).dy,
+      lessThan(tester.getTopLeft(app.recent('one')).dy),
+    );
+    // It stays while the list reads again.
+    sessions.refresh().ignore();
+    await app.settle();
+    expect(sessions.loading, isTrue);
+    expect(mark, findsOneWidget);
+    await app.answer('/work/alpha', [app.row('one', '/work/alpha', 5)]);
+
+    // Answered, it leaves.
+    await reread(const SessionActivity(running: {}, waiting: {}));
+    expect(app.recent('late'), findsNothing);
+    semantics.dispose();
     await app.close();
   });
 }

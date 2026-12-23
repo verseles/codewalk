@@ -458,4 +458,73 @@ void main() {
       '/api/location',
     ]);
   });
+
+  test('the pending lists of every location, four at once (#668)', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final paths = <String>[];
+    final inFlight = <String>{};
+    var most = 0;
+    server.listen((request) async {
+      final directory = request.uri.queryParameters['location[directory]'];
+      paths.add('${request.uri.path} ${directory ?? ''}'.trim());
+      Object? body;
+      if (directory == null) {
+        body = {
+          'data': {
+            'ses_run': {'type': 'running'},
+          },
+        };
+      } else {
+        inFlight.add(directory);
+        if (inFlight.length > most) most = inFlight.length;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        inFlight.remove(directory);
+        if (directory == '/2') request.response.statusCode = 500;
+        body = {
+          'location': {'directory': directory},
+          'data': [
+            if (request.uri.path == '/api/form')
+              {'id': 'frm', 'sessionID': 'ses_${directory.substring(1)}'},
+          ],
+        };
+      }
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(body));
+      await request.response.close();
+    });
+    final source = createSessionCatalogSource(
+      EndpointProfile(
+        id: 'profile_a',
+        label: 'Native',
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+      ),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'fake'),
+    );
+    addTearDown(source.close);
+    final locations = {for (var i = 0; i < 7; i++) '/$i'};
+    final activity = await source.activity(directories: locations);
+    Set<String>? ids(Set<SessionRef>? refs) =>
+        refs?.map((ref) => ref.nativeId).toSet();
+    expect(ids(activity.running), {'ses_run'});
+    // Only the location that failed stays unknown.
+    expect(activity.directories, locations.difference({'/2'}));
+    expect(ids(activity.waiting), {
+      for (final i in [0, 1, 3, 4, 5, 6]) 'ses_$i',
+    });
+    expect(most, 4);
+    expect(paths.take(2), [
+      '/api/session/active',
+      '/api/permission/request /0',
+    ]);
+    expect(
+      paths,
+      hasLength(1 + 2 * 6 + 1),
+      reason: 'the failed location asks for no forms',
+    );
+
+    final none = await source.activity(directories: {'/2'});
+    expect(none.waiting, isNull);
+    expect(none.directories, isEmpty);
+  });
 }

@@ -5,14 +5,12 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/session_actions.dart';
-import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_visibility.dart';
 import '../hosts/hosts_controller.dart';
 import 'project_catalog.dart';
-import 'session_activity_reader.dart';
 import 'session_catalog_actions.dart';
 import 'session_commands.dart';
 import 'session_context_refresh.dart';
@@ -20,8 +18,9 @@ import 'session_kept.dart';
 import 'session_list_projection.dart';
 import 'session_ownership.dart';
 import 'session_pages.dart';
+import 'session_waiting.dart';
 
-class SessionsController extends ChangeNotifier {
+class SessionsController extends ChangeNotifier with SessionWaiting {
   SessionsController({
     required this.hosts,
     required this.sourceFactory,
@@ -81,15 +80,6 @@ class SessionsController extends ChangeNotifier {
     notify: _notify,
   );
   bool _livePending = false;
-  // The activity the endpoint last reported: which sessions run and which of
-  // the open project group wait for the user. It is read after the rows and
-  // on the feed's activity signal, one read at a time.
-  late final _activity = SessionActivityReader(
-    source: () => _disposed ? null : _source,
-    directory: () => selectedProject?.project?.canonicalDirectory,
-    notify: _notify,
-  );
-  bool _activityPending = false;
   // The session the live pane shows in the foreground, and the last idle
   // transition sent as viewed for it.
   SessionRef? _showing;
@@ -184,6 +174,10 @@ class SessionsController extends ChangeNotifier {
   /// The project context the list reads, or null while none is chosen.
   String? get directory => _directory;
 
+  /// The open contexts of the selected server, the shown one included.
+  @override
+  Set<String> get openDirectories => Set.unmodifiable(_openDirectories);
+
   /// Shows the sessions of the project context at [directory]: the rows last
   /// read for it at once, marked as previous results while its head is read
   /// again, so a switch never waits for the network. Null reads every session
@@ -207,8 +201,6 @@ class SessionsController extends ChangeNotifier {
     loaded = cached != null;
     _kept = cached?.kept ?? false;
     failure = null;
-    // The pending lists belong to the location of the shown context.
-    _activity.activity = const SessionActivity();
     _ownershipDeadline.arm();
     _trackContexts();
     if (unsettled) _contextRefresh.changed();
@@ -281,6 +273,7 @@ class SessionsController extends ChangeNotifier {
 
   /// Whether [ref] is a row of the shown list; see [rowCurrent] for the rows
   /// a command can run on.
+  @override
   bool lists(SessionRef ref) => _sessions.any((row) => row.info.ref == ref);
 
   /// Whether [ref] is a row a command can run on: one of the shown list while
@@ -302,6 +295,7 @@ class SessionsController extends ChangeNotifier {
 
   /// The loaded row of [ref], in the shown rows or in another open
   /// context's rows, so a session of another project opens without a read.
+  @override
   SessionSummary? findSession(SessionRef ref) {
     for (final rows in [_sessions, for (final s in _snapshots.values) s.rows]) {
       for (final row in rows) {
@@ -385,6 +379,7 @@ class SessionsController extends ChangeNotifier {
 
   /// A change is waiting for its re-read, so the loaded rows may be
   /// outdated and no action is offered.
+  @override
   bool get reconciling => _livePending;
 
   /// Whether a command for this row is in flight.
@@ -402,43 +397,18 @@ class SessionsController extends ChangeNotifier {
   List<String> get knownDirectories => knownSessionDirectories(_sessions);
 
   /// The unread marker of a row, from the endpoint's own epochs.
+  @override
   SessionViewState viewState(SessionSummary row) =>
       _actions?.viewState(row) ?? SessionViewState.unknown;
 
-  /// The marks of a row, each from its own observed source: the pending
-  /// lists of the row's own location, the endpoint's active map and its
-  /// unread marker. A part that was not observed adds no mark, and a list
-  /// that is not the endpoint's current answer claims no activity.
-  List<SessionActivityMark> activityMarks(SessionSummary row) =>
-      _activity.activity.marks(
-        row,
-        current: !stale && !behind,
-        unread: viewState(row) == SessionViewState.unread,
-      );
+  @override
+  SessionCatalogSource? get activitySource => _disposed ? null : _source;
 
-  bool get _activityCurrent =>
-      !(stale ||
-          behind ||
-          loading ||
-          _livePending ||
-          _quietRefreshing ||
-          _activityPending ||
-          _activity.reading);
-
-  /// Whether [row] runs or waits for the user, or null while the endpoint's
-  /// relevant activity is not known: an unknown activity is not idle.
-  bool? busy(SessionSummary row) =>
-      _activityCurrent ? _activity.activity.busy(row) : null;
-
-  /// Whether the endpoint runs [row], a row of a project not shown, or null
-  /// while that is not known. The running set covers every project, but
-  /// waiting is read only for the shown one, whose rows [busy] answers.
-  bool? runs(SessionSummary row) =>
-      _activityCurrent &&
-          _activity.activity.running != null &&
-          row.info.project?.canonicalDirectory != _directory
-      ? _activity.activity.runs(row)
-      : null;
+  @override
+  void readMissingRows() {
+    _contextRefresh.changed();
+    if (hasMore || limited) _markLiveChange();
+  }
 
   /// The live pane shows [ref] while the app is in the foreground: its
   /// unread mark is cleared through the endpoint's own view command.
@@ -495,6 +465,7 @@ class SessionsController extends ChangeNotifier {
   /// The project group whose sessions the list shows: the chosen one while
   /// the shown rows still hold it, otherwise the first group the server
   /// returned. Null when no row is shown.
+  @override
   ({ProjectRef? project})? get selectedProject {
     // A chosen context is shown even before it holds a session.
     if (_scopeChoice case final scope?) return scope;
@@ -539,7 +510,7 @@ class SessionsController extends ChangeNotifier {
     _chosenProject = (project: project);
     _notify();
     // The pending lists belong to the shown group's location.
-    unawaited(_activity.sync());
+    unawaited(activityReader.sync());
   }
 
   /// Reads one session of the selected server directly, for a link to a
@@ -562,15 +533,14 @@ class SessionsController extends ChangeNotifier {
   }
 
   SessionCatalogFailure? failure;
-  bool loading = false;
   bool hasMore = false;
   bool limited = false;
-  bool stale = false;
   bool loaded = false;
   bool get refreshing => loading && _refreshing;
 
   /// The list may not reflect the endpoint: the last authoritative read did
   /// not succeed, or the feed that would trigger the next one dropped.
+  @override
   bool get behind => _behind;
 
   /// A failed head read waits to try again by itself (#467).
@@ -578,12 +548,14 @@ class SessionsController extends ChangeNotifier {
 
   /// A head read failed and none has succeeded since: the list is still
   /// recovering, between retries or reading again (#562).
+  @override
   bool get readFailing => _readFailures > 0;
 
   /// The injected clock. The list never reads the wall clock on its own.
   DateTime get now => _now();
 
   /// An automatic re-read is running; it never shows the loading notice.
+  @override
   bool get quietRefreshing => _quietRefreshing;
 
   /// The feed's state, for device evidence: whether a feed is held, the
@@ -622,9 +594,8 @@ class SessionsController extends ChangeNotifier {
       _commands.close();
       _closeChanges();
       _contextRefresh.cancel();
-      _activityPending = false;
       // Only a request of the new endpoint outlives a read of this one.
-      _activity.reset();
+      resetActivity();
       _viewSent = null;
     }
   }
@@ -633,7 +604,7 @@ class SessionsController extends ChangeNotifier {
     _commands.clear();
     _ownershipDeadline.cancel();
     _sessions = const [];
-    _activity.activity = const SessionActivity();
+    clearActivity();
     _selectedSession = null;
     _chosenProject = null;
     _snapshots.clear();
@@ -1028,7 +999,7 @@ class SessionsController extends ChangeNotifier {
             // A head read reconciles the whole list; a page append does not.
             // A dropped feed still misses changes, so it stays behind.
             if (_changes == null || _liveConnected) _behind = false;
-            unawaited(_activity.sync());
+            unawaited(activityReader.sync());
             _trackContexts();
           }
           unawaited(_ensureChanges());
@@ -1037,7 +1008,7 @@ class SessionsController extends ChangeNotifier {
         if (_livePending && failure == null) {
           // A change that arrived during the read becomes one final read.
           _markLiveChange();
-        } else if (_activityPending && failure == null) {
+        } else if (activityPending && failure == null) {
           _markLiveChange(rows: false);
         }
         if (failure != null && refresh) {
@@ -1123,7 +1094,7 @@ class SessionsController extends ChangeNotifier {
     _readRetry?.cancel();
     _readRetry = null;
     _livePending = false;
-    _activityPending = false;
+    activityPending = false;
     _liveConnected = false;
     _quietRefreshing = false;
     _liveFailures = 0;
@@ -1242,7 +1213,7 @@ class SessionsController extends ChangeNotifier {
     if (rows) {
       _livePending = true;
     } else {
-      _activityPending = true;
+      activityPending = true;
     }
     if (_liveTimer != null) return;
     _liveTimer = Timer(liveDebounce, _runLive);
@@ -1267,25 +1238,25 @@ class SessionsController extends ChangeNotifier {
     final earliest = _liveEarliestStart;
     if (earliest != null && now.isBefore(earliest)) {
       // The cooldown still runs: keep the latch and wait for it.
-      if (!_activityPending) _livePending = true;
+      if (!activityPending) _livePending = true;
       _liveTimer = Timer(earliest.difference(now), _runLive);
       return;
     }
     if (_livePending) {
       // The rows re-read reads the activity after them.
       _livePending = false;
-      _activityPending = false;
+      activityPending = false;
       await _syncLive();
       return;
     }
-    if (!_activityPending) return;
+    if (!activityPending) return;
     // Like the rows, the activity is not read while the servers reload; the
     // reload end re-arms it.
     if (hosts.loading) return;
-    _activityPending = false;
+    activityPending = false;
     _liveEarliestStart = now.add(liveMinInterval);
-    await _activity.sync();
-    if (!_disposed && (_livePending || _activityPending)) {
+    await activityReader.sync();
+    if (!_disposed && (_livePending || activityPending)) {
       _markLiveChange(rows: _livePending);
     }
   }
@@ -1368,7 +1339,7 @@ class SessionsController extends ChangeNotifier {
       _viewShown();
       // The activity is read after the rows it marks, which are shown
       // without waiting for it.
-      unawaited(_activity.sync());
+      unawaited(activityReader.sync());
     } on Object catch (error) {
       if (!_quietCurrent(generation, epoch, source)) return;
       if (error is SessionCatalogException &&
@@ -1407,7 +1378,7 @@ class SessionsController extends ChangeNotifier {
         if (_livePending) {
           // A change that arrived during the read becomes one final read.
           _markLiveChange();
-        } else if (_activityPending) {
+        } else if (activityPending) {
           _markLiveChange(rows: false);
         }
       } else if (identical(source, _source)) {
@@ -1420,7 +1391,7 @@ class SessionsController extends ChangeNotifier {
         // for during the read skips that wait, as in the completed branch.
         // A server-list reload superseded it by generation only: its end
         // already chose the wait, which this late read must not undo.
-        if (!loading && (_livePending || _activityPending)) {
+        if (!loading && (_livePending || activityPending)) {
           if (_recoverAfterRead) {
             _liveEarliestStart = null;
           } else if (epoch != _liveEpoch) {

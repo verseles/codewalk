@@ -188,7 +188,7 @@ final class CodexCatalogSource
 
   /// What the server told since it connected, over what it lists now.
   @override
-  Future<SessionActivity> activity({String? directory}) async {
+  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
     try {
       final server = _server();
       final page = await _call('thread/list', {
@@ -209,7 +209,7 @@ final class CodexCatalogSource
       };
       return SessionActivity(
         running: those((kind) => kind != ExecutionKind.idle),
-        directory: directory,
+        directories: directories,
         waiting: those(
           (kind) =>
               kind == ExecutionKind.waitingForApproval ||
@@ -217,7 +217,7 @@ final class CodexCatalogSource
         ),
       );
     } on SessionCatalogException {
-      return SessionActivity(directory: directory);
+      return const SessionActivity();
     }
   }
 

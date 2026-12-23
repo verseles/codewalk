@@ -304,12 +304,12 @@ final class AntigravityCatalogSource
   });
 
   @override
-  Future<SessionActivity> activity({String? directory}) async {
+  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
     try {
       final server = _server();
       await _ensureReady(server);
       final states = await server.runs.listRuns();
-      if (_closed) return SessionActivity(directory: directory);
+      if (_closed) return const SessionActivity();
       final running = {
         for (final state in states)
           if (state.alive)
@@ -317,11 +317,11 @@ final class AntigravityCatalogSource
       };
       return SessionActivity(
         running: running,
-        directory: directory,
+        directories: directories,
         waiting: const <SessionRef>{},
       );
     } on Object {
-      return SessionActivity(directory: directory);
+      return const SessionActivity();
     }
   }
 
