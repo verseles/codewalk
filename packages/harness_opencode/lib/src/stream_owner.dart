@@ -767,14 +767,15 @@ final class OpenCodeStreamOwner {
           }.difference(followed)..removeWhere((at) => pathTo(at, ref) == null);
           // Beside the other reads: a worktree sub-agent asks in its own
           // folder, the others in the conversation's.
+          final folders = openCodeFolders([
+            store.peek(ref)?.info,
+            ...?childSummaries?.map((child) => child.info),
+          ]);
           final askers = followed.isEmpty
               ? Future.value(deeper)
               : _family.askingBelow(
                   ref,
-                  [
-                    store.peek(ref)?.info,
-                    ...?childSummaries?.map((child) => child.info),
-                  ].map((info) => info?.project?.canonicalDirectory).nonNulls,
+                  folders,
                   also: deeper,
                   attempt: cancellation,
                 );
@@ -801,6 +802,9 @@ final class OpenCodeStreamOwner {
           if (!_current(ref, watch, generation) || watch.stalled) return;
           if (observeChildren) {
             _family.learn(ref, snapshot.info?.value.lineage.parent);
+            watch.dirty |=
+                followed.isNotEmpty &&
+                openCodeFolderUnread(snapshot.info?.value, folders);
             // Who decides for a sub-agent is above it, known before its
             // requests are (#679).
             if (_family.unknownAbove(ref) != null) {

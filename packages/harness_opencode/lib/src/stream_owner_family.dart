@@ -5,6 +5,16 @@ import 'package:codewalk_net/codewalk_net.dart';
 
 import 'session_reader.dart';
 
+/// The folders of [sessions], in their order.
+Set<String> openCodeFolders(Iterable<SessionInfo?> sessions) => {
+  for (final info in sessions) ?info?.project?.canonicalDirectory,
+};
+
+/// Whether the folder of [session] is not in [read]: a first read learns the
+/// conversation's own folder too late to list who asks there.
+bool openCodeFolderUnread(SessionInfo? session, Set<String> read) =>
+    !read.containsAll(openCodeFolders([session]));
+
 /// Which session is below which, for the requests of sub-agents of
 /// sub-agents (#679): a watched conversation shows those of every sub-agent
 /// under it.
@@ -29,6 +39,8 @@ final class OpenCodeFamily {
   /// The levels between a conversation and a sub-agent it can show.
   static const maxDepth = 8;
   static const _maxParents = 2048;
+
+  /// Askers placed by one read, each with at most [maxDepth] records.
   static const _maxPlaced = 20;
   static const _maxLocations = 4;
   static const _maxAskers = 64;
@@ -105,7 +117,7 @@ final class OpenCodeFamily {
   /// fails adds nobody; what is not known in time is left out.
   Future<Set<SessionRef>> askingBelow(
     SessionRef top,
-    Iterable<String> directories, {
+    Set<String> directories, {
     required Set<SessionRef> also,
     required RequestCancellation attempt,
   }) async {
@@ -124,7 +136,7 @@ final class OpenCodeFamily {
         }
       }
 
-      await Future.wait(directories.toSet().take(_maxLocations).map(list));
+      await Future.wait(directories.take(_maxLocations).map(list));
       below.addAll(askers.where((asker) => path(asker, top) != null));
       final unplaced = askers
           .where((asker) => asker != top && !below.contains(asker))

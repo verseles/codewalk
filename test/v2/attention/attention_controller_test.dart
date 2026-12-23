@@ -247,7 +247,11 @@ void main() {
     final child = _ref('child');
     final deeper = _ref('deeper');
     final handle = await rig.open(rig.row('one'));
-    rig.show(handle, asks: [askOf(child, 'per_1', origin: one)]);
+    rig.show(
+      handle,
+      work: [_work(one, child, WorkStatus.running)],
+      asks: [askOf(child, 'per_1', origin: one)],
+    );
     await rig.wait();
     expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
     expect(rig.port.shown.single.title, 'Title of one');
@@ -304,6 +308,45 @@ void main() {
       expect(rig.port.shown, hasLength(1), reason: page.nativeId);
       expect(rig.port.onScreen, isEmpty, reason: page.nativeId);
     }
+  });
+
+  testWidgets('one shown above keeps its own place once that view is gone '
+      '(#679)', (tester) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final child = _ref('child');
+    final deeper = _ref('deeper');
+    final handle = await rig.open(rig.row('one'));
+    rig.show(
+      handle,
+      work: [_work(one, child, WorkStatus.running)],
+      asks: [askOf(deeper, 'per_1', origin: one)],
+    );
+    await rig.wait();
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
+    rig.show(handle, phase: SessionLivePhase.degraded, stale: true);
+    await rig.wait();
+    // Its next request reaches the list only.
+    await rig.activity(
+      asks: {
+        deeper: [_listed(deeper, 'per_2')],
+      },
+    );
+    await rig.wait(5);
+    for (final (id, parent) in [('deeper', 'child'), ('child', 'one')]) {
+      for (final (ref, read) in [...rig.source.reads]) {
+        if (ref == _ref(id) && !read.completion.isCompleted) {
+          read.completion.complete(rig.row(id, parent: parent));
+        }
+      }
+      await rig.wait(1);
+    }
+    expect(rig.port.shown, hasLength(2));
+    expect(rig.port.shown.last.route, '/s/profile_a/ses_deeper');
+    // The conversation does not show it, so its page does not silence it.
+    rig.attention.locationChanged('/s/profile_a/ses_one');
+    await rig.wait(1);
+    expect(rig.port.onScreen, isNotEmpty);
   });
 
   testWidgets('a sub-agent its conversation already shows leads there', (

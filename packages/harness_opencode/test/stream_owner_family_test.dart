@@ -223,6 +223,12 @@ void main() {
 
     test('in a worktree shows also, and in the conversation\'s folder below a '
         'moved child', () async {
+      final below = _Tree()..folders['ses_kid'] = '/tree';
+      below.permissions.add(below.ask('ses_grand', 'per_g'));
+      await below.open(['ses_root']);
+      expect(below.requests('ses_root'), grand);
+      expect(below.records('ses_root'), 2, reason: 'one more read');
+
       final tree = _Tree()..folders['ses_kid'] = '/tree';
       tree.folders['ses_grand'] = '/tree';
       tree.permissions.add(tree.ask('ses_grand', 'per_g'));

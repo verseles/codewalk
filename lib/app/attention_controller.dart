@@ -365,13 +365,15 @@ final class AttentionController extends ChangeNotifier {
     final asks = <AttentionAsk>[];
     final children = {for (final work in state.work) ?work.child}
       ..remove(session);
+    final direct = {...children};
     for (final request in state.interactions) {
       final owner = request.owner;
       if (owner is! SessionOwner) continue;
       final asker = owner.session;
       if (asker != session) {
         children.add(asker);
-        _lineage.learn(asker, session);
+        // One further down (#679) has another parent.
+        if (direct.contains(asker)) _lineage.learn(asker, session);
       }
       final (:root, :resolved) = _rootOf(session);
       asks.add(
