@@ -1,108 +1,398 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 1,
   "artifacts": {
     "A0001": {
       "active": true,
-      "bytes": 714,
-      "created_at": "2026-12-22T13:35:42Z",
-      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/001.md; ~/work/logs/review1.json",
+      "bytes": 700,
+      "created_at": "2026-12-23T06:00:29Z",
+      "evidence": "plans/672/r1/*.md; metrics rvw_20261223T054831Z_224b768f registrado",
       "id": "A0001",
-      "impact": "Corrigir PlanDialog, 401/403, string>8, drain, README, nota do plano; verificar Unwrap por teste",
-      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
-      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0001.md",
-      "purpose": "Achados da rodada 1 sobre 32329320f..139c48b6b",
-      "rerun_when": "Correcoes aplicadas em pareamento/transporte",
-      "sha256": "7b841b4e131148ad5e5d976afc6693a182c770c78d3c5eea37b541f50f1223b0",
-      "stage": "S5",
+      "impact": "Fluxo por bloco: cwplan (via cwslot, 2 ondas no maximo) -> handoff.md -> senior na faixa -> cwreview + cwgate -> correcoes -> squash em cw/main -> notas + release -> cwowner -> fechar issue",
+      "origin": "6 helpers CC (haiku/sonnet/opus max e xhigh)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0001.md",
+      "purpose": "Plano da #672",
+      "rerun_when": "main mudar o menu de sessao",
+      "sha256": "ffc12cb5b684ad3d6a9d39ac27dffb237cfcaf94b0a7059337981fb9562e633b",
+      "stage": "S0",
       "supersedes": null,
-      "title": "Review rodada 1 v2.47.0 (ledger + achados)"
-    },
-    "A0002": {
-      "active": true,
-      "bytes": 301,
-      "created_at": "2026-12-22T13:47:10Z",
-      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/002.md",
-      "id": "A0002",
-      "impact": "ACEITOS: nome acessivel, nulo, v2-plan. REJEITADOS: Timer (volta zero, sem efeito), regra por tipo (comportamento anterior e documentado), rota legada (nunca recebe codigo). Correcoes locais de tela: sem nova rodada",
-      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
-      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0002.md",
-      "purpose": "Re-review de 90a299605",
-      "rerun_when": "nao se aplica",
-      "sha256": "3137ce3c287866706723d894969c1a9947d49f88af4dc85741c39ebea75f915a",
-      "stage": "S5",
-      "supersedes": null,
-      "title": "Review rodada 2 v2.47.0"
+      "title": "Plano #672 e modo de execucao dos blocos"
     }
   },
   "checklist": [
     {
       "depends": [],
+      "id": "S0",
+      "label": "Preparar: fila de releases sem cancelamento, clone de trabalho e motivo da CI vermelha",
+      "outcome": "Clone /home/ubuntu/cw/main; release.yml com queue: max; latest nunca volta a tag antiga; causa da CI vermelha = clique perdido no smoke Linux, passo repete o clique. Commit e082217dd (branch s0), sai na release da #672",
+      "status": "done",
+      "validation": "Gate no neo verde em e082217dd (3897 + 187 testes)"
+    },
+    {
+      "depends": [],
       "id": "S1",
-      "label": "Criar issues, clone de trabalho e especificacao dos seis itens",
-      "outcome": "Issues #650-#655 criadas; clone ~/work/cw247 + worktrees cw247-cards e cw247-ui; decisoes dadas aos dois seniors",
+      "label": "#672 Menu da sessão: Excluir nunca habilita no Claude Code; Antigravity oferece Renomear e Excluir sem executar",
+      "outcome": "#672 em main 6b1e9db3b (+ 594d77464 ci), release v2.48.0",
       "status": "done",
-      "validation": "gh: 6 issues abertas; git worktree list ok"
+      "validation": "Gate no neo verde em d1c919968 (make check + native); review de 6 helpers: 4 aprovam, 1 achado aceito (clique repetido do smoke) corrigido; rejeitado: ocultar na Web (sem linhas la)"
     },
     {
-      "depends": [
-        "S1"
-      ],
+      "depends": [],
       "id": "S2",
-      "label": "Cartoes: pergunta completa e plano do Claude Code",
-      "outcome": "Cartoes juntos no clone: 197090a36 (senior) + 885025110 (perguntas do Codex, que nao tinham cartao, e opcoes explicadas a vista)",
-      "status": "done",
-      "validation": "neo: plan/form/codex/claude 270 ok; 1 falha era do duble de teste, corrigido"
-    },
-    {
-      "depends": [
-        "S1"
-      ],
-      "id": "S3",
-      "label": "Rede e adaptador: QR JSON, gzip e tres textos errados",
-      "outcome": "Lote de rede commitado no clone: d25959f31 (#652 QR, #653 gzip, #654 tres textos). Pareado ao vivo com OpenCode 2.6.6 pulando endereco mudo; gzip 85% menos",
-      "status": "done",
-      "validation": "neo: 232 testes de pairing/hosts/compositor ok e flutter analyze limpo; live-qr ok em mercury"
-    },
-    {
-      "depends": [
-        "S1"
-      ],
-      "id": "S4",
-      "label": "Tela: quebra de linha no codigo e busca no servidor inteiro",
-      "outcome": "Tela pronta: 86544734f (quebra de linha, #654) e 139c48b6b (busca no servidor, #655) juntos no clone; fronteira 32329320f..139c48b6b, 5 commits",
-      "status": "done",
-      "validation": "senior: 2051 testes focados ok no neo, sem mudanca de goldens em x86_64"
-    },
-    {
-      "depends": [
-        "S2",
-        "S3",
-        "S4"
-      ],
-      "id": "S5",
-      "label": "Commit de fronteira, gate local e review",
-      "outcome": "Review convergida em 2 rodadas (7 correcoes + nome acessivel). Subq (lento) chegou: menu com resposta velha = falso (didUpdateWidget chama setValue; teste novo); salto ao desfazer quebra perto do topo = so carrega pagina antiga antes, inofensivo. Sessoes dos helpers fechadas",
-      "status": "done",
-      "validation": "gate completo ok em 139c48b6b; focados ok depois das correcoes; gate final no SHA do squash"
-    },
-    {
-      "depends": [
-        "S5"
-      ],
-      "id": "S6",
-      "label": "Aplicar achados, BEHAVIOR.md, squash e push",
-      "outcome": "Push em main: 56646a346 (lote) + e4edf5fbc (notas com o conteudo da v2.46.0 nunca publicada)",
-      "status": "done",
-      "validation": "No SHA final em mercury: app 3909 ok, analyze, tools, guarda e 7 pacotes ok; harness_claude so com timeouts sob carga (claude_script_locks 'promptly' exige <20 s; passa isolado; mesmo codigo verde no neo em 139c48b6b)"
-    },
-    {
-      "depends": [
-        "S6"
-      ],
-      "id": "S7",
-      "label": "Release v2.47.0, watcher, issues fechadas e relatorio final",
+      "label": "#658 Descarregar mensagens antigas da timeline em conversas ativas e recarregar ao rolar para cima",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S3",
+      "label": "#660 Cotas: mostrar o resultado de cada serviço assim que ele chegar",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S4",
+      "label": "#661 Cotas: flash rápido no fundo da cota que acabou de ser atualizada",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S5",
+      "label": "#663 Cotas: renomear \"Anthropic\" para \"Claude Code\" e \"ChatGPT\" para \"Codex\"",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S6",
+      "label": "#662 Cotas: cor própria no nome e logotipo à esquerda de cada serviço",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S7",
+      "label": "#664 Cotas: barras segmentadas em blocos, com opção de estilo e cantos arredondados",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S8",
+      "label": "#665 Cotas: opção de mostrar o quanto foi usado ou o quanto falta",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S9",
+      "label": "#671 DeepSeek: sinal de pico no seletor de modelos, só no provedor oficial",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S10",
+      "label": "#666 Sessões recentes: linhas mais altas, fundo na selecionada e menu completo",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S11",
+      "label": "#668 Abas: ao abrir o app, voltar só a última e mais uma recente; depois, só o que a pessoa abrir",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S12",
+      "label": "#670 Título da sessão: ação \"Sugerir novo título\" e até 3 renovações automáticas",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S13",
+      "label": "#659 Marcar com 🎙️ o início das mensagens ditadas no composer e explicar a marca nas regras do README",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S14",
+      "label": "#669 Palavras de envio: dizer uma palavra envia a mensagem ditada",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S15",
+      "label": "#667 Modo carro / Modo voz: conversa por voz com resposta lida em voz alta e controles grandes",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S16",
+      "label": "#678 Aprovações: mostrar o comando inteiro e os argumentos das ferramentas MCP, inclusive no Claude Code",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S17",
+      "label": "#673 Tirar da lista as conversas arquivadas fora do app",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S18",
+      "label": "#687 Lista de projetos: marcar \"precisa de você\" nas conversas dos outros projetos abertos",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S19",
+      "label": "#309 V2-074 — Attention model and notifications",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S20",
+      "label": "#700 Avisos: opção de esconder o conteúdo",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S21",
+      "label": "#701 Avisos: silenciar uma conversa",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S22",
+      "label": "#691 Responder no próprio aviso: permitir, recusar e responder pergunta",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S23",
+      "label": "#688 Avisos com o app fechado pelo push nativo do OpenCode",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S24",
+      "label": "#679 Mostrar na conversa principal o pedido de um subagente criado por outro subagente",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S25",
+      "label": "#683 Cartão de limite: dizer quando o uso é liberado de novo",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S26",
+      "label": "#681 Cota do OpenCode Go para quem conectou pela conta OpenCode",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S27",
+      "label": "#689 Arquivos: abrir Markdown formatado no visualizador",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S28",
+      "label": "#690 Arquivos: ver imagens e ouvir áudio do projeto no visualizador",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S29",
+      "label": "#692 Arquivos: salvar e compartilhar qualquer arquivo do projeto",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S30",
+      "label": "#694 Mudanças: lista de arquivos alterados e diff de cada um (não commitado e branch)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S31",
+      "label": "#675 Pular para uma mensagem sua anterior, mesmo que ainda não esteja carregada",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S32",
+      "label": "#677 Mover a conversa para outra pasta, inclusive quando a original sumiu",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S33",
+      "label": "#686 Quando o agente usa MCP por script, mostrar o que foi chamado e o que falhou",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S34",
+      "label": "#674 Recolher as mensagens muito longas do usuário na conversa",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S35",
+      "label": "#684 Marcar na lista as conversas com rascunho não enviado",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S36",
+      "label": "#693 Seletor de modelos: ver detalhes do modelo (contexto, arquivos aceitos e ferramentas)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S37",
+      "label": "#676 Buscar os prompts antigos do usuário para reusar no composer",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S38",
+      "label": "#680 Ver e revogar as regras \"permitir sempre\" criadas pelo app",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S39",
+      "label": "#696 Uso: mostrar a porcentagem vinda do cache e somar o custo dos subagentes",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S40",
+      "label": "#685 Mostrar como ativa a conversa com subagentes trabalhando",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S41",
+      "label": "#682 Ao parar antes da resposta, devolver a mensagem ao campo de digitação",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S42",
+      "label": "#695 Mostrar na conversa as imagens e os vídeos que o agente gerou",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S43",
+      "label": "#697 Automações do OpenCode: ver, pausar e rodar as tarefas agendadas",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S44",
+      "label": "#698 Servidores MCP: ver o estado, entrar e sair da conta",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S45",
+      "label": "#699 Criar conversa em um worktree novo, escolhendo o branch",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "S46",
+      "label": "Relatorio final: entregas, issues puladas, helpers e aprendizados",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -112,137 +402,134 @@
       {
         "evidence": null,
         "id": "C1",
-        "text": "Os seis itens implementados com testes que falham sem a mudanca",
+        "text": "Toda issue da lista esta entregue em main ou registrada como pulada com o motivo",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C2",
-        "text": "Gate local verde no SHA da release",
+        "text": "Cada entrega teve plano, review sem achado aceito pendente e gate verde",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C3",
-        "text": "Review sem achado aceito pendente",
+        "text": "A ultima release foi publicada e e a latest",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C4",
-        "text": "Tag v2.47.0 enviada e watcher de release ativo",
+        "text": "Relatorio final entregue ao dono",
         "waived": false
       }
     ],
     "constraints": [
-      "AGENTS.md do projeto; trabalho em clone fora de ~/MEGA; nunca tocar nas edicoes nao commitadas do dono",
-      "Neutralidade de harness: widgets leem tipos canonicos e capabilities",
-      "Dono dormindo: sem gates; decidir o rotineiro sozinho; nada que mude regra escrita sem ok",
-      "neo nao responde (22/12 11:56 UTC): gate em mercury com TEST_TIMEOUT=20m; rechecar neo antes do gate"
+      "NAO INICIAR a implementacao antes de o dono autorizar explicitamente",
+      "Planejamento e review sao obrigatorios em toda issue",
+      "CPU (testes, gates, builds) de preferencia no neo; sem ele, em mercury so um Flutter por vez",
+      "Nunca desligar teste que aponte defeito real; ajustar, dividir ou repetir os instaveis pode",
+      "Trabalho em clone fora de ~/MEGA; tag publicada nunca se move",
+      "Regras do AGENTS.md do projeto e neutralidade de harness"
     ],
-    "delivery_boundary": "push em main + tag e release v2.47.0 + make watch-release + checkout do dono atualizado com ff-only + hey final",
+    "delivery_boundary": "Push em main, tag e release minor por issue (ou por grupo pequeno), issues fechadas, checkout do dono atualizado com ff-only e relatorio final",
     "expected_results": [
-      "Issues criadas para os itens sem issue, fechadas com o commit",
-      "Testes focados por item, gate local verde no SHA final, review convergida",
-      "BEHAVIOR.md atualizado, notas da v2.47.0 e release publicada"
+      "Cada issue fechada com o commit, ou registrada como pulada com o motivo",
+      "BEHAVIOR.md e ADR atualizados junto de cada entrega",
+      "Releases minor publicadas; erro de release corrigido na seguinte"
     ],
-    "objective": "Implementar, revisar, publicar no main e cortar a v2.47.0 com os seis itens ofertados ao dono em 22/12 e aceitos com 'flow direto com release'",
+    "objective": "Implementar, na ordem combinada, cada uma das 45 issues com plano, codigo, review e release minor, sem esperar a publicacao para seguir",
     "scope_in": [
-      "1. Cartao de pergunta: explicacao de cada opcao e resposta livre quando da para marcar varias",
-      "2. Cartao do plano do Claude Code: aceitar ou recusar o plano (ExitPlanMode)",
-      "3. QR de pareamento JSON {code,urls} do opencode pair/Desktop e dica de qual comando gera o QR",
-      "4. gzip nas atualizacoes ao vivo (e leituras JSON) no Android e no desktop",
-      "5. Quebra de linha nos blocos de codigo e tres textos errados (pasta apagada, 4 tipos de limite, aviso background-result)",
-      "6. Busca por titulo no servidor inteiro a partir da lista de conversas"
+      "15 issues do dono: #672 #658 #660 #661 #663 #662 #664 #665 #671 #666 #668 #670 #659 #669 #667",
+      "29 issues do relatorio: #678 #673 #687 #700 #701 #691 #688 #679 #683 #681 #689 #690 #692 #694 #675 #677 #686 #674 #684 #693 #676 #680 #696 #685 #682 #695 #697 #698 #699",
+      "#309 antes de #700, #701, #691 e #688, que dependem dela (proposto; falta o ok do dono)",
+      "Fila de releases do GitHub e CI vermelha do main, nos tempos de espera"
     ],
     "scope_out": [
-      "Avisos no celular/push, marca de outros projetos no menu, aprovacao de neto, arquivar/ocultar/filtrar arquivadas (#483), cota Go (ADR-066)",
-      "Mudancas em regras escritas que pedem ok do dono; aprendizados do AGENTS.md ainda nao aprovados"
+      "Gravar a ordem no ROADMAP.md: o dono disse nao",
+      "Tocar nas edicoes nao commitadas do dono: AGENTS.md, ROADMAP.md, skills-lock.json, SKILL.md e plan/14",
+      "Teste em celular fisico: fica para o dono",
+      "#483, #351 e outras issues fora da lista"
     ]
   },
   "decisions": [
     {
-      "at": "2026-12-22T12:09:25Z",
-      "text": "Execucao: clone ~/work/cw247 (main, base 32329320f) + worktrees ~/work/cw247-cards (branch item-cards, senior: cartoes de pergunta e plano do Claude) e ~/work/cw247-ui (branch item-ui, senior: quebra de linha no codigo e busca no servidor). Eu faco no clone principal: QR JSON (PairingCandidate com varios enderecos, checagem antes de gastar o codigo, HarnessOption.pairingCommand), gzip no io_endpoint_transport e tres textos. issue-creator (pleno) em segundo plano cria as 6 issues. Depois: cherry-pick das branches, juntar ARB por chave, commit de fronteira, gate com TEST_TIMEOUT=20m, reviewer."
+      "at": "2026-12-23T04:42:08Z",
+      "text": "AUTORIZACOES DO DONO (23/12): flow direto, sem gates de usuario; release minor por issue, sem esperar publicar; se a fila de releases apertar, aguardar ou juntar mais de um ajuste na proxima; olhar releases de tempos em tempos e corrigir na seguinte; CI vermelha do main: corrigir enquanto espera planos ou review; adaptar testes e gates para agilizar; issue irrecuperavel (3 tentativas): registrar e avancar; planejar as proximas em paralelo se houver RAM e CPU aqui; sem celular fisico, ele testa. Ele vai usar menos helpers: despachar so os habilitados. Vai dormir: hey so no fim ou se algo parar tudo."
     },
     {
-      "at": "2026-12-22T12:23:03Z",
-      "text": "S3 no clone ~/work/cw247 (sem commit ainda): gzip (io_endpoint_transport, 27 testes ok; ao vivo 85% menos bytes, +1,5 ms mediana no mesmo evento), erros de limite, avisos de qualquer job, 404 de pasta (ao vivo: LocationNotFoundError) e QR JSON com varios enderecos (checa antes de gastar o codigo) implementados; BEHAVIOR.md e v2-plan §17 atualizados. Lab: scratchpad/lab247 (porta 47921, serve.sh). Junta de textos: scratchpad/net/arb_merge.py. Rodando: testes de pareamento/hosts."
+      "at": "2026-12-23T04:42:11Z",
+      "text": "ORDEM E DEPENDENCIAS: #672 antes de #666 (mesmo menu); #660-#665 no mesmo painel, #661 depois de #660; #668 depois de #666, com a leitura global da #479; #675 depois de #658; #659 e #669 antes de #667; #687 usa a fonte de #668; #309 antes de #700, #701, #691, #688; #689, #690, #692 na mesma tela; #694 separada da #287. #678 abre o relatorio: o cartao de aprovacao pode mostrar credenciais (lido no codigo). #697: automacao criada pelo agente e auto-aprovavel e o cartao nao diz que e agendada (sem issue propria; perguntar). As issues #658-#672 nao tem decisao aberta."
     },
     {
-      "at": "2026-12-22T12:46:40Z",
-      "text": "12:34 UTC mercury travou e reiniciou (12:43), com 3 rodadas de flutter test simultaneas minhas, carga ~39 e swap 7/7; sem log de OOM, causa provavel. Codigo das 3 copias intacto (sem arquivos vazios/NUL, fsck ok); scratchpad e agentes perdidos. A partir daqui: testes pesados no neo (respondeu 12:47 UTC) em ~/cw247-tmp/<copia> via ~/work/tools/neo.sh, apagar no fim; se precisar rodar em mercury, so por ~/work/tools/heavy.sh (flock + MemoryMax 9G). opencode serve --service (pid 1026707) nao voltou depois do reinicio; o da porta 4096 voltou. Avisar o dono."
+      "at": "2026-12-23T04:42:13Z",
+      "text": "PROPOSTO, SEM RESPOSTA EXPLICITA DO DONO: (a) usar a recomendacao escrita em cada issue nas 42 decisoes abertas de #673-#701, inclusive as sensiveis #698 (login MCP repassa codigo de uso unico, sem salvar), #688 (entrega por ntfy/UnifiedPush, desligada de fabrica) e #681 (rota experimental, emenda a ADR-066); (b) incluir a #309, com a parte de segundo plano sujeita a teste dele em aparelho (#250). Se ele disser 'pode iniciar', vale como aceite dos dois: foi assim que a pergunta foi feita."
     },
     {
-      "at": "2026-12-22T12:48:35Z",
-      "text": "Correcao do registro de S3: flutter analyze do lote de rede apontou 4 avisos info, todos ja existentes antes (analysis_options.yaml:26 e a fixture web-managed-restart), nenhum em arquivo tocado. O gate usa orcamento de avisos (make analyze)."
+      "at": "2026-12-23T04:42:16Z",
+      "text": "ESTADO CONFERIDO 23/12 04:36 UTC: neo responde, 20 nucleos, 16 GB livres, Flutter 3.50.1 (o fixado). mercury: 4 nucleos, 10 GB livres, disco 89% (22 GB livres). latest = v2.47.1 (93cc9cdca); CI desse SHA falhou, causa nao vista. release.yml:27-29 usa concurrency sem 'queue: max': um release novo cancela o que esta na fila; web-pages.yml:32 ja tem a correcao. create_v2_release.sh:31 marca todo release estavel como latest, entao publicar fora de ordem voltaria a versao. macOS 'not acquired by Runner' = fila do GitHub: gh run rerun --failed."
     },
     {
-      "at": "2026-12-22T13:11:24Z",
-      "text": "Review rodada 1 disparada 13:13 UTC: job key codewalk-v247-20261222T1312Z-7c1e, review id rvw_20261222T131030Z_42f8f578, dir ~/work/cw247, saida em ~/work/logs/review1.json (indice). Helpers: CC-haiku-5.5-max, CC-opus-5.6-max-F, CC-sonnet-5.6-max-F, DeepSeek-41-flash-max, GPT-6-luna-max, GPT-6.3-astra-low-F, Gemini-helium-xhigh, SubqSavant-14-max-S. Nao editar ~/work/cw247 ate a rodada fechar. Pendencias para issue depois: campo external do OpenCode precisa de true na resposta; descricoes de texto/numero/segredo cortadas em 1 linha; renovar token de pareamento so aceita servidor 2.0.22."
+      "at": "2026-12-23T04:42:19Z",
+      "text": "SOBRAS DA TM ANTERIOR (tm_20261222T120529Z_17d8e3d4), dar ao dono no relatorio final: notas da v2.47.1 com OpenCode na frente (so se ele pedir); aprendizados sem ok para o AGENTS.md: a) testar em OpenCode descartavel, nunca no do dono; b) decidir cartoes por capacidade, nao por lista de adaptadores; c) nunca Flutter em paralelo em mercury; d) testes de tempo do harness_claude falham sob carga e tesseract pede OMP_THREAD_LIMIT=1; e) tag enviada nao e release publicada, conferir latest; f) macOS sem runner = repetir. Mais os 2 do plan/14. #656 e #657 seguem abertas, fora da lista."
     },
     {
-      "at": "2026-12-22T13:38:16Z",
-      "text": "Julgamento rodada 1: ACEITOS: 401/403 de estranho gastava o codigo (Opus W, Sonnet S) -> EndpointAssessment.fromHarness (_tag UnauthorizedError, conferido em 2.6.6); links na janela do plano (3 revisores); regra unica de lista/menu para string e singleSelect (Sonnet); pergunta longa de texto/segredo inteira (Sonnet); 1 parte por volta do event loop (Gemini); nota travada durante envio (Gemini); README do codewalk_net (Gemini). REJEITADOS: Unwrap some (Haiku: teste desfaz a quebra e passa); resume antes de drenar (DeepSeek critical: pausas do Dart sao contadas, 4 revisores e teste provam); rawType no controlador (padrao existente); radio com default (comportamento anterior). Frontier sem posicao rejeitada: sem dissenso. Correcoes tocam seguranca/concorrencia/interface: re-review obrigatoria."
+      "at": "2026-12-23T04:59:00Z",
+      "text": "DONO AUTORIZOU INICIAR (23/12, 'Pode iniciar'), com ultracode ligado: vale como aceite de usar a recomendacao escrita em cada issue nas decisoes abertas e de incluir a #309. Nao parar para perguntar; plano e review obrigatorios em toda etapa; 3 falhas = registrar e pular; pode juntar ajustes na mesma release se a fila apertar; fim = tm status com tudo entregue ou pulado, ultima release publicada sem erro e relatorio final na conversa."
     },
     {
-      "at": "2026-12-22T13:46:48Z",
-      "text": "Correcoes da rodada 1 commitadas (90a299605). Rodada 2 em andamento (~/work/logs/review2.json; op pendente op_895e59ca2f7b). Gate 2 no neo interrompido: neo saiu do ar ~13:40 UTC (causa desconhecida; avisar o dono e limpar ~/cw247-tmp la quando voltar). Gate final sera no SHA do squash: neo se voltar, senao mercury com heavy.sh, make check TEST_JOBS=4 TEST_TIMEOUT=30m + make v2-native-check, depois da review liberar memoria."
+      "at": "2026-12-23T05:03:23Z",
+      "text": "INFRA DESTA RODADA: area /home/ubuntu/cw (fora do MEGA): main = clone de integracao (origin SSH), plansrc = worktree so leitura para helpers, issues/N.md, plans/BLOCO, reviews/BLOCO, bin/cwt LANE cmd (espelha e roda no neo em ~/cw/LANE), bin/cwgate LANE [native] (gate do commit em ~/cw/gate no neo, um por vez), bin/cwplan BLOCO ctx ISSUES (onda de helpers; chave em plans/BLOCO/key). CI vermelha de 93cc9cdca = clique perdido no smoke Linux (Version and updates), corrigido com repeticao; release.yml ganhou queue: max; create_v2_release.sh nunca devolve latest a tag antiga. 6 helpers habilitados (haiku, sonnet, opus; max e xhigh). Heartbeats 53 e 87 min pedidos pelo dono: renovar a cada resposta."
     },
     {
-      "at": "2026-12-22T13:47:24Z",
-      "text": "Julgamento rodada 2: ACEITOS nome acessivel dos campos digitados (5/5), nulo em _singleChoice (Gemini), fromHarness no v2-plan §17 (Haiku). REJEITADOS: guardar Timer do drain, regra por tipo para rotulos simples, rota legada. Posicoes das frontier (Opus, Sonnet) aceitas: sem dissenso. Correcoes locais de semantica/registro: SEM nova rodada; validar com testes focados e gate final."
+      "at": "2026-12-23T06:06:31Z",
+      "text": "DONO (23/12): helpers rodam SO no mercury, nunca no neo; neo fica com testes, gates e builds. Observar a CPU do mercury para decidir o paralelismo: cwslot parte uma onda so com CPU ociosa >= 35% e 4,5 GB livres, ate 5 ondas; log em /home/ubuntu/cw/logs/{waves,load}.log"
     },
     {
-      "at": "2026-12-22T13:48:57Z",
-      "text": "Squash feito em ~/work/cw247: 56646a346 (arvore igual a revisada + .task-memory + release-notes/v2.47.0.md). Gate final em mercury via heavy.sh: ~/work/logs/gate3.log."
+      "at": "2026-12-23T06:07:38Z",
+      "text": "DONO (23/12, confirmado): neo e so para trabalho mecanico pesado (testes, gates, builds, smoke); helpers e agentes ficam no mercury. Copiar chaves para o neo foi cogitado e abandonado: nada foi copiado. O login do neo e de outra conta (conta 2), nao usar para helpers."
     },
     {
-      "at": "2026-12-22T13:52:00Z",
-      "text": "Achado: release v2.46.0 NUNCA publicada (run 51034542477: macOS 'not acquired by Runner', capacidade do GitHub; ultimo publicado v2.45.0). Nao vou reexecutar: a v2.47.0 contem tudo; notas da v2.47.0 ganham secao com o que era da v2.46.0 (commit so de texto depois do gate). Se o macOS da v2.47.0 falhar igual: gh run rerun <id> --failed. Issues de acompanhamento criadas: #656 (campo external), #657 (plano some depois de respondido)."
+      "at": "2026-12-23T06:09:35Z",
+      "text": "DONO REVISOU (23/12): helpers podem rodar no neo com a chave copiada. Feito: cwkeys copia so o token de acesso (sem o de renovacao) da conta 1 para ~/.claude-conta1 no neo, sem tocar no login de la; vale 8 h e cada onda recopia. cwplan e cwreview usam o neo por padrao (CWHOST=mercury volta para ca); cwneo limita a 4 ondas la. NO FIM: apagar ~/.claude-conta1 e ~/cw do neo. #672 implementada em d1c919968; em curso: review-672 e plan-ditado/668 no neo, plan-658/cotas/666/671/678 no mercury."
     },
     {
-      "at": "2026-12-22T16:50:33Z",
-      "text": "v2.47.0 etiquetada (fc335cfab) mas NAO publicada: create_v2_release.sh passava CHANGELOG.md (135 KB) como argumento unico > 128 KiB; v2.46.0 ja passava do limite. Corrigido por stdin com teste (falha no antigo), publicacao simulada ok com o changelog real. Precedente v2.27.1: publicar tudo como v2.47.1 (patch), notas em release-notes/v2.47.1.md. Sem review: correcao de 3 linhas em script, coberta por teste e simulacao."
+      "at": "2026-12-23T06:16:03Z",
+      "text": "DONO (23/12): os helpers NAO precisam passar pelo OpenCode, pois hoje todos sao da familia Claude Code; chamar direto como subagentes nativos (ferramenta Agent, general-purpose) com model e effort do nome: haiku/sonnet/opus em max e xhigh, description = nome do modelo (ex.: CC-opus-5.6-max-F). Payload por arquivo (cwpay plan|review), entrega em /home/ubuntu/cw/{plans,reviews}/BLOCO/rN/<helper>.md, resposta so com o caminho. Isso substitui as ondas helper_batch e o uso do neo para helpers; quando review-672, plan-ditado e plan-668 terminarem no neo, apagar ~/.claude-conta1 de la. Sugerir a regra para o global no relatorio final."
     }
   ],
-  "generation": 25,
-  "next_action": "Esperar CI do commit da correcao; python3 tool/release/cut_stable.py --bump patch no clone; watch-release; esperar publicar; ff-only no dono; comentar versao certa nas issues",
+  "generation": 19,
+  "next_action": "S2 #658 em implementacao na faixa i658 (senior); cotas na faixa cotas (senior); planos 666/671/678/670/668/ditado chegando; conferir release v2.48.0 e fechar #672",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
-    "bytes": 23,
-    "path": "requests/tm_20261222T120529Z_17d8e3d4.txt",
-    "sha256": "78a3fff65b3a94c5f788c1affbf492355910e29099b1ea6ce1a74307471484df"
+    "bytes": 1464,
+    "path": "requests/tm_20261223T044159Z_bb603130.txt",
+    "sha256": "f7d5095eb41116868fe14a596d7c359e0c3641484181154fd9b691a0b2efc380"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-23T06:21:34Z",
+      "id": "R0001",
+      "mitigation": "NO FIM do goal: /home/ubuntu/cw/bin/cwsync resume, conferir needBytes 0 e procurar *sync-conflict*; avisar o dono para nao editar ~/MEGA/WORK/codewalk em outra maquina enquanto isso",
+      "stage": "S1",
+      "status": "open",
+      "text": "Syncthing pausado no mercury (pasta mega-root) por ordem do dono ate o goal acabar: ~/MEGA daqui nao sincroniza com neo, coolify e celular"
+    }
+  ],
   "schema": 1,
-  "started_at": "2026-12-22T12:05:29Z",
+  "started_at": "2026-12-23T04:41:59Z",
   "status": "in_progress",
-  "task_id": "tm_20261222T120529Z_17d8e3d4",
-  "title": "v2.47.0: seis itens do relatorio OpenCode x CodeWalk (flow com release)",
-  "updated_at": "2026-12-22T16:50:33Z",
+  "task_id": "tm_20261223T044159Z_bb603130",
+  "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
+  "updated_at": "2026-12-23T06:23:24Z",
   "validations": [
     {
-      "at": "2026-12-22T13:26:42Z",
-      "check": "Gate completo no neo em 139c48b6b (clone limpo): make check TEST_JOBS=16 + make v2-native-check",
+      "at": "2026-12-23T06:01:25Z",
+      "check": "Gate da S0 no neo (make check + v2-native-check)",
       "criterion": null,
-      "evidence": "make check 0 e v2-native-check 0; 3890 testes do app e todas as suites dos pacotes verdes; ~/work/logs/gate1.log",
+      "evidence": "e082217dd: 3897 testes do app + 187 nativos, 760 s; log /home/ubuntu/cw/logs/gate-main-e082217dd.log. Os testes instaveis antigos (origin_lock_web, claude catch-up) ja estavam corrigidos em 3bb94208c e fefe7beeb",
       "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T14:11:24Z",
-      "check": "Gate final em mercury no SHA 56646a346 (make check -j4 + v2-native-check)",
-      "criterion": null,
-      "evidence": "2 falhas por disputa de CPU: codex_live_app_test 'a slot closes...' (passou 3/3 isolado; arquivos do Codex intocados) e OCR tesseract 15 s em test_v2_linux_preview (pitfall conhecido). analyze/coverage-tools/release-tools ok. Refazendo tudo em 4 partes: ~/work/logs/gate4.log",
-      "outcome": "info"
-    },
-    {
-      "at": "2026-12-22T15:25:29Z",
-      "check": "Gate final em mercury, SHA 56646a346, em partes",
-      "criterion": null,
-      "evidence": "Suite do app 3909 testes ok em 4 partes (gate4.log); analyze/coverage-tools/release-tools ok (gate3.log); test-v2-tools ok com OMP_THREAD_LIMIT=1 (tesseract disputa CPU); guarda de arquitetura ok (found.log). harness_claude teve 3 timeouts sob carga ~13, 3/3 ok isolados. Rodando todas as suites dos pacotes com -j 2: ~/work/logs/pkgs.log",
-      "outcome": "info"
     }
   ]
 }

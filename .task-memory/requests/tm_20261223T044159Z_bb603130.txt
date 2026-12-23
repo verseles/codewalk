@@ -1,0 +1,21 @@
+Não. Vamos criar uma TM nova cuja a missão é implementar cada uma dessas tarefas usando Flow direto. Planejar, implementar, revisar, release minor. Uma por uma até implementar todas. Tudo que puder ser feito em paralelo deve ser feito, qualquer operação de CPU deve ser feita preferencialmente no neo, como tests, gates e etc. A cada release, não esperar a publicação com sucesso pra seguir pra próxima. Você está autorizado a adaptar tests, gates etc para agilizar as entregas. Observe se tempos em tempos os releases apenas para saber se deu erro e corrigir e mandar no proximo release/issue. Caso encontre um problema Irrecuperável em uma issue, registre e avance para a próxima. Eu vou estar dormindo então seja proativo. Planejamento e review são fundamentais. Contudo, o planejamento pode ser feito de forma independente sempre que houver RAM e CPU disponível na maquina atual. Ainda não autorizei iniciar, mas confirme que entendeu
+
+--- mensagem seguinte do dono ---
+> Releases seguidos se cancelariam
+
+Se necessário seja proativo e aguarde ou melhor ainda libere mais de um ajuste no próximo release.
+
+> A última CI do main falhou, 
+
+Sempre falha se quiser corrigir aproveita enquanto estiver aguardando planos ou review.
+
+> Não deve caber em uma noite:
+
+Usarei menos helpers, Mas não tem problema cabe. O importante é fazer um após o outro.
+
+> Sem celular físico,
+
+Isso já é esperado, sem problemas.
+
+
+Registra tudo na nova TM.

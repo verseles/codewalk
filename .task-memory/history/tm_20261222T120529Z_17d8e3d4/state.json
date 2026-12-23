@@ -1,0 +1,340 @@
+{
+  "artifact_seq": 2,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 714,
+      "created_at": "2026-12-22T13:35:42Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/001.md; ~/work/logs/review1.json",
+      "id": "A0001",
+      "impact": "Corrigir PlanDialog, 401/403, string>8, drain, README, nota do plano; verificar Unwrap por teste",
+      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
+      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0001.md",
+      "purpose": "Achados da rodada 1 sobre 32329320f..139c48b6b",
+      "rerun_when": "Correcoes aplicadas em pareamento/transporte",
+      "sha256": "7b841b4e131148ad5e5d976afc6693a182c770c78d3c5eea37b541f50f1223b0",
+      "stage": "S5",
+      "supersedes": null,
+      "title": "Review rodada 1 v2.47.0 (ledger + achados)"
+    },
+    "A0002": {
+      "active": false,
+      "bytes": 301,
+      "created_at": "2026-12-22T13:47:10Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/002.md",
+      "id": "A0002",
+      "impact": "ACEITOS: nome acessivel, nulo, v2-plan. REJEITADOS: Timer (volta zero, sem efeito), regra por tipo (comportamento anterior e documentado), rota legada (nunca recebe codigo). Correcoes locais de tela: sem nova rodada",
+      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
+      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0002.md",
+      "purpose": "Re-review de 90a299605",
+      "rerun_when": "nao se aplica",
+      "sha256": "3137ce3c287866706723d894969c1a9947d49f88af4dc85741c39ebea75f915a",
+      "stage": "S5",
+      "supersedes": null,
+      "title": "Review rodada 2 v2.47.0"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "Criar issues, clone de trabalho e especificacao dos seis itens",
+      "outcome": "Issues #650-#655 criadas; clone ~/work/cw247 + worktrees cw247-cards e cw247-ui; decisoes dadas aos dois seniors",
+      "status": "done",
+      "validation": "gh: 6 issues abertas; git worktree list ok"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Cartoes: pergunta completa e plano do Claude Code",
+      "outcome": "Cartoes juntos no clone: 197090a36 (senior) + 885025110 (perguntas do Codex, que nao tinham cartao, e opcoes explicadas a vista)",
+      "status": "done",
+      "validation": "neo: plan/form/codex/claude 270 ok; 1 falha era do duble de teste, corrigido"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S3",
+      "label": "Rede e adaptador: QR JSON, gzip e tres textos errados",
+      "outcome": "Lote de rede commitado no clone: d25959f31 (#652 QR, #653 gzip, #654 tres textos). Pareado ao vivo com OpenCode 2.6.6 pulando endereco mudo; gzip 85% menos",
+      "status": "done",
+      "validation": "neo: 232 testes de pairing/hosts/compositor ok e flutter analyze limpo; live-qr ok em mercury"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S4",
+      "label": "Tela: quebra de linha no codigo e busca no servidor inteiro",
+      "outcome": "Tela pronta: 86544734f (quebra de linha, #654) e 139c48b6b (busca no servidor, #655) juntos no clone; fronteira 32329320f..139c48b6b, 5 commits",
+      "status": "done",
+      "validation": "senior: 2051 testes focados ok no neo, sem mudanca de goldens em x86_64"
+    },
+    {
+      "depends": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "id": "S5",
+      "label": "Commit de fronteira, gate local e review",
+      "outcome": "Review convergida em 2 rodadas (7 correcoes + nome acessivel). Subq (lento) chegou: menu com resposta velha = falso (didUpdateWidget chama setValue; teste novo); salto ao desfazer quebra perto do topo = so carrega pagina antiga antes, inofensivo. Sessoes dos helpers fechadas",
+      "status": "done",
+      "validation": "gate completo ok em 139c48b6b; focados ok depois das correcoes; gate final no SHA do squash"
+    },
+    {
+      "depends": [
+        "S5"
+      ],
+      "id": "S6",
+      "label": "Aplicar achados, BEHAVIOR.md, squash e push",
+      "outcome": "Push em main: 56646a346 (lote) + e4edf5fbc (notas com o conteudo da v2.46.0 nunca publicada)",
+      "status": "done",
+      "validation": "No SHA final em mercury: app 3909 ok, analyze, tools, guarda e 7 pacotes ok; harness_claude so com timeouts sob carga (claude_script_locks 'promptly' exige <20 s; passa isolado; mesmo codigo verde no neo em 139c48b6b)"
+    },
+    {
+      "depends": [
+        "S6"
+      ],
+      "id": "S7",
+      "label": "Release v2.47.0, watcher, issues fechadas e relatorio final",
+      "outcome": "v2.47.1 publicada como latest (v2.47.0 etiquetada e nao publicada). Issues #650-#655 fechadas e comentadas; #656 e #657 criadas; issue da renovacao de acesso em criacao",
+      "status": "done",
+      "validation": "gh: latest v2.47.1, APK responde 200; checkout do dono em 93cc9cdca com as edicoes intactas; clones, sonda e neo limpos"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Reescrever as notas publicadas da v2.47.1 com o OpenCode na frente (se o dono aprovar)",
+      "outcome": "",
+      "status": "cancelled",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Entregar o relatorio completo por escrito e gravar os aprendizados aprovados",
+      "outcome": "",
+      "status": "cancelled",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Definir a proxima frente: #288 e #287 ou outra escolha do dono",
+      "outcome": "",
+      "status": "cancelled",
+      "validation": ""
+    }
+  ],
+  "completion": null,
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "56646a346: suites novas em session_form_options, session_plan_card, pairing_addresses, io_endpoint_transport, code_wrap; conferido ao vivo no OpenCode 2.6.6 (QR, gzip, 404)",
+        "id": "C1",
+        "text": "Os seis itens implementados com testes que falham sem a mudanca",
+        "waived": false
+      },
+      {
+        "evidence": "CI completa verde em e4edf5fbc e 9fbf9be3b (93cc9cdca so muda versao e changelog). Local em mercury: app 3909 ok em partes; harness_claude so com timeouts sob carga, verde na CI. Na 1a CI de 9fbf9be3b o smoke Linux perdeu um clique; repeticao passou",
+        "id": "C2",
+        "text": "Gate local verde no SHA da release",
+        "waived": false
+      },
+      {
+        "evidence": "2 rodadas, 8 correcoes aplicadas (56646a346); sessoes dos helpers fechadas. A correcao do script de release (9fbf9be3b) nao passou por review: 3 linhas, teste que falhava antes e publicacao real ok",
+        "id": "C3",
+        "text": "Review sem achado aceito pendente",
+        "waived": false
+      },
+      {
+        "evidence": "v2.47.0 etiquetada mas nao publicada; v2.47.1 (93cc9cdca) publicada em 2026-12-22T19:02:36Z como latest, 5 apps + manifesto + SHA256SUMS, run 51125032082 na 4a tentativa (macos-15 sem maquina nas 3 primeiras). Sonda em macos-26 construiu o mesmo app com sucesso",
+        "id": "C4",
+        "text": "Tag v2.47.0 enviada e watcher de release ativo",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "AGENTS.md do projeto; trabalho em clone fora de ~/MEGA; nunca tocar nas edicoes nao commitadas do dono",
+      "Neutralidade de harness: widgets leem tipos canonicos e capabilities",
+      "Dono dormindo: sem gates; decidir o rotineiro sozinho; nada que mude regra escrita sem ok",
+      "neo nao responde (22/12 11:56 UTC): gate em mercury com TEST_TIMEOUT=20m; rechecar neo antes do gate"
+    ],
+    "delivery_boundary": "push em main + tag e release v2.47.0 + make watch-release + checkout do dono atualizado com ff-only + hey final",
+    "expected_results": [
+      "Issues criadas para os itens sem issue, fechadas com o commit",
+      "Testes focados por item, gate local verde no SHA final, review convergida",
+      "BEHAVIOR.md atualizado, notas da v2.47.0 e release publicada"
+    ],
+    "objective": "Implementar, revisar, publicar no main e cortar a v2.47.0 com os seis itens ofertados ao dono em 22/12 e aceitos com 'flow direto com release'",
+    "scope_in": [
+      "1. Cartao de pergunta: explicacao de cada opcao e resposta livre quando da para marcar varias",
+      "2. Cartao do plano do Claude Code: aceitar ou recusar o plano (ExitPlanMode)",
+      "3. QR de pareamento JSON {code,urls} do opencode pair/Desktop e dica de qual comando gera o QR",
+      "4. gzip nas atualizacoes ao vivo (e leituras JSON) no Android e no desktop",
+      "5. Quebra de linha nos blocos de codigo e tres textos errados (pasta apagada, 4 tipos de limite, aviso background-result)",
+      "6. Busca por titulo no servidor inteiro a partir da lista de conversas"
+    ],
+    "scope_out": [
+      "Avisos no celular/push, marca de outros projetos no menu, aprovacao de neto, arquivar/ocultar/filtrar arquivadas (#483), cota Go (ADR-066)",
+      "Mudancas em regras escritas que pedem ok do dono; aprendizados do AGENTS.md ainda nao aprovados"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-22T12:09:25Z",
+      "text": "Execucao: clone ~/work/cw247 (main, base 32329320f) + worktrees ~/work/cw247-cards (branch item-cards, senior: cartoes de pergunta e plano do Claude) e ~/work/cw247-ui (branch item-ui, senior: quebra de linha no codigo e busca no servidor). Eu faco no clone principal: QR JSON (PairingCandidate com varios enderecos, checagem antes de gastar o codigo, HarnessOption.pairingCommand), gzip no io_endpoint_transport e tres textos. issue-creator (pleno) em segundo plano cria as 6 issues. Depois: cherry-pick das branches, juntar ARB por chave, commit de fronteira, gate com TEST_TIMEOUT=20m, reviewer."
+    },
+    {
+      "at": "2026-12-22T12:23:03Z",
+      "text": "S3 no clone ~/work/cw247 (sem commit ainda): gzip (io_endpoint_transport, 27 testes ok; ao vivo 85% menos bytes, +1,5 ms mediana no mesmo evento), erros de limite, avisos de qualquer job, 404 de pasta (ao vivo: LocationNotFoundError) e QR JSON com varios enderecos (checa antes de gastar o codigo) implementados; BEHAVIOR.md e v2-plan §17 atualizados. Lab: scratchpad/lab247 (porta 47921, serve.sh). Junta de textos: scratchpad/net/arb_merge.py. Rodando: testes de pareamento/hosts."
+    },
+    {
+      "at": "2026-12-22T12:46:40Z",
+      "text": "12:34 UTC mercury travou e reiniciou (12:43), com 3 rodadas de flutter test simultaneas minhas, carga ~39 e swap 7/7; sem log de OOM, causa provavel. Codigo das 3 copias intacto (sem arquivos vazios/NUL, fsck ok); scratchpad e agentes perdidos. A partir daqui: testes pesados no neo (respondeu 12:47 UTC) em ~/cw247-tmp/<copia> via ~/work/tools/neo.sh, apagar no fim; se precisar rodar em mercury, so por ~/work/tools/heavy.sh (flock + MemoryMax 9G). opencode serve --service (pid 1026707) nao voltou depois do reinicio; o da porta 4096 voltou. Avisar o dono."
+    },
+    {
+      "at": "2026-12-22T12:48:35Z",
+      "text": "Correcao do registro de S3: flutter analyze do lote de rede apontou 4 avisos info, todos ja existentes antes (analysis_options.yaml:26 e a fixture web-managed-restart), nenhum em arquivo tocado. O gate usa orcamento de avisos (make analyze)."
+    },
+    {
+      "at": "2026-12-22T13:11:24Z",
+      "text": "Review rodada 1 disparada 13:13 UTC: job key codewalk-v247-20261222T1312Z-7c1e, review id rvw_20261222T131030Z_42f8f578, dir ~/work/cw247, saida em ~/work/logs/review1.json (indice). Helpers: CC-haiku-5.5-max, CC-opus-5.6-max-F, CC-sonnet-5.6-max-F, DeepSeek-41-flash-max, GPT-6-luna-max, GPT-6.3-astra-low-F, Gemini-helium-xhigh, SubqSavant-14-max-S. Nao editar ~/work/cw247 ate a rodada fechar. Pendencias para issue depois: campo external do OpenCode precisa de true na resposta; descricoes de texto/numero/segredo cortadas em 1 linha; renovar token de pareamento so aceita servidor 2.0.22."
+    },
+    {
+      "at": "2026-12-22T13:38:16Z",
+      "text": "Julgamento rodada 1: ACEITOS: 401/403 de estranho gastava o codigo (Opus W, Sonnet S) -> EndpointAssessment.fromHarness (_tag UnauthorizedError, conferido em 2.6.6); links na janela do plano (3 revisores); regra unica de lista/menu para string e singleSelect (Sonnet); pergunta longa de texto/segredo inteira (Sonnet); 1 parte por volta do event loop (Gemini); nota travada durante envio (Gemini); README do codewalk_net (Gemini). REJEITADOS: Unwrap some (Haiku: teste desfaz a quebra e passa); resume antes de drenar (DeepSeek critical: pausas do Dart sao contadas, 4 revisores e teste provam); rawType no controlador (padrao existente); radio com default (comportamento anterior). Frontier sem posicao rejeitada: sem dissenso. Correcoes tocam seguranca/concorrencia/interface: re-review obrigatoria."
+    },
+    {
+      "at": "2026-12-22T13:46:48Z",
+      "text": "Correcoes da rodada 1 commitadas (90a299605). Rodada 2 em andamento (~/work/logs/review2.json; op pendente op_895e59ca2f7b). Gate 2 no neo interrompido: neo saiu do ar ~13:40 UTC (causa desconhecida; avisar o dono e limpar ~/cw247-tmp la quando voltar). Gate final sera no SHA do squash: neo se voltar, senao mercury com heavy.sh, make check TEST_JOBS=4 TEST_TIMEOUT=30m + make v2-native-check, depois da review liberar memoria."
+    },
+    {
+      "at": "2026-12-22T13:47:24Z",
+      "text": "Julgamento rodada 2: ACEITOS nome acessivel dos campos digitados (5/5), nulo em _singleChoice (Gemini), fromHarness no v2-plan §17 (Haiku). REJEITADOS: guardar Timer do drain, regra por tipo para rotulos simples, rota legada. Posicoes das frontier (Opus, Sonnet) aceitas: sem dissenso. Correcoes locais de semantica/registro: SEM nova rodada; validar com testes focados e gate final."
+    },
+    {
+      "at": "2026-12-22T13:48:57Z",
+      "text": "Squash feito em ~/work/cw247: 56646a346 (arvore igual a revisada + .task-memory + release-notes/v2.47.0.md). Gate final em mercury via heavy.sh: ~/work/logs/gate3.log."
+    },
+    {
+      "at": "2026-12-22T13:52:00Z",
+      "text": "Achado: release v2.46.0 NUNCA publicada (run 51034542477: macOS 'not acquired by Runner', capacidade do GitHub; ultimo publicado v2.45.0). Nao vou reexecutar: a v2.47.0 contem tudo; notas da v2.47.0 ganham secao com o que era da v2.46.0 (commit so de texto depois do gate). Se o macOS da v2.47.0 falhar igual: gh run rerun <id> --failed. Issues de acompanhamento criadas: #656 (campo external), #657 (plano some depois de respondido)."
+    },
+    {
+      "at": "2026-12-22T16:50:33Z",
+      "text": "v2.47.0 etiquetada (fc335cfab) mas NAO publicada: create_v2_release.sh passava CHANGELOG.md (135 KB) como argumento unico > 128 KiB; v2.46.0 ja passava do limite. Corrigido por stdin com teste (falha no antigo), publicacao simulada ok com o changelog real. Precedente v2.27.1: publicar tudo como v2.47.1 (patch), notas em release-notes/v2.47.1.md. Sem review: correcao de 3 linhas em script, coberta por teste e simulacao."
+    },
+    {
+      "at": "2026-12-22T17:36:44Z",
+      "text": "CI de 9fbf9be3b verde (1a tentativa: clique perdido no smoke Linux 08b-updates; repeticao passou). v2.47.1 cortada: 93cc9cdca, tag enviada, watcher ligado. Dono perguntou se a release cobre tudo do OpenCode: respondido que nao, so os 6 itens; oferecido priorizar #288 e #287 (sem resposta ainda)."
+    },
+    {
+      "at": "2026-12-22T17:53:58Z",
+      "text": "Release v2.47.1 (run 51125032082): macOS 'not acquired by Runner' de novo (capacidade do GitHub); demais builds ok. Repetindo com gh run rerun --failed em laco (max 6, 10 min entre voltas, so com essa causa). neo voltou (nao reiniciou, era rede) e ~/cw247-tmp foi apagado la. opencode serve --service esta de pe (PID 65264)."
+    },
+    {
+      "at": "2026-12-22T18:46:12Z",
+      "text": "Dono (dirigindo, modo voz ate ele sair): 'Investiga proativamente e corrige se for preciso, mas eu quero essa nova versao'. Tentativas 1-3 do macOS da v2.47.1 sem maquina (macos-15); 4a na fila (laco b5eafyhjf continua). Sonda: branch temporaria probe-macos26 (worktree ~/work/cw247-probe, run 51139892953) constroi o mesmo app em macos-26; apagar branch e worktree no fim."
+    },
+    {
+      "at": "2026-12-22T22:11:46Z",
+      "text": "Completed milestone preserved at 2026-12-22T19:04:39Z by agent: delivered=Seis itens (#650-#655) no ar na v2.47.1, junto com o conteudo da v2.46.0 e v2.47.0, que nunca foram publicadas; script de publicacao corrigido (9fbf9be3b); follow-ups #656, #657 e issue da renovacao de acesso | validation=CI verde em e4edf5fbc e 9fbf9be3b; run 51125032082 publicou; latest = v2.47.1 | residual_risk=Nada foi testado em celular real; fila de macOS do GitHub pode atrasar releases futuras; .task-memory e o relatorio em plan/ estao sem commit; aprendizados aguardam ok do dono"
+    },
+    {
+      "at": "2026-12-22T22:11:46Z",
+      "text": "Continuation request: salva tudo no tm, vou retomar depois | reason: Pendencias diretas da entrega v2.47.1: respostas do dono e relatorio final por escrito"
+    },
+    {
+      "at": "2026-12-22T22:11:53Z",
+      "text": "ESTADO: v2.47.1 (93cc9cdca) publicada em 2026-12-22T19:02Z como latest, 5 apps; checkout do dono em main=93cc9cdca. #650-#655 fechadas; #656 (campo external) e #657 (plano some apos resposta) abertas; #529 comentada (renovar acesso). Clones, sonda macos-26, neo e ~/work apagados; scripts em ~/.local/share/codewalk-releases-opencode/ferramentas-v2.47 (apontam para ~/work, que nao existe mais). Codigo do #646 em ~/.local/share/codewalk-646. Sem commit: AGENTS.md, ROADMAP.md, skills-lock.json e SKILL.md (edicoes do dono, nao tocar), plan/14-opencode-releases-2026-10-a-12.md (relatorio pedido por ele) e .task-memory. Nada rodando. Nada testado em celular real."
+    },
+    {
+      "at": "2026-12-22T22:11:56Z",
+      "text": "ESPERANDO O DONO: (1) 'pode reescrever' = notas da v2.47.1 com OpenCode na frente: gh release edit v2.47.1 --notes-file, manter a 1a linha '> 📣' ate 300 caracteres e sem titulos '##'; nao editar CHANGELOG.md a mao. Motivo: ele achou que so falava de Claude Code; so #651 e exclusivo dele, #652 e #653 sao so OpenCode, #650/#654/#655 servem aos dois. (2) prioriza #288 e #287 (so dependem de tempo). (3) avisos no celular #309: servico de entrega (ntfy ou relay proprio) + aparelho real. (4) #479 marca de outro projeto no menu, muda regra escrita. (5) #483 arquivar, ocultar ou ambos. (6) cota do OpenCode Go: rever ADR-066. (7) commitar ou nao o relatorio em plan/."
+    },
+    {
+      "at": "2026-12-22T22:12:00Z",
+      "text": "APRENDIZADOS A APROVAR (AGENTS.md so com ok): a) testar contra um OpenCode descartavel e isolado, nunca o servidor do dono; b) listas fechadas por adaptador escondem agentes: Codex ficou sem cartao de pergunta; decidir por capacidade (hasInteractionCard); c) nunca rodar Flutter em paralelo em mercury (travou e reiniciou 12:34-12:43 UTC, causa provavel); usar neo, ou um por vez com teto de memoria; d) testes de tempo do harness_claude (script_locks 'promptly' <20 s) falham sob carga em mercury e passam na CI; tesseract precisa de OMP_THREAD_LIMIT=1 la; e) tag enviada nao e release publicada: conferir releases/latest (v2.46.0 falhou sem ninguem notar); f) macOS 'not acquired by Runner' = fila do GitHub: gh run rerun --failed; macos-26 constroi o mesmo app, mas esperou na mesma fila."
+    },
+    {
+      "at": "2026-12-22T22:12:03Z",
+      "text": "RELATORIO DEVIDO, por escrito: dono esta em MODO VOZ ate dizer 'sair do modo voz' (ai repetir a ultima resposta em texto normal). Revisores: melhores Opus 5.6 e Sonnet 5.6, depois Gemini helium (alto valor na rodada 1); Haiku 5.5 e DeepSeek 4.1 flash com alarmes falsos na 1 e uteis na 2; Subq Savant lento e com achado principal falso; GPT-6-luna e GPT-6.3-astra-low-F nao rodaram (limite do ChatGPT). Rodada 2: os 5 acharam a mesma regressao (nome acessivel). Contar tambem: mercury travou e reiniciou; neo ficou sem rede por horas (nao reiniciou); opencode serve --service voltou depois."
+    },
+    {
+      "at": "2026-12-23T04:41:38Z",
+      "text": "Cancelled: Substituida por ordem do dono em 2026-12-23 ('Vamos criar uma TM nova ... Registra tudo na nova TM'). Entrega ja publicada: v2.47.1 com #650-#655. Sobras levadas para a TM nova: notas da v2.47.1, aprendizados sem aprovacao e relatorio de revisores. A proxima frente passou a ser as issues #658-#701."
+    }
+  ],
+  "generation": 40,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [],
+  "request": {
+    "bytes": 23,
+    "path": "requests/tm_20261222T120529Z_17d8e3d4.txt",
+    "sha256": "78a3fff65b3a94c5f788c1affbf492355910e29099b1ea6ce1a74307471484df"
+  },
+  "risks": [],
+  "schema": 1,
+  "started_at": "2026-12-22T12:05:29Z",
+  "status": "cancelled",
+  "task_id": "tm_20261222T120529Z_17d8e3d4",
+  "title": "v2.47.0: seis itens do relatorio OpenCode x CodeWalk (flow com release)",
+  "updated_at": "2026-12-23T04:41:38Z",
+  "validations": [
+    {
+      "at": "2026-12-22T13:26:42Z",
+      "check": "Gate completo no neo em 139c48b6b (clone limpo): make check TEST_JOBS=16 + make v2-native-check",
+      "criterion": null,
+      "evidence": "make check 0 e v2-native-check 0; 3890 testes do app e todas as suites dos pacotes verdes; ~/work/logs/gate1.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-22T14:11:24Z",
+      "check": "Gate final em mercury no SHA 56646a346 (make check -j4 + v2-native-check)",
+      "criterion": null,
+      "evidence": "2 falhas por disputa de CPU: codex_live_app_test 'a slot closes...' (passou 3/3 isolado; arquivos do Codex intocados) e OCR tesseract 15 s em test_v2_linux_preview (pitfall conhecido). analyze/coverage-tools/release-tools ok. Refazendo tudo em 4 partes: ~/work/logs/gate4.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-22T15:25:29Z",
+      "check": "Gate final em mercury, SHA 56646a346, em partes",
+      "criterion": null,
+      "evidence": "Suite do app 3909 testes ok em 4 partes (gate4.log); analyze/coverage-tools/release-tools ok (gate3.log); test-v2-tools ok com OMP_THREAD_LIMIT=1 (tesseract disputa CPU); guarda de arquitetura ok (found.log). harness_claude teve 3 timeouts sob carga ~13, 3/3 ok isolados. Rodando todas as suites dos pacotes com -j 2: ~/work/logs/pkgs.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-22T19:04:16Z",
+      "check": "Seis itens com testes",
+      "criterion": "C1",
+      "evidence": "56646a346: suites novas em session_form_options, session_plan_card, pairing_addresses, io_endpoint_transport, code_wrap; conferido ao vivo no OpenCode 2.6.6 (QR, gzip, 404)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-22T19:04:18Z",
+      "check": "Gate no SHA da release",
+      "criterion": "C2",
+      "evidence": "CI completa verde em e4edf5fbc e 9fbf9be3b (93cc9cdca so muda versao e changelog). Local em mercury: app 3909 ok em partes; harness_claude so com timeouts sob carga, verde na CI. Na 1a CI de 9fbf9be3b o smoke Linux perdeu um clique; repeticao passou",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-22T19:04:19Z",
+      "check": "Review sem achado aceito pendente",
+      "criterion": "C3",
+      "evidence": "2 rodadas, 8 correcoes aplicadas (56646a346); sessoes dos helpers fechadas. A correcao do script de release (9fbf9be3b) nao passou por review: 3 linhas, teste que falhava antes e publicacao real ok",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-22T19:04:21Z",
+      "check": "Release publicada",
+      "criterion": "C4",
+      "evidence": "v2.47.0 etiquetada mas nao publicada; v2.47.1 (93cc9cdca) publicada em 2026-12-22T19:02:36Z como latest, 5 apps + manifesto + SHA256SUMS, run 51125032082 na 4a tentativa (macos-15 sem maquina nas 3 primeiras). Sonda em macos-26 construiu o mesmo app com sucesso",
+      "outcome": "pass"
+    }
+  ]
+}
