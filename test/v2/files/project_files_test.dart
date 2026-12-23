@@ -790,15 +790,19 @@ void main() {
       final files = project()
         ..folders[null] = [
           ('logo.png', FileKind.file),
+          ('data.bin', FileKind.file),
           ('gone.txt', FileKind.file),
           ('big.log', FileKind.file),
         ]
+        ..contents['data.bin'] = [1, 0, 2]
         ..contents['big.log'] = List.filled(ProjectFileText.maxBytes + 1, 0x61);
       await tester.pumpWidget(host(ProjectFilesView(files: files)));
       await tester.pumpAndSettle();
       final l = V2LocalizationsEn();
       for (final (name, text) in [
+        // Named a picture, but no whole signature of one.
         ('logo.png', l.filesBinary),
+        ('data.bin', l.filesBinary),
         ('gone.txt', l.filesNotFound),
         ('big.log', l.filesTooLarge),
       ]) {

@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show TextEditingController, TextRange;
 
+import '../../shared/rendering/markdown_image_loader.dart';
+import '../../shared/rendering/markdown_image_source.dart';
 import '../../shared/sessions/session_project_files.dart';
+import 'project_file_media.dart';
 import 'project_file_text.dart';
 import 'project_files_controller.dart';
 
@@ -22,12 +25,21 @@ enum ProjectFileReadOnlyReason {
 final class ProjectFileTab {
   ProjectFileTab({
     required this.path,
+    this.media,
     this.loading = true,
     this.initialLine,
     this.initialColumn,
   });
 
   final String path;
+
+  /// What its name says it shows as (#690); null for text and the rest.
+  final ProjectFileMediaKind? media;
+
+  /// The picture shown, only while this tab is the active one.
+  MarkdownImageData? picture;
+  MarkdownImageFailure? pictureFailure;
+
   bool loading;
   ProjectFileText? text;
   ProjectFileFailure? readFailure;
@@ -53,6 +65,15 @@ final class ProjectFileTab {
   int? _cachedDraftByteLength;
 
   void invalidateDraftByteLength() => _cachedDraftByteLength = null;
+
+  /// A picture whose bytes were let go of while another tab was shown.
+  bool get _needsPicture =>
+      media == ProjectFileMediaKind.image &&
+      !loading &&
+      picture == null &&
+      pictureFailure == null &&
+      readFailure == null &&
+      text == null;
 
   bool get hasLoadedText => !loading && readFailure == null && text != null;
   bool get isDirty => hasLoadedText && draftText != savedText;
@@ -118,6 +139,7 @@ class ProjectFileEditorController extends ChangeNotifier {
     ProjectFileWriter? writer,
     bool writesEnabled = false,
     bool autosave = false,
+    this.playsAudio = false,
     this.autosaveDelay = const Duration(seconds: 30),
   }) : _writer = writer,
        _writesEnabled = writesEnabled,
@@ -125,6 +147,9 @@ class ProjectFileEditorController extends ChangeNotifier {
 
   final ProjectFiles files;
   final Duration autosaveDelay;
+
+  /// Whether this platform plays audio; without it one is a binary file.
+  final bool playsAudio;
   late final bool windows = !files.root.startsWith('/');
 
   ProjectFileWriter? _writer;
@@ -198,7 +223,7 @@ class ProjectFileEditorController extends ChangeNotifier {
     if (_disposed) return;
     final existing = tabOf(path);
     if (existing != null) {
-      _activePath = existing.path;
+      _show(existing.path);
       if (line != null) {
         existing.initialLine = line;
         existing.initialColumn = column;
@@ -208,13 +233,28 @@ class ProjectFileEditorController extends ChangeNotifier {
     }
     final tab = ProjectFileTab(
       path: path,
+      media: projectFileMediaKind(
+        projectFileName(path, windows: windows),
+        audio: playsAudio,
+      ),
       loading: true,
       initialLine: line,
       initialColumn: column,
     );
     _tabs.add(tab);
-    _activePath = tab.path;
+    _show(tab.path);
     _loadTab(tab);
+  }
+
+  /// Moves to the tab at [path]. Only the active one keeps the bytes of its
+  /// picture, so open pictures do not pile up in memory.
+  void _show(String? path) {
+    _activePath = path;
+    for (final tab in _tabs) {
+      if (tab.path != path) tab.picture = null;
+    }
+    final active = activeTab;
+    if (active != null && active._needsPicture) _loadTab(active);
   }
 
   /// Lets [path] show formatted again after a link to a line, or its blank
@@ -234,7 +274,7 @@ class ProjectFileEditorController extends ChangeNotifier {
     if (_disposed) return;
     final existing = tabOf(path);
     if (existing == null || _activePath == existing.path) return;
-    _activePath = existing.path;
+    _show(existing.path);
     _notify();
   }
 
@@ -251,10 +291,22 @@ class ProjectFileEditorController extends ChangeNotifier {
   void _loadTab(ProjectFileTab tab) {
     final key = _canonical(tab.path);
     _reads.remove(key)?.cancel();
-    final read = files.read(tab.path, maxBytes: ProjectFileText.maxBytes);
+    // Audio is read when it is played.
+    if (tab.media == ProjectFileMediaKind.audio) {
+      tab.loading = false;
+      _notify();
+      return;
+    }
+    final picture = tab.media == ProjectFileMediaKind.image;
+    final read = files.read(
+      tab.path,
+      maxBytes: picture ? maxMarkdownImageBytes : ProjectFileText.maxBytes,
+    );
     _reads[key] = read;
     tab
       ..loading = true
+      ..picture = null
+      ..pictureFailure = null
       ..readFailure = null
       ..saveFailure = null;
     _notify();
@@ -263,6 +315,10 @@ class ProjectFileEditorController extends ChangeNotifier {
         (bytes) {
           if (!identical(_reads[key], read) || _disposed) return;
           _reads.remove(key);
+          if (picture && _takePicture(tab, bytes.bytes)) {
+            _notify();
+            return;
+          }
           final decoded = ProjectFileText.decode(
             projectFileName(tab.path, windows: windows),
             bytes.bytes,
@@ -285,15 +341,40 @@ class ProjectFileEditorController extends ChangeNotifier {
         onError: (Object error) {
           if (!identical(_reads[key], read) || _disposed) return;
           _reads.remove(key);
-          tab
-            ..loading = false
-            ..readFailure = error is ProjectFileException
-                ? error.failure
-                : ProjectFileFailure.unavailable;
+          final failure = error is ProjectFileException
+              ? error.failure
+              : ProjectFileFailure.unavailable;
+          tab.loading = false;
+          if (picture && failure == ProjectFileFailure.tooLarge) {
+            tab.pictureFailure = MarkdownImageFailure.tooLarge;
+          } else {
+            tab.readFailure = failure;
+          }
           _notify();
         },
       ),
     );
+  }
+
+  /// Shows [bytes] as the picture their name says, or says why not. False
+  /// when they are none, such as a Git LFS pointer: those read as any other
+  /// file, within its own limit.
+  bool _takePicture(ProjectFileTab tab, Uint8List bytes) {
+    if (markdownImageMime(bytes) == null) {
+      if (bytes.length <= ProjectFileText.maxBytes) return false;
+      tab.readFailure = ProjectFileFailure.tooLarge;
+    } else {
+      try {
+        final picture = validateMarkdownImageBytes(bytes);
+        if (_activePath == tab.path) tab.picture = picture;
+      } on MarkdownImageException catch (error) {
+        tab.pictureFailure = error.failure;
+      }
+    }
+    tab
+      ..loading = false
+      ..text = null;
+    return true;
   }
 
   /// Applies a local editor text update to [path], marking it dirty and
@@ -525,10 +606,10 @@ class ProjectFileEditorController extends ChangeNotifier {
     _cancelAutosave(removed.path);
     if (_activePath == removed.path) {
       if (_tabs.isEmpty) {
-        _activePath = null;
+        _show(null);
       } else {
         final nextIndex = index >= _tabs.length ? _tabs.length - 1 : index;
-        _activePath = _tabs[nextIndex].path;
+        _show(_tabs[nextIndex].path);
       }
     }
     _notify();

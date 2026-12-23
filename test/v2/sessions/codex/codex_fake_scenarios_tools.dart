@@ -276,6 +276,23 @@ void _fakeCodexTools() {
       utf8.decode((await files.read('link.txt', maxBytes: 100).result).bytes),
       'outside\n',
     );
+    // A size this server does not tell is never risked past 8 MiB: the file
+    // would come in one message that could end the shared link.
+    fake.hidesFileSizes = true;
+    final reads = fake.receivedCount('fs/readFile');
+    await expectLater(
+      files.read('a.txt', maxBytes: 8 * 1024 * 1024 + 1).result,
+      throwsA(
+        isA<ProjectFileException>().having(
+          (e) => e.failure,
+          'failure',
+          ProjectFileFailure.incompatible,
+        ),
+      ),
+    );
+    expect(fake.receivedCount('fs/readFile'), reads);
+    await files.read('a.txt', maxBytes: 8 * 1024 * 1024).result;
+    expect(fake.receivedCount('fs/readFile'), reads + 1);
   });
 
   test(

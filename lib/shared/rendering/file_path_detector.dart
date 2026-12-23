@@ -69,6 +69,9 @@ class FilePathDetector {
     'env', 'lock', 'csv', 'sql',
     // Markup / docs
     'md', 'rst', 'txt', 'adoc', 'org',
+    // Pictures and audio, which Files shows and plays (#690)
+    'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg',
+    'mp3', 'm4a', 'wav', 'ogg', 'opus', 'flac', 'aac',
     // Protobuf / IDL
     'proto', 'thrift',
     // Docker / CI

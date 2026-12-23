@@ -55,6 +55,7 @@ final class CodexProjectFiles implements ProjectFiles {
   CodexProjectFiles(this._server, this.root, this._usable);
   final CodexServer _server;
   final bool Function() _usable;
+  static const _maxUnknownSize = 8 * 1024 * 1024;
   @override
   final String root;
   @override
@@ -119,6 +120,12 @@ final class CodexProjectFiles implements ProjectFiles {
     }
     if ((info.size ?? 0) > maxBytes) {
       throw const ProjectFileException(ProjectFileFailure.tooLarge);
+    }
+    // The file comes whole in one message, and one over 64 MiB ends the link
+    // every conversation of the server shares: a size this server does not
+    // tell is not risked past what a viewer or a picture reads.
+    if (info.size == null && maxBytes > _maxUnknownSize) {
+      throw const ProjectFileException(ProjectFileFailure.incompatible);
     }
     final bytes = await codexReadFile(_server, at);
     if (bytes.length > maxBytes) {

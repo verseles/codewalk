@@ -2804,6 +2804,7 @@
   "filesShowSource": "显示源文本",
   "filesShowFormatted": "显示排版效果",
   "filesTooLongFormatted": "此文件过长，无法显示排版效果；当前显示源文本",
+  "filesAudioTooLarge": "此音频超过 20 MB，无法在此播放",
   "markdownImageLoadFailed": "无法加载图片",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

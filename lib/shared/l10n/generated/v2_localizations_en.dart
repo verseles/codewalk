@@ -3685,6 +3685,10 @@ class V2LocalizationsEn extends V2Localizations {
       'This file is too long to show formatted; this is its source';
 
   @override
+  String get filesAudioTooLarge =>
+      'This audio is larger than 20 MB and cannot be played here';
+
+  @override
   String get markdownImageLoadFailed => 'Couldn’t load image';
 
   @override

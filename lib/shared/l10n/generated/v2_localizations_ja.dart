@@ -3528,6 +3528,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesTooLongFormatted => 'このファイルは長すぎるため整形表示できません。ソースを表示しています';
 
   @override
+  String get filesAudioTooLarge => 'この音声は 20 MB を超えるため、ここでは再生できません';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

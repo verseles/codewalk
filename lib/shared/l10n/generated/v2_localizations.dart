@@ -6430,6 +6430,12 @@ abstract class V2Localizations {
   /// **'This file is too long to show formatted; this is its source'**
   String get filesTooLongFormatted;
 
+  /// A project audio file over the playback limit in the files viewer (#690)
+  ///
+  /// In en, this message translates to:
+  /// **'This audio is larger than 20 MB and cannot be played here'**
+  String get filesAudioTooLarge;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

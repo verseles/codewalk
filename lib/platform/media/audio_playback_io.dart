@@ -190,6 +190,7 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
       'audio/wav' || 'audio/x-wav' => 'wav',
       'audio/ogg' => 'ogg',
       'audio/aac' => 'aac',
+      'audio/flac' => 'flac',
       'audio/mp4' || 'audio/m4a' => 'm4a',
       _ => 'mp3',
     };

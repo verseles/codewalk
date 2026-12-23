@@ -23,6 +23,7 @@ NEW_KEYS = (
     "filesShowSource",
     "filesShowFormatted",
     "filesTooLongFormatted",
+    "filesAudioTooLarge",
 )
 
 COPY = {
@@ -49,6 +50,7 @@ COPY = {
         "Show source",
         "Show formatted",
         "This file is too long to show formatted; this is its source",
+        "This audio is larger than 20 MB and cannot be played here",
     ),
     "pt": (
         "Arquivos",
@@ -73,6 +75,7 @@ COPY = {
         "Mostrar o código-fonte",
         "Mostrar formatado",
         "Este arquivo é longo demais para ser exibido formatado; este é o código-fonte",
+        "Este áudio tem mais de 20 MB e não pode ser reproduzido aqui",
     ),
     "es": (
         "Archivos",
@@ -97,6 +100,7 @@ COPY = {
         "Mostrar el código fuente",
         "Mostrar con formato",
         "Este archivo es demasiado largo para mostrarse con formato; este es el código fuente",
+        "Este audio supera los 20 MB y no se puede reproducir aquí",
     ),
     "fr": (
         "Fichiers",
@@ -121,6 +125,7 @@ COPY = {
         "Afficher la source",
         "Afficher mis en forme",
         "Ce fichier est trop long pour être mis en forme ; voici sa source",
+        "Cet audio dépasse 20 Mo et ne peut pas être lu ici",
     ),
     "de": (
         "Dateien",
@@ -145,6 +150,7 @@ COPY = {
         "Quelltext anzeigen",
         "Formatiert anzeigen",
         "Diese Datei ist zu lang für die formatierte Ansicht; dies ist ihr Quelltext",
+        "Dieses Audio ist größer als 20 MB und kann hier nicht abgespielt werden",
     ),
     "it": (
         "File",
@@ -169,6 +175,7 @@ COPY = {
         "Mostra il sorgente",
         "Mostra formattato",
         "Questo file è troppo lungo per essere mostrato formattato; questo è il sorgente",
+        "Questo audio supera i 20 MB e non può essere riprodotto qui",
     ),
     "ru": (
         "Файлы",
@@ -193,6 +200,7 @@ COPY = {
         "Показать исходный текст",
         "Показать с форматированием",
         "Этот файл слишком длинный для показа с форматированием; это его исходный текст",
+        "Это аудио больше 20 МБ, его нельзя воспроизвести здесь",
     ),
     "ja": (
         "ファイル",
@@ -217,6 +225,7 @@ COPY = {
         "ソースを表示",
         "整形して表示",
         "このファイルは長すぎるため整形表示できません。ソースを表示しています",
+        "この音声は 20 MB を超えるため、ここでは再生できません",
     ),
     "ko": (
         "파일",
@@ -241,6 +250,7 @@ COPY = {
         "원본 보기",
         "서식 적용해 보기",
         "이 파일은 너무 길어 서식을 적용해 표시할 수 없습니다. 원본을 표시합니다",
+        "이 오디오는 20MB보다 커서 여기에서 재생할 수 없습니다",
     ),
     "zh": (
         "文件",
@@ -265,6 +275,7 @@ COPY = {
         "显示源文本",
         "显示排版效果",
         "此文件过长，无法显示排版效果；当前显示源文本",
+        "此音频超过 20 MB，无法在此播放",
     ),
     "ar": (
         "الملفات",
@@ -289,6 +300,7 @@ COPY = {
         "عرض النص المصدر",
         "عرض منسّق",
         "هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر",
+        "هذا المقطع الصوتي أكبر من 20 ميغابايت ولا يمكن تشغيله هنا",
     ),
     "ur": (
         "فائلیں",
@@ -313,6 +325,7 @@ COPY = {
         "سورس دکھائیں",
         "فارمیٹ کے ساتھ دکھائیں",
         "یہ فائل فارمیٹ کے ساتھ دکھانے کے لیے بہت لمبی ہے؛ یہ اس کا سورس ہے",
+        "یہ آڈیو 20 MB سے بڑی ہے اور یہاں نہیں چلائی جا سکتی",
     ),
     "hi": (
         "फ़ाइलें",
@@ -337,6 +350,7 @@ COPY = {
         "सोर्स दिखाएँ",
         "फ़ॉर्मैट के साथ दिखाएँ",
         "यह फ़ाइल फ़ॉर्मैट के साथ दिखाने के लिए बहुत लंबी है; यह इसका सोर्स है",
+        "यह ऑडियो 20 MB से बड़ा है और यहाँ नहीं चलाया जा सकता",
     ),
     "bn": (
         "ফাইল",
@@ -361,6 +375,7 @@ COPY = {
         "সোর্স দেখান",
         "ফরম্যাট করে দেখান",
         "ফরম্যাট করে দেখানোর জন্য এই ফাইলটি খুব দীর্ঘ; এটি এর সোর্স",
+        "এই অডিওটি 20 MB-এর বেশি, তাই এখানে চালানো যায় না",
     ),
 }
 

@@ -3648,6 +3648,10 @@ class V2LocalizationsAr extends V2Localizations {
       'هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر';
 
   @override
+  String get filesAudioTooLarge =>
+      'هذا المقطع الصوتي أكبر من 20 ميغابايت ولا يمكن تشغيله هنا';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

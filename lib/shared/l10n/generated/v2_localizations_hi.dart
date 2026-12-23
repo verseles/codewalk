@@ -3683,6 +3683,10 @@ class V2LocalizationsHi extends V2Localizations {
       'यह फ़ाइल फ़ॉर्मैट के साथ दिखाने के लिए बहुत लंबी है; यह इसका सोर्स है';
 
   @override
+  String get filesAudioTooLarge =>
+      'यह ऑडियो 20 MB से बड़ा है और यहाँ नहीं चलाया जा सकता';
+
+  @override
   String get markdownImageLoadFailed => 'इमेज लोड नहीं हो सकी';
 
   @override

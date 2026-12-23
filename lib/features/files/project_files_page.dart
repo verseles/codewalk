@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
+import '../../shared/media/audio_playback.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/theme/app_theme.dart';
@@ -157,6 +159,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       writesEnabled: _resolvedWritesEnabled,
       autosave: _resolvedAutosave,
       autosaveDelay: widget.autosaveDelay,
+      playsAudio: context.read<AudioPlaybackPort?>()?.supported ?? false,
     );
     if (widget.initialFile case final file?) {
       editor.open(file, line: widget.initialLine, column: widget.initialColumn);

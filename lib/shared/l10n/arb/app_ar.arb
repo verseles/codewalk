@@ -2803,6 +2803,7 @@
   "filesShowSource": "عرض النص المصدر",
   "filesShowFormatted": "عرض منسّق",
   "filesTooLongFormatted": "هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر",
+  "filesAudioTooLarge": "هذا المقطع الصوتي أكبر من 20 ميغابايت ولا يمكن تشغيله هنا",
   "markdownImageLoadFailed": "تعذّر تحميل الصورة",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

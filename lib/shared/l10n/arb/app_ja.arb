@@ -2804,6 +2804,7 @@
   "filesShowSource": "ソースを表示",
   "filesShowFormatted": "整形して表示",
   "filesTooLongFormatted": "このファイルは長すぎるため整形表示できません。ソースを表示しています",
+  "filesAudioTooLarge": "この音声は 20 MB を超えるため、ここでは再生できません",
   "markdownImageLoadFailed": "画像を読み込めませんでした",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

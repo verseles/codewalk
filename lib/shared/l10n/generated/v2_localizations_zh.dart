@@ -3472,6 +3472,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesTooLongFormatted => '此文件过长，无法显示排版效果；当前显示源文本';
 
   @override
+  String get filesAudioTooLarge => '此音频超过 20 MB，无法在此播放';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

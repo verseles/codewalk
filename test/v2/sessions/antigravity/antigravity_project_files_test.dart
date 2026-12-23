@@ -185,6 +185,25 @@ void main() {
     expect(AntigravityFileMentions.capabilities(available: false), isEmpty);
   });
 
+  test('Files lists what mentions skip, and walks no heavy tree', () async {
+    for (final dir in ['.git', 'node_modules', 'build']) {
+      await Directory('$root/$dir').create();
+      await File('$root/$dir/readme.pdf').writeAsString('inside');
+    }
+    await File('$root/readme.pdf').writeAsString('%PDF-');
+    expect(
+      (await files.list().result).map((entry) => entry.ref.path),
+      unorderedEquals(['src', 'node_modules', 'build', 'readme.pdf']),
+    );
+    expect((await files.find('readme').result).map((entry) => entry.ref.path), [
+      'readme.pdf',
+      'src/readme.md',
+    ]);
+    expect((await files.find('build').result).map((entry) => entry.ref.path), [
+      'build',
+    ]);
+  });
+
   test('denies the CodeWalk state root from a home project', () async {
     final home = Directory('${temp.path}/home')..createSync();
     final state = Directory('${home.path}/.local/state/codewalk/antigravity')

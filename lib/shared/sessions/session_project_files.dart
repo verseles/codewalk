@@ -70,6 +70,13 @@ abstract interface class SessionProjectFilesSource {
   ProjectFiles? projectFiles(String root);
 }
 
+/// A live session whose `@` suggestions list less than its project holds
+/// (no binary files, no build folders); others suggest [projectFiles].
+abstract interface class SessionMentionFilesSource {
+  /// As [SessionProjectFilesSource.projectFiles], for the composer (#690).
+  ProjectFiles? mentionFiles(String root);
+}
+
 /// The files of one project root across a session's leases: each call goes
 /// to the port [resolve] gives at that moment, so a reconnect does not end a
 /// browser; while none is given, a read fails as [ProjectFileFailure.stale].

@@ -143,7 +143,8 @@ void _fsGetMetadata(
     'isSymlink': node.linkTarget != null,
     'createdAtMs': node.createdMs,
     'modifiedAtMs': node.modifiedMs,
-    'sizeBytes': resolved.directory || resolved.bytes == null
+    'sizeBytes':
+        codex.hidesFileSizes || resolved.directory || resolved.bytes == null
         ? null
         : resolved.bytes!.length,
   });

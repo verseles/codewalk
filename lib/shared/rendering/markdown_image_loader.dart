@@ -54,6 +54,14 @@ final class MarkdownImageData {
   final int height;
 }
 
+/// The type of [bytes] when their signature is one of a picture shown here;
+/// null for anything else, whatever its name (#690).
+String? markdownImageMime(Uint8List bytes) {
+  final head = bytes.length > 64 ? Uint8List.sublistView(bytes, 0, 64) : bytes;
+  final mime = sniffAttachmentMime(head, byteSize: bytes.length);
+  return allowedMarkdownImageMimes.contains(mime) ? mime : null;
+}
+
 /// Validates [bytes] by magic-byte signature, byte cap, and probed pixel area
 /// before any Flutter image decode is attempted (#561).
 MarkdownImageData validateMarkdownImageBytes(
@@ -67,9 +75,8 @@ MarkdownImageData validateMarkdownImageBytes(
   if (bytes.length > maxBytes) {
     throw const MarkdownImageException(MarkdownImageFailure.tooLarge);
   }
-  final head = bytes.length > 64 ? Uint8List.sublistView(bytes, 0, 64) : bytes;
-  final mime = sniffAttachmentMime(head, byteSize: bytes.length);
-  if (!allowedMarkdownImageMimes.contains(mime)) {
+  final mime = markdownImageMime(bytes);
+  if (mime == null) {
     throw const MarkdownImageException(MarkdownImageFailure.invalidImage);
   }
   final dims = probeImageDimensions(bytes, mime);

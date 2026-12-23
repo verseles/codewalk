@@ -2804,6 +2804,7 @@
   "filesShowSource": "Quelltext anzeigen",
   "filesShowFormatted": "Formatiert anzeigen",
   "filesTooLongFormatted": "Diese Datei ist zu lang für die formatierte Ansicht; dies ist ihr Quelltext",
+  "filesAudioTooLarge": "Dieses Audio ist größer als 20 MB und kann hier nicht abgespielt werden",
   "markdownImageLoadFailed": "Bild konnte nicht geladen werden",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

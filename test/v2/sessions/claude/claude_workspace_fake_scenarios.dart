@@ -297,40 +297,57 @@ void defineFakeClaudeWorkspaceScenarios() {
           handle.fileCapabilities[FileCapabilities.write]?.isAvailable,
           isTrue,
         );
-        final listed = await files.list().result;
+        // The Files browser lists all the project holds; it only does not
+        // walk a large tree in a search (#690).
+        File('$root/shot.png').writeAsBytesSync(_png);
+        final all = (await files.list().result).map((entry) => entry.ref.path);
+        expect(all, containsAll(['a.txt', 'src', 'shot.png', 'node_modules']));
+        expect(
+          (await files.find('shot').result).map((entry) => entry.ref.path),
+          ['shot.png'],
+        );
+        expect(
+          (await files.find('node').result).map((entry) => entry.ref.path),
+          ['node_modules'],
+        );
+        expect(await files.find('readme').result, isEmpty);
+
+        expect(handle.mentionFiles('/elsewhere'), isNull);
+        final mentions = handle.mentionFiles(root)!;
+        final listed = await mentions.list().result;
         expect(
           listed.map((entry) => entry.ref.path),
           containsAll(['a.txt', 'src/']),
         );
         expect(
           listed.map((entry) => entry.ref.path),
-          isNot(contains('node_modules/')),
+          isNot(anyOf(contains('node_modules/'), contains('shot.png'))),
         );
         expect(
           listed.where((entry) => entry.ref.path.endsWith('/')),
           isNotEmpty,
         );
         expect(
-          (await files.list(path: 'src').result)
+          (await mentions.list(path: 'src').result)
               .map((entry) => entry.ref.path)
               .single,
           'src/note.md',
         );
         expect(
-          (await files.find('note').result).map((entry) => entry.ref.path),
+          (await mentions.find('note').result).map((entry) => entry.ref.path),
           ['src/note.md'],
         );
         expect(
-          (await files.find('readme').result),
+          (await mentions.find('readme').result),
           isEmpty,
           reason: 'the live completion search skips large trees',
         );
-        final srcMatches = (await files.find('src').result)
+        final srcMatches = (await mentions.find('src').result)
             .map((entry) => entry.ref.path)
             .toList();
         expect(srcMatches.first, 'src/');
         expect(srcMatches, contains('src/note.md'));
-        final allSuggestions = await files.find('').result;
+        final allSuggestions = await mentions.find('').result;
         expect(
           allSuggestions.map((entry) => entry.ref.path),
           containsAll(['a.txt', 'src/']),
@@ -426,6 +443,7 @@ void defineFakeClaudeWorkspaceScenarios() {
 
         handle.close();
         expect(handle.projectFiles(root), isNull);
+        expect(handle.mentionFiles(root), isNull);
         expect(handle.projectFileWriter(root), isNull);
         expect(handle.fileCapabilities, isEmpty);
       },

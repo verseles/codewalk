@@ -12,9 +12,12 @@ import '../../shared/rendering/render_highlight_theme.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/theme/opencode_theme_presets.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../../shared/widgets/image_bytes_lightbox.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
 import 'project_file_markdown.dart';
+import 'project_file_media.dart';
+import 'project_file_notice.dart';
 import 'project_file_text.dart';
 import 'project_files_controller.dart';
 
@@ -469,34 +472,47 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
     final tab = widget.tab;
     if (tab.loading) return const Center(child: AppIndeterminateRing());
     if (tab.readFailure case final failure?) {
-      final retry = switch (failure) {
-        ProjectFileFailure.notFound ||
-        ProjectFileFailure.tooLarge ||
-        ProjectFileFailure.invalid => false,
-        _ => true,
-      };
-      return _CenterNotice(
+      return ProjectFileNotice(
         text: readFailureText(l, failure),
-        action: retry
-            ? TextButton(
-                key: const ValueKey('files-retry-file'),
-                onPressed: () => widget.onRetryRead(tab.path),
-                child: Text(l.filesRetry),
-              )
+        onRetry: readMayPass(failure)
+            ? () => widget.onRetryRead(tab.path)
             : null,
       );
     }
+    if (tab.media == ProjectFileMediaKind.audio) {
+      return ProjectFileAudioView(files: widget.editor.files, path: tab.path);
+    }
+    if (tab.pictureFailure case final failure?) {
+      return ProjectFileNotice(text: pictureFailureText(l, failure));
+    }
+    if (tab.picture case final picture?) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Semantics(
+          image: true,
+          label: projectFileName(tab.path, windows: widget.editor.windows),
+          child: ImageBytesZoomView(
+            key: const ValueKey('files-picture'),
+            bytes: picture.bytes,
+            mimeType: picture.mimeType,
+            probedDimensions: (width: picture.width, height: picture.height),
+          ),
+        ),
+      );
+    }
 
-    final text = tab.text!;
+    final text = tab.text;
+    // A picture let go of while another file showed is read again.
+    if (text == null) return const Center(child: AppIndeterminateRing());
     switch (text.kind) {
       case ProjectFileTextKind.empty:
         if (!editable && !tab.isDirty) {
-          return _CenterNotice(text: l.filesEmptyFile);
+          return ProjectFileNotice(text: l.filesEmptyFile);
         }
       case ProjectFileTextKind.binary:
-        return _CenterNotice(text: l.filesBinary);
+        return ProjectFileNotice(text: l.filesBinary);
       case ProjectFileTextKind.unknownEncoding:
-        return _CenterNotice(text: l.filesUnknownEncoding);
+        return ProjectFileNotice(text: l.filesUnknownEncoding);
       case ProjectFileTextKind.text:
         break;
     }
@@ -664,13 +680,6 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
   }
 }
 
-String readFailureText(V2Localizations l, ProjectFileFailure failure) =>
-    switch (failure) {
-      ProjectFileFailure.tooLarge => l.filesTooLarge,
-      ProjectFileFailure.notFound => l.filesNotFound,
-      _ => l.filesReadFailed,
-    };
-
 String writeFailureText(V2Localizations l, ProjectFileWriteFailure failure) =>
     switch (failure) {
       ProjectFileWriteFailure.conflict => l.filesSaveConflict,
@@ -681,27 +690,3 @@ String writeFailureText(V2Localizations l, ProjectFileWriteFailure failure) =>
       ProjectFileWriteFailure.unsupported => l.filesReadOnlyUnsupported,
       _ => l.filesSaveFailed,
     };
-
-class _CenterNotice extends StatelessWidget {
-  const _CenterNotice({required this.text, this.action});
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          if (action case final action?) ...[const SizedBox(height: 8), action],
-        ],
-      ),
-    ),
-  );
-}

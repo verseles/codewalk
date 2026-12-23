@@ -54,6 +54,9 @@ final class FakeCodex implements CodexUnderTest {
   /// Ignores replies to server requests, leaving their requests open.
   bool holdClientReplies = false;
 
+  /// Tells no file sizes, as older servers.
+  bool hidesFileSizes = false;
+
   /// Holds the next process/spawn until completed.
   Completer<void>? spawnGate;
 

@@ -33,6 +33,9 @@ final class OpenCodeProjectFileReader {
   }
 
   final EndpointHttpTransport transport;
+
+  /// How long the answer may take to start, and then how long it may stay
+  /// silent: a large file on a slow link takes as long as it needs (#690).
   final Duration deadline;
   bool _disposed = false;
 
@@ -113,6 +116,7 @@ final class OpenCodeProjectFileReader {
       if (current.statusCode != 200) {
         throw openCodeStatusError(current.statusCode);
       }
+      timer.cancel();
       // A declared length over the cap fails before any byte is kept.
       final declared = int.tryParse(current.header('content-length') ?? '');
       if (declared != null && declared > maxBytes) {

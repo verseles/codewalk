@@ -4551,6 +4551,10 @@
   "@filesTooLongFormatted": {
     "description": "Formatted Markdown in the project files viewer (#689)"
   },
+  "filesAudioTooLarge": "This audio is larger than 20 MB and cannot be played here",
+  "@filesAudioTooLarge": {
+    "description": "A project audio file over the playback limit in the files viewer (#690)"
+  },
   "markdownImageLoadFailed": "Couldn’t load image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

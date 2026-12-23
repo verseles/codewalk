@@ -3708,6 +3708,10 @@ class V2LocalizationsRu extends V2Localizations {
       'Этот файл слишком длинный для показа с форматированием; это его исходный текст';
 
   @override
+  String get filesAudioTooLarge =>
+      'Это аудио больше 20 МБ, его нельзя воспроизвести здесь';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override

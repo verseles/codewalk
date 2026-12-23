@@ -2804,6 +2804,7 @@
   "filesShowSource": "सोर्स दिखाएँ",
   "filesShowFormatted": "फ़ॉर्मैट के साथ दिखाएँ",
   "filesTooLongFormatted": "यह फ़ाइल फ़ॉर्मैट के साथ दिखाने के लिए बहुत लंबी है; यह इसका सोर्स है",
+  "filesAudioTooLarge": "यह ऑडियो 20 MB से बड़ा है और यहाँ नहीं चलाया जा सकता",
   "markdownImageLoadFailed": "इमेज लोड नहीं हो सकी",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

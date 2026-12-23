@@ -260,6 +260,7 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
         await for (final entry in files.entries(directory)) {
           job.check();
           if (!_validName(entry.name)) continue;
+          if (name == null && entry.name == '.git') continue;
           final child = claudeWorkspaceChild(directory, entry.name);
           if (_isStagingName(entry.name)) continue;
           var stat = entry.stat;
@@ -362,7 +363,12 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
                             _binaryExtension.hasMatch(name)))) {
             continue;
           }
-          if (isDirectory && needle.isNotEmpty && current.depth < 8) {
+          // A large tree is found by its name but not walked: its files
+          // would spend the whole budget.
+          if (isDirectory &&
+              needle.isNotEmpty &&
+              current.depth < 8 &&
+              !_largeTrees.contains(name)) {
             queue.add((relative: path, depth: current.depth + 1));
           }
           final lowerName = name.toLowerCase();

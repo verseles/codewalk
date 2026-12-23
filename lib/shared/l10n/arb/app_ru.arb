@@ -2804,6 +2804,7 @@
   "filesShowSource": "Показать исходный текст",
   "filesShowFormatted": "Показать с форматированием",
   "filesTooLongFormatted": "Этот файл слишком длинный для показа с форматированием; это его исходный текст",
+  "filesAudioTooLarge": "Это аудио больше 20 МБ, его нельзя воспроизвести здесь",
   "markdownImageLoadFailed": "Не удалось загрузить изображение",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

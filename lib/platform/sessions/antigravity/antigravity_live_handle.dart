@@ -41,6 +41,7 @@ final class AntigravityLiveHandle
         SessionWorkStopSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
+        SessionMentionFilesSource,
         SessionProjectFileWriteSource,
         SessionTerminalSource {
   AntigravityLiveHandle(this._slot, this.session, {required this.watching});
@@ -270,7 +271,7 @@ final class AntigravityLiveHandle
   }
 
   (String, AntigravityProjectFiles)? _files;
-  (String, ProjectFiles)? _mentionFiles;
+  _MentionProjectFiles? _mentionFiles;
   (String, SessionTerminalPort)? _terminal;
   String? _lastRoot;
 
@@ -297,16 +298,17 @@ final class AntigravityLiveHandle
   @override
   ProjectFiles? projectFiles(String root) {
     final files = _filesFor(root);
+    if (files != null) _lastRoot = root;
+    return files;
+  }
+
+  @override
+  ProjectFiles? mentionFiles(String root) {
+    final files = _filesFor(root);
     if (files == null) return null;
-    _lastRoot = root;
     final known = _mentionFiles;
-    if (known != null && known.$1 == root && known.$2 is _MentionProjectFiles) {
-      final view = known.$2 as _MentionProjectFiles;
-      if (identical(view.inner, files)) return view;
-    }
-    final view = _MentionProjectFiles(files);
-    _mentionFiles = (root, view);
-    return view;
+    if (known != null && identical(known.inner, files)) return known;
+    return _mentionFiles = _MentionProjectFiles(files);
   }
 
   @override

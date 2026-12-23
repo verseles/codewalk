@@ -69,6 +69,18 @@ void main() {
         expect(results.first.columnNumber, 5);
       });
 
+      test('matches the pictures and audio Files shows', () {
+        final results = detector.detect(
+          'made out/a.png, out/c.webp:2, out/d.mp3 and out/e.m4a',
+        );
+        expect(results.map((match) => match.path), [
+          'out/a.png',
+          'out/c.webp',
+          'out/d.mp3',
+          'out/e.m4a',
+        ]);
+      });
+
       test('matches multiple paths in one text', () {
         final results = detector.detect(
           'compare lib/main.dart and test/main_test.dart',

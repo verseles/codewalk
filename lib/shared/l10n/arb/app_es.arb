@@ -2804,6 +2804,7 @@
   "filesShowSource": "Mostrar el código fuente",
   "filesShowFormatted": "Mostrar con formato",
   "filesTooLongFormatted": "Este archivo es demasiado largo para mostrarse con formato; este es el código fuente",
+  "filesAudioTooLarge": "Este audio supera los 20 MB y no se puede reproducir aquí",
   "markdownImageLoadFailed": "No se pudo cargar la imagen",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

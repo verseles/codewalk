@@ -211,4 +211,34 @@ void main() {
       );
     },
   );
+
+  test(
+    'a slow body may take longer than the deadline, not fall silent',
+    () async {
+      const deadline = Duration(milliseconds: 200);
+      Future<OpenCodeProjectFile> readOver(Stream<List<int>> body) =>
+          OpenCodeProjectFileReader(
+            TestTransport(
+              (_) => TransportResponse(
+                statusCode: 200,
+                headers: const {},
+                body: body,
+                cancel: () {},
+              ),
+            ),
+            deadline: deadline,
+          ).read(directory: '/r', path: 'x', maxBytes: 100);
+      // Eight pieces, 50 ms apart: twice the deadline in all.
+      final file = await readOver(
+        Stream.periodic(const Duration(milliseconds: 50), (i) => [i]).take(8),
+      );
+      expect(file.bytes, List.generate(8, (i) => i));
+      final silent = StreamController<List<int>>()..add([1]);
+      await expectLater(
+        readOver(silent.stream),
+        throwsA(failure(OpenCodeSessionReadFailure.timeout)),
+      );
+      unawaited(silent.close());
+    },
+  );
 }

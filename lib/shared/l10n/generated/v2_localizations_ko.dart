@@ -3529,6 +3529,9 @@ class V2LocalizationsKo extends V2Localizations {
       '이 파일은 너무 길어 서식을 적용해 표시할 수 없습니다. 원본을 표시합니다';
 
   @override
+  String get filesAudioTooLarge => '이 오디오는 20MB보다 커서 여기에서 재생할 수 없습니다';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

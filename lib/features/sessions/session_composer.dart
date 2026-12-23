@@ -316,7 +316,7 @@ class _SessionComposerState extends State<SessionComposer> {
     final live = widget.controller.live;
     _completion.bind(
       catalog: live.composerCatalog,
-      projectFiles: live.projectFiles,
+      projectFiles: live.mentionFiles,
       directory: live.state?.info?.project?.canonicalDirectory,
       shellMode: _shellMode.active,
       notify: notify,

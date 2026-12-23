@@ -122,7 +122,7 @@ final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in file.read(
         length: limit,
-        maxPendingRequests: 1,
+        maxPendingRequests: 16,
       )) {
         bytes.add(chunk);
       }

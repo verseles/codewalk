@@ -138,6 +138,27 @@ class SessionLiveController extends ChangeNotifier
 
   ProjectFilesRelay? _files;
 
+  /// The files the composer suggests for `@`: [projectFiles], or the shorter
+  /// list a harness has for it. The same instance for one project.
+  ProjectFiles? get mentionFiles {
+    final root = _project;
+    if (_handle is! SessionMentionFilesSource) return projectFiles;
+    if (root == null || _leaseMentions(root) == null) return null;
+    final known = _mentions;
+    if (known != null && known.root == root) return known;
+    return _mentions = ProjectFilesRelay(
+      root,
+      () => _project == root ? _leaseMentions(root) : null,
+    );
+  }
+
+  ProjectFilesRelay? _mentions;
+
+  ProjectFiles? _leaseMentions(String root) => switch (_handle) {
+    final SessionMentionFilesSource source => source.mentionFiles(root),
+    _ => null,
+  };
+
   /// The files [projectFiles] reads, kept while a reconnect takes the lease
   /// down so file links neither flicker nor go dead (their reads fail until
   /// it is back); null until files were readable, once the session closed,
