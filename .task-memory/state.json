@@ -40,112 +40,112 @@
       "depends": [],
       "id": "S2",
       "label": "#658 Descarregar mensagens antigas da timeline em conversas ativas e recarregar ao rolar para cima",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#658 entregue na v2.56.0",
+      "status": "done",
+      "validation": "review 6/6 em 2 rounds, gate ba7004ea7 verde no neo"
     },
     {
       "depends": [],
       "id": "S3",
       "label": "#660 Cotas: mostrar o resultado de cada serviço assim que ele chegar",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#660 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S4",
       "label": "#661 Cotas: flash rápido no fundo da cota que acabou de ser atualizada",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#661 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S5",
       "label": "#663 Cotas: renomear \"Anthropic\" para \"Claude Code\" e \"ChatGPT\" para \"Codex\"",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#663 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S6",
       "label": "#662 Cotas: cor própria no nome e logotipo à esquerda de cada serviço",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#662 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S7",
       "label": "#664 Cotas: barras segmentadas em blocos, com opção de estilo e cantos arredondados",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#664 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S8",
       "label": "#665 Cotas: opção de mostrar o quanto foi usado ou o quanto falta",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#665 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S9",
       "label": "#671 DeepSeek: sinal de pico no seletor de modelos, só no provedor oficial",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#671 entregue na v2.49.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S10",
       "label": "#666 Sessões recentes: linhas mais altas, fundo na selecionada e menu completo",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#666 entregue na v2.51.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S11",
       "label": "#668 Abas: ao abrir o app, voltar só a última e mais uma recente; depois, só o que a pessoa abrir",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#668 entregue na v2.54.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S12",
       "label": "#670 Título da sessão: ação \"Sugerir novo título\" e até 3 renovações automáticas",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#670 entregue na v2.55.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S13",
       "label": "#659 Marcar com 🎙️ o início das mensagens ditadas no composer e explicar a marca nas regras do README",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#659 entregue na v2.52.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S14",
       "label": "#669 Palavras de envio: dizer uma palavra envia a mensagem ditada",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#669 entregue na v2.52.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
     },
     {
       "depends": [],
       "id": "S15",
       "label": "#667 Modo carro / Modo voz: conversa por voz com resposta lida em voz alta e controles grandes",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -617,10 +617,38 @@
     {
       "at": "2026-12-23T14:32:01Z",
       "text": "14:36 UTC. v2.54.0 PUBLICADA (14:26); v2.55.0 NA FILA (#689 #690 #692 #670 fechadas): 19 de 47. 658 ba7004ea7: diff final conferido, gate b3ab54jth, CI cw-gate-658 -> v2.56.0 (notas plans/658, issue 658). gestao: comparacao com pleno. PLANO mudancas (#694) despachado em plansrc-b, r1 em plans/mudancas. lista e avisos: rebase --onto main d829eda12 quando acabarem. 678 r2: opus-max parado desde 14:09."
+    },
+    {
+      "at": "2026-12-23T14:33:53Z",
+      "text": "14:42 UTC. v2.56.0 NA FILA (#658 fechada): 20 de 47; TM em S15 (#667). Implementando: lista (a3464dd6), avisos (aed7aa0c), mensagens (#674 #676 #682, senior novo, faixa mensagens), 667 (senior novo, faixa i667, 4 commits; ensaio antes da tag). Depois de 678: precisa; depois de 678+arquivos+658: partes; 675 ainda sem plano. gestao em comparacao (af9422c2); mudancas r1: opus-max abfe9f25, opus-xhigh ad751b0e, sonnet-max a38e4f3a, sonnet-xhigh a5bef999, haiku-max a2732d8e, haiku-xhigh a28f91f3."
+    },
+    {
+      "at": "2026-12-23T14:42:27Z",
+      "text": "14:58 UTC. 678 r2: criticos de novo no ocultador de senhas. DECISAO: trocar por regra guiada pelo VALOR (/home/ubuntu/cw/reviews/678/redesign.md); consulta aos 4 revisores F em curso; depois senior abadb599 implementa e r3 OBRIGATORIO com os mesmos 6. lista rebaseada 15348bb70: review r1 (aeb782d3, a6660845, aa83caef, ad97f516, a5d7dd69, a8ab3c59), gate b6grkzqw3, CI b6bym7rtl. gestao: handoff julgado, dissents em curso. mudancas r1: falta opus-max, sonnet-max, haiku-max."
+    },
+    {
+      "at": "2026-12-23T14:47:09Z",
+      "text": "15:15 UTC. 678: DISSENT dos 4 F aplicado; projeto final em /home/ubuntu/cw/reviews/678/redesign.md; senior abadb599 implementa sobre 417ff1f5b (rebaseada em v2.56.0); depois r3 OBRIGATORIO com ae68f3d5, ad68c154, ac8b9fb9, ae894796, a8a804b7, a0cbc675, gate e CI. gestao: dissents de opus-xhigh e sonnet-xhigh aplicados; faltam opus-max e sonnet-max. lista r1: 2 de 6. mudancas r1: falta opus-max."
+    },
+    {
+      "at": "2026-12-23T14:55:42Z",
+      "text": "15:30 UTC. v2.55.0 falhou so no macOS (runner nao adquirido, falta de capacidade do GitHub); rerun --failed pedido no run 51356711774. v2.56.0 compilando (51357146921). lista r1 julgado: 9 correcoes com a3464dd6 sobre 15348bb70, sem r2; depois conferir diff, cwgate, cwland. mudancas: comparacao com aaf96c71. extras (#693 #696 #675) planos: af19e49f, af5f8ddb, a4fbb09c, a4e52a26, a7588b2b, ab9c6af8."
+    },
+    {
+      "at": "2026-12-23T15:02:15Z",
+      "text": "15:48 UTC. avisos IMPLEMENTADO e rebaseado: c59d10145 (sobre v2.56.0; ADR-076; 667 deve usar ADR-077). Review r1: a973d0ce, a9fb0f5d, aad8965d, ae1b8c05, a9aad502, a7c0dd62; gate bs6kpoob1; CI bn85udr2i. ENSAIO de release antes da tag; #309 fica ABERTA (so comentar). Relatorio: teste D-Bus mostrou aviso de teste no PC do dono; sonnet-xhigh criou 2 arquivos temporarios fora da regra; opus-max de gestao deixou probe2.ts no checkout do dono por engano e apagou."
+    },
+    {
+      "at": "2026-12-23T15:10:19Z",
+      "text": "678: ocultador reescrito; r3 em curso sobre 128fa174a (rev-678) com ae68f3d5 ad68c154 ac8b9fb9 ae894796 a8a804b7 a0cbc675; gate bhuumqkvs; faixa agora com o MESMO codigo e o teste separado em duas partes (o GitHub barrou o push por token de exemplo do GitLab; nao usar o desvio). mudancas (#694) em implementacao: add397ef sobre lane-lista be28b0629. avisos: gate VERDE c59d10145, r1 em curso. lista: gate final bms61maa9 -> v2.57.0 (plans/lista/notes-release.md, issues 673 684 685)."
+    },
+    {
+      "at": "2026-12-23T16:46:24Z",
+      "text": "ORDEM DO DONO (economia de cota): helpers de plano e review SO haiku max e sonnet xhigh; SEM paralelismo de agentes: um agente por vez, helpers inclusive. Substitui a ordem anterior de paralelizar. O login venceu e derrubou todos os agentes; login refeito. Nao religar opus nem sonnet-max nem haiku-xhigh. Relatorios ja entregues pelos outros helpers continuam validos."
     }
   ],
-  "generation": 57,
-  "next_action": "cwland i658 2.56.0; decidir o opus-max da 678; dissents de gestao",
+  "generation": 77,
+  "next_action": "Em serie: publicar lista v2.57.0 se o gate passou; fechar 678 r3; avisos r1; mensagens r1; retomar 667 (ad613944) e 694 (add397ef); extras; gestao",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -651,7 +679,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T14:32:01Z",
+  "updated_at": "2026-12-23T16:46:24Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
