@@ -110,6 +110,28 @@ void main() {
 
     /// /work/a, shown, holds `root` and its `kid`, and /work/b, open too,
     /// `far` and its `farkid`.
+    /// Waits for every read to end: a loaded machine takes longer than any
+    /// fixed wait, and the list answers "unknown" until then.
+    Future<void> settled() async {
+      await _settle();
+      final sessions = rig.sessions;
+      for (var i = 0; i < 500; i++) {
+        if (!(sessions.stale ||
+            sessions.behind ||
+            sessions.loading ||
+            sessions.reconciling ||
+            sessions.quietRefreshing ||
+            // Only a read under way tells that an answer is still to come.
+            // ignore: invalid_use_of_protected_member
+            sessions.activityPending ||
+            // ignore: invalid_use_of_protected_member
+            sessions.activityReader.reading)) {
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+
     Future<void> open({
       SessionActivity activity = const SessionActivity(),
       FakeActionSource? actions,
@@ -131,13 +153,13 @@ void main() {
       rig.sessions
         ..setOpenDirectories(['/work/a', '/work/b'])
         ..setDirectory('/work/a');
-      await _settle();
+      await settled();
     }
 
     Future<void> tell(SessionActivity activity) async {
       source().activityAnswer = activity;
       rig.feed.emit(const SessionActivityChanged());
-      await _settle();
+      await settled();
     }
 
     test('marks a conversation until its last sub-agent ends', () async {
