@@ -3305,5 +3305,21 @@
   "attentionHiddenEnded": "O turno de uma conversa terminou",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "Silenciar notificações",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "Reativar notificações",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "Silenciada",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "Não foi possível salvar a escolha, então nada mudou.",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

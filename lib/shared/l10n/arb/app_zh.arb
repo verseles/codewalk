@@ -3305,5 +3305,21 @@
   "attentionHiddenEnded": "有对话的本轮已结束",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "静音通知",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "取消静音",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "已静音",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "无法保存此选择，因此没有任何更改。",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

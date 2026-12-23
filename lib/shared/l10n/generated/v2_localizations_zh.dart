@@ -4455,4 +4455,16 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => '有对话的本轮已结束';
+
+  @override
+  String get sessionMuteNotifications => '静音通知';
+
+  @override
+  String get sessionUnmuteNotifications => '取消静音';
+
+  @override
+  String get sessionMutedMark => '已静音';
+
+  @override
+  String get sessionMuteNotSaved => '无法保存此选择，因此没有任何更改。';
 }

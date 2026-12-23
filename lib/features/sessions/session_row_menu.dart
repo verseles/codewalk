@@ -13,6 +13,7 @@ import '../../shared/sessions/session_live_source.dart';
 import 'project_contexts_controller.dart';
 import 'session_actions_menu.dart';
 import 'session_history_launcher.dart';
+import 'session_mute.dart';
 import 'sessions_controller.dart';
 
 /// The session-row actions of a surface without a menu button, the tabs-off
@@ -97,7 +98,12 @@ class _SessionRowMenuState extends State<SessionRowMenu> {
     final historyAvailable =
         context.watch<SessionHistoryFactory?>() != null &&
         context.watch<SessionLiveDirectory?>() != null;
-    if (!widget.commands && !canPin && !historyAvailable) return widget.child;
+    final canMute =
+        row.info.lineage.parent == null &&
+        watchSessionMuted(context, row.info.ref) != null;
+    if (!widget.commands && !canPin && !historyAvailable && !canMute) {
+      return widget.child;
+    }
     final historyEnabled =
         !_openingHistory &&
         !catalog.loading &&

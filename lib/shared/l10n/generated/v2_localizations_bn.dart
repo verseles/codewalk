@@ -4718,4 +4718,17 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'একটি কথোপকথনের পালা শেষ হয়েছে';
+
+  @override
+  String get sessionMuteNotifications => 'বিজ্ঞপ্তি মিউট করুন';
+
+  @override
+  String get sessionUnmuteNotifications => 'বিজ্ঞপ্তি আনমিউট করুন';
+
+  @override
+  String get sessionMutedMark => 'মিউট করা';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'পছন্দটি সংরক্ষণ করা যায়নি, তাই কিছু বদলায়নি।';
 }

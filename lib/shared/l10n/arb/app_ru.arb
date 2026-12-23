@@ -3305,5 +3305,21 @@
   "attentionHiddenEnded": "Ход в разговоре завершён",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "Отключить уведомления",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "Включить уведомления",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "Уведомления отключены",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "Не удалось сохранить выбор, ничего не изменилось.",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

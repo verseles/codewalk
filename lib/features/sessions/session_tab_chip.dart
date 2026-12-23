@@ -13,6 +13,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/theme/contrast_color.dart';
 import 'project_icon_view.dart';
+import 'session_mute.dart';
 import 'session_state_icon.dart';
 import 'session_tab_icons.dart';
 import 'session_tabs_controller.dart';
@@ -70,6 +71,7 @@ class SessionTabGlyph extends StatelessWidget {
     final preset = SessionTabIconPreset.fromId(tabs.iconFor(tab.ref));
     final unread = marks.contains(SessionActivityMark.unread);
     final draft = sessionDraftMarked(context, tab.ref, onScreen: onScreen);
+    final muted = watchSessionMuted(context, tab.ref) ?? false;
     final glyph = failed
         ? Symbols.error
         : waiting
@@ -84,6 +86,7 @@ class SessionTabGlyph extends StatelessWidget {
         if (busy) l.liveRunning,
         if (unread) l.sessionsActionUnread,
         if (draft) l.sessionsDraftMark,
+        if (muted) l.sessionMutedMark,
       ].join(', '),
       child: SizedBox(
         width: 24,
@@ -112,6 +115,17 @@ class SessionTabGlyph extends StatelessWidget {
                         minRatio: 3.0,
                       )
                     : null,
+              ),
+            if (muted)
+              PositionedDirectional(
+                end: -3,
+                bottom: -3,
+                child: Icon(
+                  Symbols.notifications_off,
+                  key: ValueKey('session-tab-muted-${tab.ref.storageKey}'),
+                  size: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             if (busy)
               PositionedDirectional(

@@ -4732,4 +4732,17 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'एक बातचीत की बारी समाप्त हुई';
+
+  @override
+  String get sessionMuteNotifications => 'सूचनाएँ म्यूट करें';
+
+  @override
+  String get sessionUnmuteNotifications => 'सूचनाएँ अनम्यूट करें';
+
+  @override
+  String get sessionMutedMark => 'म्यूट की गई';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'चुनाव सहेजा नहीं जा सका, इसलिए कुछ नहीं बदला।';
 }

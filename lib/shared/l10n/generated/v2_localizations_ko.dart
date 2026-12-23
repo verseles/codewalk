@@ -4526,4 +4526,16 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => '턴이 끝난 대화가 있습니다';
+
+  @override
+  String get sessionMuteNotifications => '알림 끄기';
+
+  @override
+  String get sessionUnmuteNotifications => '알림 다시 켜기';
+
+  @override
+  String get sessionMutedMark => '알림 꺼짐';
+
+  @override
+  String get sessionMuteNotSaved => '선택을 저장할 수 없어 아무것도 변경되지 않았습니다.';
 }

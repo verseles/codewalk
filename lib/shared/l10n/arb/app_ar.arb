@@ -3304,5 +3304,21 @@
   "attentionHiddenEnded": "انتهى الدور في محادثة",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "كتم الإشعارات",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "إلغاء كتم الإشعارات",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "مكتومة",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "تعذر حفظ الاختيار، لذلك لم يتغير شيء.",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

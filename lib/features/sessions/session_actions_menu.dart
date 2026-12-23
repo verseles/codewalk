@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/attention_controller.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
@@ -13,6 +14,7 @@ import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_title.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_contexts_controller.dart';
+import 'session_mute.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'sessions_page.dart' show sessionCatalogFailureText;
@@ -22,6 +24,8 @@ enum SessionRowAction {
   history,
   pin,
   unpin,
+  mute,
+  unmute,
   markViewed,
   rename,
   suggestTitle,
@@ -135,9 +139,14 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
           : null,
     );
     final unread = controller.viewState(row) == SessionViewState.unread;
+    // A sub-agent follows its conversation, which is what is muted.
+    final muted = row.info.lineage.parent == null
+        ? watchSessionMuted(context, row.info.ref)
+        : null;
     final entries = _entries(
       l10n,
       row: row,
+      muted: muted,
       unread: unread,
       enabled: enabled,
       reason: reason,
@@ -204,7 +213,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
           null => null,
         },
         tooltip: l10n.sessionsActionsMenu,
-        enabled: !pending || widget.onChangeIcon != null,
+        enabled: !pending || widget.onChangeIcon != null || muted != null,
         onSelected: (action) => _run(context, action),
         itemBuilder: (context) => [
           for (final entry in entries)
@@ -236,6 +245,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
   List<_ActionEntry> _entries(
     V2Localizations l10n, {
     required SessionSummary row,
+    required bool? muted,
     required bool unread,
     required bool enabled,
     required String? reason,
@@ -254,6 +264,17 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         action: widget.pinned ? SessionRowAction.unpin : SessionRowAction.pin,
         icon: Symbols.push_pin,
         label: Text(widget.pinned ? l10n.sessionUnpin : l10n.sessionPin),
+      ),
+    if (muted != null)
+      _ActionItem(
+        key: ValueKey('session-mute-${row.info.ref.storageKey}'),
+        action: muted ? SessionRowAction.unmute : SessionRowAction.mute,
+        icon: muted ? Symbols.notifications : Symbols.notifications_off,
+        label: Text(
+          muted
+              ? l10n.sessionUnmuteNotifications
+              : l10n.sessionMuteNotifications,
+        ),
       ),
     if (unread && widget.commands)
       _ActionItem(
@@ -404,6 +425,10 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         widget.onPin?.call(true);
       case SessionRowAction.unpin:
         widget.onPin?.call(false);
+      case SessionRowAction.mute:
+        await setSessionMuted(context, row.info.ref, muted: true);
+      case SessionRowAction.unmute:
+        await setSessionMuted(context, row.info.ref, muted: false);
       case SessionRowAction.markViewed:
         outcome = await controller.markViewed(row);
       case SessionRowAction.rename:
@@ -437,6 +462,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       case SessionRowAction.delete:
         final tabs = context.read<SessionTabsController?>();
         final contexts = context.read<ProjectContextsController?>();
+        final attention = context.read<AttentionController?>();
         final confirmed = await _confirmDelete(context);
         if (!confirmed) return;
         // An accepted deletion drops the session's tab glyph even when it has
@@ -445,6 +471,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         if (outcome == SessionActionOutcome.accepted) {
           contexts?.forgetView(row.info.ref);
           await tabs?.forgetIcon(row.info.ref);
+          await attention?.forget(row.info.ref);
         }
       case SessionRowAction.changeIcon:
         widget.onChangeIcon?.call();

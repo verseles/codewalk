@@ -4688,4 +4688,16 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'انتهى الدور في محادثة';
+
+  @override
+  String get sessionMuteNotifications => 'كتم الإشعارات';
+
+  @override
+  String get sessionUnmuteNotifications => 'إلغاء كتم الإشعارات';
+
+  @override
+  String get sessionMutedMark => 'مكتومة';
+
+  @override
+  String get sessionMuteNotSaved => 'تعذر حفظ الاختيار، لذلك لم يتغير شيء.';
 }

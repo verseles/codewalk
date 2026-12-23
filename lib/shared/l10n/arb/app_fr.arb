@@ -3305,5 +3305,21 @@
   "attentionHiddenEnded": "Le tour d’une conversation est terminé",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "Couper les notifications",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "Réactiver les notifications",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "Notifications coupées",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "Le choix n’a pas pu être enregistré ; rien n’a changé.",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

@@ -18,6 +18,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import 'project_contexts_controller.dart';
 import 'session_actions_menu.dart';
 import 'session_history_launcher.dart';
+import 'session_mute.dart';
 import 'session_tab_icon_picker.dart';
 import 'session_tab_projection.dart';
 import 'session_tabs_controller.dart';
@@ -217,6 +218,7 @@ class _SessionTabMenuState extends State<SessionTabMenu> {
     final history =
         context.watch<SessionHistoryFactory?>() != null &&
         context.watch<SessionLiveDirectory?>() != null;
+    final muted = watchSessionMuted(context, widget.tab.ref);
     final control = row != null && catalog != null
         ? SessionActionsMenu(
             controller: catalog,
@@ -251,6 +253,31 @@ class _SessionTabMenuState extends State<SessionTabMenu> {
             consumeOutsideTap: true,
             crossAxisUnconstrained: false,
             menuChildren: [
+              if (muted != null)
+                MenuItemButton(
+                  key: ValueKey('session-mute-${widget.tab.ref.storageKey}'),
+                  onPressed: () => unawaited(
+                    setSessionMuted(context, widget.tab.ref, muted: !muted),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        muted
+                            ? Symbols.notifications
+                            : Symbols.notifications_off,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          muted
+                              ? l10n.sessionUnmuteNotifications
+                              : l10n.sessionMuteNotifications,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               MenuItemButton(
                 onPressed: () => unawaited(_icon()),
                 child: Row(

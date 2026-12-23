@@ -12,6 +12,7 @@ import '../features/sessions/session_live_controller.dart';
 import '../features/sessions/session_subagent_capsule.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
+import '../platform/sessions/session_mute_store.dart';
 import '../shared/attention/attention.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/sessions/session_actions.dart';
@@ -26,6 +27,7 @@ import 'app_preferences_controller.dart';
 final class AttentionController extends ChangeNotifier {
   AttentionController({
     required this.port,
+    required this.mutes,
     required this.health,
     required this.catalog,
     required this.tabs,
@@ -39,9 +41,14 @@ final class AttentionController extends ChangeNotifier {
     catalog.addListener(_changed);
     tabs.addListener(_changed);
     preferences.addListener(_changed);
+    mutes.addListener(_mutesChanged);
+    catalog.hosts.addListener(_forgetRemoved);
   }
 
   final AttentionNoticePort port;
+
+  /// The conversations silenced on this device (#701).
+  final SessionMuteStore mutes;
   final EndpointHealthController health;
   final SessionsController catalog;
   final SessionTabsController tabs;
@@ -107,6 +114,7 @@ final class AttentionController extends ChangeNotifier {
     if (_started || _disposed) return null;
     _started = true;
     _hidden = preferences.attentionHideContent;
+    unawaited(mutes.initialize().then((_) => _forgetRemoved()));
     _lifecycle = WidgetsBinding.instance.lifecycleState;
     final launch = _launch().then<String?>(
       (route) => route,
@@ -464,11 +472,16 @@ final class AttentionController extends ChangeNotifier {
     );
   }
 
-  /// Whether [item] is handled without a notification: turned off, not
-  /// allowed, or in front of the user. A request shows on the page of the
+  /// Whether [item] is handled without a notification: turned off, muted,
+  /// deleted, not allowed, or in front of the user. A request shows on the page of the
   /// session that asks and on its parent's.
   bool _quiet(AttentionItem item) {
-    if (preferences.attentionMode(item.kind) == AttentionMode.off) return true;
+    if (preferences.attentionMode(item.kind) == AttentionMode.off ||
+        _deleted.contains(item.session) ||
+        mutes.isMuted(item.session) ||
+        mutes.isMuted(item.asker)) {
+      return true;
+    }
     if (permission != null &&
         permission != AttentionPermission.granted &&
         permission != AttentionPermission.askable) {
@@ -480,10 +493,10 @@ final class AttentionController extends ChangeNotifier {
         (shown == item.asker || shown == _lineage.parent(item.asker));
   }
 
-  /// Whether [item] waits: for the permission to be known, and a finished
-  /// turn for the sub-agents its conversation still runs.
+  /// Whether [item] waits: for the permission and the mutes to be known, and
+  /// a finished turn for the sub-agents its conversation still runs.
   bool _hold(AttentionItem item) {
-    if (_permission == null) return true;
+    if (_permission == null || !mutes.loaded) return true;
     if (item.kind != AttentionKind.finished) return false;
     final live = _observed
         .where((live) => live.session == item.session)
@@ -517,6 +530,39 @@ final class AttentionController extends ChangeNotifier {
         _listed.contains(item.session) &&
         catalog.findSession(item.session) == null;
   }
+
+  bool isMuted(SessionRef session) => mutes.isMuted(session);
+
+  /// Silences every notification of [session] and its sub-agents, or lets it
+  /// notify again without repeating anything; false when it was not saved.
+  Future<bool> setMuted(SessionRef session, {required bool muted}) =>
+      mutes.set(session, muted: muted);
+
+  /// The server accepted the deletion of [session]: what it told leaves now,
+  /// not only once a list is read without it.
+  Future<void> forget(SessionRef session) async {
+    _deleted.add(session);
+    _changed();
+    await mutes.forget(session);
+  }
+
+  void _mutesChanged() {
+    if (_disposed) return;
+    notifyListeners();
+    _changed();
+  }
+
+  /// A server that was removed takes its choices along; a changed address
+  /// keeps them.
+  void _forgetRemoved() {
+    final hosts = catalog.hosts;
+    if (_disposed || !hosts.complete) return;
+    unawaited(
+      mutes.retain({for (final profile in hosts.profiles) HostId(profile.id)}),
+    );
+  }
+
+  final _deleted = <SessionRef>{};
 
   /// The conversations seen in a list.
   final _listed = <SessionRef>{};
@@ -608,6 +654,10 @@ final class AttentionController extends ChangeNotifier {
     catalog.removeListener(_changed);
     tabs.removeListener(_changed);
     preferences.removeListener(_changed);
+    catalog.hosts.removeListener(_forgetRemoved);
+    mutes
+      ..removeListener(_mutesChanged)
+      ..dispose();
     for (final live in _observed) {
       live.removeListener(_changed);
     }

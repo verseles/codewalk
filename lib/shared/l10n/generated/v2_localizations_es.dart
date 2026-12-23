@@ -4793,4 +4793,17 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'El turno de una conversación terminó';
+
+  @override
+  String get sessionMuteNotifications => 'Silenciar notificaciones';
+
+  @override
+  String get sessionUnmuteNotifications => 'Reactivar notificaciones';
+
+  @override
+  String get sessionMutedMark => 'Silenciada';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'No se pudo guardar la elección, así que nada cambió.';
 }

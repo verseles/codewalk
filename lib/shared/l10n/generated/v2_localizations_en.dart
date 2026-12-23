@@ -4737,4 +4737,17 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'A conversation’s turn ended';
+
+  @override
+  String get sessionMuteNotifications => 'Mute notifications';
+
+  @override
+  String get sessionUnmuteNotifications => 'Unmute notifications';
+
+  @override
+  String get sessionMutedMark => 'Muted';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'The choice could not be saved, so nothing changed.';
 }

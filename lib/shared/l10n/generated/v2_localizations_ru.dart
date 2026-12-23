@@ -4768,4 +4768,17 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'Ход в разговоре завершён';
+
+  @override
+  String get sessionMuteNotifications => 'Отключить уведомления';
+
+  @override
+  String get sessionUnmuteNotifications => 'Включить уведомления';
+
+  @override
+  String get sessionMutedMark => 'Уведомления отключены';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'Не удалось сохранить выбор, ничего не изменилось.';
 }

@@ -8,6 +8,7 @@ import '../../shared/sessions/server_path.dart';
 import '../../shared/sessions/session_visibility.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import 'project_icon_view.dart';
+import 'session_mute.dart';
 import 'session_tab_reconciler.dart';
 
 /// The most rows the Recent section lists, unless more wait for the user.
@@ -187,6 +188,10 @@ class RecentSessionRow extends StatelessWidget {
                             : null,
                       ),
                     ),
+                  ),
+                  SessionMutedIcon(
+                    session: row.info.ref,
+                    padding: const EdgeInsetsDirectional.only(start: 6),
                   ),
                   if (directory != null && projectIcon != null)
                     Padding(

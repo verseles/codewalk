@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../sessions/fakes.dart';
 import 'attention_fakes.dart';
 
 SessionRef _ref(String id) => SessionRef(
@@ -393,6 +394,88 @@ void main() {
     rig.preferences.setAttentionHideContent(false);
     await rig.wait();
     expect(rig.port.shown, hasLength(2));
+  });
+
+  testWidgets('a muted conversation and its sub-agents stay quiet', (
+    tester,
+  ) async {
+    final rig = await start(
+      tester,
+      rows: (rig) => [rig.row('one', idleMinute: 1), rig.row('two')],
+    );
+    final one = _ref('one');
+    final two = _ref('two');
+    final child = _ref('child');
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    expect(await rig.attention.setMuted(one, muted: true), isTrue);
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+
+    // Its sub-agent, whose parent only a read tells, and another one's end.
+    rig.unread(rig.row('one'));
+    await rig.rows([rig.row('one', idleMinute: 2), rig.row('two')]);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+        child: [_listed(child, 'per_2')],
+        two: [_listed(two, 'per_3')],
+      },
+    );
+    await rig.wait(1);
+    for (final (ref, read) in rig.source.reads) {
+      if (ref == child && !read.completion.isCompleted) {
+        read.completion.complete(rig.row('child', parent: 'one'));
+      }
+    }
+    await rig.wait(6);
+    expect(rig.port.shown.skip(1).single.title, 'Title of two');
+
+    // Nothing is repeated once it may notify again; what is new does.
+    await rig.attention.setMuted(one, muted: false);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(2));
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_4')],
+        two: [_listed(two, 'per_3')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.shown.last.title, 'Title of one');
+  });
+
+  testWidgets('a deletion and a removed server take their choices along', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    const other = SessionRef(
+      HostId('profile_b'),
+      HarnessInstanceId('profile_b'),
+      'ses_x',
+    );
+    await rig.attention.setMuted(other, muted: true);
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    // Taken away although the lists still hold it.
+    await rig.attention.forget(one);
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+
+    await rig.catalog.hosts.remove(profile('b'));
+    await rig.wait(1);
+    expect(rig.attention.isMuted(other), isFalse);
   });
 
   testWidgets('the permission is asked once, at the first turn seen running', (

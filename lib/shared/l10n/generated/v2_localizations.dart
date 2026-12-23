@@ -8277,6 +8277,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'A conversation’s turn ended'**
   String get attentionHiddenEnded;
+
+  /// Menu entry that silences one conversation's notifications on this device (#701)
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get sessionMuteNotifications;
+
+  /// Menu entry that lets one conversation notify again
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute notifications'**
+  String get sessionUnmuteNotifications;
+
+  /// Spoken name of the icon of a muted conversation
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get sessionMutedMark;
+
+  /// Shown when the choice to mute could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'The choice could not be saved, so nothing changed.'**
+  String get sessionMuteNotSaved;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

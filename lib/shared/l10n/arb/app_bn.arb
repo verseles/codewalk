@@ -3305,5 +3305,21 @@
   "attentionHiddenEnded": "একটি কথোপকথনের পালা শেষ হয়েছে",
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
+  },
+  "sessionMuteNotifications": "বিজ্ঞপ্তি মিউট করুন",
+  "@sessionMuteNotifications": {
+    "description": "Menu entry that silences one conversation's notifications on this device (#701)"
+  },
+  "sessionUnmuteNotifications": "বিজ্ঞপ্তি আনমিউট করুন",
+  "@sessionUnmuteNotifications": {
+    "description": "Menu entry that lets one conversation notify again"
+  },
+  "sessionMutedMark": "মিউট করা",
+  "@sessionMutedMark": {
+    "description": "Spoken name of the icon of a muted conversation"
+  },
+  "sessionMuteNotSaved": "পছন্দটি সংরক্ষণ করা যায়নি, তাই কিছু বদলায়নি।",
+  "@sessionMuteNotSaved": {
+    "description": "Shown when the choice to mute could not be saved"
   }
 }

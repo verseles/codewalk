@@ -35,6 +35,7 @@ import 'session_grouping.dart';
 import 'session_history_controller.dart';
 import 'session_history_page.dart';
 import 'session_list_projection.dart';
+import 'session_mute.dart';
 import 'session_ownership.dart';
 import 'session_row_menu.dart';
 import 'session_search_section.dart';
@@ -913,6 +914,12 @@ class _SessionsPageState extends State<SessionsPage> {
                                       semanticLabel: l10n.sessionsPinnedMark,
                                     ),
                                   ),
+                                SessionMutedIcon(
+                                  session: row.info.ref,
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 4,
+                                  ),
+                                ),
                                 Expanded(
                                   child: Text(
                                     row.info.title.trim().isEmpty

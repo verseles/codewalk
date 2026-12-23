@@ -53,6 +53,7 @@ import '../platform/sessions/session_catalog_factory.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/session_history_factory.dart';
 import '../platform/sessions/session_live_factory.dart';
+import '../platform/sessions/session_mute_store.dart';
 import '../platform/sessions/session_snapshot_store.dart';
 import '../platform/sessions/session_tab_icon_store.dart';
 import '../platform/sessions/session_tabs_store.dart';
@@ -453,6 +454,7 @@ AppDependencies createAppDependencies({
         ? null
         : AttentionController(
             port: attentionNotices,
+            mutes: SessionMuteStore(store: metadata),
             health: endpointHealth,
             catalog: locator<SessionsController>(),
             tabs: sessionTabs,

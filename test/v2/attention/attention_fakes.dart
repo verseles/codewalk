@@ -5,6 +5,7 @@ import 'package:codewalk/app/attention_controller.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
+import 'package:codewalk/platform/sessions/session_mute_store.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/attention/attention.dart';
@@ -125,6 +126,7 @@ final class AttentionRig {
     preferences = AppPreferencesController(store: metadata);
     attention = AttentionController(
       port: this.port,
+      mutes: SessionMuteStore(store: metadata),
       health: health,
       catalog: catalog.sessions,
       tabs: tabs,
@@ -138,7 +140,8 @@ final class AttentionRig {
   static const work = '/work/a';
   final WidgetTester tester;
   final FakeNoticePort port;
-  final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+  final backend = FakeMetadataBackend();
+  late final metadata = V2MetadataStore(backend: backend);
   final actions = FakeActionSource();
   final opened = <String>[];
   final directory = LiveDirectory();

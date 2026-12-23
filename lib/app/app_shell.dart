@@ -17,6 +17,7 @@ import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/project_icon_view.dart';
 import '../features/sessions/project_picker_dialog.dart';
+import '../features/sessions/session_mute.dart';
 import '../features/sessions/session_row_menu.dart';
 import '../features/sessions/session_tab_strip.dart';
 import '../features/sessions/session_tabs_controller.dart';
@@ -616,6 +617,12 @@ class _ToolbarProjectTitle extends StatelessWidget {
                           child: titleText,
                         ),
                 ),
+                if (box.maxWidth >= 96)
+                  SessionMutedIcon(
+                    session: session,
+                    size: 16,
+                    padding: const EdgeInsetsDirectional.only(start: 4),
+                  ),
               ],
             ),
     );

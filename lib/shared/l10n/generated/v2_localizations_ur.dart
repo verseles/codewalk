@@ -4725,4 +4725,17 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'ایک گفتگو کی باری ختم ہو گئی';
+
+  @override
+  String get sessionMuteNotifications => 'اطلاعات خاموش کریں';
+
+  @override
+  String get sessionUnmuteNotifications => 'اطلاعات بحال کریں';
+
+  @override
+  String get sessionMutedMark => 'خاموش';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'انتخاب محفوظ نہیں ہو سکا، اس لیے کچھ نہیں بدلا۔';
 }

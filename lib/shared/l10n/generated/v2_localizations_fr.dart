@@ -4809,4 +4809,17 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'Le tour d’une conversation est terminé';
+
+  @override
+  String get sessionMuteNotifications => 'Couper les notifications';
+
+  @override
+  String get sessionUnmuteNotifications => 'Réactiver les notifications';
+
+  @override
+  String get sessionMutedMark => 'Notifications coupées';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'Le choix n’a pas pu être enregistré ; rien n’a changé.';
 }

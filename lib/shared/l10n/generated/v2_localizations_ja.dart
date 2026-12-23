@@ -4523,4 +4523,16 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get attentionHiddenEnded => 'ターンが終わった会話があります';
+
+  @override
+  String get sessionMuteNotifications => '通知をミュート';
+
+  @override
+  String get sessionUnmuteNotifications => '通知のミュートを解除';
+
+  @override
+  String get sessionMutedMark => 'ミュート中';
+
+  @override
+  String get sessionMuteNotSaved => '選択を保存できなかったため、何も変更されていません。';
 }

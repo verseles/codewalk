@@ -4825,4 +4825,17 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get attentionHiddenEnded =>
       'Der Durchgang einer Unterhaltung ist beendet';
+
+  @override
+  String get sessionMuteNotifications => 'Benachrichtigungen stummschalten';
+
+  @override
+  String get sessionUnmuteNotifications => 'Stummschaltung aufheben';
+
+  @override
+  String get sessionMutedMark => 'Stummgeschaltet';
+
+  @override
+  String get sessionMuteNotSaved =>
+      'Die Auswahl konnte nicht gespeichert werden, daher hat sich nichts geändert.';
 }
