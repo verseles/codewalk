@@ -76,3 +76,62 @@ class SessionJumpToLatest extends StatelessWidget {
     );
   }
 }
+
+/// The jump controls and the floating action above the footer, in the space
+/// the timeline leaves them.
+class SessionTimelineControls extends StatelessWidget {
+  const SessionTimelineControls({
+    super.key,
+    required this.overlay,
+    required this.overlayShown,
+    required this.unread,
+    required this.onJumpToFirst,
+    required this.onJumpToLatest,
+  });
+
+  /// The floating action, and whether it shows now.
+  final Widget? overlay;
+  final bool overlayShown;
+
+  /// Whether content arrived below the reader.
+  final bool unread;
+
+  /// Null hides the control.
+  final VoidCallback? onJumpToFirst;
+  final VoidCallback? onJumpToLatest;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Short timelines keep all controls reachable side by side.
+      final horizontal = overlayShown && constraints.maxHeight < 156;
+      return Align(
+        alignment: AlignmentDirectional.bottomEnd,
+        widthFactor: 1,
+        child: Flex(
+          direction: horizontal ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (onJumpToFirst case final onPressed?)
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  bottom: horizontal ? 0 : 8,
+                  end: horizontal ? 8 : 0,
+                ),
+                child: SessionJumpToFirst(onPressed: onPressed),
+              ),
+            if (onJumpToLatest case final onPressed?)
+              SessionJumpToLatest(unread: unread, onPressed: onPressed),
+            if (overlay case final overlay?) ...[
+              if (overlayShown &&
+                  (onJumpToFirst != null || onJumpToLatest != null))
+                SizedBox(height: horizontal ? 0 : 8, width: horizontal ? 8 : 0),
+              overlay,
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}

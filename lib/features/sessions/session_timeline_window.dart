@@ -1,4 +1,8 @@
+import 'dart:math';
+
 import 'package:codewalk_core/codewalk_core.dart';
+
+import 'session_timeline_projection.dart';
 
 /// The part of the resident items the live timeline loads (#658).
 ///
@@ -87,4 +91,42 @@ int timelineTurnStart(List<TimelineItem> items, ItemId? from) {
     if (opensTimelineTurn(items[i])) return i;
   }
   return 0;
+}
+
+/// The first item an unload keeps of [rows], the ones loaded from [from] on;
+/// null while too little would go. [laidOut] opens the first row on or around
+/// the screen, which stays.
+ItemId? timelineUnloadTo(
+  List<TimelineItem> items,
+  List<SessionTimelineRow> rows, {
+  required ItemId? from,
+  required ItemId laidOut,
+  int units = 1,
+}) {
+  final screen = timelineIndexOf(items, laidOut);
+  final newest = timelineLoadedFrom(items, end: items.length, units: units);
+  if (screen < 0 || newest == null) return null;
+  var start = timelineIndexOf(items, newest);
+  if (screen < start) {
+    start = screen;
+    while (start > 0 && !isTimelineMessage(items[start])) {
+      start--;
+    }
+  }
+  final loaded = max(0, timelineIndexOf(items, from));
+  // Only what opens a row: a collapsed group is loaded whole.
+  while (start > loaded) {
+    final row = timelineRowOf(rows, items[start].id);
+    if (row >= 0) {
+      start = timelineIndexOf(items, rows[row].items.first.id);
+      break;
+    }
+    start--;
+  }
+  if (start <= loaded) return null;
+  final gone = items.getRange(loaded, start);
+  return gone.length > timelineItems ||
+          gone.where(isTimelineMessage).length > timelineMessages
+      ? items[start].id
+      : null;
 }

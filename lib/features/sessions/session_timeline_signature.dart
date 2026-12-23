@@ -1,6 +1,8 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'session_timeline_projection.dart';
+
 /// A signature of one item: its identity, its known status, the content it
 /// carries that can change and the outcome it carries, when it has one. A
 /// change means content arrived.
@@ -22,6 +24,20 @@ typedef TimelineItemSignature = ({
 /// only in the last — is an arrival.
 List<TimelineItemSignature> timelineSignature(List<TimelineItem> items) =>
     items.map(_itemSignature).toList(growable: false);
+
+/// The signature of what [rows] show: a hidden call, or a response the
+/// Block render mode still holds, does not arrive. An opened work group
+/// lists its work twice, under its header and in its own rows.
+List<TimelineItemSignature> timelineShownSignature(
+  List<SessionTimelineRow> rows,
+) {
+  final shown = <ItemId>{};
+  return timelineSignature([
+    for (final row in rows)
+      for (final item in row.items)
+        if (shown.add(item.id)) item,
+  ]);
+}
 
 /// The signature of one item.
 ///

@@ -7,21 +7,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../../shared/rendering/markdown_link_opener.dart';
 import '../../shared/rendering/reading_place.dart';
 import '../../shared/theme/chat_appearance.dart';
 import 'message_action_bar.dart';
 import 'session_error_card.dart';
 import 'session_live_scroll.dart';
 import 'session_message_turn.dart';
-import 'session_report_group.dart';
 import 'session_timeline_controls.dart';
-import 'session_timeline_empty_space.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_signature.dart';
 import 'session_timeline_tile.dart';
+import 'session_timeline_view.dart';
 import 'session_timeline_window.dart';
-import 'session_work_group.dart';
 
 /// The live session timeline: the resident items, the header and the
 /// viewport rules that keep the newest content in view.
@@ -231,9 +228,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 
   /// Whether this frame already loaded resident rows.
   bool _residentLoaded = false;
-
-  /// The space above the first row of the center sliver.
-  static const double _centerTop = 16;
 
   /// The center sliver's key, which the scroll view anchors to.
   final _centerKey = UniqueKey();
@@ -835,8 +829,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             .where(built)
             .any(
               (row) =>
-                  lazyListPlace(_rowContexts[row.key]!.findRenderObject())
-                      ?.keptAlive ??
+                  lazyListPlace(
+                    _rowContexts[row.key]!.findRenderObject(),
+                  )?.keptAlive ??
                   false,
             )) {
       return;
@@ -845,35 +840,14 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     // The center has to be found again as this row, not as the header of the
     // group it is in.
     if (center == null || timelineRowOf(rows, center) != top) return;
-    final laidOut = timelineIndexOf(items, center);
-    final newest = timelineLoadedFrom(items, end: items.length, units: _units);
-    if (laidOut < 0 || newest == null) return;
-    var start = timelineIndexOf(items, newest);
-    if (laidOut < start) {
-      start = laidOut;
-      while (start > 0 && !isTimelineMessage(items[start])) {
-        start--;
-      }
-    }
-    final loaded = max(0, timelineIndexOf(items, _from));
-    // Only what opens a row: a collapsed group is loaded whole.
-    while (start > loaded) {
-      final row = timelineRowOf(rows, items[start].id);
-      if (row >= 0) {
-        start = timelineIndexOf(items, rows[row].items.first.id);
-        break;
-      }
-      start--;
-    }
-    if (start - loaded <= timelineItems &&
-        items
-                .getRange(loaded, max(loaded, start))
-                .where(isTimelineMessage)
-                .length <=
-            timelineMessages) {
-      return;
-    }
-    final from = items[start].id;
+    final from = timelineUnloadTo(
+      items,
+      rows,
+      from: _from,
+      laidOut: center,
+      units: _units,
+    );
+    if (from == null) return;
     if (top <= _olderCount) {
       setState(() => _cut = (from: from, pivot: null, shift: 0));
       return;
@@ -882,7 +856,13 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     if (box is! RenderBox || !box.hasSize) return;
     // From the layout alone: the follow may have moved the offset since.
     final at = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
-    setState(() => _cut = (from: from, pivot: center, shift: _centerTop - at));
+    setState(
+      () => _cut = (
+        from: from,
+        pivot: center,
+        shift: SessionTimelineList.centerTop - at,
+      ),
+    );
   }
 
   /// Whether an unload cannot take anything from the reader now.
@@ -956,20 +936,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       SessionItemRow(prompt, messageHeader: false),
   ];
 
-  /// The signature of what [rows] show: a hidden call, or a response the
-  /// Block render mode still holds, does not arrive. An opened work group
-  /// lists its work twice, under its header and in its own rows.
-  static List<TimelineItemSignature> _shownSignature(
-    List<SessionTimelineRow> rows,
-  ) {
-    final shown = <ItemId>{};
-    return timelineSignature([
-      for (final row in rows)
-        for (final item in row.items)
-          if (shown.add(item.id)) item,
-    ]);
-  }
-
   /// The index of the row that stands for [id], or for the nearest item
   /// before it when it has none now, as an answer the Block render mode holds
   /// or a call the reader hid; -1 for none.
@@ -1025,7 +991,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final start = timelineTurnStart(items, _from);
     final before = last == null || last == display
         ? null
-        : _shownSignature(_project(items, start, last));
+        : timelineShownSignature(_project(items, start, last));
     final projected = _projected = _project(items, start, display);
     // A row that stands for more than the first loaded item is loaded whole.
     final loaded = max(0, _rowAt(projected, _from));
@@ -1035,7 +1001,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final rows = loaded == 0 ? projected : projected.sublist(loaded);
     _rows = rows;
     _rowContexts.removeWhere((_, context) => !context.mounted);
-    final signature = _shownSignature(rows);
+    final signature = timelineShownSignature(rows);
     if (timelineArrived(_lastSignature, before ?? signature)) {
       // Content arrived, even if the row that changed is not laid out.
       _arrivalPending = true;
@@ -1056,7 +1022,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
         if (mounted) _liveItems.value = widget.items;
       });
     }
-    final rowIndex = {for (final (i, row) in rows.indexed) row.key: i};
     _placePivot(rows);
     if (items.isEmpty) _fillPages = 0;
     if (widget.onFillOlder != null && widget.scroll.following) {
@@ -1085,8 +1050,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       if (_rebased || _olderCount > 0) ?top,
       if (_rebased) widget.headerBuilder,
     ];
-    final lead = leads.length;
-    final side = timelineSideInset(context);
     return ListenableBuilder(
       listenable: widget.scroll,
       builder: (context, _) => Stack(
@@ -1108,93 +1071,22 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                     onReaderToggle: _onReaderToggle,
                     child: PageStorage(
                       bucket: _rowState,
-                      child: CustomScrollView(
+                      child: SessionTimelineList(
                         controller: widget.scroll.controller,
-                        center: _centerKey,
-                        slivers: [
-                          if (aboveOlder.isNotEmpty)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (final block in aboveOlder)
-                                      block(context),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          // Older history, built from the center outwards: index
-                          // 0 is the row right above the center.
-                          SliverPadding(
-                            padding: EdgeInsets.symmetric(horizontal: side),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) => _row(
-                                  rows,
-                                  _olderCount - 1 - index,
-                                  answerIndex,
-                                  turnTpsByItem,
-                                  inlineStats,
-                                ),
-                                childCount: _olderCount,
-                                findChildIndexCallback: (key) {
-                                  final at = rowIndex[key];
-                                  return at == null || at >= _olderCount
-                                      ? null
-                                      : _olderCount - 1 - at;
-                                },
-                              ),
-                            ),
-                          ),
-                          SliverPadding(
-                            key: _centerKey,
-                            padding: EdgeInsets.fromLTRB(
-                              side,
-                              _centerTop,
-                              side,
-                              16,
-                            ),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  if (index < lead) {
-                                    return leads[index](context);
-                                  }
-                                  return _row(
-                                    rows,
-                                    _olderCount + index - lead,
-                                    answerIndex,
-                                    turnTpsByItem,
-                                    inlineStats,
-                                  );
-                                },
-                                childCount: rows.length - _olderCount + lead,
-                                findChildIndexCallback: (key) {
-                                  final at = rowIndex[key];
-                                  return at == null || at < _olderCount
-                                      ? null
-                                      : at - _olderCount + lead;
-                                },
-                              ),
-                            ),
-                          ),
-                          // Content can scroll clear of the floating action without
-                          // giving up any of the timeline viewport beside it.
-                          if (_overlayShown && rows.isNotEmpty)
-                            const SliverToBoxAdapter(
-                              child: SizedBox(height: 56),
-                            ),
-                          if (rows.isEmpty && widget.emptyBuilder != null)
-                            SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: SessionTimelineEmptySpace(
-                                builder: widget.emptyBuilder!,
-                              ),
-                            ),
-                        ],
+                        centerKey: _centerKey,
+                        rows: rows,
+                        olderCount: _olderCount,
+                        leads: leads,
+                        aboveOlder: aboveOlder,
+                        rowBuilder: (index) => _row(
+                          rows,
+                          index,
+                          answerIndex,
+                          turnTpsByItem,
+                          inlineStats,
+                        ),
+                        overlayShown: _overlayShown,
+                        emptyBuilder: widget.emptyBuilder,
                       ),
                     ),
                   ),
@@ -1218,47 +1110,12 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
               top: 0,
               end: 16,
               bottom: _overlayShown ? 4 : 16,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Short timelines keep all controls reachable side by side.
-                  final horizontal =
-                      _overlayShown && constraints.maxHeight < 156;
-                  return Align(
-                    alignment: AlignmentDirectional.bottomEnd,
-                    widthFactor: 1,
-                    child: Flex(
-                      direction: horizontal ? Axis.horizontal : Axis.vertical,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (_showJumpToFirst)
-                          Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              bottom: horizontal ? 0 : 8,
-                              end: horizontal ? 8 : 0,
-                            ),
-                            child: SessionJumpToFirst(
-                              onPressed: _onJumpToFirst,
-                            ),
-                          ),
-                        if (_showJumpControl)
-                          SessionJumpToLatest(
-                            unread: widget.scroll.unreadBelow,
-                            onPressed: _onJumpToLatest,
-                          ),
-                        if (widget.bottomEndOverlay case final overlay?) ...[
-                          if (_overlayShown &&
-                              (_showJumpControl || _showJumpToFirst))
-                            SizedBox(
-                              height: horizontal ? 0 : 8,
-                              width: horizontal ? 8 : 0,
-                            ),
-                          overlay,
-                        ],
-                      ],
-                    ),
-                  );
-                },
+              child: SessionTimelineControls(
+                overlay: widget.bottomEndOverlay,
+                overlayShown: _overlayShown,
+                unread: widget.scroll.unreadBelow,
+                onJumpToFirst: _showJumpToFirst ? _onJumpToFirst : null,
+                onJumpToLatest: _showJumpControl ? _onJumpToLatest : null,
               ),
             ),
         ],
@@ -1308,76 +1165,19 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       builder: (context) {
         if (isAnswer) _answerContext = context;
         _rowContexts[row.key] = context;
-        // Always the same shape, so a row keeps its state when a search
-        // outlines it.
-        return DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: found
-              ? BoxDecoration(
-                  // Outside the row, so it never covers text that sits
-                  // on the page with no card around it.
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 2,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                )
-              : const BoxDecoration(),
-          child: switch (row) {
-            SessionItemRow(:final item, :final messageHeader) => _wrap(
-              item,
-              SessionTimelineTile(
-                item: item,
-                onTapLink:
-                    widget.onTapLink ??
-                    (_, href, _) =>
-                        unawaited(openExternalMarkdownLink(context, href)),
-                errorRecovery: widget.errorRecovery,
-                onOpenChild: widget.onOpenChild,
-                onTapFilePath: widget.onTapFilePath,
-                messageHeader: messageHeader,
-                turnTokensPerSecond: turnTpsByItem[item.id],
-                showElapsed: !inlineStats.contains(item.meta.message?.message),
-                onQuote: widget.onQuote,
-                highlighted: found,
-                actions:
-                    widget.messageActions?.call(item, _turnOf(item)) ??
-                    const [],
-              ),
-            ),
-            SessionSubagentCallsRow() => SessionSubagentCalls(
-              row: row,
-              inlineStats: inlineStats,
-              expandedAnchors: _expandedSubagentCalls,
-              onOpenChild: widget.onOpenChild,
-              onTapLink:
-                  widget.onTapLink ??
-                  (_, href, _) =>
-                      unawaited(openExternalMarkdownLink(context, href)),
-            ),
-            SessionReportRow() => SessionReportGroup(
-              reports: row.reports,
-              onOpenChild: widget.onOpenReportChild,
-              onTapLink:
-                  widget.onTapLink ??
-                  (_, href, _) =>
-                      unawaited(openExternalMarkdownLink(context, href)),
-            ),
-            SessionActivityStretchRow() => SessionActivityStretchHeader(
-              row: row,
-              onToggle: () => _toggle(row.id),
-              inlineStats: inlineStats,
-            ),
-            SessionPendingRow() => const SessionGenerationPlaceholder(),
-          },
+        return SessionTimelineRowView(
+          timeline: widget,
+          row: row,
+          found: found,
+          turnTpsByItem: turnTpsByItem,
+          inlineStats: inlineStats,
+          turnOf: _turnOf,
+          expandedSubagentCalls: _expandedSubagentCalls,
+          onToggleGroup: _toggle,
         );
       },
     );
   }
-
-  Widget _wrap(TimelineItem item, Widget tile) =>
-      widget.wrapMessage?.call(item, tile) ?? tile;
 
   /// Whether the control that returns to the newest content is offered: the
   /// reader is away from the bottom, and the answer shown is not one the
@@ -1478,8 +1278,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 }
 
 /// What the timeline keeps with its scroll while it is not shown: the center
-/// row, the rows loaded, the signature of the rows it last saw and whether the session was
-/// settled then.
+/// row, the rows loaded, the signature of the rows it last saw and whether
+/// the session was settled then.
 typedef _Memory = ({
   ItemId? pivot,
   ItemId? from,
