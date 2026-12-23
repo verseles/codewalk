@@ -2085,6 +2085,9 @@
   "settingsAppearanceQuotaBarStyle": "スタイル",
   "settingsAppearanceQuotaBarBlocks": "ブロック",
   "settingsAppearanceQuotaBarContinuous": "連続",
+  "settingsAppearanceQuotaShow": "表示",
+  "settingsAppearanceQuotaUsed": "使用済み",
+  "settingsAppearanceQuotaRemaining": "残り",
   "settingsAppearanceSessionTabs": "セッションタブ",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2600,6 +2603,10 @@
   "providerQuotaUsedPercent": "{percent}% 使用",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "残り {percent}%",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "{time} にリセット",
   "@providerQuotaResetsAt": {

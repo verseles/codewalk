@@ -2617,6 +2617,15 @@ class V2LocalizationsUr extends V2Localizations {
   String get settingsAppearanceQuotaBarContinuous => 'مسلسل';
 
   @override
+  String get settingsAppearanceQuotaShow => 'دکھائیں';
+
+  @override
+  String get settingsAppearanceQuotaUsed => 'استعمال شدہ';
+
+  @override
+  String get settingsAppearanceQuotaRemaining => 'باقی';
+
+  @override
   String get settingsAppearanceSessionTabs => 'سیشن ٹیبز';
 
   @override
@@ -3489,6 +3498,11 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String providerQuotaUsedPercent(String percent) {
     return '$percent% استعمال شدہ';
+  }
+
+  @override
+  String providerQuotaRemainingPercent(String percent) {
+    return '$percent% باقی';
   }
 
   @override

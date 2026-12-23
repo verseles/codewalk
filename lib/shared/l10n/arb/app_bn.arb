@@ -2085,6 +2085,9 @@
   "settingsAppearanceQuotaBarStyle": "শৈলী",
   "settingsAppearanceQuotaBarBlocks": "ব্লক",
   "settingsAppearanceQuotaBarContinuous": "অবিচ্ছিন্ন",
+  "settingsAppearanceQuotaShow": "দেখান",
+  "settingsAppearanceQuotaUsed": "ব্যবহৃত",
+  "settingsAppearanceQuotaRemaining": "বাকি",
   "settingsAppearanceSessionTabs": "সেশন ট্যাব",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2600,6 +2603,10 @@
   "providerQuotaUsedPercent": "{percent}% ব্যবহৃত",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "{percent}% বাকি",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "{time}-এ রিসেট",
   "@providerQuotaResetsAt": {

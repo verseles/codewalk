@@ -2085,6 +2085,9 @@
   "settingsAppearanceQuotaBarStyle": "Style",
   "settingsAppearanceQuotaBarBlocks": "Blocs",
   "settingsAppearanceQuotaBarContinuous": "Continue",
+  "settingsAppearanceQuotaShow": "Afficher",
+  "settingsAppearanceQuotaUsed": "Utilisé",
+  "settingsAppearanceQuotaRemaining": "Restant",
   "settingsAppearanceSessionTabs": "Onglets de session",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2600,6 +2603,10 @@
   "providerQuotaUsedPercent": "{percent} % utilisé",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "{percent} % restant",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "Réinitialisation {time}",
   "@providerQuotaResetsAt": {

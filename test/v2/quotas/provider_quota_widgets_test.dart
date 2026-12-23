@@ -525,6 +525,49 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
   });
 
+  testWidgets('what is left shows in the panel and the picker (#665)', (
+    tester,
+  ) async {
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+      reports: [
+        report(QuotaProvider.chatGpt, [
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.rolling,
+            length: const Duration(hours: 5),
+            usedPercent: 42,
+          ),
+          ProviderQuotaWindow(kind: QuotaWindowKind.weekly, usedPercent: 120),
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.balance,
+            remaining: 12.5,
+            currency: 'USD',
+          ),
+          ProviderQuotaWindow(kind: QuotaWindowKind.monthly, unlimited: true),
+          ProviderQuotaWindow(kind: QuotaWindowKind.monthly, scope: 'chat'),
+        ], modelProviderId: 'openai'),
+      ],
+    );
+    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+    await pump(tester, bothSurfaces);
+    expect(find.text('42% used'), findsOneWidget);
+    expect(find.text('120% used'), findsOneWidget);
+    expect(find.text('120% · Weekly'), findsOneWidget);
+
+    preferences.setQuotaShowRemaining(true);
+    await tester.pump();
+    expect(find.text('58% left'), findsOneWidget);
+    expect(find.text('0% left'), findsOneWidget);
+    // The tightest window is still the most used one.
+    expect(find.text('0% left · Weekly'), findsOneWidget);
+    expect(find.textContaining('used'), findsNothing);
+    // What has no percentage stays.
+    expect(find.text('\$12.50 left'), findsOneWidget);
+    expect(find.text('Unlimited'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+  });
+
   testWidgets('a narrow picker with enlarged text keeps its bar', (
     tester,
   ) async {

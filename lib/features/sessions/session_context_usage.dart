@@ -13,6 +13,7 @@ import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
+import '../quotas/quota_bar.dart';
 import 'session_live_controller.dart';
 
 const _unknownDash = '—';
@@ -727,15 +728,20 @@ class _QuotaFooter extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    window.usedPercent == null
-                        ? _unknownDash
-                        : '${window.usedPercent!.round()}%',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                Text(
+                  window.usedPercent == null
+                      ? _unknownDash
+                      : quotaPercentText(
+                          context,
+                          window.usedPercent!,
+                          bare: true,
+                        ),
+                  // A plain number reads left to right in every language.
+                  textDirection: quotaShowsRemaining(context)
+                      ? null
+                      : TextDirection.ltr,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

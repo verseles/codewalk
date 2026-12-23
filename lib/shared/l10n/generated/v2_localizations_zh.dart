@@ -2471,6 +2471,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceQuotaBarContinuous => '连续';
 
   @override
+  String get settingsAppearanceQuotaShow => '显示';
+
+  @override
+  String get settingsAppearanceQuotaUsed => '已用';
+
+  @override
+  String get settingsAppearanceQuotaRemaining => '剩余';
+
+  @override
   String get settingsAppearanceSessionTabs => '会话标签页';
 
   @override
@@ -3287,6 +3296,11 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String providerQuotaUsedPercent(String percent) {
     return '已用 $percent%';
+  }
+
+  @override
+  String providerQuotaRemainingPercent(String percent) {
+    return '剩余 $percent%';
   }
 
   @override

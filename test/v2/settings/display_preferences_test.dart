@@ -79,17 +79,26 @@ void main() {
     addTearDown(first.dispose);
     await first.initialize();
     expect(first.quotaBarBlocks, isTrue);
+    expect(first.quotaShowRemaining, isFalse);
     first.setQuotaBarBlocks(false);
+    first.setQuotaShowRemaining(true);
     await first.flush();
     expect(backend.values['cw2.settings.quotaBarBlocks'], isFalse);
+    expect(backend.values['cw2.settings.quotaShowRemaining'], isTrue);
 
     final second = controller(backend);
     addTearDown(second.dispose);
     await second.initialize();
     expect(second.quotaBarBlocks, isFalse);
+    expect(second.quotaShowRemaining, isTrue);
     second.setQuotaBarBlocks(true);
+    second.setQuotaShowRemaining(false);
     await second.flush();
     expect(backend.values.keys, isNot(contains('cw2.settings.quotaBarBlocks')));
+    expect(
+      backend.values.keys,
+      isNot(contains('cw2.settings.quotaShowRemaining')),
+    );
   });
 
   testWidgets('Settings > Appearance toggles the tab strip', (tester) async {
@@ -181,6 +190,15 @@ void main() {
     await tester.tap(find.text('Blocks'));
     await tester.pumpAndSettle();
     expect(preferences.quotaBarBlocks, isTrue);
+
+    await tester.ensureVisible(find.text('Remaining'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remaining'));
+    await tester.pumpAndSettle();
+    expect(preferences.quotaShowRemaining, isTrue);
+    await tester.tap(find.text('Used'));
+    await tester.pumpAndSettle();
+    expect(preferences.quotaShowRemaining, isFalse);
   });
 
   test(

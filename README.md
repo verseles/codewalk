@@ -158,7 +158,7 @@ See how much you have left before you start a long task. CodeWalk finds the logi
 - **Subscriptions:** Codex (ChatGPT), Claude Code, Gemini and Claude/GPT (both groups reported by the Antigravity CLI on the server), GitHub Copilot, and OpenCode Go.
 - **Balances:** OpenRouter, DeepSeek, and OpenCode Zen.
 
-In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Each conversation also shows how full its context is.
+In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Settings > Appearance chooses whether the bars show what you used or what is left, in blocks or as one continuous bar. Each conversation also shows how full its context is.
 
 ### Voice
 

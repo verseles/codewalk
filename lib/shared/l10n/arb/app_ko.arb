@@ -2096,6 +2096,9 @@
   "settingsAppearanceQuotaBarStyle": "스타일",
   "settingsAppearanceQuotaBarBlocks": "블록",
   "settingsAppearanceQuotaBarContinuous": "연속",
+  "settingsAppearanceQuotaShow": "표시",
+  "settingsAppearanceQuotaUsed": "사용",
+  "settingsAppearanceQuotaRemaining": "남음",
   "settingsAppearanceSessionTabs": "세션 탭",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2638,6 +2641,10 @@
   "providerQuotaUsedPercent": "{percent}% 사용",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "{percent}% 남음",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "{time}에 초기화",
   "@providerQuotaResetsAt": {

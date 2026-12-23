@@ -824,6 +824,18 @@ void main() {
       expect(find.text('Weekly'), findsOneWidget);
       expect(find.text('120%'), findsOneWidget);
       expect(find.text('Rolling'), findsOneWidget);
+      // What is left instead, when the user chose so (#665); unknown stays.
+      rig.preferences.setQuotaShowRemaining(true);
+      await tester.pump();
+      expect(find.text('متبقٍ 0%'), findsOneWidget);
+      expect(find.text('120%'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('context-usage-quota-footer')),
+          matching: find.text('—'),
+        ),
+        findsOneWidget,
+      );
 
       // Compact row is disabled while compacting and at least 48dp tall.
       final compactFinder = find.byKey(

@@ -152,23 +152,60 @@ void main() {
     );
   });
 
+  testWidgets('what is left fills the bar in the color of the usage (#665)', (
+    tester,
+  ) async {
+    preferences.setQuotaShowRemaining(true);
+    for (final (used, left, color) in [
+      (30, 0.7, scheme.primary),
+      (90, 0.1, scheme.error),
+    ]) {
+      preferences.setQuotaBarBlocks(true);
+      await pump(tester, used);
+      expect(
+        paint(),
+        paints
+          ..clipRect(rect: Rect.fromLTWH(0, 0, 98 * left, 6))
+          ..rrect(color: color),
+      );
+      preferences.setQuotaBarBlocks(false);
+      await tester.pump();
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.value, closeTo(left, 0.0001));
+      expect(bar.color, color);
+    }
+    // Past the limit nothing is left, never less.
+    preferences.setQuotaBarBlocks(true);
+    await pump(tester, 120);
+    expect(paint(), isNot(paints..clipRect()));
+  });
+
   testWidgets('a screen reader hears the window and its value', (tester) async {
     final handle = tester.ensureSemantics();
-    for (final blocks in [true, false]) {
-      preferences.setQuotaBarBlocks(blocks);
-      for (final (used, value) in [(41.6, '42'), (120, '100')]) {
-        await pump(tester, used);
-        expect(
-          tester.getSemantics(find.byType(QuotaBar)),
-          isSemantics(
-            role: SemanticsRole.progressBar,
-            label: 'Weekly',
-            value: value,
-            minValue: '0',
-            maxValue: '100',
-          ),
-        );
-      }
+    for (final (blocks, remaining, used, value) in [
+      for (final blocks in [true, false]) ...[
+        (blocks, false, 41.6, '42'),
+        (blocks, false, 120, '100'),
+        (blocks, true, 41.6, '58'),
+        (blocks, true, 120, '0'),
+      ],
+    ]) {
+      preferences
+        ..setQuotaBarBlocks(blocks)
+        ..setQuotaShowRemaining(remaining);
+      await pump(tester, used);
+      expect(
+        tester.getSemantics(find.byType(QuotaBar)),
+        isSemantics(
+          role: SemanticsRole.progressBar,
+          label: 'Weekly',
+          value: value,
+          minValue: '0',
+          maxValue: '100',
+        ),
+      );
     }
     handle.dispose();
   });

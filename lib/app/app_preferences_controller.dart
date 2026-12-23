@@ -409,6 +409,17 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('quotaBarBlocks');
   }
 
+  /// Whether quotas show what is left instead of what was used (#665); off
+  /// by default, absent in storage while off.
+  bool _quotaShowRemaining = false;
+  bool get quotaShowRemaining => _quotaShowRemaining;
+
+  void setQuotaShowRemaining(bool value) {
+    if (_disposed || _quotaShowRemaining == value) return;
+    _quotaShowRemaining = value;
+    _changed('quotaShowRemaining');
+  }
+
   /// Whether guarded experimental file writes in the Files browser are enabled
   /// (#290, ADR-067); on by default, absent in storage while on.
   bool _fileWrites = true;
@@ -623,6 +634,7 @@ class AppPreferencesController extends ChangeNotifier {
     'showDeepSeekPricingWindow': _showDeepSeekPricingWindow ? null : false,
     'composerSpellCheck': _composerSpellCheck ? null : false,
     'quotaBarBlocks': _quotaBarBlocks ? null : false,
+    'quotaShowRemaining': _quotaShowRemaining ? true : null,
     'fileWrites': _fileWrites ? null : false,
     'fileAutosave': _fileAutosave ? true : null,
     'composerTips': _composerTips ? null : false,
@@ -812,6 +824,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (spellCheck is bool) _composerSpellCheck = spellCheck;
       final quotaBarBlocks = value('quotaBarBlocks');
       if (quotaBarBlocks is bool) _quotaBarBlocks = quotaBarBlocks;
+      final quotaShowRemaining = value('quotaShowRemaining');
+      if (quotaShowRemaining is bool) _quotaShowRemaining = quotaShowRemaining;
       final fileWrites = value('fileWrites');
       if (fileWrites is bool) _fileWrites = fileWrites;
       final fileAutosave = value('fileAutosave');

@@ -2517,6 +2517,15 @@ class V2LocalizationsKo extends V2Localizations {
   String get settingsAppearanceQuotaBarContinuous => '연속';
 
   @override
+  String get settingsAppearanceQuotaShow => '표시';
+
+  @override
+  String get settingsAppearanceQuotaUsed => '사용';
+
+  @override
+  String get settingsAppearanceQuotaRemaining => '남음';
+
+  @override
   String get settingsAppearanceSessionTabs => '세션 탭';
 
   @override
@@ -3342,6 +3351,11 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String providerQuotaUsedPercent(String percent) {
     return '$percent% 사용';
+  }
+
+  @override
+  String providerQuotaRemainingPercent(String percent) {
+    return '$percent% 남음';
   }
 
   @override

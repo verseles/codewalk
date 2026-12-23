@@ -4708,6 +4708,24 @@ abstract class V2Localizations {
   /// **'Continuous'**
   String get settingsAppearanceQuotaBarContinuous;
 
+  /// No description provided for @settingsAppearanceQuotaShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get settingsAppearanceQuotaShow;
+
+  /// No description provided for @settingsAppearanceQuotaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get settingsAppearanceQuotaUsed;
+
+  /// No description provided for @settingsAppearanceQuotaRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get settingsAppearanceQuotaRemaining;
+
   /// Appearance toggle that shows the session tab strip
   ///
   /// In en, this message translates to:
@@ -6093,6 +6111,12 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'{percent}% used'**
   String providerQuotaUsedPercent(String percent);
+
+  /// Provider quotas shown by what is left instead of what was used (#665)
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% left'**
+  String providerQuotaRemainingPercent(String percent);
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///

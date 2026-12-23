@@ -2669,6 +2669,15 @@ class V2LocalizationsDe extends V2Localizations {
   String get settingsAppearanceQuotaBarContinuous => 'Durchgehend';
 
   @override
+  String get settingsAppearanceQuotaShow => 'Anzeigen';
+
+  @override
+  String get settingsAppearanceQuotaUsed => 'Genutzt';
+
+  @override
+  String get settingsAppearanceQuotaRemaining => 'Übrig';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Sitzungs-Tabs';
 
   @override
@@ -3558,6 +3567,11 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String providerQuotaUsedPercent(String percent) {
     return '$percent % genutzt';
+  }
+
+  @override
+  String providerQuotaRemainingPercent(String percent) {
+    return '$percent % übrig';
   }
 
   @override

@@ -223,6 +223,17 @@ class AppearanceSettingsPage extends StatelessWidget {
                 },
                 onChanged: p.setQuotaBarBlocks,
               ),
+              const SizedBox(height: 12),
+              _choice<bool>(
+                key: const ValueKey('settings_quota_show'),
+                label: l.settingsAppearanceQuotaShow,
+                value: p.quotaShowRemaining,
+                options: {
+                  false: l.settingsAppearanceQuotaUsed,
+                  true: l.settingsAppearanceQuotaRemaining,
+                },
+                onChanged: p.setQuotaShowRemaining,
+              ),
             ]),
             _card(context, l.settingsAppearanceMathRendering, [
               SwitchListTile.adaptive(

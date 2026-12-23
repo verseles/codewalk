@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' show SemanticsRole;
 
 // ignore: deprecated_member_use
@@ -5,11 +6,34 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
+import '../../shared/l10n/l10n_context.dart';
 
 const _height = 6.0;
 
-/// How much of a quota was used (#664), as a row of blocks or a continuous
-/// bar by the user's choice. [label] names the window for a screen reader.
+/// Whether the user chose to see what is left instead of what was used.
+bool quotaShowsRemaining(BuildContext context) =>
+    context.watch<AppPreferencesController?>()?.quotaShowRemaining ?? false;
+
+/// The whole percentage shown for [used]: never less than nothing left.
+int _shownPercent(num used, {required bool remaining}) =>
+    remaining ? max(0, 100 - used.round()) : used.round();
+
+/// A quota's percentage by the user's choice (#665): "42% used" or "58%
+/// left". [bare] is for places that show what was used as a plain number.
+String quotaPercentText(BuildContext context, num used, {bool bare = false}) {
+  final remaining = quotaShowsRemaining(context);
+  final percent = '${_shownPercent(used, remaining: remaining)}';
+  final l10n = context.v2L10n;
+  return remaining
+      ? l10n.providerQuotaRemainingPercent(percent)
+      : bare
+      ? '$percent%'
+      : l10n.providerQuotaUsedPercent(percent);
+}
+
+/// How much of a quota was used, or is left (#665), as a row of blocks or a
+/// continuous bar (#664), both by the user's choice; the color always follows
+/// the usage. [label] names the window for a screen reader.
 class QuotaBar extends StatelessWidget {
   const QuotaBar({super.key, required this.used, required this.label});
 
@@ -19,15 +43,19 @@ class QuotaBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final preferences = context.watch<AppPreferencesController?>();
+    final blocks =
+        context.watch<AppPreferencesController?>()?.quotaBarBlocks ?? true;
+    final remaining = quotaShowsRemaining(context);
     final scheme = Theme.of(context).colorScheme;
     final color = _usageColor(scheme, used);
     // The highest surface tone would vanish in many themes, and in AMOLED.
     final track = scheme.onSurface.withValues(alpha: 0.14);
-    final filled = (used / 100).clamp(0, 1).toDouble();
+    final filled = ((remaining ? 100 - used : used) / 100)
+        .clamp(0, 1)
+        .toDouble();
     // A progress bar's value is a plain number.
-    final value = '${used.round().clamp(0, 100)}';
-    if (!(preferences?.quotaBarBlocks ?? true)) {
+    final value = '${min(100, _shownPercent(used, remaining: remaining))}';
+    if (!blocks) {
       return LinearProgressIndicator(
         value: filled,
         minHeight: _height,

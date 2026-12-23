@@ -2085,6 +2085,9 @@
   "settingsAppearanceQuotaBarStyle": "样式",
   "settingsAppearanceQuotaBarBlocks": "分块",
   "settingsAppearanceQuotaBarContinuous": "连续",
+  "settingsAppearanceQuotaShow": "显示",
+  "settingsAppearanceQuotaUsed": "已用",
+  "settingsAppearanceQuotaRemaining": "剩余",
   "settingsAppearanceSessionTabs": "会话标签页",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2600,6 +2603,10 @@
   "providerQuotaUsedPercent": "已用 {percent}%",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "剩余 {percent}%",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "{time} 重置",
   "@providerQuotaResetsAt": {

@@ -365,8 +365,7 @@ class _WindowLine extends StatelessWidget {
     final label = providerQuotaWindowLabel(window, l10n);
     final details = [
       if (window.unlimited) l10n.providerQuotaUnlimited,
-      if (!window.unlimited && used != null)
-        l10n.providerQuotaUsedPercent('${used.round()}'),
+      if (!window.unlimited && used != null) quotaPercentText(context, used),
       if (!window.unlimited) ?providerQuotaAmountText(window, locale, l10n),
       if (window.resetsAt case final resetsAt?)
         l10n.providerQuotaResetsAt(_resetText(resetsAt, locale)),
@@ -544,7 +543,10 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
           constraints: BoxConstraints(
             maxWidth: min(280, MediaQuery.sizeOf(context).width - 104),
           ),
-          child: Text('${used.round()}% · $label', style: muted),
+          child: Text(
+            '${quotaPercentText(context, used, bare: true)} · $label',
+            style: muted,
+          ),
         ),
       ],
     );

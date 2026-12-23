@@ -2612,6 +2612,15 @@ class V2LocalizationsBn extends V2Localizations {
   String get settingsAppearanceQuotaBarContinuous => 'অবিচ্ছিন্ন';
 
   @override
+  String get settingsAppearanceQuotaShow => 'দেখান';
+
+  @override
+  String get settingsAppearanceQuotaUsed => 'ব্যবহৃত';
+
+  @override
+  String get settingsAppearanceQuotaRemaining => 'বাকি';
+
+  @override
   String get settingsAppearanceSessionTabs => 'সেশন ট্যাব';
 
   @override
@@ -3485,6 +3494,11 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String providerQuotaUsedPercent(String percent) {
     return '$percent% ব্যবহৃত';
+  }
+
+  @override
+  String providerQuotaRemainingPercent(String percent) {
+    return '$percent% বাকি';
   }
 
   @override

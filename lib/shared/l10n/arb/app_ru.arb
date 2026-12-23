@@ -2085,6 +2085,9 @@
   "settingsAppearanceQuotaBarStyle": "Стиль",
   "settingsAppearanceQuotaBarBlocks": "Блоки",
   "settingsAppearanceQuotaBarContinuous": "Сплошная",
+  "settingsAppearanceQuotaShow": "Показывать",
+  "settingsAppearanceQuotaUsed": "Использовано",
+  "settingsAppearanceQuotaRemaining": "Осталось",
   "settingsAppearanceSessionTabs": "Вкладки сессий",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
@@ -2600,6 +2603,10 @@
   "providerQuotaUsedPercent": "Использовано {percent}%",
   "@providerQuotaUsedPercent": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingPercent": "Осталось {percent}%",
+  "@providerQuotaRemainingPercent": {
+    "description": "Provider quotas shown by what is left instead of what was used (#665)"
   },
   "providerQuotaResetsAt": "Сброс {time}",
   "@providerQuotaResetsAt": {
