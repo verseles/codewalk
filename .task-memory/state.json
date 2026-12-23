@@ -645,10 +645,22 @@
     {
       "at": "2026-12-23T16:46:24Z",
       "text": "ORDEM DO DONO (economia de cota): helpers de plano e review SO haiku max e sonnet xhigh; SEM paralelismo de agentes: um agente por vez, helpers inclusive. Substitui a ordem anterior de paralelizar. O login venceu e derrubou todos os agentes; login refeito. Nao religar opus nem sonnet-max nem haiku-xhigh. Relatorios ja entregues pelos outros helpers continuam validos."
+    },
+    {
+      "at": "2026-12-23T16:49:22Z",
+      "text": "v2.57.0 na fila (#673 #684 #685 fechadas): 23 de 47. Goal novo entregue ao dono: um agente por vez, helpers so haiku max e sonnet xhigh, sem heartbeats, sem ultracode; gates e CI podem rodar junto. 678 r3: julgar com os 3 relatorios entregues. main = 0a6fcd967; rebase pendente: i678, avisos, mensagens, i667 (42 arquivos nao commitados), mudancas (base be28b0629, 51 nao commitados)."
+    },
+    {
+      "at": "2026-12-23T16:56:35Z",
+      "text": "GOAL NOVO DO DONO (vale este): um agente principal por vez, sem paralelismo exagerado; helpers de plano e review em paralelo, SO haiku max e sonnet xhigh; aproveitar planos e relatorios existentes; mudancas pequenas e comparacao de planos sao minhas; implementador so para mudancas grandes, senior com model opus e effort high; r2 so se significativo, r3 so com critico provado; UM heartbeat de 54 min; gates no neo podem rodar junto. 678: senior aa4b517d aplicando reviews/678/fixes-3.md sobre e16d290d7."
+    },
+    {
+      "at": "2026-12-23T16:58:07Z",
+      "text": "avisos rebaseado em v2.57.0 (0db5e1ea0), conflitos resolvidos por mim, 219 testes dos pontos tocados verdes. Correcoes do r1 aprovadas em /home/ubuntu/cw/reviews/avisos/fixes-1.md: despachar senior (opus high) NOVO quando a 678 terminar. Heartbeat 54: ab5072fe."
     }
   ],
-  "generation": 77,
-  "next_action": "Em serie: publicar lista v2.57.0 se o gate passou; fechar 678 r3; avisos r1; mensagens r1; retomar 667 (ad613944) e 694 (add397ef); extras; gestao",
+  "generation": 80,
+  "next_action": "678: conferir diff, gate, cwland 2.58.0 (notas plans/678/notes-release.md); depois avisos; depois mensagens r1 (haiku max + sonnet xhigh)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -679,7 +691,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T16:46:24Z",
+  "updated_at": "2026-12-23T16:58:07Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
