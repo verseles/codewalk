@@ -21,6 +21,9 @@ abstract interface class ClaudeWorkspaceSftp {
   Future<ClaudeWorkspaceStat?> lstat(String path);
   Stream<({String name, ClaudeWorkspaceStat stat})> entries(String directory);
   Future<Uint8List> read(String path, {required int limit});
+
+  /// The first [limit] bytes of [path] in pieces, as they arrive.
+  Stream<List<int>> openRead(String path, {required int limit});
   Future<void> checkWritable(String path);
   Future<void> mkdirPrivate(String path);
   Future<void> createFile(String path, Uint8List bytes, {required int mode});
@@ -131,6 +134,24 @@ final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
       await file.close();
     }
   });
+
+  @override
+  Stream<List<int>> openRead(String path, {required int limit}) async* {
+    try {
+      final file = await _sftp.open(path);
+      try {
+        yield* file.read(length: limit, maxPendingRequests: 16);
+      } finally {
+        await file.close();
+      }
+    } on SftpStatusError catch (error) {
+      throw _failure(error);
+    } on SftpAbortError {
+      throw const ClaudeWorkspaceSftpException(
+        ClaudeWorkspaceSftpFailure.unavailable,
+      );
+    }
+  }
 
   @override
   Future<void> checkWritable(String path) => _call(() async {

@@ -22,8 +22,11 @@ enum ProjectFileFailure {
 }
 
 final class ProjectFileException implements Exception {
-  const ProjectFileException(this.failure);
+  const ProjectFileException(this.failure, {this.size});
   final ProjectFileFailure failure;
+
+  /// The size of a [ProjectFileFailure.tooLarge] file, when it is known.
+  final int? size;
 
   @override
   String toString() => 'ProjectFileException(${failure.name})';
@@ -63,6 +66,83 @@ abstract interface class ProjectFiles {
   ProjectFileRead<ProjectFileBytes> read(String path, {required int maxBytes});
 }
 
+/// A project file on its way out of the server (#692).
+final class ProjectFileDownload {
+  const ProjectFileDownload({required this.chunks, this.size});
+
+  /// The bytes, for one listener; it fails with [ProjectFileException], also
+  /// when they end before [size] or pass the size allowed.
+  final Stream<List<int>> chunks;
+
+  /// The file's size when the server tells it; the bytes may still be more.
+  final int? size;
+}
+
+/// Copies files of a project out of the server. Kept separate from
+/// [ProjectFiles], whose reads hold the whole file.
+abstract interface class ProjectFileExporter {
+  /// The most bytes a file copied here may have; null without a limit.
+  int? get maxExportBytes;
+
+  /// The file at [path]. Its result fails as [ProjectFileFailure.tooLarge]
+  /// when the size is known to pass [maxBytes]; cancelling it also ends the
+  /// bytes still on their way.
+  ProjectFileRead<ProjectFileDownload> download(
+    String path, {
+    required int maxBytes,
+  });
+}
+
+/// How the [files] of a lease are copied: in pieces where [handle] advertises
+/// `files.export`, else read whole within what memory and one message bear.
+ProjectFileExporter? projectFileExporterOf(
+  Object? handle,
+  ProjectFiles? files,
+) {
+  if (files == null) return null;
+  final native =
+      handle is SessionProjectFileWriteSource &&
+      handle.fileCapabilities[FileCapabilities.export]?.isAvailable == true;
+  return native && files is ProjectFileExporter
+      ? files as ProjectFileExporter
+      : _WholeFileExporter(files);
+}
+
+final class _WholeFileExporter implements ProjectFileExporter {
+  _WholeFileExporter(this._files);
+  final ProjectFiles _files;
+
+  @override
+  int get maxExportBytes => 32 * 1024 * 1024;
+
+  @override
+  ProjectFileRead<ProjectFileDownload> download(
+    String path, {
+    required int maxBytes,
+  }) => _WholeDownload(
+    _files.read(
+      path,
+      maxBytes: maxBytes < maxExportBytes ? maxBytes : maxExportBytes,
+    ),
+  );
+}
+
+final class _WholeDownload implements ProjectFileRead<ProjectFileDownload> {
+  _WholeDownload(this._read);
+  final ProjectFileRead<ProjectFileBytes> _read;
+
+  @override
+  late final Future<ProjectFileDownload> result = _read.result.then(
+    (file) => ProjectFileDownload(
+      chunks: Stream.value(file.bytes),
+      size: file.bytes.length,
+    ),
+  );
+
+  @override
+  void cancel() => _read.cancel();
+}
+
 /// A live session that can read its project's files.
 abstract interface class SessionProjectFilesSource {
   /// The files under [root], the session's project directory; null when the
@@ -80,12 +160,15 @@ abstract interface class SessionMentionFilesSource {
 /// The files of one project root across a session's leases: each call goes
 /// to the port [resolve] gives at that moment, so a reconnect does not end a
 /// browser; while none is given, a read fails as [ProjectFileFailure.stale].
-final class ProjectFilesRelay implements ProjectFiles {
-  ProjectFilesRelay(this.root, this._resolve);
+final class ProjectFilesRelay implements ProjectFiles, ProjectFileExporter {
+  ProjectFilesRelay(this.root, this._resolve, {this.exporter});
 
   @override
   final String root;
   final ProjectFiles? Function() _resolve;
+
+  /// How the lease held at that moment copies files.
+  final ProjectFileExporter? Function()? exporter;
   bool _canFind = true;
 
   @override
@@ -104,6 +187,15 @@ final class ProjectFilesRelay implements ProjectFiles {
     String path, {
     required int maxBytes,
   }) => _resolve()?.read(path, maxBytes: maxBytes) ?? _StaleRead();
+
+  @override
+  int? get maxExportBytes => exporter?.call()?.maxExportBytes;
+
+  @override
+  ProjectFileRead<ProjectFileDownload> download(
+    String path, {
+    required int maxBytes,
+  }) => exporter?.call()?.download(path, maxBytes: maxBytes) ?? _StaleRead();
 }
 
 final class _StaleRead<T> implements ProjectFileRead<T> {

@@ -72,6 +72,9 @@ final class _DotEntriesSftp implements ClaudeWorkspaceSftp {
   Future<Uint8List> read(String path, {required int limit}) =>
       _inner.read(path, limit: limit);
   @override
+  Stream<List<int>> openRead(String path, {required int limit}) =>
+      _inner.openRead(path, limit: limit);
+  @override
   Future<void> checkWritable(String path) => _inner.checkWritable(path);
   @override
   Future<void> mkdirPrivate(String path) => _inner.mkdirPrivate(path);

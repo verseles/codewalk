@@ -241,4 +241,150 @@ void main() {
       unawaited(silent.close());
     },
   );
+
+  group('open', () {
+    late StreamController<List<int>> body;
+    late int released;
+    OpenCodeProjectFileReader reader({
+      String? length,
+      Duration deadline = const Duration(seconds: 5),
+      TestTransport? transport,
+    }) => OpenCodeProjectFileReader(
+      transport ??
+          TestTransport(
+            (_) => TransportResponse(
+              statusCode: 200,
+              headers: {
+                if (length != null) 'content-length': [length],
+              },
+              body: body.stream,
+              cancel: () => released++,
+            ),
+          ),
+      deadline: deadline,
+    );
+    Future<({Stream<List<int>> bytes, int? length})> open(
+      OpenCodeProjectFileReader reader, {
+      int maxBytes = 8,
+      RequestCancellation? cancellation,
+    }) => reader.open(
+      directory: '/r',
+      path: 'x',
+      maxBytes: maxBytes,
+      cancellation: cancellation,
+    );
+    setUp(() {
+      body = StreamController();
+      released = 0;
+    });
+
+    test('streams the bytes as sent, with the size declared', () async {
+      final transport = TestTransport(
+        (_) => TransportResponse(
+          statusCode: 200,
+          headers: const {
+            'content-length': ['3'],
+          },
+          body: Stream.fromIterable([
+            [1, 2],
+            [3],
+          ]),
+          cancel: () => released++,
+        ),
+      );
+      final file = await open(reader(transport: transport));
+      expect(file.length, 3);
+      expect(await file.bytes.toList(), [
+        [1, 2],
+        [3],
+      ]);
+      expect(transport.requests.single.headers['Accept-Encoding'], 'identity');
+      expect(released, greaterThan(0));
+    });
+
+    test('a size over the cap is told before any byte', () async {
+      await expectLater(
+        open(reader(length: '9')),
+        throwsA(
+          isA<OpenCodeSessionReadException>()
+              .having(
+                (e) => e.failure,
+                'failure',
+                OpenCodeSessionReadFailure.bodyTooLarge,
+              )
+              .having((e) => e.size, 'size', 9),
+        ),
+      );
+      expect(released, greaterThan(0));
+    });
+
+    test('bytes past the cap, or short of the size, fail', () async {
+      final long = await open(reader());
+      body
+        ..add(List.filled(8, 0))
+        ..add([0]);
+      await expectLater(
+        long.bytes.drain<void>(),
+        throwsA(failure(OpenCodeSessionReadFailure.bodyTooLarge)),
+      );
+      expect(released, greaterThan(0));
+
+      body = StreamController();
+      final short = await open(reader(length: '4'));
+      body.add([1, 2]);
+      unawaited(body.close());
+      await expectLater(
+        short.bytes.drain<void>(),
+        throwsA(failure(OpenCodeSessionReadFailure.connection)),
+      );
+
+      // Unpacked on the way, a body may be longer than what was declared.
+      body = StreamController();
+      final unpacked = await open(reader(length: '1'));
+      body.add([1, 2]);
+      unawaited(body.close());
+      expect(await unpacked.bytes.toList(), hasLength(1));
+    });
+
+    test('a cancel, a disposal and silence end it', () async {
+      final cancellation = RequestCancellation();
+      final cancelled = await open(reader(), cancellation: cancellation);
+      final cancelledEnd = expectLater(
+        cancelled.bytes.drain<void>(),
+        throwsA(failure(OpenCodeSessionReadFailure.cancelled)),
+      );
+      cancellation.cancel();
+      await cancelledEnd;
+      expect(released, greaterThan(0));
+
+      body = StreamController();
+      final owner = reader();
+      final disposed = await open(owner);
+      final disposedEnd = expectLater(
+        disposed.bytes.drain<void>(),
+        throwsA(failure(OpenCodeSessionReadFailure.closed)),
+      );
+      owner.dispose();
+      await disposedEnd;
+
+      body = StreamController();
+      final silent = await open(
+        reader(deadline: const Duration(milliseconds: 20)),
+      );
+      await expectLater(
+        silent.bytes.drain<void>(),
+        throwsA(failure(OpenCodeSessionReadFailure.timeout)),
+      );
+    });
+
+    test('a listener that leaves lets the answer go', () async {
+      final file = await open(reader());
+      final listener = file.bytes.listen(null);
+      body.add([1]);
+      await Future<void>.delayed(Duration.zero);
+      await listener.cancel();
+      expect(released, greaterThan(0));
+      expect(body.hasListener, isFalse);
+    });
+  });
 }

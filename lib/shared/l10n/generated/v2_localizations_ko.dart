@@ -3532,6 +3532,44 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesAudioTooLarge => '이 오디오는 20MB보다 커서 여기에서 재생할 수 없습니다';
 
   @override
+  String get filesMoreActions => '추가 작업';
+
+  @override
+  String get filesSaveToDevice => '기기에 저장';
+
+  @override
+  String get filesShare => '공유';
+
+  @override
+  String get filesOpenWith => '다른 앱으로 열기';
+
+  @override
+  String get filesDownloading => '서버에서 복사하는 중…';
+
+  @override
+  String filesMobileData(String size) {
+    return '이 파일($size)은 모바일 네트워크로 다운로드됩니다. 계속할까요?';
+  }
+
+  @override
+  String get filesSavedToDevice => '이 기기에 저장했습니다';
+
+  @override
+  String get filesExportFailed => '파일을 복사할 수 없습니다';
+
+  @override
+  String get filesExportTooLarge => '이 파일은 너무 커서 이 기기로 복사할 수 없습니다';
+
+  @override
+  String get filesNoAppToOpen => '이 기기에 이 파일을 열 수 있는 앱이 없습니다';
+
+  @override
+  String get filesExportUnsaved => '이 파일에 저장하지 않은 변경 사항이 있습니다. 저장된 버전만 복사됩니다.';
+
+  @override
+  String get filesExportContinue => '계속';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

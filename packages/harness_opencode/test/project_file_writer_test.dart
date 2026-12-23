@@ -43,7 +43,19 @@ void main() {
         expect(cap.verified, isFalse);
         expect(cap.isAvailable, isFalse);
         expect(cap.reason, 'unverifiedVersion');
+        expect(
+          openCodeFileCapabilities(
+            version,
+          )[FileCapabilities.export]!.isAvailable,
+          isFalse,
+        );
       }
+    });
+
+    test('copies files natively on a supported version', () {
+      final cap = openCodeFileCapabilities('2.0.22')[FileCapabilities.export]!;
+      expect(cap.support.known, Support.native);
+      expect(cap.isAvailable, isTrue);
     });
   });
 

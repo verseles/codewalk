@@ -85,6 +85,52 @@ void main() {
     },
   );
 
+  test('a copy outlives its lease, not the binding', () async {
+    var binding = true;
+    var lease = true;
+    var body = StreamController<List<int>>();
+    final lane = OpenCodeProjectFilesLane(
+      FakeTransport(
+        (_) => TransportResponse(
+          statusCode: 200,
+          headers: const {
+            'content-length': ['2'],
+          },
+          body: body.stream,
+          cancel: () {},
+        ),
+      ),
+      harness: harness,
+      currentBinding: () => binding,
+    );
+    final files = lane.forRoot('/app', usable: () => lease)!;
+    final exporter = files as ProjectFileExporter;
+    // A reconnect replaces the lease while the bytes still arrive.
+    final kept = await exporter.download('a.bin', maxBytes: 8).result;
+    expect(kept.size, 2);
+    lease = false;
+    body
+      ..add([1])
+      ..add([2]);
+    unawaited(body.close());
+    expect(await kept.chunks.expand((chunk) => chunk).toList(), [1, 2]);
+    // No new copy starts without one.
+    await expectLater(
+      exporter.download('a.bin', maxBytes: 8).result,
+      throwsA(fails(ProjectFileFailure.stale)),
+    );
+    lease = true;
+    body = StreamController();
+    final moved = await exporter.download('a.bin', maxBytes: 8).result;
+    binding = false;
+    body.add([1]);
+    await expectLater(
+      moved.chunks.drain<void>(),
+      throwsA(fails(ProjectFileFailure.stale)),
+    );
+    lane.dispose();
+  });
+
   test('a moved binding answers nothing', () async {
     var current = true;
     final gate = Completer<TransportResponse>();

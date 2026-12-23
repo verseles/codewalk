@@ -2804,6 +2804,26 @@
   "filesShowFormatted": "عرض منسّق",
   "filesTooLongFormatted": "هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر",
   "filesAudioTooLarge": "هذا المقطع الصوتي أكبر من 20 ميغابايت ولا يمكن تشغيله هنا",
+  "filesMoreActions": "إجراءات أخرى",
+  "filesSaveToDevice": "حفظ على الجهاز",
+  "filesShare": "مشاركة",
+  "filesOpenWith": "فتح بتطبيق آخر",
+  "filesDownloading": "جارٍ النسخ من الخادم…",
+  "filesMobileData": "سيُنزَّل هذا الملف ({size}) عبر شبكة الجوال. هل تريد المتابعة؟",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "تم الحفظ على هذا الجهاز",
+  "filesExportFailed": "تعذّر نسخ الملف",
+  "filesExportTooLarge": "هذا الملف أكبر من أن يُنسخ إلى هذا الجهاز",
+  "filesNoAppToOpen": "لا يوجد تطبيق على هذا الجهاز يفتح هذا الملف",
+  "filesExportUnsaved": "يحتوي هذا الملف على تغييرات غير محفوظة. ستُنسخ النسخة المحفوظة فقط.",
+  "filesExportContinue": "متابعة",
   "markdownImageLoadFailed": "تعذّر تحميل الصورة",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

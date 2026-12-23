@@ -4555,6 +4555,59 @@
   "@filesAudioTooLarge": {
     "description": "A project audio file over the playback limit in the files viewer (#690)"
   },
+  "filesMoreActions": "More actions",
+  "@filesMoreActions": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesSaveToDevice": "Save to device",
+  "@filesSaveToDevice": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesShare": "Share",
+  "@filesShare": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesOpenWith": "Open with another app",
+  "@filesOpenWith": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesDownloading": "Copying from the server…",
+  "@filesDownloading": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesMobileData": "This file ({size}) will be downloaded over the mobile network. Continue?",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "Saved to this device",
+  "@filesSavedToDevice": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesExportFailed": "The file could not be copied",
+  "@filesExportFailed": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesExportTooLarge": "This file is too large to copy to this device",
+  "@filesExportTooLarge": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesNoAppToOpen": "No app on this device can open this file",
+  "@filesNoAppToOpen": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesExportUnsaved": "This file has unsaved changes. Only the saved version will be copied.",
+  "@filesExportUnsaved": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesExportContinue": "Continue",
+  "@filesExportContinue": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
   "markdownImageLoadFailed": "Couldn’t load image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

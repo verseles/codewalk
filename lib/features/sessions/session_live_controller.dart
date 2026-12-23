@@ -130,9 +130,11 @@ class SessionLiveController extends ChangeNotifier
     if (root == null || _leaseFiles(root) == null) return null;
     final known = _files;
     if (known != null && known.root == root) return known;
+    ProjectFiles? lease() => _project == root ? _leaseFiles(root) : null;
     return _files = ProjectFilesRelay(
       root,
-      () => _project == root ? _leaseFiles(root) : null,
+      lease,
+      exporter: () => projectFileExporterOf(_handle, lease()),
     );
   }
 

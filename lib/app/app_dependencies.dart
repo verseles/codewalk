@@ -29,6 +29,7 @@ import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
+import '../shared/media/file_export.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
 import '../shared/rendering/markdown_image_loader.dart';
@@ -90,6 +91,7 @@ class AppDependencies {
     this.audioPlayback,
     this.locationFixSource,
     this.messageImages,
+    this.fileExport,
     this.externalImageFetcher,
     this.markdownImages,
     this.readAloud,
@@ -204,6 +206,9 @@ class AppDependencies {
 
   /// Shares or saves a message's image (#540).
   final MessageImageSink? messageImages;
+
+  /// Saves, shares or opens a project file (#692).
+  final FileExportPort? fileExport;
 
   /// Fetches uncredentialed external Markdown timeline images (#561).
   final ExternalImageFetcher? externalImageFetcher;

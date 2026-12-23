@@ -3677,6 +3677,46 @@ class V2LocalizationsBn extends V2Localizations {
       'এই অডিওটি 20 MB-এর বেশি, তাই এখানে চালানো যায় না';
 
   @override
+  String get filesMoreActions => 'আরও কাজ';
+
+  @override
+  String get filesSaveToDevice => 'ডিভাইসে সংরক্ষণ করুন';
+
+  @override
+  String get filesShare => 'শেয়ার করুন';
+
+  @override
+  String get filesOpenWith => 'অন্য অ্যাপে খুলুন';
+
+  @override
+  String get filesDownloading => 'সার্ভার থেকে কপি হচ্ছে…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'এই ফাইলটি ($size) মোবাইল নেটওয়ার্কে ডাউনলোড হবে। চালিয়ে যাবেন?';
+  }
+
+  @override
+  String get filesSavedToDevice => 'এই ডিভাইসে সংরক্ষিত হয়েছে';
+
+  @override
+  String get filesExportFailed => 'ফাইলটি কপি করা যায়নি';
+
+  @override
+  String get filesExportTooLarge =>
+      'এই ফাইলটি এই ডিভাইসে কপি করার জন্য খুব বড়';
+
+  @override
+  String get filesNoAppToOpen => 'এই ডিভাইসের কোনো অ্যাপ এই ফাইল খুলতে পারে না';
+
+  @override
+  String get filesExportUnsaved =>
+      'এই ফাইলে অসংরক্ষিত পরিবর্তন আছে। শুধু সংরক্ষিত সংস্করণটি কপি হবে।';
+
+  @override
+  String get filesExportContinue => 'চালিয়ে যান';
+
+  @override
   String get markdownImageLoadFailed => 'ছবি লোড করা যায়নি';
 
   @override

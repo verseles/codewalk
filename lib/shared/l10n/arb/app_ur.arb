@@ -2805,6 +2805,26 @@
   "filesShowFormatted": "فارمیٹ کے ساتھ دکھائیں",
   "filesTooLongFormatted": "یہ فائل فارمیٹ کے ساتھ دکھانے کے لیے بہت لمبی ہے؛ یہ اس کا سورس ہے",
   "filesAudioTooLarge": "یہ آڈیو 20 MB سے بڑی ہے اور یہاں نہیں چلائی جا سکتی",
+  "filesMoreActions": "مزید اختیارات",
+  "filesSaveToDevice": "ڈیوائس پر محفوظ کریں",
+  "filesShare": "شیئر کریں",
+  "filesOpenWith": "دوسری ایپ میں کھولیں",
+  "filesDownloading": "سرور سے کاپی ہو رہی ہے…",
+  "filesMobileData": "یہ فائل ({size}) موبائل نیٹ ورک سے ڈاؤن لوڈ ہو گی۔ جاری رکھیں؟",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "اس ڈیوائس پر محفوظ ہو گئی",
+  "filesExportFailed": "فائل کاپی نہیں ہو سکی",
+  "filesExportTooLarge": "یہ فائل اس ڈیوائس پر کاپی کرنے کے لیے بہت بڑی ہے",
+  "filesNoAppToOpen": "اس ڈیوائس پر کوئی ایپ یہ فائل نہیں کھول سکتی",
+  "filesExportUnsaved": "اس فائل میں غیر محفوظ تبدیلیاں ہیں۔ صرف محفوظ شدہ ورژن کاپی ہو گا۔",
+  "filesExportContinue": "جاری رکھیں",
   "markdownImageLoadFailed": "تصویر لوڈ نہیں ہو سکی",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

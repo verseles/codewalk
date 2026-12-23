@@ -31,13 +31,21 @@ String pictureFailureText(V2Localizations l, MarkdownImageFailure failure) =>
 
 /// What the viewer says in place of a file.
 class ProjectFileNotice extends StatelessWidget {
-  const ProjectFileNotice({super.key, required this.text, this.onRetry});
+  const ProjectFileNotice({
+    super.key,
+    required this.text,
+    this.onRetry,
+    this.actions,
+  });
   final String text;
   final VoidCallback? onRetry;
 
+  /// What can still be done with the file (#692).
+  final Widget? actions;
+
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -54,6 +62,10 @@ class ProjectFileNotice extends StatelessWidget {
               onPressed: onRetry,
               child: Text(context.v2L10n.filesRetry),
             ),
+          ],
+          if (actions case final actions?) ...[
+            const SizedBox(height: 8),
+            actions,
           ],
         ],
       ),

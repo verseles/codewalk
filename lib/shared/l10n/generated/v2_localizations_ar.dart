@@ -3652,6 +3652,45 @@ class V2LocalizationsAr extends V2Localizations {
       'هذا المقطع الصوتي أكبر من 20 ميغابايت ولا يمكن تشغيله هنا';
 
   @override
+  String get filesMoreActions => 'إجراءات أخرى';
+
+  @override
+  String get filesSaveToDevice => 'حفظ على الجهاز';
+
+  @override
+  String get filesShare => 'مشاركة';
+
+  @override
+  String get filesOpenWith => 'فتح بتطبيق آخر';
+
+  @override
+  String get filesDownloading => 'جارٍ النسخ من الخادم…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'سيُنزَّل هذا الملف ($size) عبر شبكة الجوال. هل تريد المتابعة؟';
+  }
+
+  @override
+  String get filesSavedToDevice => 'تم الحفظ على هذا الجهاز';
+
+  @override
+  String get filesExportFailed => 'تعذّر نسخ الملف';
+
+  @override
+  String get filesExportTooLarge => 'هذا الملف أكبر من أن يُنسخ إلى هذا الجهاز';
+
+  @override
+  String get filesNoAppToOpen => 'لا يوجد تطبيق على هذا الجهاز يفتح هذا الملف';
+
+  @override
+  String get filesExportUnsaved =>
+      'يحتوي هذا الملف على تغييرات غير محفوظة. ستُنسخ النسخة المحفوظة فقط.';
+
+  @override
+  String get filesExportContinue => 'متابعة';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

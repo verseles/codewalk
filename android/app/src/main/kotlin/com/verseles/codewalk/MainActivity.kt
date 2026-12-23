@@ -58,6 +58,13 @@ class MainActivity : FlutterActivity() {
                 SpeechBridge.CHANNEL_NAME,
             ),
         )
+        FileSaveBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                FileSaveBridge.CHANNEL_NAME,
+            ),
+        )
     }
 
     override fun onResume() {
@@ -67,6 +74,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (ApkInstallBridge.onActivityResult(requestCode)) {
+            return
+        }
+        if (FileSaveBridge.onActivityResult(this, requestCode, resultCode, data)) {
             return
         }
         super.onActivityResult(requestCode, resultCode, data)
@@ -86,6 +96,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         ApkInstallBridge.detach(this)
         SpeechBridge.detach(this)
+        FileSaveBridge.detach(this)
         super.onDestroy()
     }
 

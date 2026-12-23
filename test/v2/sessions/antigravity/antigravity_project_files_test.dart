@@ -204,6 +204,43 @@ void main() {
     ]);
   });
 
+  test('copies a file in pieces, confined as a read is', () async {
+    await Link('$root/untrusted').create('${temp.path}/secret');
+    expect(
+      files.fileCapabilities[FileCapabilities.export]?.isAvailable,
+      isTrue,
+    );
+    final file = await files.download('src/readme.md', maxBytes: 5).result;
+    expect(file.size, 5);
+    expect(await utf8.decodeStream(file.chunks), 'hello');
+    expect(sftp.closes, 1);
+    for (final (path, failure) in [
+      ('../secret', ProjectFileFailure.invalid),
+      ('untrusted', ProjectFileFailure.invalid),
+      ('src', ProjectFileFailure.notFound),
+      ('gone', ProjectFileFailure.notFound),
+    ]) {
+      await expectLater(
+        files.download(path, maxBytes: 100).result,
+        throwsA(_readFails(failure)),
+      );
+    }
+    await expectLater(
+      files.download('src/readme.md', maxBytes: 4).result,
+      throwsA(
+        isA<ProjectFileException>()
+            .having((e) => e.failure, 'failure', ProjectFileFailure.tooLarge)
+            .having((e) => e.size, 'size', 5),
+      ),
+    );
+    usable = false;
+    await expectLater(
+      files.download('src/readme.md', maxBytes: 5).result,
+      throwsA(_readFails(ProjectFileFailure.stale)),
+    );
+    expect(files.fileCapabilities, isEmpty);
+  });
+
   test('denies the CodeWalk state root from a home project', () async {
     final home = Directory('${temp.path}/home')..createSync();
     final state = Directory('${home.path}/.local/state/codewalk/antigravity')

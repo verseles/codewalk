@@ -75,6 +75,10 @@ final class LocalWorkspaceSftp implements ClaudeWorkspaceSftp {
   }
 
   @override
+  Stream<List<int>> openRead(String path, {required int limit}) =>
+      File(path).openRead(0, limit);
+
+  @override
   Future<void> checkWritable(String path) async {
     if (((await FileStat.stat(path)).mode & 0x80) == 0) {
       throw const ClaudeWorkspaceSftpException(

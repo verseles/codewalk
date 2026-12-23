@@ -28,6 +28,7 @@ import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
+import '../shared/media/file_export.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
 import '../shared/rendering/markdown_image_loader.dart';
@@ -159,6 +160,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<MapUriLauncher?>.value(value: dependencies.mapUriLauncher),
         Provider<AudioPlaybackPort?>.value(value: dependencies.audioPlayback),
         Provider<MessageImageSink?>.value(value: dependencies.messageImages),
+        Provider<FileExportPort?>.value(value: dependencies.fileExport),
         Provider<ExternalImageFetcher?>.value(
           value: dependencies.externalImageFetcher,
         ),

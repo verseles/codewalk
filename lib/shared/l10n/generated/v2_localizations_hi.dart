@@ -3687,6 +3687,46 @@ class V2LocalizationsHi extends V2Localizations {
       'यह ऑडियो 20 MB से बड़ा है और यहाँ नहीं चलाया जा सकता';
 
   @override
+  String get filesMoreActions => 'और कार्रवाइयाँ';
+
+  @override
+  String get filesSaveToDevice => 'डिवाइस पर सहेजें';
+
+  @override
+  String get filesShare => 'शेयर करें';
+
+  @override
+  String get filesOpenWith => 'दूसरे ऐप में खोलें';
+
+  @override
+  String get filesDownloading => 'सर्वर से कॉपी हो रही है…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'यह फ़ाइल ($size) मोबाइल नेटवर्क से डाउनलोड होगी। जारी रखें?';
+  }
+
+  @override
+  String get filesSavedToDevice => 'इस डिवाइस पर सहेजी गई';
+
+  @override
+  String get filesExportFailed => 'फ़ाइल कॉपी नहीं हो सकी';
+
+  @override
+  String get filesExportTooLarge =>
+      'यह फ़ाइल इस डिवाइस पर कॉपी करने के लिए बहुत बड़ी है';
+
+  @override
+  String get filesNoAppToOpen => 'इस डिवाइस पर कोई ऐप यह फ़ाइल नहीं खोल सकता';
+
+  @override
+  String get filesExportUnsaved =>
+      'इस फ़ाइल में असहेजे बदलाव हैं। सिर्फ़ सहेजा गया संस्करण कॉपी होगा।';
+
+  @override
+  String get filesExportContinue => 'जारी रखें';
+
+  @override
   String get markdownImageLoadFailed => 'इमेज लोड नहीं हो सकी';
 
   @override

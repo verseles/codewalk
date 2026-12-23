@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../features/files/project_file_editor_controller.dart';
+import '../features/files/project_file_export.dart';
 import '../features/files/project_file_tree.dart';
 import '../features/files/project_files_controller.dart';
 import '../features/files/project_files_page.dart';
@@ -235,6 +236,28 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
     _open(file: entry.ref.path);
   }
 
+  void _fileMenu(BuildContext context, FileEntry file, Offset at) {
+    final path = file.ref.path;
+    unawaited(
+      showProjectFileMenu(
+        context,
+        actions: projectFileActions(context, widget.files, path),
+        at: at,
+        onAction: (action) {
+          if (!mounted) return;
+          unawaited(
+            exportProjectFile(
+              this.context,
+              files: widget.files,
+              path: path,
+              action: action,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   void _open({String? file, bool search = false}) {
     final live = widget.live;
     unawaited(
@@ -307,6 +330,9 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
                 scroll: _scroll,
                 onRetry: _controller.retry,
                 entryKeyPrefix: 'files-sidebar-entry-',
+                onMenu: projectFileActions(context, widget.files, '').isEmpty
+                    ? null
+                    : _fileMenu,
                 // A narrow pane keeps about 100 px for the icon and name.
                 maxIndentDepth: ((box.maxWidth - 100) / 16).floor().clamp(1, 8),
               ),

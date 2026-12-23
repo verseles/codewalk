@@ -3681,6 +3681,46 @@ class V2LocalizationsUr extends V2Localizations {
       'یہ آڈیو 20 MB سے بڑی ہے اور یہاں نہیں چلائی جا سکتی';
 
   @override
+  String get filesMoreActions => 'مزید اختیارات';
+
+  @override
+  String get filesSaveToDevice => 'ڈیوائس پر محفوظ کریں';
+
+  @override
+  String get filesShare => 'شیئر کریں';
+
+  @override
+  String get filesOpenWith => 'دوسری ایپ میں کھولیں';
+
+  @override
+  String get filesDownloading => 'سرور سے کاپی ہو رہی ہے…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'یہ فائل ($size) موبائل نیٹ ورک سے ڈاؤن لوڈ ہو گی۔ جاری رکھیں؟';
+  }
+
+  @override
+  String get filesSavedToDevice => 'اس ڈیوائس پر محفوظ ہو گئی';
+
+  @override
+  String get filesExportFailed => 'فائل کاپی نہیں ہو سکی';
+
+  @override
+  String get filesExportTooLarge =>
+      'یہ فائل اس ڈیوائس پر کاپی کرنے کے لیے بہت بڑی ہے';
+
+  @override
+  String get filesNoAppToOpen => 'اس ڈیوائس پر کوئی ایپ یہ فائل نہیں کھول سکتی';
+
+  @override
+  String get filesExportUnsaved =>
+      'اس فائل میں غیر محفوظ تبدیلیاں ہیں۔ صرف محفوظ شدہ ورژن کاپی ہو گا۔';
+
+  @override
+  String get filesExportContinue => 'جاری رکھیں';
+
+  @override
   String get markdownImageLoadFailed => 'تصویر لوڈ نہیں ہو سکی';
 
   @override

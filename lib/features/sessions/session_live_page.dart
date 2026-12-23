@@ -15,7 +15,6 @@ import '../../app/workspace_actions.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/rendering/file_path_markdown.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/markdown_image_scope.dart';
 import '../../shared/rendering/markdown_link_opener.dart';
@@ -32,6 +31,7 @@ import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../files/project_file_editor_controller.dart';
+import '../files/project_file_export.dart';
 import '../files/project_files_page.dart';
 import '../terminal/terminal_controller.dart';
 import '../terminal/terminal_fullscreen.dart';
@@ -1185,8 +1185,8 @@ class _SessionLivePageState extends State<SessionLivePage>
                                                 false)
                                         ? _quoteSpeakingTap
                                         : null,
-                                    child: FileLinkScope(
-                                      root: c.keptProjectFiles?.root,
+                                    child: ProjectFileLinkScope(
+                                      files: c.keptProjectFiles,
                                       child: MarkdownImageScope(
                                         projectFiles: c.keptProjectFiles,
                                         cache: _imageCacheFor(context),
@@ -1319,8 +1319,8 @@ class _SessionLivePageState extends State<SessionLivePage>
                                           live: c,
                                           maxHeight: cardBudget,
                                         ),
-                                        FileLinkScope(
-                                          root: c.keptProjectFiles?.root,
+                                        ProjectFileLinkScope(
+                                          files: c.keptProjectFiles,
                                           child: SessionPlanCards(
                                             live: c,
                                             maxHeight: cardBudget,

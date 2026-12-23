@@ -61,10 +61,14 @@ class ProjectFileAudioView extends StatefulWidget {
     super.key,
     required this.files,
     required this.path,
+    this.actions,
   });
 
   final ProjectFiles files;
   final String path;
+
+  /// What can still be done with an audio that could not be read.
+  final Widget? actions;
 
   @override
   State<ProjectFileAudioView> createState() => _ProjectFileAudioViewState();
@@ -129,6 +133,7 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
         onRetry: readMayPass(failure)
             ? () => setState(() => _failure = null)
             : null,
+        actions: widget.actions,
       );
     }
     return Center(

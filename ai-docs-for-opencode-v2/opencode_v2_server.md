@@ -52,6 +52,7 @@ Location-scoped calls use `location[directory]` or the URI-encoded `x-opencode-d
 | Revert stage / clear / commit | Different file/history effects; stage can already apply file changes and running work can produce 409 |
 | File list/find/read; experimental write | Reads and experimental raw-body writes are different capabilities; the source write route is not project-confined |
 | PTY ticket and connection routes | Browser-compatible, short-lived connection authorization (`ticket` query or `x-opencode-ticket` header); verify cursor/reconnect behavior separately |
+| `GET /api/fs/read/*` | By source reading of `packages/server/src/handlers/fs.ts`, v2.3.0 and v2.6.7 stream the file with its exact `Content-Length` and `no-transform`, while v2.0.20 and v2.0.22 send it whole from memory; a proxy may still drop the length, so a client bounds what it receives and treats the size as a hint |
 
 Exact payloads, errors and response wrappers come from the [session protocol](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/protocol/src/groups/session.ts), [filesystem protocol](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/protocol/src/groups/fs.ts), the generated client and the owning schemas. This table is not an exhaustive API inventory.
 

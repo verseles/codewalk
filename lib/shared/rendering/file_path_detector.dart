@@ -72,6 +72,9 @@ class FilePathDetector {
     // Pictures and audio, which Files shows and plays (#690)
     'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg',
     'mp3', 'm4a', 'wav', 'ogg', 'opus', 'flac', 'aac',
+    // Files to save or share rather than read (#692)
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'log',
+    'zip', 'gz', 'tgz', 'tar', '7z', 'apk', 'mp4', 'mov', 'webm',
     // Protobuf / IDL
     'proto', 'thrift',
     // Docker / CI

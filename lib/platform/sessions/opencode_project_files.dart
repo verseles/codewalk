@@ -53,7 +53,7 @@ final class OpenCodeProjectFilesLane {
   }
 }
 
-final class _OpenCodeProjectFiles implements ProjectFiles {
+final class _OpenCodeProjectFiles implements ProjectFiles, ProjectFileExporter {
   _OpenCodeProjectFiles(this._lane, this.root, this._usable)
     : _windows = openCodeWindowsRoot(root);
   final OpenCodeProjectFilesLane _lane;
@@ -119,6 +119,41 @@ final class _OpenCodeProjectFiles implements ProjectFiles {
       cancellation: cancellation,
     );
     return ProjectFileBytes(bytes: file.bytes, mediaType: file.mediaType);
+  });
+
+  @override
+  int? get maxExportBytes => null;
+
+  @override
+  ProjectFileRead<ProjectFileDownload> download(
+    String path, {
+    required int maxBytes,
+  }) => _Read(_current, (cancellation) async {
+    final file = await _lane._files.open(
+      directory: root,
+      path: path,
+      maxBytes: maxBytes,
+      cancellation: cancellation,
+    );
+    // Once it started, a copy outlives a reconnect of the conversation, whose
+    // new lease reads the same server; it ends with the server's binding.
+    return ProjectFileDownload(
+      size: file.length,
+      chunks: file.bytes
+          .map((piece) {
+            if (_lane._usable) return piece;
+            cancellation.cancel();
+            throw const ProjectFileException(ProjectFileFailure.stale);
+          })
+          .handleError((Object error) {
+            if (!_lane._usable) {
+              throw const ProjectFileException(ProjectFileFailure.stale);
+            }
+            throw error is OpenCodeSessionReadException
+                ? ProjectFileException(_failure(error.failure))
+                : error;
+          }),
+    );
   });
 
   String? _relative(String path) =>
@@ -275,10 +310,12 @@ final class _Read<T> implements ProjectFileRead<T> {
       }
       late T value;
       ProjectFileFailure? failed;
+      int? size;
       try {
         value = await run(_cancellation);
       } on OpenCodeSessionReadException catch (error) {
         failed = _failure(error.failure);
+        size = error.size;
       } on ProjectFileException catch (error) {
         failed = error.failure;
       }
@@ -288,9 +325,11 @@ final class _Read<T> implements ProjectFileRead<T> {
         throw const ProjectFileException(ProjectFileFailure.cancelled);
       }
       if (!current()) {
+        // Lets go of a body still on its way.
+        _cancellation.cancel();
         throw const ProjectFileException(ProjectFileFailure.stale);
       }
-      if (failed != null) throw ProjectFileException(failed);
+      if (failed != null) throw ProjectFileException(failed, size: size);
       return value;
     }();
   }
@@ -301,26 +340,25 @@ final class _Read<T> implements ProjectFileRead<T> {
 
   @override
   void cancel() => _cancellation.cancel();
-
-  static ProjectFileFailure _failure(OpenCodeSessionReadFailure failure) =>
-      switch (failure) {
-        OpenCodeSessionReadFailure.cancelled => ProjectFileFailure.cancelled,
-        OpenCodeSessionReadFailure.notFound => ProjectFileFailure.notFound,
-        OpenCodeSessionReadFailure.bodyTooLarge => ProjectFileFailure.tooLarge,
-        OpenCodeSessionReadFailure.authenticationRequired =>
-          ProjectFileFailure.unauthorized,
-        OpenCodeSessionReadFailure.rateLimited =>
-          ProjectFileFailure.rateLimited,
-        OpenCodeSessionReadFailure.timeout => ProjectFileFailure.timeout,
-        OpenCodeSessionReadFailure.unsupportedQuery ||
-        OpenCodeSessionReadFailure.invalidScope ||
-        OpenCodeSessionReadFailure.invalidCursor ||
-        OpenCodeSessionReadFailure.invalidRequest => ProjectFileFailure.invalid,
-        OpenCodeSessionReadFailure.incompatibleResponse ||
-        OpenCodeSessionReadFailure.projectionBudget =>
-          ProjectFileFailure.incompatible,
-        OpenCodeSessionReadFailure.closed ||
-        OpenCodeSessionReadFailure.unavailable ||
-        OpenCodeSessionReadFailure.connection => ProjectFileFailure.unavailable,
-      };
 }
+
+ProjectFileFailure _failure(OpenCodeSessionReadFailure failure) =>
+    switch (failure) {
+      OpenCodeSessionReadFailure.cancelled => ProjectFileFailure.cancelled,
+      OpenCodeSessionReadFailure.notFound => ProjectFileFailure.notFound,
+      OpenCodeSessionReadFailure.bodyTooLarge => ProjectFileFailure.tooLarge,
+      OpenCodeSessionReadFailure.authenticationRequired =>
+        ProjectFileFailure.unauthorized,
+      OpenCodeSessionReadFailure.rateLimited => ProjectFileFailure.rateLimited,
+      OpenCodeSessionReadFailure.timeout => ProjectFileFailure.timeout,
+      OpenCodeSessionReadFailure.unsupportedQuery ||
+      OpenCodeSessionReadFailure.invalidScope ||
+      OpenCodeSessionReadFailure.invalidCursor ||
+      OpenCodeSessionReadFailure.invalidRequest => ProjectFileFailure.invalid,
+      OpenCodeSessionReadFailure.incompatibleResponse ||
+      OpenCodeSessionReadFailure.projectionBudget =>
+        ProjectFileFailure.incompatible,
+      OpenCodeSessionReadFailure.closed ||
+      OpenCodeSessionReadFailure.unavailable ||
+      OpenCodeSessionReadFailure.connection => ProjectFileFailure.unavailable,
+    };

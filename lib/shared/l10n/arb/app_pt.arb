@@ -2805,6 +2805,26 @@
   "filesShowFormatted": "Mostrar formatado",
   "filesTooLongFormatted": "Este arquivo é longo demais para ser exibido formatado; este é o código-fonte",
   "filesAudioTooLarge": "Este áudio tem mais de 20 MB e não pode ser reproduzido aqui",
+  "filesMoreActions": "Mais ações",
+  "filesSaveToDevice": "Salvar no aparelho",
+  "filesShare": "Compartilhar",
+  "filesOpenWith": "Abrir com outro app",
+  "filesDownloading": "Copiando do servidor…",
+  "filesMobileData": "Este arquivo ({size}) será baixado pela rede móvel. Continuar?",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "Salvo neste aparelho",
+  "filesExportFailed": "Não foi possível copiar o arquivo",
+  "filesExportTooLarge": "Este arquivo é grande demais para ser copiado para este aparelho",
+  "filesNoAppToOpen": "Nenhum app deste aparelho abre este arquivo",
+  "filesExportUnsaved": "Este arquivo tem alterações não salvas. Só a versão salva será copiada.",
+  "filesExportContinue": "Continuar",
   "markdownImageLoadFailed": "Não foi possível carregar a imagem",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

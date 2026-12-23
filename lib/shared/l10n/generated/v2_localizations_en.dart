@@ -3689,6 +3689,46 @@ class V2LocalizationsEn extends V2Localizations {
       'This audio is larger than 20 MB and cannot be played here';
 
   @override
+  String get filesMoreActions => 'More actions';
+
+  @override
+  String get filesSaveToDevice => 'Save to device';
+
+  @override
+  String get filesShare => 'Share';
+
+  @override
+  String get filesOpenWith => 'Open with another app';
+
+  @override
+  String get filesDownloading => 'Copying from the server…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'This file ($size) will be downloaded over the mobile network. Continue?';
+  }
+
+  @override
+  String get filesSavedToDevice => 'Saved to this device';
+
+  @override
+  String get filesExportFailed => 'The file could not be copied';
+
+  @override
+  String get filesExportTooLarge =>
+      'This file is too large to copy to this device';
+
+  @override
+  String get filesNoAppToOpen => 'No app on this device can open this file';
+
+  @override
+  String get filesExportUnsaved =>
+      'This file has unsaved changes. Only the saved version will be copied.';
+
+  @override
+  String get filesExportContinue => 'Continue';
+
+  @override
   String get markdownImageLoadFailed => 'Couldn’t load image';
 
   @override

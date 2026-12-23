@@ -48,6 +48,154 @@ final class OpenCodeProjectFileReader {
     required int maxBytes,
     RequestCancellation? cancellation,
   }) async {
+    final (exchange, response) = await _send(
+      directory: directory,
+      path: path,
+      maxBytes: maxBytes,
+      cancellation: cancellation,
+    );
+    try {
+      final bytes = await Future.any<Uint8List>([
+        response.readBytes(maxBytes: maxBytes, inactivityTimeout: deadline),
+        exchange.stop.future,
+      ]);
+      exchange.check();
+      final type = response
+          .header('content-type')
+          ?.split(';')
+          .first
+          .trim()
+          .toLowerCase();
+      return OpenCodeProjectFile(
+        bytes: bytes,
+        mediaType: type == null || type.isEmpty ? null : type,
+      );
+    } on TransportException catch (error) {
+      exchange.check();
+      throw openCodeTransportError(error);
+    } finally {
+      exchange.release();
+    }
+  }
+
+  /// Opens a file to copy it in pieces (#692). The bytes have one listener,
+  /// and arrive until the end, a failure, a cancel (of the listener or of
+  /// [cancellation]) or the disposal of this reader; more than [maxBytes], or
+  /// fewer than the endpoint declared, fail. [length] is what it declared.
+  Future<({Stream<List<int>> bytes, int? length})> open({
+    required String directory,
+    required String path,
+    required int maxBytes,
+    RequestCancellation? cancellation,
+  }) async {
+    final (exchange, response) = await _send(
+      directory: directory,
+      path: path,
+      maxBytes: maxBytes,
+      cancellation: cancellation,
+      // The bytes as they are, so the declared length is the file's.
+      headers: const {'Accept-Encoding': 'identity'},
+    );
+    final length = _declared(response);
+    return (
+      bytes: _pieces(exchange, response, maxBytes: maxBytes, length: length),
+      length: length,
+    );
+  }
+
+  Stream<List<int>> _pieces(
+    _Exchange exchange,
+    TransportResponse response, {
+    required int maxBytes,
+    required int? length,
+  }) {
+    final out = StreamController<List<int>>();
+    StreamSubscription<List<int>>? body;
+    Timer? silence;
+    var received = 0;
+    void end([Object? error]) {
+      if (out.isClosed) return;
+      silence?.cancel();
+      body?.cancel().ignore();
+      exchange.release();
+      if (error != null) out.addError(error);
+      unawaited(out.close());
+    }
+
+    void listen() {
+      silence?.cancel();
+      silence = Timer(
+        deadline,
+        () => end(
+          const OpenCodeSessionReadException(
+            OpenCodeSessionReadFailure.timeout,
+          ),
+        ),
+      );
+    }
+
+    exchange.stop.future.then<void>((_) {}, onError: end);
+    out
+      ..onListen = () {
+        listen();
+        body = response.body.listen(
+          (piece) {
+            received += piece.length;
+            if (received > maxBytes) {
+              return end(
+                const OpenCodeSessionReadException(
+                  OpenCodeSessionReadFailure.bodyTooLarge,
+                ),
+              );
+            }
+            listen();
+            out.add(piece);
+          },
+          onError: (Object error) => end(
+            error is TransportException
+                ? openCodeTransportError(error)
+                : const OpenCodeSessionReadException(
+                    OpenCodeSessionReadFailure.connection,
+                  ),
+          ),
+          onDone: () => end(
+            // A body decoded on the way may be longer, never shorter.
+            length != null && received < length
+                ? const OpenCodeSessionReadException(
+                    OpenCodeSessionReadFailure.connection,
+                  )
+                : null,
+          ),
+        );
+      }
+      ..onPause = () {
+        silence?.cancel();
+        body?.pause();
+      }
+      ..onResume = () {
+        listen();
+        body?.resume();
+      }
+      ..onCancel = () {
+        silence?.cancel();
+        body?.cancel().ignore();
+        exchange.release();
+      };
+    return out.stream;
+  }
+
+  static int? _declared(TransportResponse response) =>
+      int.tryParse(response.header('content-length') ?? '');
+
+  /// Asks for the file and waits for an answer that has it, within its cap.
+  /// The caller releases the exchange once it is done with the body.
+  Future<(_Exchange, TransportResponse)> _send({
+    required String directory,
+    required String path,
+    required int maxBytes,
+    required RequestCancellation? cancellation,
+    Map<String, String> headers = const {},
+  }) async {
     if (_disposed || transport.isClosed) {
       throw const OpenCodeSessionReadException(
         OpenCodeSessionReadFailure.closed,
@@ -67,26 +215,12 @@ final class OpenCodeProjectFileReader {
         OpenCodeSessionReadFailure.cancelled,
       );
     }
-    final token = RequestCancellation();
-    final stop = Completer<Never>();
-    stop.future.ignore();
-    OpenCodeSessionReadFailure? stopped;
-    void halt(OpenCodeSessionReadFailure reason) {
-      if (stop.isCompleted) return;
-      stopped = reason;
-      token.cancel();
-      stop.completeError(OpenCodeSessionReadException(reason));
-    }
-
-    _halts.add(halt);
+    final exchange = _Exchange(_halts, cancellation);
     final timer = Timer(
       deadline,
-      () => halt(OpenCodeSessionReadFailure.timeout),
+      () => exchange.halt(OpenCodeSessionReadFailure.timeout),
     );
-    final parent = cancellation?.onCancel.listen(
-      (_) => halt(OpenCodeSessionReadFailure.cancelled),
-    );
-    TransportResponse? response;
+    var opened = false;
     try {
       final sending = transport.send(
         TransportRequest(
@@ -95,66 +229,41 @@ final class OpenCodeProjectFileReader {
             pathSegments: ['api', 'fs', 'read', ...segments],
             queryParameters: {'location[directory]': directory},
           ).toString(),
-          headers: const {'Accept': '*/*'},
+          headers: {'Accept': '*/*', ...headers},
         ),
-        cancellation: token,
+        cancellation: exchange.token,
       );
       // An answer that arrives after the read stopped is let go.
       unawaited(
         sending.then((late) {
-          if (stop.isCompleted) late.cancel();
+          if (exchange.stopped != null) late.cancel();
         }, onError: (Object _) {}),
       );
-      final current = response = await Future.any<TransportResponse>([
+      final response = exchange.response = await Future.any<TransportResponse>([
         sending,
-        stop.future,
+        exchange.stop.future,
       ]);
       // A stop that raced the answer wins over what the answer says.
-      if (stopped case final reason?) {
-        throw OpenCodeSessionReadException(reason);
+      exchange.check();
+      if (response.statusCode != 200) {
+        throw openCodeStatusError(response.statusCode);
       }
-      if (current.statusCode != 200) {
-        throw openCodeStatusError(current.statusCode);
-      }
-      timer.cancel();
       // A declared length over the cap fails before any byte is kept.
-      final declared = int.tryParse(current.header('content-length') ?? '');
+      final declared = _declared(response);
       if (declared != null && declared > maxBytes) {
-        throw const OpenCodeSessionReadException(
+        throw OpenCodeSessionReadException(
           OpenCodeSessionReadFailure.bodyTooLarge,
+          size: declared,
         );
       }
-      final bytes = await Future.any<Uint8List>([
-        current.readBytes(maxBytes: maxBytes, inactivityTimeout: deadline),
-        stop.future,
-      ]);
-      if (stopped case final reason?) {
-        throw OpenCodeSessionReadException(reason);
-      }
-      final type = current
-          .header('content-type')
-          ?.split(';')
-          .first
-          .trim()
-          .toLowerCase();
-      return OpenCodeProjectFile(
-        bytes: bytes,
-        mediaType: type == null || type.isEmpty ? null : type,
-      );
+      opened = true;
+      return (exchange, response);
     } on TransportException catch (error) {
-      if (stopped case final reason?) {
-        throw OpenCodeSessionReadException(reason);
-      }
+      exchange.check();
       throw openCodeTransportError(error);
     } finally {
       timer.cancel();
-      _halts.remove(halt);
-      unawaited(parent?.cancel());
-      try {
-        response?.cancel();
-      } on Object {
-        // Already released.
-      }
+      if (!opened) exchange.release();
     }
   }
 
@@ -167,6 +276,47 @@ final class OpenCodeProjectFileReader {
 
   static bool _validRoot(String directory) =>
       directory.isNotEmpty && openCodeWellFormed(directory);
+}
+
+/// One request for a file, from its first byte sent to its last received.
+final class _Exchange {
+  _Exchange(this._halts, RequestCancellation? cancellation) {
+    stop.future.ignore();
+    _halts.add(halt);
+    _parent = cancellation?.onCancel.listen(
+      (_) => halt(OpenCodeSessionReadFailure.cancelled),
+    );
+  }
+
+  final Set<void Function(OpenCodeSessionReadFailure)> _halts;
+  StreamSubscription<void>? _parent;
+  final token = RequestCancellation();
+
+  /// Fails once the read is stopped from outside.
+  final stop = Completer<Never>();
+  OpenCodeSessionReadFailure? stopped;
+  TransportResponse? response;
+
+  void halt(OpenCodeSessionReadFailure reason) {
+    if (stop.isCompleted) return;
+    stopped = reason;
+    token.cancel();
+    stop.completeError(OpenCodeSessionReadException(reason));
+  }
+
+  void check() {
+    if (stopped case final reason?) throw OpenCodeSessionReadException(reason);
+  }
+
+  void release() {
+    _halts.remove(halt);
+    unawaited(_parent?.cancel());
+    try {
+      response?.cancel();
+    } on Object {
+      // Already released.
+    }
+  }
 }
 
 /// Whether [value] is well-formed text of at most 4 KiB in UTF-8: a lone

@@ -7,13 +7,15 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/session_project_files.dart';
+import '../sftp_file_download.dart';
 import 'antigravity_files.dart';
 import 'antigravity_servers.dart';
 import 'antigravity_support.dart';
 import 'antigravity_workspace_sftp.dart';
 
 /// Read and guarded overwrite ports for one session project.
-final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
+final class AntigravityProjectFiles
+    implements ProjectFiles, ProjectFileWriter, ProjectFileExporter {
   AntigravityProjectFiles(
     this.project,
     this._usable,
@@ -58,10 +60,11 @@ final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
 
   Map<String, Capability> get fileCapabilities => {
     if (_usable())
-      FileCapabilities.write: Capability(
-        support: const OpenValue.known(Support.native),
-        verified: true,
-      ),
+      for (final key in FileCapabilities.keys)
+        key: Capability(
+          support: const OpenValue.known(Support.native),
+          verified: true,
+        ),
   };
 
   static String? _relative(String path) {
@@ -404,10 +407,19 @@ final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
     String path, {
     required int maxBytes,
   }) => _read((job, files) async {
+    if (maxBytes < 0 || maxBytes >= 0x7FFFFFFFFFFFFFFF) throw _invalid;
+    final (at, stat) = await _locate(files, path);
+    job.check();
+    return ProjectFileBytes(bytes: await _bounded(files, at, stat, maxBytes));
+  });
+
+  /// The file at [path], inside the project and none of the denied ones.
+  Future<(String, AntigravityWorkspaceStat)> _locate(
+    AntigravityWorkspaceSftp files,
+    String path,
+  ) async {
     final name = _relative(path);
-    if (name == null || maxBytes < 0 || maxBytes >= 0x7FFFFFFFFFFFFFFF) {
-      throw _invalid;
-    }
+    if (name == null) throw _invalid;
     final base = await _root(files);
     final denied = await _denied(files);
     if (_isDenied(denied, base)) throw _invalid;
@@ -419,9 +431,28 @@ final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
     );
     final stat = await files.lstat(at);
     if (!_isFile(stat)) throw _missing;
-    job.check();
-    return ProjectFileBytes(bytes: await _bounded(files, at, stat!, maxBytes));
-  });
+    return (at, stat!);
+  }
+
+  @override
+  int? get maxExportBytes => null;
+
+  @override
+  ProjectFileRead<ProjectFileDownload> download(
+    String path, {
+    required int maxBytes,
+  }) => SftpFileDownload(
+    maxBytes: maxBytes,
+    usable: _usable,
+    open: _open,
+    locate: (files) async {
+      final (at, stat) = await _locate(files, path);
+      return (path: at, size: stat.size);
+    },
+    read: (files, at) => files.openRead(at, limit: maxBytes + 1),
+    close: (files) => files.close(),
+    failure: (error) => _failure(error, false) as ProjectFileException,
+  );
 
   Future<Uint8List> _bounded(
     AntigravityWorkspaceSftp files,
@@ -429,7 +460,9 @@ final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
     AntigravityWorkspaceStat stat,
     int maxBytes,
   ) async {
-    if ((stat.size ?? 0) > maxBytes) throw _large;
+    if ((stat.size ?? 0) > maxBytes) {
+      throw ProjectFileException(ProjectFileFailure.tooLarge, size: stat.size);
+    }
     final bytes = await files.read(at, limit: maxBytes + 1);
     if (bytes.length > maxBytes) throw _large;
     return bytes;
@@ -566,6 +599,7 @@ final class AntigravityProjectFiles implements ProjectFiles, ProjectFileWriter {
 
   static Object _failure(Object error, bool write) {
     if (error is ProjectFileWriteException) return error;
+    if (!write && error is ProjectFileException) return error;
     if (write &&
         error is AntigravityWorkspaceSftpException &&
         error.failure == AntigravityWorkspaceSftpFailure.denied) {

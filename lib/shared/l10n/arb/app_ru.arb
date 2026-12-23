@@ -2805,6 +2805,26 @@
   "filesShowFormatted": "Показать с форматированием",
   "filesTooLongFormatted": "Этот файл слишком длинный для показа с форматированием; это его исходный текст",
   "filesAudioTooLarge": "Это аудио больше 20 МБ, его нельзя воспроизвести здесь",
+  "filesMoreActions": "Другие действия",
+  "filesSaveToDevice": "Сохранить на устройство",
+  "filesShare": "Поделиться",
+  "filesOpenWith": "Открыть в другом приложении",
+  "filesDownloading": "Копирование с сервера…",
+  "filesMobileData": "Этот файл ({size}) будет загружен через мобильную сеть. Продолжить?",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "Сохранено на этом устройстве",
+  "filesExportFailed": "Не удалось скопировать файл",
+  "filesExportTooLarge": "Этот файл слишком большой, чтобы скопировать его на это устройство",
+  "filesNoAppToOpen": "На этом устройстве нет приложения, которое открывает этот файл",
+  "filesExportUnsaved": "В этом файле есть несохранённые изменения. Будет скопирована только сохранённая версия.",
+  "filesExportContinue": "Продолжить",
   "markdownImageLoadFailed": "Не удалось загрузить изображение",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

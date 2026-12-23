@@ -119,7 +119,7 @@ final class CodexProjectFiles implements ProjectFiles {
       throw const ProjectFileException(ProjectFileFailure.notFound);
     }
     if ((info.size ?? 0) > maxBytes) {
-      throw const ProjectFileException(ProjectFileFailure.tooLarge);
+      throw ProjectFileException(ProjectFileFailure.tooLarge, size: info.size);
     }
     // The file comes whole in one message, and one over 64 MiB ends the link
     // every conversation of the server shares: a size this server does not

@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
@@ -25,7 +28,12 @@ class ProjectFileTree extends StatelessWidget {
     this.onRows,
     this.entryKeyPrefix = 'files-entry-',
     this.maxIndentDepth = 8,
+    this.onMenu,
   });
+
+  /// Offers what can be done with a file's row, where it was pressed (#692);
+  /// null when nothing can.
+  final void Function(BuildContext context, FileEntry file, Offset at)? onMenu;
 
   /// The deepest level a row is indented to; a narrow pane lowers it so a
   /// deep row still has room for its icon and name.
@@ -42,6 +50,13 @@ class ProjectFileTree extends StatelessWidget {
   /// Told the revealed row's index (null when none is built) and the count.
   final void Function(int? reveal, int count)? onRows;
   final String entryKeyPrefix;
+
+  void Function(BuildContext context, Offset at)? _menuOf(FileEntry entry) {
+    final onMenu = this.onMenu;
+    return onMenu == null || entry.kind.known == FileKind.directory
+        ? null
+        : (context, at) => onMenu(context, entry, at);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +81,7 @@ class ProjectFileTree extends StatelessWidget {
               keyPrefix: entryKeyPrefix,
               selected: activePath == entry.ref.path,
               onTap: () => onActivate(entry),
+              onMenu: _menuOf(entry),
             ),
         ],
       );
@@ -144,6 +160,7 @@ class ProjectFileTree extends StatelessWidget {
           keyPrefix: entryKeyPrefix,
           selected: revealed || activePath == entry.ref.path,
           onTap: () => onActivate(entry),
+          onMenu: _menuOf(entry),
         );
         final key = revealKey;
         if (revealed && key != null) revealIndex = rows.length;
@@ -176,6 +193,7 @@ class ProjectFileEntryTile extends StatelessWidget {
     required this.depth,
     required this.label,
     required this.onTap,
+    this.onMenu,
     this.expanded = false,
     this.selected = false,
     this.keyPrefix = 'files-entry-',
@@ -187,6 +205,9 @@ class ProjectFileEntryTile extends StatelessWidget {
   final bool expanded;
   final bool selected;
   final VoidCallback onTap;
+
+  /// A right click, a long press, the Menu key or a screen reader's action.
+  final void Function(BuildContext context, Offset at)? onMenu;
   final String keyPrefix;
 
   static double indent(int depth) => math.min(depth, 8) * 16.0;
@@ -194,9 +215,18 @@ class ProjectFileEntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final directory = entry.kind.known == FileKind.directory;
-    return Semantics(
+    final onMenu = this.onMenu;
+    final tile = Semantics(
       container: true,
       expanded: directory ? expanded : null,
+      customSemanticsActions: onMenu == null
+          ? null
+          : {
+              CustomSemanticsAction(
+                label: context.v2L10n.filesMoreActions,
+              ): () =>
+                  _menuHere(context),
+            },
       child: ListTile(
         key: ValueKey('$keyPrefix${entry.ref.path}'),
         dense: true,
@@ -215,6 +245,29 @@ class ProjectFileEntryTile extends StatelessWidget {
         onTap: onTap,
       ),
     );
+    if (onMenu == null) return tile;
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onSecondaryTapUp: (press) => onMenu(context, press.globalPosition),
+      onLongPressStart: (press) {
+        unawaited(Feedback.forLongPress(context));
+        onMenu(context, press.globalPosition);
+      },
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.contextMenu): () =>
+              _menuHere(context),
+          const SingleActivator(LogicalKeyboardKey.f10, shift: true): () =>
+              _menuHere(context),
+        },
+        child: tile,
+      ),
+    );
+  }
+
+  void _menuHere(BuildContext context) {
+    final box = context.findRenderObject()! as RenderBox;
+    onMenu?.call(context, box.localToGlobal(box.size.center(Offset.zero)));
   }
 }
 

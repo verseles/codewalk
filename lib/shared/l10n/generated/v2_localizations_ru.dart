@@ -3712,6 +3712,47 @@ class V2LocalizationsRu extends V2Localizations {
       'Это аудио больше 20 МБ, его нельзя воспроизвести здесь';
 
   @override
+  String get filesMoreActions => 'Другие действия';
+
+  @override
+  String get filesSaveToDevice => 'Сохранить на устройство';
+
+  @override
+  String get filesShare => 'Поделиться';
+
+  @override
+  String get filesOpenWith => 'Открыть в другом приложении';
+
+  @override
+  String get filesDownloading => 'Копирование с сервера…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'Этот файл ($size) будет загружен через мобильную сеть. Продолжить?';
+  }
+
+  @override
+  String get filesSavedToDevice => 'Сохранено на этом устройстве';
+
+  @override
+  String get filesExportFailed => 'Не удалось скопировать файл';
+
+  @override
+  String get filesExportTooLarge =>
+      'Этот файл слишком большой, чтобы скопировать его на это устройство';
+
+  @override
+  String get filesNoAppToOpen =>
+      'На этом устройстве нет приложения, которое открывает этот файл';
+
+  @override
+  String get filesExportUnsaved =>
+      'В этом файле есть несохранённые изменения. Будет скопирована только сохранённая версия.';
+
+  @override
+  String get filesExportContinue => 'Продолжить';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override

@@ -55,12 +55,17 @@ abstract final class GoalCapabilities {
   static const keys = <String>[start, pause, resume, clear];
 }
 
-/// Canonical capability keys for project file mutations (#290, ADR-067).
+/// Canonical capability keys for project files past reading them (#290,
+/// ADR-067, #692).
 abstract final class FileCapabilities {
   /// Guarded overwriting of existing text files inside the active project root.
   static const write = 'files.write';
 
-  static const keys = <String>[write];
+  /// Copying a file of the project out of the server in pieces, whatever its
+  /// size, without holding it whole in memory.
+  static const export = 'files.export';
+
+  static const keys = <String>[write, export];
 }
 
 /// Canonical capability keys for work controls (#638).

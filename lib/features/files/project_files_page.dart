@@ -12,6 +12,7 @@ import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/media/audio_playback.dart';
+import '../../shared/media/file_export.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/theme/app_theme.dart';
@@ -19,6 +20,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
 import 'project_file_editor_pane.dart';
+import 'project_file_export.dart';
 import 'project_file_tree.dart';
 import 'project_files_controller.dart';
 
@@ -520,6 +522,42 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     _controller.reveal(path);
   }
 
+  Set<FileExportAction> _actionsFor(String path) =>
+      _stale ? const {} : projectFileActions(context, widget.files, path);
+
+  void _fileMenu(BuildContext context, String path, Offset at) => unawaited(
+    showProjectFileMenu(
+      context,
+      actions: _actionsFor(path),
+      at: at,
+      onAction: (action) => unawaited(_export(path, action)),
+    ),
+  );
+
+  /// Copies the server's file (#692). Edits not saved yet are saved first
+  /// with autosave on; without it the user is told they stay behind.
+  Future<void> _export(String path, FileExportAction action) async {
+    bool unsaved() {
+      final tab = _editor.tabOf(path);
+      return tab != null && (tab.isDirty || tab.saving);
+    }
+
+    if (!mounted || _stale) return;
+    if (unsaved() && _editor.autosave) await _editor.flushTab(path);
+    if (!mounted || _stale) return;
+    if (unsaved() && !await askExportUnsaved(context)) return;
+    if (!mounted || _stale) return;
+    await exportProjectFile(
+      context,
+      files: widget.files,
+      path: path,
+      action: action,
+      messenger: _messenger.currentState,
+      owner: _editor,
+      gone: () => _editor.stale,
+    );
+  }
+
   void _retryFolder(String? path) {
     if (_controller.onRevealPath(path)) {
       _revealPending = true;
@@ -857,6 +895,10 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
               onRows: (reveal, count) =>
                   _revealRow = reveal == null ? null : (reveal, count),
               onRetry: _retryFolder,
+              onMenu: _actionsFor('').isEmpty
+                  ? null
+                  : (context, file, at) =>
+                        _fileMenu(context, file.ref.path, at),
             );
             _scrollToRevealed();
             Widget? pane;
@@ -885,6 +927,9 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                 onMarkdownSource: _setMarkdownSource,
                 onOpenFile: _openLinked,
                 onOpenFolder: (path) => unawaited(_openLinkedFolder(path)),
+                actions: _actionsFor(active.path),
+                onAction: (action) => unawaited(_export(active.path, action)),
+                onFileMenu: _actionsFor('').isEmpty ? null : _fileMenu,
                 onAddToChat: widget.onAddToChat,
               );
             }

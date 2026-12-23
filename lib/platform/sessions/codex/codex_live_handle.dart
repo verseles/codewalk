@@ -328,7 +328,7 @@ final class CodexLiveHandle
 
   @override
   Map<String, Capability> get fileCapabilities =>
-      _closed ? const {} : _native(FileCapabilities.keys);
+      _closed ? const {} : _native(const [FileCapabilities.write]);
 
   @override
   ProjectFileWriter? projectFileWriter(String root) {

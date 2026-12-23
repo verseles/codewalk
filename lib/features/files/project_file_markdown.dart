@@ -122,6 +122,7 @@ class ProjectFileMarkdownView extends StatefulWidget {
     required this.images,
     required this.onOpenFile,
     required this.onOpenFolder,
+    this.onFileMenu,
   });
 
   final ProjectFiles files;
@@ -132,6 +133,9 @@ class ProjectFileMarkdownView extends StatefulWidget {
   final MarkdownImageCache images;
   final ProjectFileOpener onOpenFile;
   final ValueChanged<String> onOpenFolder;
+
+  /// Offers what can be done with a file named in the text (#692).
+  final void Function(BuildContext context, String path, Offset at)? onFileMenu;
 
   @override
   State<ProjectFileMarkdownView> createState() =>
@@ -181,6 +185,16 @@ class _ProjectFileMarkdownViewState extends State<ProjectFileMarkdownView> {
           child: FileLinkScope(
             root: widget.files.root,
             folder: folder,
+            onMenu: widget.onFileMenu == null
+                ? null
+                : (context, path, at) {
+                    final file = projectTextPath(
+                      widget.files.root,
+                      path,
+                      folder: folder,
+                    );
+                    if (file != null) widget.onFileMenu!(context, file, at);
+                  },
             child: MarkdownImageScope(
               projectFiles: widget.files,
               folder: folder,

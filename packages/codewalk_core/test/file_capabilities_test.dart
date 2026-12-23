@@ -6,4 +6,9 @@ void main() {
     expect(FileCapabilities.write, 'files.write');
     expect(FileCapabilities.keys, contains(FileCapabilities.write));
   });
+
+  test('FileCapabilities defines canonical files.export key', () {
+    expect(FileCapabilities.export, 'files.export');
+    expect(FileCapabilities.keys, contains(FileCapabilities.export));
+  });
 }

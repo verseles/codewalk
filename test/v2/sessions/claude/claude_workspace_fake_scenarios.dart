@@ -128,6 +128,9 @@ final class _FailingCreateSftp implements ClaudeWorkspaceSftp {
   Future<Uint8List> read(String path, {required int limit}) =>
       _inner.read(path, limit: limit);
   @override
+  Stream<List<int>> openRead(String path, {required int limit}) =>
+      _inner.openRead(path, limit: limit);
+  @override
   Future<void> checkWritable(String path) => _inner.checkWritable(path);
   @override
   Future<void> mkdirPrivate(String path) => _inner.mkdirPrivate(path);
@@ -399,6 +402,14 @@ void defineFakeClaudeWorkspaceScenarios() {
             ),
           ),
         );
+
+        // A copy goes on when a reconnect replaces the lease that started it.
+        final copy = await projectFileExporterOf(
+          handle,
+          files,
+        )!.download('a.txt', maxBytes: 100).result;
+        expect(copy.size, 6);
+        expect(await utf8.decodeStream(copy.chunks), 'hello\n');
 
         final writer = handle.projectFileWriter(root)!;
         Uint8List bytes(String text) => Uint8List.fromList(utf8.encode(text));

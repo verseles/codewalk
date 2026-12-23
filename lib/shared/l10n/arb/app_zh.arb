@@ -2805,6 +2805,26 @@
   "filesShowFormatted": "显示排版效果",
   "filesTooLongFormatted": "此文件过长，无法显示排版效果；当前显示源文本",
   "filesAudioTooLarge": "此音频超过 20 MB，无法在此播放",
+  "filesMoreActions": "更多操作",
+  "filesSaveToDevice": "保存到设备",
+  "filesShare": "分享",
+  "filesOpenWith": "用其他应用打开",
+  "filesDownloading": "正在从服务器复制…",
+  "filesMobileData": "此文件（{size}）将通过移动网络下载。是否继续？",
+  "@filesMobileData": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "filesSavedToDevice": "已保存到此设备",
+  "filesExportFailed": "无法复制此文件",
+  "filesExportTooLarge": "此文件太大，无法复制到此设备",
+  "filesNoAppToOpen": "此设备上没有可打开此文件的应用",
+  "filesExportUnsaved": "此文件有未保存的更改。只会复制已保存的版本。",
+  "filesExportContinue": "继续",
   "markdownImageLoadFailed": "无法加载图片",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

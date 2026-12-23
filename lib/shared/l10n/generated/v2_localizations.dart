@@ -6436,6 +6436,78 @@ abstract class V2Localizations {
   /// **'This audio is larger than 20 MB and cannot be played here'**
   String get filesAudioTooLarge;
 
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get filesMoreActions;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Save to device'**
+  String get filesSaveToDevice;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get filesShare;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Open with another app'**
+  String get filesOpenWith;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Copying from the server…'**
+  String get filesDownloading;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'This file ({size}) will be downloaded over the mobile network. Continue?'**
+  String filesMobileData(String size);
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to this device'**
+  String get filesSavedToDevice;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be copied'**
+  String get filesExportFailed;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to copy to this device'**
+  String get filesExportTooLarge;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device can open this file'**
+  String get filesNoAppToOpen;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'This file has unsaved changes. Only the saved version will be copied.'**
+  String get filesExportUnsaved;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get filesExportContinue;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

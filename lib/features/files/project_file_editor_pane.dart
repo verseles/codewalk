@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/media/file_export.dart';
 import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/message_render_budget.dart';
@@ -15,6 +16,7 @@ import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/image_bytes_lightbox.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
+import 'project_file_export.dart';
 import 'project_file_markdown.dart';
 import 'project_file_media.dart';
 import 'project_file_notice.dart';
@@ -45,6 +47,9 @@ class ProjectFileEditorPane extends StatefulWidget {
     required this.onMarkdownSource,
     required this.onOpenFile,
     required this.onOpenFolder,
+    this.actions = const {},
+    this.onAction,
+    this.onFileMenu,
     this.onAddToChat,
   });
 
@@ -76,6 +81,11 @@ class ProjectFileEditorPane extends StatefulWidget {
   /// Opens what a Markdown file links to in the project.
   final ProjectFileOpener onOpenFile;
   final ValueChanged<String> onOpenFolder;
+
+  /// What can be done with this file outside the app (#692).
+  final Set<FileExportAction> actions;
+  final ValueChanged<FileExportAction>? onAction;
+  final void Function(BuildContext context, String path, Offset at)? onFileMenu;
   final ValueChanged<String>? onAddToChat;
 
   @override
@@ -157,6 +167,11 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                 widget.onMarkdownSource(formatted);
               },
             ),
+          if (widget.actions.isNotEmpty && widget.onAction != null)
+            ProjectFileActionsMenu(
+              actions: widget.actions,
+              onAction: widget.onAction!,
+            ),
         ]),
         if (tab.saving) const AppIndeterminateBar(),
         ?_statusBanner(context, l, theme, readOnlyReason, editable, formatted),
@@ -201,6 +216,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                         images: widget.images,
                         onOpenFile: widget.onOpenFile,
                         onOpenFolder: widget.onOpenFolder,
+                        onFileMenu: widget.onFileMenu,
                       ),
                   ],
                 ),
@@ -470,6 +486,12 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
     bool showEditorSurface,
   ) {
     final tab = widget.tab;
+    final actions = widget.actions.isEmpty || widget.onAction == null
+        ? null
+        : ProjectFileActionButtons(
+            actions: widget.actions,
+            onAction: widget.onAction!,
+          );
     if (tab.loading) return const Center(child: AppIndeterminateRing());
     if (tab.readFailure case final failure?) {
       return ProjectFileNotice(
@@ -477,13 +499,21 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
         onRetry: readMayPass(failure)
             ? () => widget.onRetryRead(tab.path)
             : null,
+        actions: failure == ProjectFileFailure.tooLarge ? actions : null,
       );
     }
     if (tab.media == ProjectFileMediaKind.audio) {
-      return ProjectFileAudioView(files: widget.editor.files, path: tab.path);
+      return ProjectFileAudioView(
+        files: widget.editor.files,
+        path: tab.path,
+        actions: actions,
+      );
     }
     if (tab.pictureFailure case final failure?) {
-      return ProjectFileNotice(text: pictureFailureText(l, failure));
+      return ProjectFileNotice(
+        text: pictureFailureText(l, failure),
+        actions: actions,
+      );
     }
     if (tab.picture case final picture?) {
       return ColoredBox(
@@ -510,9 +540,12 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
           return ProjectFileNotice(text: l.filesEmptyFile);
         }
       case ProjectFileTextKind.binary:
-        return ProjectFileNotice(text: l.filesBinary);
+        return ProjectFileNotice(text: l.filesBinary, actions: actions);
       case ProjectFileTextKind.unknownEncoding:
-        return ProjectFileNotice(text: l.filesUnknownEncoding);
+        return ProjectFileNotice(
+          text: l.filesUnknownEncoding,
+          actions: actions,
+        );
       case ProjectFileTextKind.text:
         break;
     }

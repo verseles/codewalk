@@ -3531,6 +3531,44 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesAudioTooLarge => 'この音声は 20 MB を超えるため、ここでは再生できません';
 
   @override
+  String get filesMoreActions => 'その他の操作';
+
+  @override
+  String get filesSaveToDevice => 'デバイスに保存';
+
+  @override
+  String get filesShare => '共有';
+
+  @override
+  String get filesOpenWith => '別のアプリで開く';
+
+  @override
+  String get filesDownloading => 'サーバーからコピー中…';
+
+  @override
+  String filesMobileData(String size) {
+    return 'このファイル（$size）はモバイル通信でダウンロードされます。続けますか？';
+  }
+
+  @override
+  String get filesSavedToDevice => 'このデバイスに保存しました';
+
+  @override
+  String get filesExportFailed => 'ファイルをコピーできませんでした';
+
+  @override
+  String get filesExportTooLarge => 'このファイルは大きすぎるため、このデバイスにコピーできません';
+
+  @override
+  String get filesNoAppToOpen => 'このファイルを開けるアプリがこのデバイスにありません';
+
+  @override
+  String get filesExportUnsaved => 'このファイルには保存していない変更があります。保存済みの内容だけがコピーされます。';
+
+  @override
+  String get filesExportContinue => '続ける';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

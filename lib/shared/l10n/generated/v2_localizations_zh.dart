@@ -3475,6 +3475,44 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesAudioTooLarge => '此音频超过 20 MB，无法在此播放';
 
   @override
+  String get filesMoreActions => '更多操作';
+
+  @override
+  String get filesSaveToDevice => '保存到设备';
+
+  @override
+  String get filesShare => '分享';
+
+  @override
+  String get filesOpenWith => '用其他应用打开';
+
+  @override
+  String get filesDownloading => '正在从服务器复制…';
+
+  @override
+  String filesMobileData(String size) {
+    return '此文件（$size）将通过移动网络下载。是否继续？';
+  }
+
+  @override
+  String get filesSavedToDevice => '已保存到此设备';
+
+  @override
+  String get filesExportFailed => '无法复制此文件';
+
+  @override
+  String get filesExportTooLarge => '此文件太大，无法复制到此设备';
+
+  @override
+  String get filesNoAppToOpen => '此设备上没有可打开此文件的应用';
+
+  @override
+  String get filesExportUnsaved => '此文件有未保存的更改。只会复制已保存的版本。';
+
+  @override
+  String get filesExportContinue => '继续';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

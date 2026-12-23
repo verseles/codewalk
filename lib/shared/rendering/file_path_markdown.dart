@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../l10n/l10n_context.dart';
 import '../sessions/session_project_files.dart';
 import 'file_path_detector.dart';
 
@@ -56,8 +60,13 @@ class FileLinkScope extends InheritedWidget {
     super.key,
     required this.root,
     this.folder,
+    this.onMenu,
     required super.child,
   });
+
+  /// This scope for a [child] outside it, as a window opened from its text.
+  FileLinkScope around(Widget child) =>
+      FileLinkScope(root: root, folder: folder, onMenu: onMenu, child: child);
 
   /// The project root, or null when no file can open.
   final String? root;
@@ -65,6 +74,10 @@ class FileLinkScope extends InheritedWidget {
   /// The project folder of the document below (#689), where its `./` and
   /// `../` paths start; null outside a project document.
   final String? folder;
+
+  /// Offers what can be done with the file a link names, at a place of the
+  /// window (#692); null when nothing can.
+  final void Function(BuildContext context, String path, Offset at)? onMenu;
 
   bool canOpen(String path) {
     final root = this.root;
@@ -76,7 +89,9 @@ class FileLinkScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(FileLinkScope oldWidget) =>
-      oldWidget.root != root || oldWidget.folder != folder;
+      oldWidget.root != root ||
+      oldWidget.folder != folder ||
+      (oldWidget.onMenu == null) != (onMenu == null);
 }
 
 /// A link whose label names a file goes where the link says: the path in the
@@ -211,8 +226,50 @@ class _FilePathLinkState extends State<FilePathLink> {
     super.dispose();
   }
 
+  /// The latest scope's menu, with the place pressed or the link's own.
+  void _menu([Offset? at]) {
+    final box = context.findRenderObject()! as RenderBox;
+    FileLinkScope.maybeOf(context)?.onMenu?.call(
+      context,
+      widget.file.path,
+      at ?? box.localToGlobal(box.size.center(Offset.zero)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final link = _link(context);
+    if (FileLinkScope.maybeOf(context)?.onMenu == null) return link;
+    return MergeSemantics(
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(label: context.v2L10n.filesMoreActions): _menu,
+        },
+        child: RawGestureDetector(
+          gestures: {
+            _RightClick: GestureRecognizerFactoryWithHandlers<_RightClick>(
+              _RightClick.new,
+              (recognizer) => recognizer.onPress = _menu,
+            ),
+          },
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            supportedDevices: const {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.stylus,
+            },
+            onLongPressStart: (press) {
+              unawaited(Feedback.forLongPress(context));
+              _menu(press.globalPosition);
+            },
+            child: link,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _link(BuildContext context) {
     final color = Theme.of(context).colorScheme.primary;
     return Text.rich(
       TextSpan(
@@ -225,5 +282,21 @@ class _FilePathLinkState extends State<FilePathLink> {
         recognizer: _recognizer,
       ),
     );
+  }
+}
+
+/// Takes a right click as it goes down, before the selection around the link
+/// opens its own menu over it.
+class _RightClick extends EagerGestureRecognizer {
+  ValueChanged<Offset>? onPress;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      event.buttons == kSecondaryButton && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    onPress?.call(event.position);
   }
 }

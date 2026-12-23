@@ -276,6 +276,13 @@ void _fakeCodexTools() {
       utf8.decode((await files.read('link.txt', maxBytes: 100).result).bytes),
       'outside\n',
     );
+    // Whole files only: no pieces are promised, and a copy reads one within
+    // what a message bears.
+    expect(handle.fileCapabilities.keys, [FileCapabilities.write]);
+    final exporter = projectFileExporterOf(handle, files)!;
+    expect(exporter.maxExportBytes, 32 * 1024 * 1024);
+    final copy = await exporter.download('a.txt', maxBytes: 1 << 40).result;
+    expect(copy.size, await copy.chunks.fold<int>(0, (n, c) => n + c.length));
     // A size this server does not tell is never risked past 8 MiB: the file
     // would come in one message that could end the shared link.
     fake.hidesFileSizes = true;

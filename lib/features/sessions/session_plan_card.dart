@@ -342,9 +342,7 @@ class _PlanCardState extends State<_PlanCard> {
           plan: plan,
           onTapFilePath: widget.onTapFilePath,
         );
-        return links == null
-            ? dialog
-            : FileLinkScope(root: links.root, child: dialog);
+        return links == null ? dialog : links.around(dialog);
       },
     );
   }

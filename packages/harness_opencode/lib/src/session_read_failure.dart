@@ -24,6 +24,7 @@ final class OpenCodeSessionReadException implements Exception {
     this.failure, {
     this.statusCode,
     this.retryAfter,
+    this.size,
   });
 
   final OpenCodeSessionReadFailure failure;
@@ -31,6 +32,9 @@ final class OpenCodeSessionReadException implements Exception {
 
   /// When the endpoint asked to be read again, if it did.
   final RetryAfterHint? retryAfter;
+
+  /// How large the endpoint said the body is, when it is over the cap.
+  final int? size;
 
   @override
   String toString() =>

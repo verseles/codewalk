@@ -31,6 +31,7 @@ import '../platform/endpoints/probe_factory.dart';
 import '../platform/media/attachment_picker_factory.dart';
 import '../platform/media/audio_playback_factory.dart';
 import '../platform/media/external_image_fetcher.dart';
+import '../platform/media/file_export_factory.dart';
 import '../platform/media/location_fix_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
@@ -70,6 +71,7 @@ import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
+import '../shared/media/file_export.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
 import '../shared/quotas/provider_quota_source.dart';
@@ -133,6 +135,7 @@ AppDependencies createAppDependencies({
   AudioPlaybackPort? audioPlayback,
   LocationFixSource? locationFixSource,
   MessageImageSink? messageImages,
+  FileExportPort? fileExport,
   ExternalImageFetcher? externalImageFetcher,
   MarkdownImageCache? markdownImages,
 }) {
@@ -471,6 +474,7 @@ AppDependencies createAppDependencies({
     ),
     locationFixSource: locationFixSource ?? createLocationFixSource(),
     messageImages: messageImages ?? createMessageImageSink(),
+    fileExport: fileExport ?? createFileExportPort(),
     externalImageFetcher: externalImageFetcher ?? createExternalImageFetcher(),
     markdownImages: markdownImages ?? MarkdownImageCache(),
     unrestrictedOwnership: unrestrictedOwnership,
@@ -548,5 +552,7 @@ Future<AppDependencies> loadAppDependencies({
     });
     await links.start();
   }
+  // Copies of project files a run left behind may be large.
+  unawaited(dependencies.fileExport?.sweep());
   return dependencies;
 }
