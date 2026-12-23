@@ -685,10 +685,18 @@
     {
       "at": "2026-12-23T17:51:04Z",
       "text": "v2.58.0 PUBLICADA 17:42 UTC (7 arquivos). pastas: handoff em plans/pastas/handoff.md (base sonnet xhigh; 677 e 699 em duas unidades). Falta planejar so avisos2 (#691+#688). Heartbeat 54: a82327df."
+    },
+    {
+      "at": "2026-12-23T17:56:49Z",
+      "text": "v2.59.0 na fila (gate native verde 1e634805b): fechadas 674 676 682 700 701; 309 comentada e ABERTA (parte entregue). 29 de 47. main 34ef8c911. A worktree mensagens fica ate o plano avisos2 (691+688: aa114cfe, ab26e1d2) terminar de le-la."
+    },
+    {
+      "at": "2026-12-23T18:00:09Z",
+      "text": "667 sobre v2.59.0; r1 judgado, nada critico: 6 correcoes minhas (pausa durante a partida do player, foco devolvido na pausa do usuario, um so microfone, instrucao de destino incerto, registro de atividade, app oculto). Rejeitados: soltar o microfone envia com contagem (regra do BEHAVIOR e teste), recall com instrucao (splitDictated ja tira), ditado para a leitura (documentado). Sem r2: locais e testados. Notas plans/667/notes-release.md e close-667."
     }
   ],
-  "generation": 87,
-  "next_action": "gate b8sx7zdq3 -> v2.59.0; julgar i667 r1; depois do 694: senior para precisa (687+679) ou gestao",
+  "generation": 89,
+  "next_action": "gate i667 + APK release no neo -> cwland i667 2.60.0 '667'",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -719,7 +727,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T17:51:04Z",
+  "updated_at": "2026-12-23T18:00:09Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
