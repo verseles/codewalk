@@ -138,6 +138,29 @@ void main() {
       expect(player.played, hasLength(1));
     });
 
+    test('while the player starts, it pauses once started', () async {
+      final starting = player.starting = Completer<void>();
+      final reading = controller.read('s|a', 'Hello');
+      await pumpEventQueue();
+      expect(player.played, hasLength(1));
+      await controller.pause();
+      expect(controller.phase, ReadAloudPhase.paused);
+      starting.complete();
+      expect(await reading, isNull);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.paused);
+      expect(player.current.status, AudioPlaybackStatus.paused);
+      expect(await controller.resume(), isNull);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.playing);
+      expect(player.current.status, AudioPlaybackStatus.playing);
+      await controller.pause();
+      await pumpEventQueue();
+      expect(await controller.resume(), isNull);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.playing);
+    });
+
     test('Stop and another reading let go of it', () async {
       final reading = controller.read('s|a', 'Hello');
       await controller.pause();
@@ -261,6 +284,26 @@ void main() {
         ..tell(SpeechFocusChange.regained);
       await pumpEventQueue();
       expect(controller.phase, ReadAloudPhase.paused);
+    });
+
+    test('a pause of the user gives the sound back', () async {
+      final reading = controller.read('s|a', 'Hello');
+      await pumpEventQueue();
+      advance();
+      await reading;
+      // One of another sound keeps it, to hear when that one ends.
+      focus.tell(SpeechFocusChange.lost);
+      await pumpEventQueue();
+      expect(focus.released, 0);
+      focus.tell(SpeechFocusChange.regained);
+      await pumpEventQueue();
+      final taken = focus.taken;
+      await controller.pause();
+      expect(focus.released, 1);
+      expect(await controller.resume(), isNull);
+      await pumpEventQueue();
+      expect(focus.taken, taken + 1);
+      expect(controller.phase, ReadAloudPhase.playing);
     });
 
     test('Resume over a call says so and stays paused', () async {

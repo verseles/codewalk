@@ -1,4 +1,6 @@
 import 'package:codewalk/features/sessions/composer_input.dart';
+import 'package:codewalk/features/sessions/composer_large_actions.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/voice_instruction.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 // ignore: deprecated_member_use
@@ -131,6 +133,31 @@ void main() {
     expect(rig.dictation.starts, 1);
     await tester.tap(_cancel);
     await rig.pass(tester);
+  });
+
+  testWidgets('a send while it listens keeps one mic', (tester) async {
+    for (final (sending, counting) in [(true, false), (false, true)]) {
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          home: Scaffold(
+            body: ComposerLargeActions(
+              mic: (size) => SizedBox.square(key: key, dimension: size),
+              send: const SizedBox(),
+              stop: null,
+              sending: sending,
+              counting: counting,
+              listening: true,
+              hasContent: true,
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byKey(key)), _large);
+    }
   });
 
   testWidgets('letting go of a held mic is its second tap', (tester) async {

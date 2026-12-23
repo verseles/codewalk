@@ -232,12 +232,15 @@ object DrivingBridge : MethodChannel.MethodCallHandler {
         try {
             val client = ActivityRecognition.getClient(context)
             if (on) {
+                // Refused, a later watch asks again.
                 client.requestActivityUpdates(INTERVAL_MS, activityIntent(context))
+                    .addOnFailureListener { activityOn = false }
             } else {
                 client.removeActivityUpdates(activityIntent(context))
             }
         } catch (_: Exception) {
             // Refused or gone meanwhile: the car's own signals remain.
+            activityOn = false
         }
     }
 

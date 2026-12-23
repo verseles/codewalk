@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../platform/storage/metadata_store.dart';
 import '../../shared/media/audio_playback.dart';
@@ -357,7 +358,7 @@ class ReadAloudController extends ChangeNotifier {
             _phase != ReadAloudPhase.preparing) {
           return;
         }
-        unawaited(pause());
+        unawaited(_pause());
         _yielded = true;
       case SpeechFocusChange.regained:
         if (_yielded && _phase == ReadAloudPhase.paused) unawaited(resume());
@@ -393,7 +394,9 @@ class ReadAloudController extends ChangeNotifier {
       if (begun(state) && !done.isCompleted) done.complete(true);
     });
     final timer = Timer(_startWait, () {
-      if (!done.isCompleted) done.complete(false);
+      // An app out of sight draws no frame, and the position comes with them.
+      final seen = SchedulerBinding.instance.framesEnabled;
+      if (!done.isCompleted) done.complete(!seen);
     });
     final result = await done.future;
     timer.cancel();
@@ -428,6 +431,13 @@ class ReadAloudController extends ChangeNotifier {
   /// Pauses the reading; one still being prepared then waits for [resume]
   /// with its audio ready (#667).
   Future<void> pause() async {
+    await _pause();
+    // The user's pause has no end in sight: other audio comes back to its
+    // level, and [resume] asks for the sound again.
+    if (_phase == ReadAloudPhase.paused && !_yielded) await _held?.release();
+  }
+
+  Future<void> _pause() async {
     _yielded = false;
     final key = _active;
     if (key != null && _phase == ReadAloudPhase.preparing) {
@@ -563,6 +573,12 @@ class ReadAloudController extends ChangeNotifier {
     }
     switch (state.status) {
       case AudioPlaybackStatus.playing:
+        if (_hold != null) {
+          // Paused while the player started: its audio waits as any other.
+          _endHold();
+          unawaited(_toggle(AudioPlaybackStatus.playing));
+          return;
+        }
         _set(ReadAloudPhase.playing);
       case AudioPlaybackStatus.paused:
         // The player rests at the end of an audio that played through.

@@ -45,6 +45,9 @@ final class FakePlayer implements AudioPlaybackPort {
   /// Whether starting an audio fails, as a codec the platform lacks.
   bool fail = false;
 
+  /// Holds the start of an audio, as a real player does.
+  Completer<void>? starting;
+
   @override
   AudioPlaybackState current = const AudioPlaybackState();
 
@@ -84,6 +87,7 @@ final class FakePlayer implements AudioPlaybackPort {
     }
     played.add(id);
     this.focusHeld.add(focusHeld);
+    await starting?.future;
     emit(
       AudioPlaybackState(
         activeId: id,

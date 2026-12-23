@@ -794,14 +794,22 @@ class SessionComposerController extends ChangeNotifier {
     }
   }
 
-  /// Whether [entry]'s instruction, if it carried one, reached no agent.
-  void _untell(OutboxEntry? entry) {
+  /// Whether [entry]'s instruction, if it carried one, reached no agent;
+  /// [dropped] says nobody will ever know, so the next prompt tells it again
+  /// if it still holds. One that no longer does may have arrived, and what
+  /// takes its place is due already.
+  void _untell(OutboxEntry? entry, {bool dropped = false}) {
     if (entry == null ||
         (entry.state != SubmissionKind.rejected &&
-            entry.state != SubmissionKind.cancelled)) {
+            entry.state != SubmissionKind.cancelled &&
+            !(dropped && entry.state == SubmissionKind.uncertain))) {
       return;
     }
     if (splitVoiceInstruction(entry.shownText).instruction case final told?) {
+      if (entry.state == SubmissionKind.uncertain &&
+          (told == VoiceInstruction.on) != live.voiceMode?.active) {
+        return;
+      }
       live.voiceMode?.note(session, told, delivered: false);
     }
   }
@@ -1091,12 +1099,16 @@ class SessionComposerController extends ChangeNotifier {
         await _refresh();
         return null;
       }
+      _untell(old, dropped: true);
       // Forgotten from a lease that was reopened meanwhile: never sent.
       if (!identical(outbox, _outbox)) return old.shownText;
       final split = splitDictated(old.shownText, old.mentions);
+      // What the voice mode must say now, not what it said then.
+      final text = _instructed(splitVoiceInstruction(old.shownText).text);
+      if (text.trim().isEmpty && old.attachments.isEmpty) return null;
       final sent = await _submit(
         outbox,
-        _instructed(old.shownText),
+        text,
         old.delivery,
         draftText: split.text,
         attachments: old.attachments,
@@ -1120,7 +1132,12 @@ class SessionComposerController extends ChangeNotifier {
   }
 
   Future<void> discard(CommandId id) => _run(id, (outbox) async {
-    if (!await outbox.dismiss(session, id)) notice = ComposerNotice.notSaved;
+    final entry = _entry(id);
+    if (await outbox.dismiss(session, id)) {
+      _untell(entry, dropped: true);
+    } else {
+      notice = ComposerNotice.notSaved;
+    }
   }, network: false);
 
   @override

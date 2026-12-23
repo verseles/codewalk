@@ -233,6 +233,23 @@ void main() {
       expect(rig.sent.last, 'one\n\n${en.voiceModeInstructionOff}');
     });
 
+    testWidgets('is owed again once a prompt of unknown fate is discarded', (
+      tester,
+    ) async {
+      final rig = await VoiceModeRig.mount(tester, on: true);
+      final composer = rig.live.composer;
+      rig.outbox.submitState = SubmissionKind.uncertain;
+      await composer.send('one');
+      expect(rig.voice.pendingFor(rig.ref), isNull);
+      await composer.discard(composer.entries.single.commandId);
+      expect(rig.voice.pendingFor(rig.ref), VoiceInstruction.on);
+      await composer.send('two');
+      rig.voice.setActive(false);
+      await composer.discard(composer.entries.single.commandId);
+      // It may have arrived, so the agent hears that the mode ended.
+      expect(rig.voice.pendingFor(rig.ref), VoiceInstruction.off);
+    });
+
     testWidgets('is owed again once its message is undone', (tester) async {
       final rig = await VoiceModeRig.mount(tester, on: true);
       await rig.live.composer.send('one');

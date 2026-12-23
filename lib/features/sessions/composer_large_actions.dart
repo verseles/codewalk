@@ -49,7 +49,8 @@ class ComposerLargeActions extends StatelessWidget {
     final listens = listening || (!sending && !counting && !hasContent);
     // While neither button is the mic, it stays, unseen: what it is still
     // doing, such as reporting a download, goes on.
-    final Widget? hidden = mic != null && (sending || counting)
+    // Never beside a mic that is shown: they are the same one.
+    final Widget? hidden = mic != null && !listens && (sending || counting)
         ? Offstage(child: mic(composerActionSize))
         : null;
     final Widget large;
