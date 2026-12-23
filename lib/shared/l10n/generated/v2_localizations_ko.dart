@@ -4085,6 +4085,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get quickReplyNotSent => '지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.';
 
   @override
+  String get earlierPrompts => '이전 프롬프트';
+
+  @override
+  String get earlierPromptsLoadedOnly => '이 대화에서 불러온 메시지만 표시됩니다.';
+
+  @override
   String get svgImageLabel => 'SVG 이미지';
 
   @override

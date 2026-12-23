@@ -4269,6 +4269,13 @@ class V2LocalizationsEn extends V2Localizations {
       'It cannot be sent right now. The text stays in the field.';
 
   @override
+  String get earlierPrompts => 'Earlier prompts';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'Only the messages loaded in this conversation are listed.';
+
+  @override
   String get svgImageLabel => 'SVG image';
 
   @override

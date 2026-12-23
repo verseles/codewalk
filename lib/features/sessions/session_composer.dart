@@ -128,6 +128,14 @@ class _SessionComposerState extends State<SessionComposer> {
       final live = widget.controller.live;
       return live.phase != SessionLivePhase.live || (live.view?.stale ?? true);
     },
+    prompts: () {
+      final live = widget.controller.live;
+      return live.draftSettled
+          ? earlierPrompts(live.state?.timeline ?? const [])
+          : const [];
+    },
+    promptsLeftOut: () => widget.controller.live.state?.hasMoreHistory ?? false,
+    leaveRecall: () => widget.controller.live.recall.leave(),
   );
 
   late final _goal = ComposerGoal(

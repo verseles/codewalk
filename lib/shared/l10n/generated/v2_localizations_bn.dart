@@ -4255,6 +4255,13 @@ class V2LocalizationsBn extends V2Localizations {
   String get quickReplyNotSent => 'এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।';
 
   @override
+  String get earlierPrompts => 'আগের প্রম্পট';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'এই কথোপকথনের শুধু লোড হওয়া বার্তাগুলো দেখানো হচ্ছে।';
+
+  @override
   String get svgImageLabel => 'SVG ছবি';
 
   @override

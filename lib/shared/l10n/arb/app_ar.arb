@@ -3040,6 +3040,8 @@
   "quickReplySelectionUnavailable": "تعذرت قراءة الوكلاء والنماذج. يبقى النص في الحقل.",
   "quickReplySelectionLocked": "لا يمكن تغيير الوكيل والنموذج هنا، لذلك لم يُرسل النص.",
   "quickReplyNotSent": "لا يمكن الإرسال الآن. يبقى النص في الحقل.",
+  "earlierPrompts": "الطلبات السابقة",
+  "earlierPromptsLoadedOnly": "تظهر فقط الرسائل المحمّلة في هذه المحادثة.",
   "svgImageLabel": "صورة SVG",
   "codeWrapLines": "التفاف الأسطر",
   "codeUnwrapLines": "إلغاء التفاف الأسطر",

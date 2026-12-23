@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "एजेंट और मॉडल पढ़े नहीं जा सके। टेक्स्ट फ़ील्ड में है।",
   "quickReplySelectionLocked": "यहाँ एजेंट और मॉडल नहीं बदले जा सकते, इसलिए टेक्स्ट नहीं भेजा गया।",
   "quickReplyNotSent": "अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।",
+  "earlierPrompts": "पिछले प्रॉम्प्ट",
+  "earlierPromptsLoadedOnly": "इस बातचीत के केवल लोड किए गए संदेश दिखाए गए हैं।",
   "svgImageLabel": "SVG छवि",
   "codeWrapLines": "पंक्तियाँ रैप करें",
   "codeUnwrapLines": "पंक्तियाँ रैप न करें",

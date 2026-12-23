@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "Не удалось прочитать агентов и модели. Текст остался в поле.",
   "quickReplySelectionLocked": "Здесь нельзя сменить агента и модель, поэтому текст не отправлен.",
   "quickReplyNotSent": "Сейчас отправить нельзя. Текст остался в поле.",
+  "earlierPrompts": "Предыдущие запросы",
+  "earlierPromptsLoadedOnly": "Показаны только загруженные сообщения этого разговора.",
   "svgImageLabel": "Изображение SVG",
   "codeWrapLines": "Переносить строки",
   "codeUnwrapLines": "Не переносить строки",

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 
@@ -21,6 +23,35 @@ List<String> sessionInputHistory(
   return history.length > limit
       ? history.sublist(history.length - limit)
       : history;
+}
+
+/// The prompts of [items] to pick from (#676), newest first, each text once
+/// and without its dictation mark: all that are loaded, not the newest alone.
+List<DictatedText> earlierPrompts(List<TimelineItem> items) {
+  final seen = <String>{};
+  return [
+    for (final text in sessionInputHistory(items, limit: items.length).reversed)
+      if (splitDictated(text) case final prompt when seen.add(prompt.text))
+        prompt,
+  ];
+}
+
+/// Two lines' worth of [text] around its first match of [query], in one line,
+/// to tell which of many long prompts a row stands for.
+String promptExcerpt(String text, String query) {
+  const lead = 24, length = 200;
+  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final wanted = query.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  final match = flat.toLowerCase().indexOf(wanted);
+  var start = match <= 2 * lead ? 0 : min(match, flat.length) - lead;
+  var end = min(flat.length, start + length);
+  // Never half of a character outside the basic plane.
+  bool splits(int at) =>
+      at > 0 && at < flat.length && flat.codeUnitAt(at) & 0xFC00 == 0xDC00;
+  if (splits(start)) start--;
+  if (splits(end)) end--;
+  return '${start > 0 ? '…' : ''}${flat.substring(start, end)}'
+      '${end < flat.length ? '…' : ''}';
 }
 
 /// Brings the session's sent prompts back into the field, as v1 does: Up
@@ -63,6 +94,15 @@ final class SessionInputRecall {
     _shown = null;
   }
 
+  /// Gives back what was being written, for something else to take the field.
+  void leave() {
+    final stash = _stash;
+    if (stash == null) return;
+    final dictated = _stashDictated;
+    end();
+    show(stash.copyWith(composing: TextRange.empty), dictated: dictated);
+  }
+
   /// Shows the previous prompt; [history] is read when the browsing starts.
   /// False when there is nothing to recall.
   bool up(TextEditingValue current, List<String> Function() history) {
@@ -97,9 +137,7 @@ final class SessionInputRecall {
       _apply(index - 1);
       return true;
     }
-    final stash = _stash!;
-    end();
-    show(stash.copyWith(composing: TextRange.empty), dictated: _stashDictated);
+    leave();
     return true;
   }
 

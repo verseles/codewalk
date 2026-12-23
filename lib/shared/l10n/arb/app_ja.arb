@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "エージェントとモデルを読み込めませんでした。テキストは入力欄に残っています。",
   "quickReplySelectionLocked": "ここではエージェントとモデルを変更できないため、テキストは送信されませんでした。",
   "quickReplyNotSent": "現在は送信できません。テキストは入力欄に残っています。",
+  "earlierPrompts": "以前のプロンプト",
+  "earlierPromptsLoadedOnly": "この会話で読み込まれたメッセージのみ表示されます。",
   "svgImageLabel": "SVG 画像",
   "codeWrapLines": "行を折り返す",
   "codeUnwrapLines": "行を折り返さない",

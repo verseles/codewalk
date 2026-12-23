@@ -759,6 +759,13 @@ ClaudeFrame? _frame(ClaudeTranscriptEntry entry) {
 final _commandName = RegExp(r'<command-name>(.*?)</command-name>');
 final _commandArgs = RegExp(r'<command-args>(.*?)</command-args>');
 
+/// What Claude Code writes as the user's when a turn is interrupted; the live
+/// stream drops it too.
+const _interruptionLines = {
+  '[Request interrupted by user]',
+  '[Request interrupted by user for tool use]',
+};
+
 ({String text, List<AttachmentRef> attachments})? _prompt(
   ClaudeTranscriptEntry entry,
   UserMessage frame,
@@ -767,6 +774,10 @@ final _commandArgs = RegExp(r'<command-args>(.*?)</command-args>');
   final json = entry.json;
   if (json['isMeta'] == true || json['isCompactSummary'] == true) return null;
   if (frame.synthetic || frame.localCommandOutput) return null;
+  if (json['interruptedByCancel'] == true ||
+      _interruptionLines.contains(frame.text.trim())) {
+    return null;
+  }
   if (frame.blocks.any((block) => block.kind == ClaudeBlockKind.toolResult)) {
     return null;
   }

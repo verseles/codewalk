@@ -7,19 +7,24 @@ import 'package:provider/provider.dart';
 
 import '../../platform/sessions/quick_reply_store.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/quick_reply.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
+import '../../shared/widgets/searchable_picker.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachments_controller.dart';
 import 'composer_completion_controller.dart';
 import 'composer_extras.dart';
 import 'composer_extras_panel.dart';
 import 'composer_goal.dart';
+import 'composer_input.dart';
 import 'composer_text_controller.dart';
 import 'quick_reply_editor.dart';
 import 'quick_reply_runner.dart';
+import 'session_input_history.dart';
 import 'session_selection_host.dart';
+import 'session_turn_controller.dart' show confirmReplaceDraftDialog;
 
 /// The + panel and the quick replies of one composer (#620), shared by the
 /// live one and New Chat's. Its page owns it and says what it works on.
@@ -39,11 +44,16 @@ final class ComposerQuickReplies {
     this.place = _nowhere,
     this.interrupted = _never,
     this.staged = _nowhere,
+    this.prompts = _noPrompts,
+    this.promptsLeftOut = _never,
+    this.leaveRecall = _nothing,
   });
 
   static bool _never() => false;
   static Object? _nowhere() => null;
   static void _write(VoidCallback change) => change();
+  static List<DictatedText> _noPrompts() => const [];
+  static void _nothing() {}
 
   /// The page's context, or null once it is gone.
   final BuildContext? Function() context;
@@ -66,6 +76,14 @@ final class ComposerQuickReplies {
   final Object? Function() place;
   final bool Function() interrupted;
   final Object? Function() staged;
+
+  /// The prompts sent before, newest first (#676), and whether the
+  /// conversation has messages this device did not load.
+  final List<DictatedText> Function() prompts;
+  final bool Function() promptsLeftOut;
+
+  /// Gives the field its own draft back when a recalled prompt covers it.
+  final VoidCallback leaveRecall;
 
   final extras = ComposerExtrasController();
 
@@ -131,14 +149,85 @@ final class ComposerQuickReplies {
     extras.dispose();
   }
 
-  /// The field, its mentions and whether it was dictated as the last reply
-  /// found them.
-  (TextEditingValue, List<MentionRef>, bool)? _before;
+  /// The field as the last reply found it.
+  _Draft? _before;
+
+  _Draft _draft() =>
+      (text().value, List.of(completion().mentions), text().hasDictation);
+
+  /// Brings [before] back while the same field still holds [left].
+  SnackBarAction _bringBack(
+    BuildContext context,
+    _Draft before, {
+    required String left,
+    required Object? from,
+  }) {
+    final field = text();
+    return SnackBarAction(
+      label: context.v2L10n.sessionTabUndo,
+      onPressed: () {
+        if (this.context() == null || place() != from || field.text != left) {
+          return;
+        }
+        field.hasDictation = before.$3;
+        writing(() => field.value = before.$1);
+        completion()
+          ..replaceMentions(before.$2)
+          ..onMentionsChanged?.call();
+      },
+    );
+  }
+
+  /// Lets the user pick a prompt sent before (#676): its text takes the
+  /// field, and is never sent by itself.
+  Future<void> _pickPrompt() async {
+    extras.close();
+    final page = context();
+    if (page == null) return;
+    final from = place();
+    final prompts = this.prompts();
+    final picked = await showSearchablePicker<int>(
+      page,
+      title: page.v2L10n.earlierPrompts,
+      options: {for (final (i, prompt) in prompts.indexed) i: prompt.text},
+      preview: promptExcerpt,
+      autofocus: composerEnterSends,
+      note: promptsLeftOut() ? page.v2L10n.earlierPromptsLoadedOnly : null,
+    );
+    bool here() =>
+        context() != null && page.mounted && place() == from && !insertOnly();
+    if (picked == null || !here()) return;
+    final prompt = prompts[picked];
+    endDictation();
+    leaveRecall();
+    final field = text();
+    final before = _draft();
+    final replaces =
+        before.$1.text.trim().isNotEmpty && before.$1.text != prompt.text;
+    if (replaces) {
+      if (!page.mounted || !await confirmReplaceDraftDialog(page)) return;
+      if (!here() || field.text != before.$1.text) return;
+    }
+    field.hasDictation = prompt.dictated;
+    writing(
+      () => field.value = TextEditingValue(
+        text: prompt.text,
+        selection: TextSelection.collapsed(offset: prompt.text.length),
+      ),
+    );
+    completion().clearMentions();
+    if (!replaces || !page.mounted) return;
+    showAppSnackBar(
+      ScaffoldMessenger.maybeOf(page),
+      page.v2L10n.quickReplyReplaced,
+      action: _bringBack(page, before, left: prompt.text, from: from),
+    );
+  }
 
   void _insert(QuickReply reply) {
     endDictation();
     final field = text();
-    _before = (field.value, List.of(completion().mentions), field.hasDictation);
+    _before = _draft();
     // Nothing dictated is left in a replaced draft (#659).
     if (reply.insert == QuickReplyInsert.replace) field.hasDictation = false;
     writing(() => field.value = insertQuickReply(field.value, reply));
@@ -187,21 +276,7 @@ final class ComposerQuickReplies {
       message.isEmpty ? l10n.quickReplyReplaced : message,
       action: !replaced
           ? null
-          : SnackBarAction(
-              label: l10n.sessionTabUndo,
-              onPressed: () {
-                if (this.context() == null ||
-                    place() != from ||
-                    field.text != left) {
-                  return;
-                }
-                field.hasDictation = before.$3;
-                writing(() => field.value = before.$1);
-                completion()
-                  ..replaceMentions(before.$2)
-                  ..onMentionsChanged?.call();
-              },
-            ),
+          : _bringBack(context, before, left: left, from: from),
     );
   }
 
@@ -260,6 +335,9 @@ final class ComposerQuickReplies {
           supportsAudio: supportsAudio,
           goal: goal,
           goalOnly: goalOnly,
+          onEarlierPrompts: insertOnly() || prompts().isEmpty
+              ? null
+              : () => unawaited(_pickPrompt()),
           onAttach: (choice) {
             extras.close();
             final page = this.context();
@@ -293,3 +371,6 @@ final class ComposerQuickReplies {
     child: bubble,
   );
 }
+
+/// The field, its mentions and whether it was dictated.
+typedef _Draft = (TextEditingValue, List<MentionRef>, bool);

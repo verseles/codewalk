@@ -4344,6 +4344,13 @@ class V2LocalizationsDe extends V2Localizations {
       'Senden ist gerade nicht möglich. Der Text bleibt im Feld.';
 
   @override
+  String get earlierPrompts => 'Frühere Prompts';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'Es werden nur die geladenen Nachrichten dieses Gesprächs angezeigt.';
+
+  @override
   String get svgImageLabel => 'SVG-Bild';
 
   @override

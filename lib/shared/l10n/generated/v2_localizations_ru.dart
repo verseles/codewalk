@@ -4300,6 +4300,13 @@ class V2LocalizationsRu extends V2Localizations {
       'Сейчас отправить нельзя. Текст остался в поле.';
 
   @override
+  String get earlierPrompts => 'Предыдущие запросы';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'Показаны только загруженные сообщения этого разговора.';
+
+  @override
   String get svgImageLabel => 'Изображение SVG';
 
   @override

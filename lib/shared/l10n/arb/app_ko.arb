@@ -3079,6 +3079,8 @@
   "quickReplySelectionUnavailable": "에이전트와 모델을 읽을 수 없습니다. 텍스트는 입력란에 남아 있습니다.",
   "quickReplySelectionLocked": "여기서는 에이전트와 모델을 바꿀 수 없어 텍스트를 보내지 않았습니다.",
   "quickReplyNotSent": "지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.",
+  "earlierPrompts": "이전 프롬프트",
+  "earlierPromptsLoadedOnly": "이 대화에서 불러온 메시지만 표시됩니다.",
   "svgImageLabel": "SVG 이미지",
   "codeWrapLines": "줄 바꿈",
   "codeUnwrapLines": "줄 바꿈 해제",

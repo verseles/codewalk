@@ -6,16 +6,28 @@ import '../l10n/l10n_context.dart';
 
 /// A select field's options in a dialog with a local search box.
 ///
-/// Returns the chosen value, or null when dismissed.
+/// Returns the chosen value, or null when dismissed. The search reads each
+/// option whole; [preview] says what its row shows of a long one, given the
+/// search. [autofocus] opens the keyboard on a phone. [note] says what the
+/// list leaves out.
 Future<T?> showSearchablePicker<T extends Object>(
   BuildContext context, {
   required String title,
   required Map<T, String> options,
   T? selected,
+  String Function(String option, String query)? preview,
+  bool autofocus = true,
+  String? note,
 }) => showDialog<T>(
   context: context,
-  builder: (context) =>
-      _SearchablePicker<T>(title: title, options: options, selected: selected),
+  builder: (context) => _SearchablePicker<T>(
+    title: title,
+    options: options,
+    selected: selected,
+    preview: preview,
+    autofocus: autofocus,
+    note: note,
+  ),
 );
 
 /// A select field that opens [showSearchablePicker] instead of a dropdown.
@@ -71,11 +83,17 @@ class _SearchablePicker<T extends Object> extends StatefulWidget {
     required this.title,
     required this.options,
     required this.selected,
+    required this.preview,
+    required this.autofocus,
+    required this.note,
   });
 
   final String title;
   final Map<T, String> options;
   final T? selected;
+  final String Function(String option, String query)? preview;
+  final bool autofocus;
+  final String? note;
 
   @override
   State<_SearchablePicker<T>> createState() => _SearchablePickerState<T>();
@@ -108,13 +126,18 @@ class _SearchablePickerState<T extends Object>
           children: [
             TextField(
               key: const ValueKey('searchable_picker_search'),
-              autofocus: true,
+              autofocus: widget.autofocus,
               decoration: InputDecoration(
                 labelText: l.searchableDropdownSearchHint,
                 prefixIcon: const Icon(Symbols.search),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
+            if (widget.note case final note?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(note, style: Theme.of(context).textTheme.bodySmall),
+              ),
             SizedBox(
               height: listHeight,
               child: matches.isEmpty
@@ -128,7 +151,13 @@ class _SearchablePickerState<T extends Object>
                             'searchable_picker_option',
                             option.key,
                           )),
-                          title: Text(option.value),
+                          title: widget.preview == null
+                              ? Text(option.value)
+                              : Text(
+                                  widget.preview!(option.value, _query),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                           selected: option.key == widget.selected,
                           trailing: option.key == widget.selected
                               ? const Icon(Symbols.check)

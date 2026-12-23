@@ -1,4 +1,5 @@
 import 'package:codewalk/features/sessions/session_input_history.dart';
+import 'package:codewalk/shared/sessions/dictation_mark.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +63,61 @@ void main() {
     });
   });
 
+  group('earlierPrompts', () {
+    test('has every loaded text once, newest first, without the mark', () {
+      final items = [
+        _input('u1', 'one'),
+        _input('u2', markDictated('two').text),
+        for (var i = 0; i < 120; i++) _input('p$i', 'p$i'),
+        _input('u3', 'two'),
+        _input('u4', markDictated('three').text),
+      ];
+      final prompts = earlierPrompts(items);
+      expect(prompts, hasLength(123));
+      expect(prompts.take(2).map((prompt) => (prompt.text, prompt.dictated)), [
+        ('three', true),
+        ('two', false),
+      ]);
+      expect(prompts.last.text, 'one');
+    });
+
+    test('an excerpt shows the match, in one line', () {
+      expect(promptExcerpt('a\n\n  b', ''), 'a b');
+      final long = '${'word ' * 100}the Needle${' tail' * 100}';
+      expect(promptExcerpt(long, ''), startsWith('word word'));
+      final found = promptExcerpt(long, ' needle');
+      expect(found, startsWith('…'));
+      expect(found, endsWith('…'));
+      expect(found.indexOf('Needle'), lessThan(40));
+      // Never half of a character.
+      for (var i = 0; i < 4; i++) {
+        final text = '${'x' * i}${'\u{1F600}' * 200}needle${'\u{1F600}' * 200}';
+        for (final query in ['', 'needle']) {
+          expect(
+            promptExcerpt(
+              text,
+              query,
+            ).runes.any((rune) => rune >= 0xD800 && rune < 0xE000),
+            isFalse,
+          );
+        }
+      }
+    });
+  });
+
   group('SessionInputRecall', () {
+    test('leaving gives the draft back, and does nothing otherwise', () {
+      final field = _Field(['one'], 'half')..dictated = true;
+      field.recall.leave();
+      expect(field.value.text, 'half');
+      field.up();
+      expect(field.dictated, isFalse);
+      field.recall.leave();
+      expect(field.value.text, 'half');
+      expect(field.dictated, isTrue);
+      expect(field.recall.browsing, isFalse);
+    });
+
     test('Up goes back through the prompts and Down gives the draft back', () {
       final field = _Field(['one', 'two'], 'half');
       expect(field.up(), isTrue);

@@ -4083,6 +4083,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get quickReplyNotSent => '現在は送信できません。テキストは入力欄に残っています。';
 
   @override
+  String get earlierPrompts => '以前のプロンプト';
+
+  @override
+  String get earlierPromptsLoadedOnly => 'この会話で読み込まれたメッセージのみ表示されます。';
+
+  @override
   String get svgImageLabel => 'SVG 画像';
 
   @override

@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "এজেন্ট ও মডেল পড়া যায়নি। লেখা ঘরেই আছে।",
   "quickReplySelectionLocked": "এখানে এজেন্ট ও মডেল বদলানো যায় না, তাই লেখা পাঠানো হয়নি।",
   "quickReplyNotSent": "এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।",
+  "earlierPrompts": "আগের প্রম্পট",
+  "earlierPromptsLoadedOnly": "এই কথোপকথনের শুধু লোড হওয়া বার্তাগুলো দেখানো হচ্ছে।",
   "svgImageLabel": "SVG ছবি",
   "codeWrapLines": "লাইন মুড়ে দেখান",
   "codeUnwrapLines": "লাইন মুড়ে দেখাবেন না",

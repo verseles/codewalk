@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "无法读取代理和模型。文本仍在输入框中。",
   "quickReplySelectionLocked": "此处无法更改代理和模型，因此文本未发送。",
   "quickReplyNotSent": "暂时无法发送。文本仍在输入框中。",
+  "earlierPrompts": "之前的提示",
+  "earlierPromptsLoadedOnly": "仅列出此对话中已加载的消息。",
   "svgImageLabel": "SVG 图像",
   "codeWrapLines": "自动换行",
   "codeUnwrapLines": "取消自动换行",

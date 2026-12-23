@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "ایجنٹس اور ماڈلز پڑھے نہیں جا سکے۔ متن خانے میں موجود ہے۔",
   "quickReplySelectionLocked": "یہاں ایجنٹ اور ماڈل تبدیل نہیں ہو سکتے، اس لیے متن نہیں بھیجا گیا۔",
   "quickReplyNotSent": "ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔",
+  "earlierPrompts": "پچھلے پرامپٹ",
+  "earlierPromptsLoadedOnly": "اس گفتگو کے صرف لوڈ شدہ پیغامات دکھائے گئے ہیں۔",
   "svgImageLabel": "SVG تصویر",
   "codeWrapLines": "سطریں لپیٹیں",
   "codeUnwrapLines": "سطریں نہ لپیٹیں",

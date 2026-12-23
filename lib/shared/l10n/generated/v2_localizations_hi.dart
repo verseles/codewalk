@@ -4265,6 +4265,13 @@ class V2LocalizationsHi extends V2Localizations {
       'अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।';
 
   @override
+  String get earlierPrompts => 'पिछले प्रॉम्प्ट';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'इस बातचीत के केवल लोड किए गए संदेश दिखाए गए हैं।';
+
+  @override
   String get svgImageLabel => 'SVG छवि';
 
   @override

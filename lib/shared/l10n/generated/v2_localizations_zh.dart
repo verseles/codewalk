@@ -4020,6 +4020,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get quickReplyNotSent => '暂时无法发送。文本仍在输入框中。';
 
   @override
+  String get earlierPrompts => '之前的提示';
+
+  @override
+  String get earlierPromptsLoadedOnly => '仅列出此对话中已加载的消息。';
+
+  @override
   String get svgImageLabel => 'SVG 图像';
 
   @override

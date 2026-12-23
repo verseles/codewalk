@@ -63,6 +63,7 @@ class ComposerExtrasPanel extends StatelessWidget {
     this.replies,
     this.goal,
     this.goalOnly = false,
+    this.onEarlierPrompts,
   });
 
   final ComposerExtrasController controller;
@@ -79,6 +80,9 @@ class ComposerExtrasPanel extends StatelessWidget {
 
   /// Nothing can be attached or sent now: the goal alone, to read.
   final bool goalOnly;
+
+  /// Opens the list of the prompts sent before (#676); null with none.
+  final VoidCallback? onEarlierPrompts;
 
   static const maxWidth = 560.0;
 
@@ -178,6 +182,15 @@ class ComposerExtrasPanel extends StatelessWidget {
           label: l10n.goalTitle,
           on: goalShown,
           onTap: () => controller.showGoal(!goalShown),
+        ),
+      if (onEarlierPrompts case final open?)
+        (
+          key: 'composer-earlier-prompts',
+          icon: Symbols.history,
+          label: l10n.earlierPrompts,
+          // It opens a dialog, so it is never on.
+          on: null,
+          onTap: open,
         ),
     ];
     controller.entries = [

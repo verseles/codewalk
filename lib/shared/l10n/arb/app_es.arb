@@ -3041,6 +3041,8 @@
   "quickReplySelectionUnavailable": "No se pudieron leer los agentes y modelos. El texto sigue en el campo.",
   "quickReplySelectionLocked": "El agente y el modelo no pueden cambiar aquí, así que el texto no se envió.",
   "quickReplyNotSent": "No se puede enviar ahora. El texto sigue en el campo.",
+  "earlierPrompts": "Prompts anteriores",
+  "earlierPromptsLoadedOnly": "Solo aparecen los mensajes cargados en esta conversación.",
   "svgImageLabel": "Imagen SVG",
   "codeWrapLines": "Ajustar líneas",
   "codeUnwrapLines": "No ajustar líneas",

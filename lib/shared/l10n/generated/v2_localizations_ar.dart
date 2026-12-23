@@ -4229,6 +4229,13 @@ class V2LocalizationsAr extends V2Localizations {
   String get quickReplyNotSent => 'لا يمكن الإرسال الآن. يبقى النص في الحقل.';
 
   @override
+  String get earlierPrompts => 'الطلبات السابقة';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'تظهر فقط الرسائل المحمّلة في هذه المحادثة.';
+
+  @override
   String get svgImageLabel => 'صورة SVG';
 
   @override

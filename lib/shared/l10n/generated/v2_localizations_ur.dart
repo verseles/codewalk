@@ -4256,6 +4256,13 @@ class V2LocalizationsUr extends V2Localizations {
       'ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔';
 
   @override
+  String get earlierPrompts => 'پچھلے پرامپٹ';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'اس گفتگو کے صرف لوڈ شدہ پیغامات دکھائے گئے ہیں۔';
+
+  @override
   String get svgImageLabel => 'SVG تصویر';
 
   @override

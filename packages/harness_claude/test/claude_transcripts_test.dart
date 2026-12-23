@@ -261,6 +261,51 @@ void main() {
       }
     });
 
+    test('an interruption is no prompt of the user (#676)', () {
+      for (final version in _versions) {
+        for (final scenario in ['interrupt', 'interrupt-pending']) {
+          final file = Directory(_scenarioDir(version, scenario))
+              .listSync(recursive: true)
+              .whereType<File>()
+              .singleWhere((file) => file.path.endsWith('.jsonl'));
+          expect(file.readAsStringSync(), contains('interrupted by user'));
+          final items = claudeTranscriptHistoryRecords(
+            buildClaudeTranscriptChain(
+              parseClaudeTranscriptLines(file.readAsBytesSync()).entries,
+            ),
+            harness: _harness,
+            version: version,
+          ).map((record) => record.item);
+          expect(
+            items.whereType<UserInput>().single.text,
+            _titles[scenario],
+            reason: '$version $scenario',
+          );
+        }
+      }
+      // Only the whole line is the harness's; quoted, it is the user's.
+      const quoted = 'Why does it say [Request interrupted by user]?';
+      final records = claudeTranscriptHistoryRecords(
+        buildClaudeTranscriptChain(
+          parseClaudeTranscriptLines(
+            utf8.encode(
+              [
+                _userLine(_uuidFromInt(1), '', '[Request interrupted by user]')
+                  ..['parentUuid'] = null,
+                _userLine(_uuidFromInt(2), _uuidFromInt(1), quoted),
+              ].map(jsonEncode).join('\n'),
+            ),
+          ).entries,
+        ),
+        harness: _harness,
+        version: '2.1.350',
+      );
+      expect(
+        records.map((record) => record.item).whereType<UserInput>().single.text,
+        quoted,
+      );
+    });
+
     test('sessions framing yields each scenario summary', () async {
       for (final version in _versions) {
         final shellInfo = availableShells().first;

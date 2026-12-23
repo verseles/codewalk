@@ -7468,6 +7468,18 @@ abstract class V2Localizations {
   /// **'It cannot be sent right now. The text stays in the field.'**
   String get quickReplyNotSent;
 
+  /// Earlier prompts (#676)
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier prompts'**
+  String get earlierPrompts;
+
+  /// Earlier prompts (#676)
+  ///
+  /// In en, this message translates to:
+  /// **'Only the messages loaded in this conversation are listed.'**
+  String get earlierPromptsLoadedOnly;
+
   /// A ```svg block drawn in a message (#619)
   ///
   /// In en, this message translates to:

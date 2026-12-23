@@ -4332,6 +4332,13 @@ class V2LocalizationsFr extends V2Localizations {
       'Envoi impossible pour le moment. Le texte reste dans le champ.';
 
   @override
+  String get earlierPrompts => 'Prompts précédents';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'Seuls les messages chargés de cette conversation sont affichés.';
+
+  @override
   String get svgImageLabel => 'Image SVG';
 
   @override

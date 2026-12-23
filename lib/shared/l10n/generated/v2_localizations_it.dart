@@ -4330,6 +4330,13 @@ class V2LocalizationsIt extends V2Localizations {
       'Impossibile inviare ora. Il testo resta nel campo.';
 
   @override
+  String get earlierPrompts => 'Prompt precedenti';
+
+  @override
+  String get earlierPromptsLoadedOnly =>
+      'Sono elencati solo i messaggi caricati in questa conversazione.';
+
+  @override
   String get svgImageLabel => 'Immagine SVG';
 
   @override

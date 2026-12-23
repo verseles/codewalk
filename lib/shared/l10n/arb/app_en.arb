@@ -5102,6 +5102,14 @@
   "@quickReplyNotSent": {
     "description": "Quick replies (#620)"
   },
+  "earlierPrompts": "Earlier prompts",
+  "@earlierPrompts": {
+    "description": "Earlier prompts (#676)"
+  },
+  "earlierPromptsLoadedOnly": "Only the messages loaded in this conversation are listed.",
+  "@earlierPromptsLoadedOnly": {
+    "description": "Earlier prompts (#676)"
+  },
   "svgImageLabel": "SVG image",
   "@svgImageLabel": {
     "description": "A ```svg block drawn in a message (#619)"
