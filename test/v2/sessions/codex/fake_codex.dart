@@ -74,6 +74,12 @@ final class FakeCodex implements CodexUnderTest {
   void seedTurns(String threadId, int count, {String prefix = 'message'}) =>
       _seedTurns(this, threadId, count, prefix: prefix);
 
+  /// Tells every connection the status of thread [id].
+  void tellStatus(String id) => _notify('thread/status/changed', {
+    'threadId': id,
+    'status': _status(_threads[id]!),
+  });
+
   /// Seeds a thread in [cwd] without the protocol and returns its id.
   /// [waiting] leaves it on an approval; [updatedAfter] its creation.
   String seedThread(

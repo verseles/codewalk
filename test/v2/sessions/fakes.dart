@@ -143,6 +143,9 @@ class CatalogSource
   /// gate that holds them.
   SessionActivity activityAnswer = const SessionActivity();
   Completer<void>? activityGate;
+
+  /// What the shown location answers before the others, if they take longer.
+  SessionActivity? activityShown;
   final activityRequests = <Set<String>>[];
   @override
   Future<SessionActivity> activity({
@@ -150,6 +153,7 @@ class CatalogSource
     void Function(SessionActivity activity)? onShown,
   }) async {
     activityRequests.add(directories);
+    if (activityShown case final shown?) onShown?.call(shown);
     await activityGate?.future;
     return SessionActivity(
       running: activityAnswer.running,

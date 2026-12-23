@@ -277,13 +277,15 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   bool lists(SessionRef ref) => _sessions.any((row) => row.info.ref == ref);
 
   /// Whether [ref] is a row a command can run on: one of the shown list while
-  /// it is current, or one read in this run for another open context (#666).
+  /// it is current, one read in this run for another open context (#666), or
+  /// a waiting one read on its own (#668).
   bool rowCurrent(SessionRef ref) =>
       !behind &&
       !hosts.loading &&
       (lists(ref)
           ? !stale
-          : _snapshots.values.any((context) => context.holds(ref)));
+          : _snapshots.values.any((context) => context.holds(ref)) ||
+                findSession(ref) == null && knownRow(ref) != null);
 
   /// Reads again the rows a command on a session of another open context may
   /// have changed, a refusal included: the session can be gone.
@@ -291,6 +293,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
     final shown = lists(ref);
     if (wasOutside || !shown) _contextRefresh.refresh();
     if (wasOutside && shown) _markLiveChange();
+    refreshUnlisted(ref);
   }
 
   /// The loaded row of [ref], in the shown rows or in another open
@@ -325,6 +328,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
     }
     _snapshots[directory] = snapshot;
     if (!snapshot.kept) _commands.unresolved.answered(directory);
+    readUnlistedWaiting();
     _notify();
   }
 

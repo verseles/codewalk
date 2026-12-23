@@ -678,6 +678,12 @@ void main() {
     app.source.reads.single.$2.completion.complete(deep);
     await app.settle();
     expect(app.recent('deep'), findsOneWidget);
+    // Its menu runs the server's commands too.
+    await tester.longPress(app.recent('deep'));
+    await app.settle();
+    expect(app.enabled(app.l10n.sessionsActionRename), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
     await tester.tap(app.recent('deep'));
     await app.settle();
     expect(app.path, '/s/profile_a/${deep.info.ref.nativeId}');

@@ -514,10 +514,10 @@ void main() {
       for (final i in [0, 1, 3, 4, 5, 6]) 'ses_$i',
     });
     expect(most, 4);
-    expect(paths.take(2), [
+    expect(paths.take(5).toSet(), {
       '/api/session/active',
-      '/api/permission/request /0',
-    ]);
+      for (var i = 0; i < 4; i++) '/api/permission/request /$i',
+    });
     expect(
       paths,
       hasLength(1 + 2 * 6 + 1),

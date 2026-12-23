@@ -43,7 +43,8 @@ mixin SessionWaiting on ChangeNotifier {
       ?selectedProject?.project?.canonicalDirectory,
       ...openDirectories,
     },
-    notify: _activityRead,
+    notify: notifyListeners,
+    answered: _activityRead,
   );
 
   /// A change of the activity waits for its read.
@@ -51,23 +52,39 @@ mixin SessionWaiting on ChangeNotifier {
   bool activityPending = false;
 
   /// The waiting sessions no loaded row held, as newer ones filled the pages
-  /// read, each with its own row read once: null while it is read and when
-  /// the server does not have it.
+  /// read, each with its own row: null while it is read and when the server
+  /// does not have it. An entry leaves when its session no longer waits, so a
+  /// later wait reads its row anew.
   final _unlisted = <SessionRef, SessionSummary?>{};
 
-  /// How many of them one answer has read at most.
+  /// How many of them are read at once at most.
   static const _unlistedReads = 20;
+
+  /// The reads of them in flight.
+  final _unlistedInFlight = <Object>{};
+
+  /// Those whose read failed since the last answer, which asks again.
+  final _unlistedFailed = <SessionRef>{};
 
   /// Forgets what the last answer said; a read in flight still answers.
   @protected
-  void clearActivity() => activityReader.activity = const SessionActivity();
+  void clearActivity() {
+    activityReader.clear();
+    _forgetUnlisted();
+  }
+
+  void _forgetUnlisted() {
+    _unlisted.clear();
+    _unlistedInFlight.clear();
+    _unlistedFailed.clear();
+  }
 
   /// Forgets the activity of a profile that was left.
   @protected
   void resetActivity() {
     activityPending = false;
     activityReader.reset();
-    _unlisted.clear();
+    _forgetUnlisted();
   }
 
   /// The marks of a row, each from its own observed source: the pending
@@ -143,36 +160,61 @@ mixin SessionWaiting on ChangeNotifier {
         row,
   ];
 
-  /// Whether a row of [ref] is known, in a loaded list or read on its own.
-  bool knows(SessionRef ref) =>
-      findSession(ref) != null || _unlisted[ref] != null;
+  /// The row of [ref] in a loaded list, or else the one read on its own.
+  SessionSummary? knownRow(SessionRef ref) =>
+      findSession(ref) ?? _unlisted[ref];
+
+  /// Reads the row of [ref] again when it was read on its own: a command ran
+  /// on it.
+  @protected
+  void refreshUnlisted(SessionRef ref) {
+    if (_unlisted.remove(ref) != null) readUnlistedWaiting();
+  }
 
   /// The reader answers only while [activitySource] is the same, so never
   /// once the list is disposed.
   void _activityRead() {
-    final source = activitySource;
-    final unheld = [
-      for (final ref in activityReader.activity.waiting ?? const <SessionRef>{})
-        if (!_unlisted.containsKey(ref) && findSession(ref) == null) ref,
-    ];
-    if (source != null) {
-      for (final ref in unheld.take(_unlistedReads)) {
-        _unlisted[ref] = null;
-        unawaited(_readUnlisted(source, ref));
-      }
+    if (activityReader.activity.waiting case final waiting?) {
+      _unlisted.removeWhere((ref, _) => !waiting.contains(ref));
     }
+    _unlistedFailed.clear();
+    readUnlistedWaiting();
     notifyListeners();
   }
 
-  /// Whatever the row turns out to be is remembered, so a child or a session
-  /// of a project not open is not asked for again. Only a read that failed
-  /// for another reason than the session's absence is, on the next answer.
+  /// Reads the rows of the waiting sessions no loaded row holds: once an
+  /// answer named them, once newer rows took their place, and as the ones
+  /// before them settle.
+  @protected
+  void readUnlistedWaiting() {
+    final source = activitySource;
+    if (source == null) return;
+    final unheld = [
+      for (final ref in activityReader.activity.waiting ?? const <SessionRef>{})
+        if (!_unlisted.containsKey(ref) &&
+            !_unlistedFailed.contains(ref) &&
+            findSession(ref) == null)
+          ref,
+    ];
+    final free = _unlistedReads - _unlistedInFlight.length;
+    for (final ref in unheld.take(free)) {
+      _unlisted[ref] = null;
+      unawaited(_readUnlisted(source, ref));
+    }
+  }
+
+  /// Whatever the row turns out to be is remembered while it waits, so a
+  /// child or a session of a project not open is not asked for again. Only a
+  /// read that failed for another reason than the session's absence is, on
+  /// the next answer.
   Future<void> _readUnlisted(
     SessionCatalogSource source,
     SessionRef ref,
   ) async {
     SessionSummary? row;
     var absent = false;
+    final read = Object();
+    _unlistedInFlight.add(read);
     try {
       row = await source.read(ref).result;
     } on SessionCatalogException catch (error) {
@@ -180,12 +222,18 @@ mixin SessionWaiting on ChangeNotifier {
     } on Object {
       absent = false;
     }
-    if (!identical(source, activitySource)) return;
-    if (row != null && row.info.ref == ref) {
-      _unlisted[ref] = row;
-      notifyListeners();
-    } else if (!absent) {
-      _unlisted.remove(ref);
+    // Forgotten meanwhile, with its server or its login.
+    if (!_unlistedInFlight.remove(read)) return;
+    // One that no longer waits left already.
+    if (_unlisted.containsKey(ref)) {
+      if (row != null && row.info.ref == ref) {
+        _unlisted[ref] = row;
+        notifyListeners();
+      } else if (!absent) {
+        _unlisted.remove(ref);
+        _unlistedFailed.add(ref);
+      }
     }
+    readUnlistedWaiting();
   }
 }

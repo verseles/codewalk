@@ -39,8 +39,14 @@ void _fakeCodexSurfaces() {
     for (var i = 0; i < 100; i++) {
       fake.seedThread(fake.project);
     }
-    await rig.catalog.activity(directories: open);
+    final later = await rig.catalog.activity(directories: open);
     expect(fake.receivedCount('thread/list'), before + 6);
+    // Beyond them, only what the server said since it connected tells.
+    expect(later.waiting!.map((ref) => ref.nativeId).toSet(), {old});
+    fake.tellStatus(second);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final told = await rig.catalog.activity(directories: open);
+    expect(told.waiting!.map((ref) => ref.nativeId).toSet(), {old, second});
   });
 
   test('a handle exposes its whole open and closed surface', () async {

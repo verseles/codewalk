@@ -1048,7 +1048,7 @@ class _SessionsPageState extends State<SessionsPage> {
     SessionSummary row,
   ) {
     final profile = catalog.selectedProfile;
-    if (profile == null || !catalog.knows(row.info.ref)) return;
+    if (profile == null || catalog.knownRow(row.info.ref) == null) return;
     Scaffold.maybeOf(context)?.closeDrawer();
     context.go(
       Uri(

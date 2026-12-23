@@ -10,6 +10,7 @@ import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_core/codewalk_core.dart' as core show Page;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,8 +83,9 @@ Future<CatalogRig> _projects({
   SessionActivity activity = const SessionActivity(),
   ExecutionState? three,
   DateTime Function()? now,
+  FakeActionSource? actions,
 }) async {
-  final rig = CatalogRig(now: now);
+  final rig = CatalogRig(now: now, actions: actions);
   addTearDown(rig.dispose);
   await rig.save('a');
   await rig.sessions.initialize();
@@ -464,7 +466,7 @@ void main() {
       await _settle();
       expect(told('/work/b'), [_ref('deep')]);
       expect(told('/work/a'), isEmpty);
-      expect(rig.sessions.knows(_ref('deep')), isTrue);
+      expect(rig.sessions.knownRow(_ref('deep')), isNotNull);
 
       // Only the read that failed is made again.
       await answer(waiting);
@@ -475,18 +477,159 @@ void main() {
       expect(source.contextQueries, hasLength(rows), reason: 'no page read');
     });
 
-    test('one answer reads at most twenty sessions', () async {
+    test('one a newer page pushes out is read on its own', () async {
       final rig = await _projects();
       final source = rig.sources.single
-        ..activityAnswer = SessionActivity(
-          waiting: {for (var i = 0; i < 30; i++) _ref('deep$i')},
+        ..activityAnswer = SessionActivity(waiting: {_ref('three')})
+        ..autoContexts = false;
+      rig.sessions.refresh().ignore();
+      await _settle();
+      Future<void> answer(String directory, List<SessionSummary> rows) async {
+        final last = source.queries.lastIndexWhere(
+          (query) => query.project?.canonicalDirectory == directory,
         );
+        source.tasks[last].completion.complete(core.Page(items: rows));
+        await _settle();
+      }
+
+      // The activity answers first, while the old rows still hold it.
+      await answer('/work/a', _rows(source).take(2).toList());
+      expect(source.reads, isEmpty);
+      await answer('/work/b', [source.row('newer', directory: '/work/b')]);
+      expect(source.reads.single.$1, _ref('three'));
+      source.reads.single.$2.completion.complete(_rows(source).last);
+      await _settle();
+      expect(
+        rig.sessions.unlistedWaiting('/work/b').single.info.ref,
+        _ref('three'),
+      );
+    });
+
+    test('one read on its own takes commands, then is read again', () async {
+      final actions = FakeActionSource();
+      final rig = await _projects(
+        actions: actions,
+        activity: SessionActivity(waiting: {_ref('deep')}),
+      );
+      final source = rig.sources.single;
+      final deep = source.row('deep', directory: '/work/b');
+      expect(rig.sessions.rowCurrent(_ref('deep')), isFalse, reason: 'no row');
+      source.reads.single.$2.completion.complete(deep);
+      await _settle();
+      expect(rig.sessions.rowCurrent(_ref('deep')), isTrue);
+      expect(
+        await rig.sessions.rename(deep, 'New'),
+        SessionActionOutcome.accepted,
+      );
+      await _settle();
+      expect(source.reads, hasLength(2));
+      source.reads.last.$2.completion.complete(
+        source.row('deep', title: 'New', directory: '/work/b'),
+      );
+      await _settle();
+      expect(rig.sessions.knownRow(_ref('deep'))!.info.title, 'New');
+
+      // The same gates as any other row.
+      source.autoContexts = false;
+      rig.feed.emit(const SessionCatalogConnection(true));
+      rig.feed.emit(const SessionCatalogConnection(false));
+      await _settle();
+      expect(rig.sessions.behind, isTrue);
+      expect(rig.sessions.rowCurrent(_ref('deep')), isFalse);
+    });
+
+    test('one that waits again later is read anew', () async {
+      final rig = await _projects();
+      final source = rig.sources.single;
+      Future<void> answer(Set<SessionRef> waiting) async {
+        source.activityAnswer = SessionActivity(waiting: waiting);
+        rig.feed.emit(const SessionActivityChanged());
+        await _settle();
+      }
+
+      await answer({_ref('deep')});
+      source.reads.single.$2.completion.complete(
+        source.row('deep', title: 'Old', directory: '/work/b'),
+      );
+      await _settle();
+      await answer(const {});
+      expect(rig.sessions.knownRow(_ref('deep')), isNull);
+      await answer({_ref('deep')});
+      expect(source.reads, hasLength(2));
+    });
+
+    test('one whose read a refused login cut is read after it', () async {
+      final rig = await _projects(
+        activity: SessionActivity(waiting: {_ref('deep')}),
+      );
+      final left = rig.sources.single..autoContexts = false;
+      expect(left.reads, hasLength(1));
+      rig.sessions.refresh().ignore();
+      await _settle();
+      final shown = left.queries.lastIndexWhere(
+        (query) => query.project?.canonicalDirectory == '/work/a',
+      );
+      left.tasks[shown].completion.completeError(
+        const SessionCatalogException(
+          SessionCatalogFailure.authenticationRequired,
+        ),
+      );
+      await _settle();
+      expect(
+        rig.sessions.failure,
+        SessionCatalogFailure.authenticationRequired,
+      );
+
+      rig.sessions.refresh().ignore();
+      await _settle();
+      final source = rig.sources.last;
+      expect(source, isNot(same(left)));
+      source.activityAnswer = SessionActivity(waiting: {_ref('deep')});
+      await rig.sessions.refresh();
+      await _settle();
+      expect(source.reads.map((read) => read.$1), [_ref('deep')]);
+    });
+
+    test('at most twenty are read at once, the others after them', () async {
+      final rig = await _projects();
+      final source = rig.sources.single;
+      final waiting = {for (var i = 0; i < 30; i++) _ref('deep$i')};
+      final gate = source.activityGate = Completer<void>();
+      source
+        ..activityShown = SessionActivity(waiting: waiting)
+        ..activityAnswer = SessionActivity(waiting: waiting);
       rig.feed.emit(const SessionActivityChanged());
+      await _settle();
+      expect(source.reads, isEmpty, reason: 'the others still answer');
+      gate.complete();
       await _settle();
       expect(source.reads, hasLength(20));
       rig.feed.emit(const SessionActivityChanged());
       await _settle();
+      expect(source.reads, hasLength(20));
+
+      void answer(int index) {
+        final (ref, task) = source.reads[index];
+        final id = ref.nativeId.substring(4);
+        task.completion.complete(source.row(id, directory: '/work/b'));
+      }
+
+      // One that fails gives its place and waits for the next answer.
+      source.reads.first.$2.completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.connection),
+      );
+      for (var i = 1; i < 20; i++) {
+        answer(i);
+      }
+      await _settle();
       expect(source.reads, hasLength(30));
+      expect({for (final (ref, _) in source.reads) ref}, waiting);
+      for (var i = 20; i < 30; i++) {
+        answer(i);
+      }
+      await _settle();
+      expect(source.reads, hasLength(30));
+      expect(rig.sessions.unlistedWaiting('/work/b'), hasLength(29));
     });
   });
 

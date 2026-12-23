@@ -156,13 +156,15 @@ final class _NativeSource
   }) async {
     _waiting.removeWhere((directory, _) => !directories.contains(directory));
     Set<SessionRef>? running;
-    if (!_closed) {
+    Future<void> readRunning() async {
+      if (_closed) return;
       try {
         running = _refs(await _reader.readActiveSessions());
       } on Object {
         running = null;
       }
     }
+
     SessionActivity known() => SessionActivity(
       running: running,
       directories: {..._waiting.keys},
@@ -178,8 +180,10 @@ final class _NativeSource
     }
 
     Future<void> readShown() async {
-      if (_closed || directories.isEmpty) return;
+      final active = readRunning();
+      if (_closed || directories.isEmpty) return active;
       await _readWaiting(directories.first);
+      await active;
       if (directories.length > 1) onShown?.call(known());
       await readOthers();
     }

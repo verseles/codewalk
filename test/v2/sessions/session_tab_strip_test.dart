@@ -1160,7 +1160,7 @@ void main() {
     final source = rig.sources.single;
     final info = source.row('one', directory: '/work/a').info;
     // The row still tells it waits after the answer, as on Codex.
-    final row = SessionSummary(
+    var row = SessionSummary(
       info: info,
       execution: const ExecutionState(
         kind: OpenValue.known(ExecutionKind.waitingForApproval),
@@ -1206,6 +1206,34 @@ void main() {
     await reread(SessionActivity(running: {info.ref}, waiting: const {}));
     expect(find.byIcon(Symbols.help), findsNothing);
     expect(find.byIcon(Symbols.sync_rounded), findsOneWidget);
+
+    // A row that still says it runs does not either, once the run ended.
+    row = SessionSummary(
+      info: info,
+      execution: const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.running),
+      ),
+    );
+    await reread(const SessionActivity(running: {}, waiting: {}));
+    expect(find.byIcon(Symbols.sync_rounded), findsNothing);
+
+    // No list holds it: its own row tells.
+    source.activityAnswer = SessionActivity(
+      running: const {},
+      waiting: {info.ref},
+    );
+    final refresh = rig.sessions.refresh();
+    source.respond([source.row('newer', directory: '/work/a')]);
+    await refresh;
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Symbols.help), findsNothing);
+    source.reads
+        .lastWhere((read) => read.$1 == info.ref)
+        .$2
+        .completion
+        .complete(row);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Symbols.help), findsOneWidget);
   });
 
   testWidgets(
@@ -1376,6 +1404,9 @@ void main() {
           light.colorScheme.primary,
         ),
       ]) {
+        source.activityAnswer = SessionActivity(
+          running: {if (label == 'running+unread') row.info.ref},
+        );
         final refresh = rig.sessions.refresh();
         source.respond([rowOverride]);
         await refresh;

@@ -35,7 +35,7 @@ class SessionTabGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<SessionsController?>();
-    final row = catalog?.findSession(tab.ref);
+    final row = catalog?.knownRow(tab.ref);
     final warm = tabs.warmViews.where((v) => v.session == tab.ref).firstOrNull;
     final execution = warm?.state?.execution ?? row?.execution;
     final live = tabs.liveExecution(tab.ref);
@@ -52,13 +52,14 @@ class SessionTabGlyph extends StatelessWidget {
               ExecutionKind.waitingForInput,
               ExecutionKind.waitingForApproval,
             }.contains(live?.kind.known);
+    // A row's own execution may be from before the run ended.
     final busy =
         marks.contains(SessionActivityMark.running) ||
         const {
           ExecutionKind.running,
           ExecutionKind.retrying,
           ExecutionKind.interrupting,
-        }.contains(execution?.kind.known);
+        }.contains(live?.kind.known);
     final scheme = Theme.of(context).colorScheme;
     final l = context.v2L10n;
     final preset = SessionTabIconPreset.fromId(tabs.iconFor(tab.ref));

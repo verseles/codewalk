@@ -4,6 +4,7 @@ import 'package:codewalk/app/live_wake.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/app/workspace_chrome_controller.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
+import 'package:codewalk/features/sessions/session_activity_reader.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
 import 'package:codewalk/features/settings/apk_update_controller.dart';
@@ -705,18 +706,18 @@ void main() {
     final opening = live.start();
     final handle = directory.grant(live.session);
     await opening;
-    Future<void> emit({required bool stale}) async {
+    Future<void> emit({
+      required bool stale,
+      ExecutionState execution = const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.waitingForInput),
+      ),
+    }) async {
       handle.emit(
         SessionLiveView(
           session: live.session,
           phase: SessionLivePhase.live,
           stale: stale,
-          state: liveState(
-            live.session,
-            execution: const ExecutionState(
-              kind: OpenValue.known(ExecutionKind.waitingForInput),
-            ),
-          ),
+          state: liveState(live.session, execution: execution),
         ),
       );
       await tester.pump();
@@ -729,6 +730,60 @@ void main() {
     await emit(stale: true);
     expect(rig.tabs.liveExecution(own.info.ref), isNull);
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+
+    // A failure is an outcome: it stays while the view syncs again.
+    const failed = ExecutionState(
+      kind: OpenValue.known(ExecutionKind.idle),
+      lastOutcome: ExecutionOutcome(
+        OpenValue.known(ExecutionOutcomeKind.failed),
+      ),
+    );
+    for (final stale in [false, true]) {
+      await emit(stale: stale, execution: failed);
+      expect(rig.chrome.badge.kind, WorkspaceBadgeKind.error);
+    }
+    rig.dispose();
+  });
+
+  testWidgets('a project whose waiting is unknown is asked for once more '
+      '(#668)', (tester) async {
+    final rig = _Rig(tester);
+    await rig.start(tester);
+    final sessions = rig.catalog.sessions;
+    final source = rig.catalog.sources.single;
+    final waiting = source.row('elsewhere', directory: '/work/b');
+    final read = sessions.refresh();
+    source.respond([rig.current, waiting]);
+    await read;
+    // /work/b misses its deadline.
+    source.activityAnswer = SessionActivity(
+      directories: const {'/work/a'},
+      waiting: {waiting.info.ref},
+    );
+    sessions
+      ..setOpenDirectories(['/work/a', '/work/b'])
+      ..setDirectory('/work/a');
+    await tester.pump(const Duration(seconds: 1));
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    final asked = source.activityRequests.length;
+    await tester.pump(SessionActivityReader.missingRetry);
+    await tester.pump();
+    expect(source.activityRequests, hasLength(asked + 1));
+    // It still misses: nothing more until an event.
+    await tester.pump(const Duration(minutes: 5));
+    expect(source.activityRequests, hasLength(asked + 1));
+
+    source.activityAnswer = SessionActivity(
+      directories: const {'/work/a'},
+      waiting: {waiting.info.ref},
+    );
+    await sessions.refresh();
+    await tester.pump(const Duration(seconds: 1));
+    source.activityAnswer = SessionActivity(waiting: {waiting.info.ref});
+    await tester.pump(SessionActivityReader.missingRetry);
+    await tester.pump();
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, waiting.info.ref);
     rig.dispose();
   });
 }

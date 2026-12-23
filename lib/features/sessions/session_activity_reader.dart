@@ -15,6 +15,7 @@ class SessionActivityReader {
     required this.source,
     required this.directories,
     required this.notify,
+    required this.answered,
   });
 
   /// The selected profile's source, or null while there is none or the list
@@ -25,20 +26,38 @@ class SessionActivityReader {
   /// shown one first.
   final Set<String> Function() directories;
 
-  /// Tells the list that the activity was read.
+  /// Tells the list that the activity changed: the shown location answered
+  /// and the others are still read.
   final void Function() notify;
+
+  /// Tells the list that a whole read ended.
+  final void Function() answered;
 
   /// The activity the endpoint last reported.
   SessionActivity activity = const SessionActivity();
+
+  /// How long after an answer that misses a location the one re-read waits: a
+  /// session that waits there tells nothing by itself.
+  static const missingRetry = Duration(seconds: 15);
+  Timer? _retry;
+  bool _retrying = false;
 
   /// Whether a read is in flight.
   bool get reading => _reading;
   bool _reading = false;
   bool _again = false;
 
+  /// Forgets the activity and its re-read.
+  void clear() {
+    activity = const SessionActivity();
+    _retry?.cancel();
+    _retry = null;
+    _retrying = false;
+  }
+
   /// Forgets the activity and a request of the profile that was left.
   void reset() {
-    activity = const SessionActivity();
+    clear();
     _again = false;
   }
 
@@ -53,16 +72,29 @@ class SessionActivityReader {
     try {
       do {
         _again = false;
-        void publish(SessionActivity activity) {
-          if (!identical(source, this.source())) return;
-          this.activity = activity;
-          notify();
-        }
-
-        publish(
-          await source.activity(directories: directories(), onShown: publish),
+        _retry?.cancel();
+        _retry = null;
+        final retrying = _retrying;
+        _retrying = false;
+        final asked = directories();
+        final activity = await source.activity(
+          directories: asked,
+          onShown: (activity) {
+            if (!identical(source, this.source())) return;
+            this.activity = activity;
+            notify();
+          },
         );
         if (!identical(source, this.source())) return;
+        this.activity = activity;
+        answered();
+        // One re-read, whatever it answers: the next event asks again.
+        if (!retrying && !activity.directories.containsAll(asked)) {
+          _retry = Timer(missingRetry, () {
+            _retrying = true;
+            unawaited(sync());
+          });
+        }
       } while (_again);
     } finally {
       _reading = false;

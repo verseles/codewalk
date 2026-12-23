@@ -188,7 +188,8 @@ final class CodexCatalogSource
 
   /// What the server told since it connected, over what it lists now: the
   /// root threads of [directories] updated last. A thread outside those pages
-  /// is never told as waiting, as nothing says what it is.
+  /// is told as waiting only when the server said so since it connected, and
+  /// its own row says what it is.
   @override
   Future<SessionActivity> activity({
     Set<String> directories = const {},
@@ -222,6 +223,7 @@ final class CodexCatalogSource
         cursor = jsonText(answer['nextCursor']);
         if (cursor == null) break;
       }
+      final listed = kinds.keys.toSet();
       kinds.addAll(server.sessions.activity);
       return SessionActivity(
         running: {
@@ -230,9 +232,10 @@ final class CodexCatalogSource
         },
         directories: directories,
         waiting: {
-          for (final id in roots)
-            if (kinds[id] == ExecutionKind.waitingForApproval ||
-                kinds[id] == ExecutionKind.waitingForInput)
+          for (final MapEntry(key: id, value: kind) in kinds.entries)
+            if ((kind == ExecutionKind.waitingForApproval ||
+                    kind == ExecutionKind.waitingForInput) &&
+                (roots.contains(id) || !listed.contains(id)))
               server.ref(id),
         },
       );

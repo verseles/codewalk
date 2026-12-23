@@ -166,8 +166,14 @@ final class WorkspaceChromeController extends ChangeNotifier {
           row.info.project != project) {
         continue;
       }
-      final live = tabs.liveExecution(row.info.ref);
-      final execution = live ?? row.execution;
+      // A failure stays one while its open view syncs again.
+      final execution =
+          _observed
+              .where((live) => live.session == row.info.ref)
+              .firstOrNull
+              ?.state
+              ?.execution ??
+          row.execution;
       final marks = catalog.activityMarks(row);
       if (execution?.lastOutcome?.kind.known == ExecutionOutcomeKind.failed) {
         return WorkspaceBadge(
@@ -176,7 +182,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
           title: row.info.title,
         );
       }
-      if (catalog.waitsForUser(row, live: live)) {
+      if (catalog.waitsForUser(row, live: tabs.liveExecution(row.info.ref))) {
         needsInput ??= _needsInput(row);
       } else if (unread == null && marks.contains(SessionActivityMark.unread)) {
         final view = row.view;
