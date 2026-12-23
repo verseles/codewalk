@@ -109,6 +109,12 @@ secret values included) is read only for provider quotas (ADR-066, #558): on
 demand, for the services the user enabled for that server, with values kept in
 memory for one read and never refreshed, written or logged.
 
+OpenCode Go of an OpenCode account is told by the server instead (ADR-066,
+#681): the experimental `GET /api/experimental/usage/limits` (2.2.0+; `data` is
+null without an account, 503 when Console fails) for its windows, and
+`integrationID` of `GET /api/provider/opencode-go` to know that the account runs
+its models. Nothing else of either answer is read.
+
 The official [2.0.21 attachment projection](https://github.com/anomalyco/opencode/blob/8a8bd622a3d7dc29ccf30ec17f84e363ed95ed72/packages/core/src/session/runner/to-llm-message.ts#L75)
 and [2.3.2 projection](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/core/src/session/runner/to-llm-message.ts#L66)
 forward `application/pdf` as media; the older summary claim was a mistaken

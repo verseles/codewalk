@@ -410,5 +410,110 @@ void main() {
       final detection = await OpenCodeCredentialClient(transport).detect();
       expect(detection.availability, ProviderLoginAvailability.notOffered);
     });
+
+    group('OpenCode Go of an OpenCode account (#681)', () {
+      const account = {
+        'type': 'credential',
+        'id': 'cred_2',
+        'label': 'someone',
+        'method': 'oauth',
+      };
+      Future<(ProviderDetection, List<String>)> ask(
+        FutureOr<TransportResponse> Function() provider, {
+        List<Object?>? data,
+      }) async {
+        final transport = TestTransport(
+          (request) => request.path == 'api/integration'
+              ? response({
+                  'data':
+                      data ??
+                      [
+                        integration('opencode', [account]),
+                        integration('opencode-go', const []),
+                        integration('deepseek', [stored]),
+                      ],
+                })
+              : provider(),
+        );
+        final detection = await OpenCodeCredentialClient(
+          transport,
+          accountDeadline: const Duration(milliseconds: 50),
+        ).detect();
+        return (detection, [for (final r in transport.requests) r.path]);
+      }
+
+      TransportResponse bound(Object? to) => response({
+        'location': {'directory': '/'},
+        'data': {
+          'id': 'opencode-go',
+          'integrationID': ?to,
+          'settings': {'apiKey': sentinel},
+        },
+      });
+      const others = {QuotaProvider.openCodeZen, QuotaProvider.deepSeek};
+
+      test('its models running on the account turn Go on', () async {
+        final (detection, paths) = await ask(() => bound('opencode'));
+        expect(paths, ['api/integration', 'api/provider/opencode-go']);
+        expect(detection.connected, {...others, QuotaProvider.openCodeGo});
+        expect(detection.undetermined, isEmpty);
+      });
+
+      test('a provider bound to its own key, or none, leaves Go off', () async {
+        for (final answer in [
+          bound('opencode-go'),
+          bound(null),
+          response({'_tag': 'ProviderNotFoundError'}, status: 404),
+          response('<html>', type: 'text/html'),
+        ]) {
+          final (detection, _) = await ask(() => answer);
+          expect(detection.availability, ProviderLoginAvailability.available);
+          expect(detection.connected, others);
+          expect(detection.undetermined, isEmpty);
+        }
+      });
+
+      test(
+        'a check that fails is undetermined and costs only itself',
+        () async {
+          for (final answer in <FutureOr<TransportResponse> Function()>[
+            for (final status in [302, 401, 403, 429, 500, 503, 520])
+              () => response('', status: status),
+            () => response('not json'),
+            () => response({'data': 'x'}),
+            () => throw const TransportException(TransportFailure.connection),
+            // Never answers.
+            () => Completer<TransportResponse>().future,
+          ]) {
+            final (detection, _) = await ask(answer);
+            expect(detection.availability, ProviderLoginAvailability.available);
+            expect(detection.connected, others);
+            expect(detection.undetermined, {QuotaProvider.openCodeGo});
+          }
+        },
+      );
+
+      test('nothing more is asked without an account, or with a Go '
+          'key', () async {
+        for (final data in [
+          [
+            integration('deepseek', [stored]),
+            // An API key of the account is no sign-in.
+            integration('opencode', [stored]),
+          ],
+          [
+            integration('opencode', [account]),
+            integration('opencode-go', [stored]),
+          ],
+        ]) {
+          final (detection, paths) = await ask(
+            () => fail('not to be asked'),
+            data: data,
+          );
+          expect(paths, ['api/integration']);
+          expect(detection.undetermined, isEmpty);
+        }
+      });
+    });
   });
 }

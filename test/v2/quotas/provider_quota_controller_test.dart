@@ -307,6 +307,46 @@ void main() {
     quotas.dispose();
   });
 
+  test('a service whose own check failed stays as it was (#681)', () async {
+    const id = 'server-aaaa';
+    void told({
+      Set<QuotaProvider> connected = const {QuotaProvider.openCodeZen},
+      Set<QuotaProvider> undetermined = const {},
+    }) => detections[id] = ProviderDetection(
+      availability: ProviderLoginAvailability.available,
+      connected: connected,
+      undetermined: undetermined,
+    );
+    final quotas = controller();
+    // Nothing known before: only Go stays off.
+    told(undetermined: {QuotaProvider.openCodeGo});
+    await quotas.refreshConsent(id);
+    expect(quotas.enabled(id), {QuotaProvider.openCodeZen});
+
+    told(connected: {QuotaProvider.openCodeGo, QuotaProvider.deepSeek});
+    await quotas.refreshConsent(id);
+    final lease = quotas.watch(id);
+    await settle();
+    await settle();
+    sources[id]!.tasks.single.answer(now);
+    await settle();
+    // A failed check keeps Go and its numbers; the others follow the answer.
+    told(undetermined: {QuotaProvider.openCodeGo});
+    await quotas.refreshConsent(id);
+    expect(quotas.enabled(id), {
+      QuotaProvider.openCodeGo,
+      QuotaProvider.openCodeZen,
+    });
+    expect(quotas.view(id)!.lastOk.keys, [QuotaProvider.openCodeGo]);
+    // An answer that says otherwise turns it off.
+    told();
+    await quotas.refreshConsent(id);
+    expect(quotas.enabled(id), {QuotaProvider.openCodeZen});
+    expect(quotas.view(id)!.lastOk, isEmpty);
+    lease.close();
+    quotas.dispose();
+  });
+
   test('an address change keeps the choices made for the server', () async {
     detections['server-aaaa'] = ProviderDetection(
       availability: ProviderLoginAvailability.available,

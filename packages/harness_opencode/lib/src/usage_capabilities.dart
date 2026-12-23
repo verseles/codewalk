@@ -5,7 +5,9 @@ import 'version_policy.dart';
 /// OpenCode v2 canonical capabilities for token, cost, context and quota usage.
 ///
 /// Verified only for supported OpenCode v2 server versions. `usage.quota` stays
-/// unavailable because OpenCode v2 exposes no remaining-quota API.
+/// unavailable because OpenCode v2 exposes no remaining-quota API of its own;
+/// the experimental usage limits of an OpenCode account are a provider's quota
+/// (`OpenCodeUsageLimitsClient`).
 Map<String, Capability> openCodeUsageCapabilities(String? connectedVersion) {
   final verified =
       connectedVersion != null &&

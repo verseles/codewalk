@@ -394,7 +394,8 @@ class ProviderQuotaController extends ChangeNotifier {
 
   /// Asks [profile]'s server which logins it holds, without any secret.
   /// One question at a time per server; a recent answer is reused unless
-  /// [force]d. A failed question keeps the last answer.
+  /// [force]d. A failed question keeps the last answer, as a failed check of
+  /// one service keeps that service's.
   Future<void> _detect(EndpointProfile profile, {bool force = false}) {
     final known = _detected[profile.id];
     if (!force &&
@@ -424,10 +425,15 @@ class ProviderQuotaController extends ChangeNotifier {
         return;
       }
       final before = enabled(profile.id);
+      final last = _detected[profile.id];
       _detected[profile.id] = _Detection(
         endpoint: profile.endpoint.toString(),
         binding: profile.bindingRevision,
-        connected: detection.connected,
+        connected: {
+          ...detection.connected,
+          if (last != null && last.sameBinding(profile))
+            ...last.connected.intersection(detection.undetermined),
+        },
         at: _now(),
       );
       _changed(profile, before);

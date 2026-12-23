@@ -298,12 +298,19 @@ final class ProviderDetection {
   ProviderDetection({
     required this.availability,
     Iterable<QuotaProvider> connected = const [],
-  }) : connected = Set.unmodifiable(connected);
+    Iterable<QuotaProvider> undetermined = const [],
+  }) : connected = Set.unmodifiable(connected),
+       undetermined = Set.unmodifiable(undetermined);
 
   final ProviderLoginAvailability availability;
 
   /// Empty unless [availability] is available.
   final Set<QuotaProvider> connected;
+
+  /// The services whose own check failed, so whether they are connected is
+  /// as it was before: a failed check never revokes. None of them is in
+  /// [connected].
+  final Set<QuotaProvider> undetermined;
 }
 
 /// The logins of the asked services, and why the others have none.

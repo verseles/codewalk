@@ -2500,7 +2500,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, তাই কোটাটি সেই অ্যাকাউন্টের, যা অন্য অ্যাকাউন্টও হতে পারে। Gemini-এর তথ্য সার্ভারের Antigravity CLI দিয়ে নেওয়া হয়, যার অ্যাকাউন্টও অন্য হতে পারে। ব্রাউজারে Codex ও Claude Code-কেও সার্ভারের নিজস্ব প্রোগ্রাম দিয়ে জিজ্ঞাসা করা হয়, যাদের অ্যাকাউন্টও অন্য হতে পারে।",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। OpenCode অ্যাকাউন্ট দিয়ে সংযুক্ত OpenCode Go-এর কোটা সার্ভার নিজেই জানায়। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, তাই কোটাটি সেই অ্যাকাউন্টের, যা অন্য অ্যাকাউন্টও হতে পারে। Gemini-এর তথ্য সার্ভারের Antigravity CLI দিয়ে নেওয়া হয়, যার অ্যাকাউন্টও অন্য হতে পারে। ব্রাউজারে Codex ও Claude Code-কেও সার্ভারের নিজস্ব প্রোগ্রাম দিয়ে জিজ্ঞাসা করা হয়, যাদের অ্যাকাউন্টও অন্য হতে পারে।",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },

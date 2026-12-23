@@ -6,7 +6,8 @@ import 'session_reader.dart';
 
 /// Reads the provider logins OpenCode stores, through its documented
 /// `GET /api/credential` route (ADR-066), for the asked services only, and
-/// which services hold one, through `GET /api/integration`.
+/// which services hold one, through `GET /api/integration`, and whether
+/// OpenCode Go runs on the OpenCode account, through its provider record.
 ///
 /// The route lists every stored secret; whatever was not asked for is dropped
 /// while parsing and never leaves this call. Nothing is refreshed or written.
@@ -14,11 +15,13 @@ final class OpenCodeCredentialClient {
   OpenCodeCredentialClient(
     this.transport, {
     this.deadline = const Duration(seconds: 10),
+    this.accountDeadline = const Duration(seconds: 5),
     this.maxBodyBytes = 512 * 1024,
     this.maxEntries = 128,
     this.maxSecretChars = 16 * 1024,
   }) {
     if (deadline <= Duration.zero ||
+        accountDeadline <= Duration.zero ||
         maxBodyBytes <= 0 ||
         maxEntries <= 0 ||
         maxSecretChars <= 0) {
@@ -28,12 +31,21 @@ final class OpenCodeCredentialClient {
 
   final EndpointHttpTransport transport;
   final Duration deadline;
+
+  /// What the check of the account's Go may add to [detect].
+  final Duration accountDeadline;
   final int maxBodyBytes;
   final int maxEntries;
   final int maxSecretChars;
   late final _reads = OpenCodeJsonReads(
     transport,
     deadline: deadline,
+    maxBodyBytes: maxBodyBytes,
+    checkOpen: _checkOpen,
+  );
+  late final _accountReads = OpenCodeJsonReads(
+    transport,
+    deadline: accountDeadline,
     maxBodyBytes: maxBodyBytes,
     checkOpen: _checkOpen,
   );
@@ -51,6 +63,7 @@ final class OpenCodeCredentialClient {
     if (_disposed) return;
     _disposed = true;
     _reads.dispose();
+    _accountReads.dispose();
   }
 
   /// The logins of [wanted]. A cancelled read throws
@@ -77,12 +90,57 @@ final class OpenCodeCredentialClient {
   /// The services with a stored login, from `GET /api/integration`, which
   /// lists connections without their secrets. A login read from the
   /// environment is not stored, so it is not counted.
+  ///
+  /// OpenCode Go also counts for an OpenCode account whose Go models run on
+  /// that account, which hands out no Go key (#681).
   Future<ProviderDetection> detect({RequestCancellation? cancellation}) async {
     _checkOpen();
     try {
-      return await _reads.read('api/integration', _connected, cancellation);
+      final detection = await _reads.read(
+        'api/integration',
+        _connected,
+        cancellation,
+      );
+      final connected = detection.connected;
+      if (!connected.contains(QuotaProvider.openCodeZen) ||
+          connected.contains(QuotaProvider.openCodeGo)) {
+        return detection;
+      }
+      final serves = await _accountServesGo(cancellation);
+      return ProviderDetection(
+        availability: detection.availability,
+        connected: [...connected, if (serves == true) QuotaProvider.openCodeGo],
+        undetermined: [if (serves == null) QuotaProvider.openCodeGo],
+      );
     } on OpenCodeSessionReadException catch (error) {
       return ProviderDetection(availability: _availability(error));
+    }
+  }
+
+  /// Whether the server runs the Go models on the OpenCode account: Console's
+  /// configuration, for a workspace with Go, binds their provider to the
+  /// account's integration instead of its own. Null when the server could not
+  /// tell. The record also carries settings and headers: nothing else of it is
+  /// read.
+  Future<bool?> _accountServesGo(RequestCancellation? cancellation) async {
+    try {
+      return await _accountReads.read(
+        'api/provider/${openCodeQuotaIntegrations[QuotaProvider.openCodeGo]}',
+        (value) => switch (value) {
+          {'data': final Map<Object?, Object?> provider} =>
+            provider['integrationID'] ==
+                openCodeQuotaIntegrations[QuotaProvider.openCodeZen],
+          _ => throw const FormatException('provider'),
+        },
+        cancellation,
+      );
+    } on OpenCodeSessionReadException catch (error) {
+      _availability(error); // Rethrows a cancelled or closed read.
+      final missing =
+          error.failure == OpenCodeSessionReadFailure.notFound ||
+          (error.failure == OpenCodeSessionReadFailure.incompatibleResponse &&
+              error.statusCode == 200);
+      return missing ? false : null;
     }
   }
 

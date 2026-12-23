@@ -130,8 +130,11 @@ final class OpenCodeJsonReads {
     if (media != 'application/json' &&
         !(media?.startsWith('application/') == true &&
             media!.endsWith('+json'))) {
-      throw const OpenCodeSessionReadException(
+      // The status tells an answer of another kind, such as a page where the
+      // route would be, from a broken one.
+      throw OpenCodeSessionReadException(
         OpenCodeSessionReadFailure.incompatibleResponse,
+        statusCode: response.statusCode,
       );
     }
     final bytes = await response.readBytes(

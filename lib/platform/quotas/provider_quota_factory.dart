@@ -31,7 +31,8 @@ bool providerQuotaSupported(EndpointProfile profile) =>
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each
-/// service from this device (ADR-066).
+/// service from this device (ADR-066); OpenCode Go is first asked of the
+/// server, which tells it for the OpenCode account it is signed in to (#681).
 ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
@@ -73,6 +74,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
   }) : _providerTransport = providerTransport ?? _defaultTransport,
        _now = now ?? DateTime.now {
     _credentials = OpenCodeCredentialClient(_server);
+    _limits = OpenCodeUsageLimitsClient(_server);
   }
 
   final EndpointHttpTransport _server;
@@ -82,6 +84,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
   final Duration requestDeadline;
   final int maxBodyBytes;
   late final OpenCodeCredentialClient _credentials;
+  late final OpenCodeUsageLimitsClient _limits;
   bool _closed = false;
 
   /// Cancels the Claude usage runs still going when the source closes.
@@ -124,6 +127,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         for (final provider in detection.connected)
           if (providerQuotaDescriptors[provider]!.readableInBrowser) provider,
       ],
+      undetermined: detection.undetermined,
     );
   }
 
@@ -132,6 +136,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     if (_closed) return;
     _closed = true;
     _credentials.dispose();
+    _limits.dispose();
     _closing.cancel();
     if (_shellRuns.isEmpty) {
       _server.close();
@@ -190,6 +195,19 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       for (final provider in onServer)
         _askOnServer(provider, cancellation, stillEnabled),
     ];
+    // Never fails, so it may be left unawaited by a cancelled read.
+    final go = runnable.contains(QuotaProvider.openCodeGo)
+        ? _askAccountGo(cancellation, stillEnabled)
+        : null;
+    // Alone and told by the server, Go needs no login, so the route that lists
+    // every secret is not called. Beside any other read nothing waits for it
+    // (#660).
+    if (go != null &&
+        runnable.length == 1 &&
+        served.isEmpty &&
+        _settled(await go)) {
+      runnable.clear();
+    }
     final ProviderLogins logins;
     try {
       logins = runnable.isEmpty
@@ -200,7 +218,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     }
     if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
     if (logins.availability != ProviderLoginAvailability.available) {
-      reports.addAll((await Future.wait(served)).nonNulls);
+      reports.addAll((await Future.wait([...served, ?go])).nonNulls);
       if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
       return ProviderQuotaFetch(
         availability: logins.availability,
@@ -219,6 +237,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
 
     for (final MapEntry(key: provider, value: status)
         in logins.skipped.entries) {
+      if (provider == QuotaProvider.openCodeGo) continue;
       tell(
         ProviderQuotaReport(
           provider: provider,
@@ -231,8 +250,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     await Future.wait([
       for (final read in [
         ...served,
+        if (go != null) _goOrKey(go, logins, cancellation, stillEnabled),
         for (final login in logins.logins)
-          _ask(login, cancellation, stillEnabled),
+          if (login.provider != QuotaProvider.openCodeGo)
+            _ask(login, cancellation, stillEnabled),
         for (final provider in logins.onServer)
           _askOnServer(provider, cancellation, stillEnabled),
       ])
@@ -249,6 +270,68 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       fetchedAt: _now(),
       reports: reports,
     );
+  }
+
+  ProviderQuotaReport _goReport(
+    ProviderQuotaStatus status, [
+    List<ProviderQuotaWindow> windows = const [],
+  ]) => ProviderQuotaReport(
+    provider: QuotaProvider.openCodeGo,
+    status: status,
+    observedAt: _now(),
+    windows: windows,
+    modelProviderIds: _modelProviders(QuotaProvider.openCodeGo),
+  );
+
+  /// OpenCode Go as the server tells it for the account it is signed in to;
+  /// null when the read was cancelled or the service turned off. Never throws.
+  Future<ProviderQuotaReport?> _askAccountGo(
+    RequestCancellation cancellation,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) async {
+    try {
+      if (stillEnabled != null) {
+        final still = await stillEnabled(QuotaProvider.openCodeGo);
+        if (still == null) {
+          return _goReport(ProviderQuotaStatus.consentUnavailable);
+        }
+        if (!still) return null;
+      }
+      if (cancellation.isCancelled) return null;
+      final told = await _limits.readGo(cancellation: cancellation);
+      return _goReport(told.status, told.windows);
+    } on OpenCodeSessionReadException {
+      return null;
+    } on Object {
+      return _goReport(ProviderQuotaStatus.unknownAnswer);
+    }
+  }
+
+  /// Whether what the server told of Go stands without a stored key.
+  static bool _settled(ProviderQuotaReport? told) =>
+      told == null ||
+      told.status == ProviderQuotaStatus.ok ||
+      told.status == ProviderQuotaStatus.consentUnavailable;
+
+  /// The account's Go, which the server runs its models on; otherwise what a
+  /// stored key tells. With neither, why the server could not tell it.
+  Future<ProviderQuotaReport?> _goOrKey(
+    Future<ProviderQuotaReport?> go,
+    ProviderLogins logins,
+    RequestCancellation cancellation,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) async {
+    final told = await go;
+    if (_settled(told)) return told;
+    for (final login in logins.logins) {
+      if (login.provider == QuotaProvider.openCodeGo) {
+        return _ask(login, cancellation, stillEnabled);
+      }
+    }
+    final skipped = logins.skipped[QuotaProvider.openCodeGo];
+    return skipped == null || skipped == ProviderQuotaStatus.notConnected
+        ? told
+        : _goReport(skipped);
   }
 
   Future<ProviderQuotaReport?> _ask(

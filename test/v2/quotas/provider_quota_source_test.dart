@@ -65,10 +65,15 @@ final class Harness {
         const {},
     bool browser = false,
     DateTime? now,
+    FutureOr<TransportResponse> Function()? limits,
   }) {
     server = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (request, _) {
       // A server without the shell route, where a browser asks programs.
       if (browser && request.path == 'api/shell') return json('', status: 404);
+      if (request.path == 'api/experimental/usage/limits') {
+        limitReads++;
+        return limits?.call() ?? json('', status: 404);
+      }
       credentialReads++;
       expect(request.path, 'api/credential');
       return credentials is TransportResponse
@@ -94,6 +99,7 @@ final class Harness {
   late final OpenCodeProviderQuotaSource source;
   final calls = <(Uri, Map<String, String>)>[];
   var credentialReads = 0;
+  var limitReads = 0;
 
   Future<ProviderQuotaFetch> read(Set<QuotaProvider> enabled) =>
       source.read(enabled).result;
@@ -406,6 +412,170 @@ void main() {
     ]);
   });
 
+  group('OpenCode Go of an OpenCode account (#681)', () {
+    TransportResponse told() => json({
+      'location': {'directory': '/'},
+      'data': {
+        'workspace': {'id': 'wrk_1', 'usageURL': 'https://opencode.ai/x'},
+        'go': {
+          for (final (name, percent) in [
+            ('rolling', 12),
+            ('weekly', 100),
+            ('monthly', 40),
+          ])
+            name: {
+              'percent': percent,
+              'limited': percent == 100,
+              'resetsAt': DateTime.utc(2026, 12).millisecondsSinceEpoch,
+            },
+        },
+        'budgets': <Object>[],
+      },
+    });
+    TransportResponse noGo() => json({
+      'data': {'budgets': <Object>[]},
+    });
+    TransportResponse signedOut() => json({'data': null});
+    final keyAnswers = {
+      'opencode.ai': (TransportRequest _, Map<String, String> _) => json({
+        'usage': {
+          'rolling': {'status': 'ok', 'percent': 77},
+        },
+      }),
+    };
+
+    test('the server tells it: no login is read, no token is sent', () async {
+      for (final browser in [false, true]) {
+        final h = Harness([], browser: browser, limits: told);
+        final report = only(await h.read({QuotaProvider.openCodeGo}));
+        expect(report.status, ProviderQuotaStatus.ok);
+        expect(report.modelProviderIds, {'opencode-go'});
+        expect(report.accountSource, ProviderQuotaAccountSource.connectedLogin);
+        expect(report.windows.map((w) => (w.kind, w.usedPercent)), [
+          (QuotaWindowKind.rolling, 12),
+          (QuotaWindowKind.weekly, 100),
+          (QuotaWindowKind.monthly, 40),
+        ]);
+        expect(report.windows.first.resetsAt, DateTime.utc(2026, 12));
+        expect(h.credentialReads, 0);
+        expect(h.calls, isEmpty);
+      }
+    });
+
+    test('the account wins over a stored key, which is not sent', () async {
+      final h = Harness(
+        [key('opencode-go', 'sk-go'), key('deepseek', 'sk-ds')],
+        limits: told,
+        services: {
+          'api.deepseek.com': (_, _) => json({'balance_infos': <Object>[]}),
+        },
+      );
+      final fetch = await h.read({
+        QuotaProvider.openCodeGo,
+        QuotaProvider.deepSeek,
+      });
+      final go = fetch.reports.singleWhere(
+        (r) => r.provider == QuotaProvider.openCodeGo,
+      );
+      expect(go.windows.first.usedPercent, 12);
+      expect(h.calls.map((c) => c.$1.host), ['api.deepseek.com']);
+    });
+
+    test('a stored key tells it when the server does not', () async {
+      for (final answer in [
+        signedOut,
+        noGo,
+        () => json('', status: 404),
+        () => json('', status: 503),
+        () => json('broken'),
+      ]) {
+        final h = Harness(
+          [key('opencode-go', 'sk-go')],
+          limits: answer,
+          services: keyAnswers,
+        );
+        final report = only(await h.read({QuotaProvider.openCodeGo}));
+        expect(report.status, ProviderQuotaStatus.ok);
+        expect(report.windows.single.usedPercent, 77);
+        expect(h.limitReads, 1);
+      }
+    });
+
+    test('without a key either, the row says why', () async {
+      TransportResponse page() => json(
+        '<html>',
+        headers: const {
+          'content-type': ['text/html'],
+        },
+      );
+      for (final (answer, status) in [
+        (signedOut, ProviderQuotaStatus.notConnected),
+        (noGo, ProviderQuotaStatus.notConnected),
+        (page, ProviderQuotaStatus.notConnected),
+        (() => json('', status: 503), ProviderQuotaStatus.providerError),
+        (() => json('broken'), ProviderQuotaStatus.unknownAnswer),
+        (() => json('', status: 520), ProviderQuotaStatus.unknownAnswer),
+      ]) {
+        final h = Harness([], limits: answer);
+        final report = only(await h.read({QuotaProvider.openCodeGo}));
+        expect(report.status, status);
+        expect(report.modelProviderIds, {'opencode-go'});
+        expect(report.windows, isEmpty);
+      }
+      // A login that cannot be used says more than an account without Go.
+      final h = Harness([
+        key('opencode-go', 'a'),
+        key('opencode-go', 'b'),
+      ], limits: noGo);
+      expect(
+        only(await h.read({QuotaProvider.openCodeGo})).status,
+        ProviderQuotaStatus.ambiguousLogin,
+      );
+    });
+
+    test('a slow Console delays Go alone (#660)', () async {
+      final slow = Completer<TransportResponse>();
+      final h = Harness(
+        [key('deepseek', 'sk-ds')],
+        // Here it stands for any server program: it has no shell route.
+        browser: true,
+        limits: () => slow.future,
+        services: {
+          'api.deepseek.com': (_, _) => json({'balance_infos': <Object>[]}),
+        },
+      );
+      for (final (other, status) in [
+        (QuotaProvider.deepSeek, ProviderQuotaStatus.ok),
+        // Read on the server, so Go is the only one that may need a login.
+        (QuotaProvider.gemini, ProviderQuotaStatus.unavailableInBrowser),
+      ]) {
+        final task = h.source.read({QuotaProvider.openCodeGo, other});
+        final early = <QuotaProvider, ProviderQuotaStatus>{};
+        task.reports.listen((r) => early[r.provider] = r.status);
+        await pumpEventQueue();
+        expect(early, {other: status});
+        task.cancel();
+        await expectLater(task.result, throwsA(isA<ProviderQuotaCancelled>()));
+      }
+    });
+
+    test('turned off meanwhile, or unsure, the server is not asked', () async {
+      for (final (still, statuses) in [
+        (false, const <ProviderQuotaStatus>[]),
+        (null, const [ProviderQuotaStatus.consentUnavailable]),
+      ]) {
+        final h = Harness([key('opencode-go', 'sk-go')], limits: told);
+        final fetch = await h.source.read({
+          QuotaProvider.openCodeGo,
+        }, stillEnabled: (_) async => still).result;
+        expect(fetch.reports.map((r) => r.status), statuses);
+        expect(h.limitReads, 0);
+        expect(h.credentialReads, 0);
+        expect(h.calls, isEmpty);
+      }
+    });
+  });
+
   test('OpenCode Zen: the Console balance of the organization', () async {
     final h = Harness(
       [
@@ -471,10 +641,12 @@ void main() {
   });
 
   test('a browser turns on by itself only services it can ask', () async {
+    late TransportResponse provider;
     final server = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (
       request,
       _,
     ) {
+      if (request.path == 'api/provider/opencode-go') return provider;
       expect(request.path, 'api/integration');
       Map<String, Object?> stored(String id) => {
         'id': id,
@@ -488,11 +660,26 @@ void main() {
         'data': [stored('opencode'), stored('github-copilot')],
       });
     });
-    final detection = await OpenCodeProviderQuotaSource(
-      server,
-      browser: true,
-    ).detect();
+    Future<ProviderDetection> detect(TransportResponse answer) {
+      provider = answer;
+      return OpenCodeProviderQuotaSource(server, browser: true).detect();
+    }
+
+    var detection = await detect(json('', status: 404));
     expect(detection.connected, {QuotaProvider.githubCopilot});
+    expect(detection.undetermined, isEmpty);
+    // The server itself tells the account's Go, also to a browser (#681).
+    detection = await detect(
+      json({
+        'data': {'integrationID': 'opencode'},
+      }),
+    );
+    expect(detection.connected, {
+      QuotaProvider.githubCopilot,
+      QuotaProvider.openCodeGo,
+    });
+    detection = await detect(json('', status: 500));
+    expect(detection.undetermined, {QuotaProvider.openCodeGo});
   });
 
   test('OpenCode Zen is not asked from a browser', () async {
