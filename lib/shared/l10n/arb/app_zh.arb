@@ -958,6 +958,10 @@
   "@readAloudFailUnavailable": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudFailBusy": "通话或其他应用正在使用声音，请稍后再试",
+  "@readAloudFailBusy": {
+    "description": "V2 read aloud: another app or a call holds the sound (#667)"
+  },
   "composerSendNow": "立即发送",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

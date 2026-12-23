@@ -31,6 +31,23 @@ String speakableText(String markdown) {
       .join('\n');
 }
 
+final _sentenceEnd = RegExp(r'[.!?](?=\s)|[…。！？]|\n');
+
+/// [text] as a service that reads [limit] characters can say it, for a
+/// reading nobody asked for (#667): whole when it fits, else up to the last
+/// sentence that does, then [tail].
+String fitSpeech(String text, int limit, String tail) {
+  if (text.runes.length <= limit) return text;
+  final room = limit - tail.runes.length - 1;
+  if (room <= 0) return tail;
+  final head = String.fromCharCodes(text.runes.take(room));
+  final sentence = _sentenceEnd.allMatches(head).lastOrNull?.end;
+  // One endless sentence stops at a word.
+  final end = sentence ?? head.lastIndexOf(RegExp(r'\s'));
+  final kept = (end > 0 ? head.substring(0, end) : head).trim();
+  return '$kept\n$tail';
+}
+
 const _skipped = {
   'pre',
   'table',

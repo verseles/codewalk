@@ -52,6 +52,7 @@ class _Player implements AudioPlaybackPort {
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   }) async {
     played.add((id, mimeType));
     _updates.add(

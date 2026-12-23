@@ -58,6 +58,13 @@ class MainActivity : FlutterActivity() {
                 SpeechBridge.CHANNEL_NAME,
             ),
         )
+        SpeechFocusBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                SpeechFocusBridge.CHANNEL_NAME,
+            ),
+        )
         FileSaveBridge.attach(
             this,
             MethodChannel(
@@ -96,6 +103,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         ApkInstallBridge.detach(this)
         SpeechBridge.detach(this)
+        SpeechFocusBridge.detach(this)
         FileSaveBridge.detach(this)
         super.onDestroy()
     }

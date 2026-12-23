@@ -81,6 +81,7 @@ final class _ApiTake implements SttTake {
         SpeechFailure.notConfigured => SpeechDictationEnd.refused,
         SpeechFailure.tooLong => SpeechDictationEnd.tooLong,
         SpeechFailure.unavailable ||
+        SpeechFailure.busy ||
         SpeechFailure.noAudio => SpeechDictationEnd.serviceDown,
       });
     }

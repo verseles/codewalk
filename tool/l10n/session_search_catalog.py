@@ -155,6 +155,7 @@ READ_ALOUD_KEYS = (
     'readAloudFailRejected',
     'readAloudFailNotConfigured',
     'readAloudFailUnavailable',
+    'readAloudFailBusy',
 )
 
 # #542: forward a message to other conversations.

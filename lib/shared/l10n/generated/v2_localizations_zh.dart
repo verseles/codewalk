@@ -1147,6 +1147,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get readAloudFailUnavailable => '此处无法使用朗读';
 
   @override
+  String get readAloudFailBusy => '通话或其他应用正在使用声音，请稍后再试';
+
+  @override
   String get composerSendNow => '立即发送';
 
   @override

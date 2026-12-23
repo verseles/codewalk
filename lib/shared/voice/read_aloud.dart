@@ -166,6 +166,9 @@ enum SpeechFailure {
   rejected,
   notConfigured,
   unavailable,
+
+  /// The device refused its sound, as during a call (#667).
+  busy,
 }
 
 final class SpeechException implements Exception {
@@ -273,6 +276,16 @@ final class SpeechRequest {
   final String locale;
   final String? apiKey;
 }
+
+/// The longest text each service reads in one message, in characters; the
+/// device's engine has no limit.
+const speechLongest = {
+  // Its 64 KiB at four bytes a character.
+  SpeechProvider.edge: 16000,
+  SpeechProvider.openAi: 4096,
+  SpeechProvider.elevenLabs: 10000,
+  SpeechProvider.nim: 2000,
+};
 
 /// Turns text into audio bytes: Edge and the cloud providers.
 abstract interface class SpeechSynthesizer {

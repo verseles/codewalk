@@ -1217,6 +1217,10 @@ class V2LocalizationsEn extends V2Localizations {
   String get readAloudFailUnavailable => 'Read aloud is unavailable here';
 
   @override
+  String get readAloudFailBusy =>
+      'A call or another app is using the sound; try again after it';
+
+  @override
   String get composerSendNow => 'Send now';
 
   @override

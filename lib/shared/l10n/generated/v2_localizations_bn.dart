@@ -1210,6 +1210,10 @@ class V2LocalizationsBn extends V2Localizations {
   String get readAloudFailUnavailable => 'এখানে জোরে পড়া উপলব্ধ নয়';
 
   @override
+  String get readAloudFailBusy =>
+      'কোনো কল বা অন্য অ্যাপ শব্দ ব্যবহার করছে; পরে আবার চেষ্টা করুন';
+
+  @override
   String get composerSendNow => 'এখনই পাঠান';
 
   @override

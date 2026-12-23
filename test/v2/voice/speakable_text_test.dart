@@ -90,4 +90,26 @@ final hidden = true;
     expect(odd.voice, isNull);
     expect(ReadAloudSettings.decode('not json'), isNull);
   });
+
+  group('fitSpeech (#667)', () {
+    const tail = 'More on screen.';
+    test('keeps what fits whole', () {
+      expect(fitSpeech('One. Two.', 9, tail), 'One. Two.');
+    });
+    test('ends at the last whole sentence, then the tail', () {
+      expect(
+        fitSpeech('First one. Second one. Third one is long.', 40, tail),
+        'First one. Second one.\n$tail',
+      );
+      expect(fitSpeech('はい。そうです。まだ続く文章です', 10, 'つづく'), 'はい。\nつづく');
+    });
+    test('without a sentence end, at a word, else where it must', () {
+      expect(fitSpeech('one two three four', 16, 'end'), 'one two\nend');
+      expect(fitSpeech('abcdefghij', 8, 'end'), 'abcd\nend');
+      expect(fitSpeech('abcdefghij', 3, 'end'), 'end');
+    });
+    test('never splits a character', () {
+      expect(fitSpeech('😀😀😀😀😀😀', 5, '.'), '😀😀😀\n.');
+    });
+  });
 }

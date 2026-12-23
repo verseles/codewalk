@@ -1167,6 +1167,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get readAloudFailUnavailable => '여기서는 소리 내어 읽기를 사용할 수 없습니다';
 
   @override
+  String get readAloudFailBusy => '통화나 다른 앱이 소리를 사용 중입니다. 끝난 뒤 다시 시도하세요';
+
+  @override
   String get composerSendNow => '지금 보내기';
 
   @override

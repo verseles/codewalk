@@ -101,6 +101,7 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   }) async {
     if (_disposed || _unsupportedRuntime) return;
     final op = ++_op;
@@ -138,6 +139,8 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
         return;
       }
       _file = file;
+      await _focus(player, held: focusHeld);
+      if (op != _op || _disposed) return;
       await player.play(source);
     } on MissingPluginException {
       _unsupportedRuntime = true;
@@ -147,6 +150,27 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
       await _failed(op, id, mine);
     } finally {
       if (op == _op) _starting = null;
+    }
+  }
+
+  // Whether the player asks for no sound of its own now.
+  bool _focusHeld = false;
+
+  /// Android's player takes the sound from other apps unless somebody holds
+  /// it already. Told before the audio, since a change stops the player.
+  Future<void> _focus(AudioPlayer player, {required bool held}) async {
+    if (kIsWeb || !Platform.isAndroid || held == _focusHeld) return;
+    try {
+      await player.setAudioContext(
+        AudioContext(
+          android: AudioContextAndroid(
+            audioFocus: held ? AndroidAudioFocus.none : AndroidAudioFocus.gain,
+          ),
+        ),
+      );
+      _focusHeld = held;
+    } on Object {
+      // The audio plays with the focus it had.
     }
   }
 

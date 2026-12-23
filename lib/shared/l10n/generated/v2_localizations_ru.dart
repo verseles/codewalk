@@ -1226,6 +1226,10 @@ class V2LocalizationsRu extends V2Localizations {
   String get readAloudFailUnavailable => 'Чтение вслух здесь недоступно';
 
   @override
+  String get readAloudFailBusy =>
+      'Звук занят звонком или другим приложением; повторите позже';
+
+  @override
   String get composerSendNow => 'Отправить сейчас';
 
   @override

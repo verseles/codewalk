@@ -59,10 +59,13 @@ abstract interface class AudioPlaybackPort {
   AudioPlaybackState get current;
   Stream<AudioPlaybackState> get updates;
 
+  /// With [focusHeld] the caller already holds the device's sound (#667), so
+  /// the player asks for none of its own.
   Future<void> togglePlay({
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   });
 
   Future<void> seek(Duration position);

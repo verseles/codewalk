@@ -1242,6 +1242,10 @@ class V2LocalizationsDe extends V2Localizations {
   String get readAloudFailUnavailable => 'Vorlesen ist hier nicht verfügbar';
 
   @override
+  String get readAloudFailBusy =>
+      'Ein Anruf oder eine andere App nutzt gerade den Ton; versuche es danach';
+
+  @override
   String get composerSendNow => 'Jetzt senden';
 
   @override

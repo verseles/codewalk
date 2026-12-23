@@ -958,6 +958,10 @@
   "@readAloudFailUnavailable": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudFailBusy": "通話または他のアプリが音声を使用中です。後でもう一度お試しください",
+  "@readAloudFailBusy": {
+    "description": "V2 read aloud: another app or a call holds the sound (#667)"
+  },
   "composerSendNow": "今すぐ送信",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

@@ -39,6 +39,7 @@ final class FakeSynth implements SpeechSynthesizer {
 final class FakePlayer implements AudioPlaybackPort {
   final _updates = StreamController<AudioPlaybackState>.broadcast();
   final played = <String>[];
+  final focusHeld = <bool>[];
   int stops = 0;
 
   /// Whether starting an audio fails, as a codec the platform lacks.
@@ -63,6 +64,7 @@ final class FakePlayer implements AudioPlaybackPort {
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   }) async {
     if (current.activeId == id &&
         current.status == AudioPlaybackStatus.playing) {
@@ -81,6 +83,7 @@ final class FakePlayer implements AudioPlaybackPort {
       return;
     }
     played.add(id);
+    this.focusHeld.add(focusHeld);
     emit(
       AudioPlaybackState(
         activeId: id,

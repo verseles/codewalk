@@ -242,6 +242,62 @@ void main() {
       },
     );
 
+    group('tells how each prompt ended (#667):', () {
+      late List<(int, bool)> told;
+      setUp(() {
+        told = [];
+        composer.outcomes.addListener(() => told.add(composer.outcomes.value));
+      });
+
+      test('taken ones, each once', () async {
+        final outbox = FakeOutbox();
+        await open(outbox);
+        await composer.send('hi');
+        await composer.send('hi');
+        expect(told, [(1, true), (2, true)]);
+      });
+
+      test('refused and rejected ones, never a withdrawn one', () async {
+        final outbox = FakeOutbox()..submitRefusal = 'full';
+        await open(outbox);
+        await composer.send('hi');
+        outbox.submitRefusal = 'cancelledBeforeSend';
+        await composer.send('hi');
+        expect(told, [(1, false)]);
+        outbox
+          ..submitRefusal = null
+          ..submitState = SubmissionKind.rejected;
+        await composer.send('hi');
+        expect(told, [(1, false), (2, false)]);
+      });
+
+      test('an unconfirmed one again only once a check confirms it', () async {
+        var state = SubmissionKind.uncertain;
+        final outbox = FakeOutbox()
+          ..submitState = SubmissionKind.uncertain
+          ..onReconcile = (e) => _with(e, state: state);
+        await open(outbox);
+        await composer.send('hi');
+        expect(told, [(1, false)]);
+        final id = composer.entries.single.commandId;
+        await composer.checkAgain(id);
+        expect(told, hasLength(1));
+        state = SubmissionKind.admitted;
+        await composer.checkAgain(id);
+        await composer.checkAgain(id);
+        expect(told, [(1, false), (2, true)]);
+      });
+
+      test('one confirmed by its own check, once', () async {
+        final outbox = FakeOutbox()
+          ..submitState = SubmissionKind.uncertain
+          ..onReconcile = (e) => _with(e, state: SubmissionKind.delivered);
+        await open(outbox);
+        await composer.send('hi');
+        expect(told, [(1, true)]);
+      });
+    });
+
     test('a refusal says whether the folder or the session is gone', () async {
       for (final (reason, notice) in [
         ('LocationNotFoundError', ComposerNotice.folderMissing),

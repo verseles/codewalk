@@ -2285,6 +2285,12 @@ abstract class V2Localizations {
   /// **'Read aloud is unavailable here'**
   String get readAloudFailUnavailable;
 
+  /// V2 read aloud: another app or a call holds the sound (#667)
+  ///
+  /// In en, this message translates to:
+  /// **'A call or another app is using the sound; try again after it'**
+  String get readAloudFailBusy;
+
   /// V2 waiting messages (#486)
   ///
   /// In en, this message translates to:

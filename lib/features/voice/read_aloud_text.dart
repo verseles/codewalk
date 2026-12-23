@@ -24,6 +24,7 @@ String readAloudFailureText(V2Localizations l10n, SpeechFailure failure) =>
       SpeechFailure.rejected => l10n.readAloudFailRejected,
       SpeechFailure.notConfigured => l10n.readAloudFailNotConfigured,
       SpeechFailure.unavailable => l10n.readAloudFailUnavailable,
+      SpeechFailure.busy => l10n.readAloudFailBusy,
     };
 
 /// The speed [rate] (0–1, normal in the middle) gives with [provider], as

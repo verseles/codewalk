@@ -1038,7 +1038,11 @@ class _SessionComposerState extends State<SessionComposer> {
                       takesSend: _takesSpokenSend,
                       onSendRequested: _countDown,
                       onListening: (listening) {
-                        if (listening) _countdown.cancel();
+                        if (listening) {
+                          _countdown.cancel();
+                          // The mic hears no voice but the user's (#667).
+                          stopReadingIn(context, c.session);
+                        }
                         // Told once the tree is free: a dictation can end
                         // while it builds, as when the server goes offline.
                         scheduleMicrotask(() {

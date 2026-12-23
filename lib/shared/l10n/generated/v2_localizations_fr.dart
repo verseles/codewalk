@@ -1237,6 +1237,10 @@ class V2LocalizationsFr extends V2Localizations {
       'La lecture à voix haute n’est pas disponible ici';
 
   @override
+  String get readAloudFailBusy =>
+      'Un appel ou une autre application utilise le son ; réessayez ensuite';
+
+  @override
   String get composerSendNow => 'Envoyer maintenant';
 
   @override

@@ -1206,6 +1206,10 @@ class V2LocalizationsAr extends V2Localizations {
   String get readAloudFailUnavailable => 'القراءة بصوت عالٍ غير متاحة هنا';
 
   @override
+  String get readAloudFailBusy =>
+      'مكالمة أو تطبيق آخر يستخدم الصوت؛ أعد المحاولة بعد ذلك';
+
+  @override
   String get composerSendNow => 'أرسل الآن';
 
   @override

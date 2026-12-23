@@ -157,6 +157,7 @@ final class _FakeAudioPlayback implements AudioPlaybackPort {
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   }) async {
     if (_state.activeId == id && _state.status == AudioPlaybackStatus.playing) {
       _emit(_state.copyWith(status: AudioPlaybackStatus.paused));

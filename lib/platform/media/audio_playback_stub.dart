@@ -22,6 +22,7 @@ final class _UnsupportedAudioPlayback implements AudioPlaybackPort {
     required String id,
     required Uint8List bytes,
     required String mimeType,
+    bool focusHeld = false,
   }) async {}
 
   @override

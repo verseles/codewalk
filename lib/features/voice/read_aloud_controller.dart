@@ -7,6 +7,7 @@ import '../../platform/storage/metadata_store.dart';
 import '../../shared/media/audio_playback.dart';
 import '../../shared/voice/read_aloud.dart';
 import '../../shared/voice/speakable_text.dart';
+import '../../shared/voice/speech_focus.dart';
 
 /// Where a message's reading stands.
 enum ReadAloudPhase { idle, preparing, playing, paused }
@@ -26,6 +27,7 @@ class ReadAloudController extends ChangeNotifier {
     required this.locale,
     this.native,
     this.player,
+    this.focus,
   }) : _metadata = metadata {
     _subscription = player?.updates.listen(_playerChanged);
   }
@@ -34,6 +36,9 @@ class ReadAloudController extends ChangeNotifier {
 
   /// The key the settings' voice test reads under.
   static const testKey = 'read-aloud-test';
+
+  /// How long an audio that reports it plays may stay at its start.
+  static const _startWait = Duration(seconds: 10);
   static const _cacheEntries = 16;
   static const _cacheBytes = 32 * 1024 * 1024;
 
@@ -45,10 +50,27 @@ class ReadAloudController extends ChangeNotifier {
   final NativeSpeechEngine? native;
   final AudioPlaybackPort? player;
 
+  /// The device's sound, held by each reading that starts while this gives
+  /// one: in the car and voice mode (#667).
+  final SpeechFocus? Function()? focus;
+
   /// The app's language, as a BCP 47 tag, for default voices.
   final String Function() locale;
 
   StreamSubscription<AudioPlaybackState>? _subscription;
+  StreamSubscription<SpeechFocusChange>? _focusChanges;
+
+  /// The sound the reading in progress holds.
+  SpeechFocus? _held;
+
+  /// Paused by another app's sound, not by the user: it goes on after it.
+  bool _yielded = false;
+
+  /// A reading waits for the device's answer about its sound.
+  bool _asking = false;
+
+  /// Paused before there was any audio (#667): nothing plays until it ends.
+  Completer<void>? _hold;
   ReadAloudSettings _settings = const ReadAloudSettings();
   bool _loaded = false;
   String? _active;
@@ -167,20 +189,27 @@ class ReadAloudController extends ChangeNotifier {
   }
 
   /// Reads [text] as message [key]; a reading of another message stops
-  /// first. Resolves with the failure, if any.
+  /// first. Resolves with the failure, if any. With [tail], a text longer
+  /// than the service reads is cut at a sentence and ends with it.
   Future<SpeechFailure?> read(
     String key,
     String text, {
     bool resume = false,
+    String? tail,
   }) async {
-    final speech = resume ? text : speakableText(text);
+    var speech = resume ? text : speakableText(text);
     if (speech.isEmpty) return SpeechFailure.noAudio;
+    if (speechLongest[_settings.provider] case final limit? when tail != null) {
+      speech = fitSpeech(speech, limit, tail);
+    }
     // This reading is the current one at once: a stop or another reading
     // from here on supersedes it, whatever it still awaits.
     final previous = _playing;
     final previousNative = _activeNative && _active != null;
     final generation = ++_generation;
     _cancel?.cancel();
+    _endHold();
+    _yielded = false;
     final cancel = _cancel = SpeechCancel();
     final settings = _settings;
     final id = _playing = 'read-aloud:$key#$generation';
@@ -195,9 +224,28 @@ class ReadAloudController extends ChangeNotifier {
     _active = key;
     _activeText = speech;
     _activeNative = settings.provider == SpeechProvider.system;
-    _set(ReadAloudPhase.preparing);
     bool current() =>
         generation == _generation && !cancel.cancelled && !_disposed;
+    // Asked before anything shows or leaves the device: a refused reading
+    // costs nothing, and waits for its caller to try again.
+    final sound = focus?.call();
+    var refused = false;
+    if (sound != null) {
+      _asking = true;
+      refused = !await _take(sound);
+      if (generation == _generation) _asking = false;
+    }
+    if (!current()) return null;
+    if (refused) {
+      if (resume) {
+        _set(ReadAloudPhase.paused);
+      } else {
+        await _silence(previous, native: previousNative);
+        if (current()) _reset();
+      }
+      return SpeechFailure.busy;
+    }
+    _set(ReadAloudPhase.preparing);
     String? cacheKey;
     try {
       await _silence(previous, native: previousNative);
@@ -207,6 +255,7 @@ class ReadAloudController extends ChangeNotifier {
         if (engine == null || !engine.available) {
           throw const SpeechException(SpeechFailure.unavailable);
         }
+        if (!await _released(current)) return null;
         _set(ReadAloudPhase.playing);
         await engine.speak(
           speech,
@@ -247,10 +296,12 @@ class ReadAloudController extends ChangeNotifier {
         if (!current()) return null;
       }
       _remember(cacheKey, audio);
+      if (!await _released(current)) return null;
       await output.togglePlay(
         id: id,
         bytes: audio.bytes,
         mimeType: audio.mimeType,
+        focusHeld: sound != null,
       );
       if (!current()) {
         // Stopped or replaced while the player started: this audio goes,
@@ -270,6 +321,12 @@ class ReadAloudController extends ChangeNotifier {
         _reset();
         return SpeechFailure.unavailable;
       }
+      if (sound != null && !await _begins(output, id) && current()) {
+        // Android may report a player that makes no sound as playing.
+        await output.stop(id: id);
+        if (current()) _reset();
+        return SpeechFailure.unavailable;
+      }
       return null;
     } on SpeechException catch (error) {
       // A reading stopped or replaced on purpose reports nothing.
@@ -281,6 +338,67 @@ class ReadAloudController extends ChangeNotifier {
       _reset();
       return SpeechFailure.unavailable;
     }
+  }
+
+  /// Asks for [sound], and follows what other apps do to it.
+  Future<bool> _take(SpeechFocus sound) async {
+    if (!identical(_held, sound)) {
+      unawaited(_focusChanges?.cancel());
+      _focusChanges = sound.changes.listen(_soundChanged);
+      _held = sound;
+    }
+    return sound.take();
+  }
+
+  void _soundChanged(SpeechFocusChange change) {
+    switch (change) {
+      case SpeechFocusChange.lost:
+        if (_phase != ReadAloudPhase.playing &&
+            _phase != ReadAloudPhase.preparing) {
+          return;
+        }
+        unawaited(pause());
+        _yielded = true;
+      case SpeechFocusChange.regained:
+        if (_yielded && _phase == ReadAloudPhase.paused) unawaited(resume());
+    }
+  }
+
+  /// Waits while the reading is paused before it had any audio; false when
+  /// it was stopped or replaced meanwhile.
+  Future<bool> _released(bool Function() current) async {
+    while (_hold != null && current()) {
+      await _hold!.future;
+    }
+    return current();
+  }
+
+  void _endHold() {
+    final hold = _hold;
+    _hold = null;
+    hold?.complete();
+  }
+
+  /// Whether audio [id] moves on from its start; true too once it is no
+  /// longer the reading's to judge: paused, ended or replaced.
+  Future<bool> _begins(AudioPlaybackPort output, String id) async {
+    bool begun(AudioPlaybackState state) =>
+        state.activeId != id ||
+        state.position > Duration.zero ||
+        (state.status != AudioPlaybackStatus.playing &&
+            state.status != AudioPlaybackStatus.loading);
+    if (begun(output.current)) return true;
+    final done = Completer<bool>();
+    final updates = output.updates.listen((state) {
+      if (begun(state) && !done.isCompleted) done.complete(true);
+    });
+    final timer = Timer(_startWait, () {
+      if (!done.isCompleted) done.complete(false);
+    });
+    final result = await done.future;
+    timer.cancel();
+    unawaited(updates.cancel());
+    return result;
   }
 
   /// Silences the reading whose player id is [id], once another took its
@@ -307,8 +425,16 @@ class ReadAloudController extends ChangeNotifier {
     }
   }
 
+  /// Pauses the reading; one still being prepared then waits for [resume]
+  /// with its audio ready (#667).
   Future<void> pause() async {
+    _yielded = false;
     final key = _active;
+    if (key != null && _phase == ReadAloudPhase.preparing) {
+      _hold ??= Completer<void>();
+      _set(ReadAloudPhase.paused);
+      return;
+    }
     if (key == null || _phase != ReadAloudPhase.playing) return;
     if (_activeNative) {
       _set(ReadAloudPhase.paused);
@@ -339,6 +465,20 @@ class ReadAloudController extends ChangeNotifier {
   Future<SpeechFailure?> resume() async {
     final key = _active;
     if (key == null || _phase != ReadAloudPhase.paused) return null;
+    _yielded = false;
+    final generation = _generation;
+    if (_held case final sound? when _hold != null || !_activeNative) {
+      final taken = await _take(sound);
+      if (generation != _generation || _phase != ReadAloudPhase.paused) {
+        return null;
+      }
+      if (!taken) return SpeechFailure.busy;
+    }
+    if (_hold != null) {
+      _set(ReadAloudPhase.preparing);
+      _endHold();
+      return null;
+    }
     if (_activeNative) {
       // The engine continues from the sentence it stopped at.
       return read(key, _activeText ?? '', resume: true);
@@ -378,6 +518,9 @@ class ReadAloudController extends ChangeNotifier {
   void _playerChanged(AudioPlaybackState state) {
     final id = _playing;
     if (_active == null || id == null) return;
+    // Paused before its audio reached the player, it is still prepared.
+    final preparing =
+        _phase == ReadAloudPhase.preparing || _hold != null || _asking;
     if (_activeNative) {
       final other =
           state.activeId != null &&
@@ -405,7 +548,7 @@ class ReadAloudController extends ChangeNotifier {
           state.activeId != _foreign &&
           (state.status == AudioPlaybackStatus.loading ||
               state.status == AudioPlaybackStatus.playing);
-      if (_phase == ReadAloudPhase.playing || _phase == ReadAloudPhase.paused) {
+      if (!preparing) {
         // Another audio took the player, or ours ended.
         _reset();
       } else if (other) {
@@ -433,7 +576,7 @@ class ReadAloudController extends ChangeNotifier {
           _set(ReadAloudPhase.paused);
         }
       case AudioPlaybackStatus.idle:
-        if (_phase != ReadAloudPhase.preparing) _reset();
+        if (!preparing) _reset();
       case AudioPlaybackStatus.error:
         _reset();
       case AudioPlaybackStatus.loading:
@@ -474,6 +617,15 @@ class ReadAloudController extends ChangeNotifier {
   }
 
   void _reset() {
+    _endHold();
+    _asking = false;
+    _yielded = false;
+    if (_held case final sound?) {
+      _held = null;
+      unawaited(_focusChanges?.cancel());
+      _focusChanges = null;
+      unawaited(sound.release());
+    }
     _active = null;
     _activeText = null;
     _activeNative = false;
@@ -496,7 +648,10 @@ class ReadAloudController extends ChangeNotifier {
     _disposed = true;
     _generation++;
     _cancel?.cancel();
+    _endHold();
     unawaited(_subscription?.cancel());
+    unawaited(_focusChanges?.cancel());
+    unawaited(_held?.release());
     if (_active != null && _activeNative) {
       unawaited(native?.stop());
     }

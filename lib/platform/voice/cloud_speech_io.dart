@@ -20,14 +20,6 @@ final class CloudSpeech implements SpeechSynthesizer {
   static const _total = Duration(seconds: 45);
   static const _maxAudio = 16 * 1024 * 1024;
 
-  /// The longest text each provider takes in one request; longer text is
-  /// refused rather than cut.
-  static const maxCharacters = {
-    SpeechProvider.openAi: 4096,
-    SpeechProvider.elevenLabs: 10000,
-    SpeechProvider.nim: 2000,
-  };
-
   static const defaultBase = speechDefaultBase;
   static const defaultModel = {
     SpeechProvider.openAi: 'gpt-4o-mini-tts',
@@ -70,8 +62,8 @@ final class CloudSpeech implements SpeechSynthesizer {
     SpeechCancel cancel,
   ) async {
     final text = request.text;
-    final limit = maxCharacters[provider]!;
-    if (text.runes.length > limit) {
+    // Longer text is refused rather than cut.
+    if (text.runes.length > speechLongest[provider]!) {
       throw const SpeechException(SpeechFailure.tooLong);
     }
     final key = request.apiKey;

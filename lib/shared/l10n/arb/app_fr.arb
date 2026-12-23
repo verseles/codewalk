@@ -958,6 +958,10 @@
   "@readAloudFailUnavailable": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudFailBusy": "Un appel ou une autre application utilise le son ; réessayez ensuite",
+  "@readAloudFailBusy": {
+    "description": "V2 read aloud: another app or a call holds the sound (#667)"
+  },
   "composerSendNow": "Envoyer maintenant",
   "@composerSendNow": {
     "description": "V2 waiting messages (#486)"

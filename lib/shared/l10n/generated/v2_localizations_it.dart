@@ -1238,6 +1238,10 @@ class V2LocalizationsIt extends V2Localizations {
       'La lettura ad alta voce non è disponibile qui';
 
   @override
+  String get readAloudFailBusy =>
+      'Una chiamata o un\'altra app sta usando l\'audio; riprova dopo';
+
+  @override
   String get composerSendNow => 'Invia ora';
 
   @override

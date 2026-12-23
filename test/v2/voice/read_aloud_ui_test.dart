@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk/features/sessions/message_action_bar.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/features/settings/read_aloud_settings_page.dart';
@@ -7,6 +9,7 @@ import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/memory_speech_keys.dart';
 import 'package:codewalk/shared/voice/read_aloud.dart';
+import 'package:codewalk/shared/widgets/app_indeterminate_progress.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
@@ -69,6 +72,38 @@ void main() {
           home: Scaffold(body: child),
         ),
       );
+
+  testWidgets('the pill pauses while the audio is prepared (#667)', (
+    tester,
+  ) async {
+    final gate = synth.gate = Completer<void>();
+    for (final large in [false, true]) {
+      await tester.pumpWidget(
+        app(ReadAloudPill(session: _session, large: large)),
+      );
+    }
+    unawaited(
+      controller.read(readAloudKey(_session, const ItemId('a')), 'Hello'),
+    );
+    await tester.pump();
+    final pause = find.byKey(const ValueKey('read-aloud-pause'));
+    expect(find.byType(AppIndeterminateRing), findsOneWidget);
+    expect(tester.getSize(pause), const Size.square(72));
+    expect(
+      tester.getSize(find.byKey(const ValueKey('read-aloud-stop'))),
+      const Size.square(72),
+    );
+    await tester.tap(pause);
+    await tester.pump();
+    gate.complete();
+    await tester.pump();
+    expect(player.played, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('read-aloud-resume')));
+    await tester.pumpAndSettle();
+    expect(player.played, hasLength(1));
+    await controller.stop();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('the bar reads a message, and the pill pauses and stops it', (
     tester,

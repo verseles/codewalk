@@ -73,23 +73,28 @@ MessageAction? readAloudAction(
         unawaited(controller.stop());
         return;
       }
-      unawaited(_read(context, controller, key, text));
+      unawaited(readAloudNow(context, controller, key, text));
     },
   );
 }
 
-Future<void> _read(
+/// Reads [text] as message [key], says why when it cannot be read, and
+/// resolves with that reason. [quiet] ones are left to the caller; [tail]
+/// ends a text cut to what the service reads.
+Future<SpeechFailure?> readAloudNow(
   BuildContext context,
   ReadAloudController controller,
   String key,
-  String text,
-) async {
+  String text, {
+  String? tail,
+  Set<SpeechFailure> quiet = const {},
+}) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.v2L10n;
   final router = GoRouter.maybeOf(context);
   final provider = controller.settings.provider;
-  final failure = await controller.read(key, text);
-  if (failure == null) return;
+  final failure = await controller.read(key, text, tail: tail);
+  if (failure == null || quiet.contains(failure)) return failure;
   // Edge unreachable and the device's voice can speak: offer it, never
   // switch by itself (#554).
   if (failure == SpeechFailure.offline &&
@@ -113,9 +118,10 @@ Future<void> _read(
         ),
       ),
     );
-    return;
+    return failure;
   }
   showReadAloudFailure(messenger, l10n, failure, router);
+  return failure;
 }
 
 /// Says why a reading failed, with the way to its settings.
@@ -138,12 +144,15 @@ void showReadAloudFailure(
   );
 }
 
-/// The controls of the message being read in [session]: a spinner while
-/// the audio is prepared, then Pause or Resume, and Stop (#541).
+/// The controls of the message being read in [session]: Pause or Resume,
+/// inside a ring while the audio is prepared, and Stop (#541).
 class ReadAloudPill extends StatelessWidget {
-  const ReadAloudPill({super.key, required this.session});
+  const ReadAloudPill({super.key, required this.session, this.large = false});
 
   final SessionRef session;
+
+  /// Buttons a driver hits without aiming (#667).
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +168,27 @@ class ReadAloudPill extends StatelessWidget {
     final phase = controller.phase;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final router = GoRouter.maybeOf(context);
+    Widget button({
+      required String id,
+      required String tooltip,
+      required IconData icon,
+      required VoidCallback onPressed,
+    }) => IconButton(
+      key: ValueKey('read-aloud-$id'),
+      tooltip: tooltip,
+      icon: Icon(icon),
+      iconSize: large ? 40 : null,
+      constraints: large
+          ? const BoxConstraints.tightFor(width: 72, height: 72)
+          : null,
+      onPressed: onPressed,
+    );
+    final pause = button(
+      id: 'pause',
+      tooltip: l10n.readAloudPause,
+      icon: Symbols.pause,
+      onPressed: () => unawaited(controller.pause()),
+    );
     return Semantics(
       container: true,
       liveRegion: true,
@@ -176,22 +206,22 @@ class ReadAloudPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (phase == ReadAloudPhase.preparing)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: AppIndeterminateRing(size: 20),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    IgnorePointer(
+                      child: AppIndeterminateRing(size: large ? 60 : 36),
+                    ),
+                    pause,
+                  ],
                 )
               else if (phase == ReadAloudPhase.playing)
-                IconButton(
-                  key: const ValueKey('read-aloud-pause'),
-                  tooltip: l10n.readAloudPause,
-                  icon: const Icon(Symbols.pause),
-                  onPressed: () => unawaited(controller.pause()),
-                )
+                pause
               else
-                IconButton(
-                  key: const ValueKey('read-aloud-resume'),
+                button(
+                  id: 'resume',
                   tooltip: l10n.readAloudResume,
-                  icon: const Icon(Symbols.play_arrow),
+                  icon: Symbols.play_arrow,
                   onPressed: () async {
                     final failure = await controller.resume();
                     if (failure != null) {
@@ -199,10 +229,10 @@ class ReadAloudPill extends StatelessWidget {
                     }
                   },
                 ),
-              IconButton(
-                key: const ValueKey('read-aloud-stop'),
+              button(
+                id: 'stop',
                 tooltip: l10n.readAloudStop,
-                icon: const Icon(Symbols.stop),
+                icon: Symbols.stop,
                 onPressed: () => unawaited(controller.stop()),
               ),
             ],

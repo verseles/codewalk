@@ -36,6 +36,8 @@ object SpeechBridge : MethodChannel.MethodCallHandler {
     private var session = 0
     private var pendingSpeak: MethodChannel.Result? = null
     private var lastIndex = 0
+    // Whether the current reading was heard at all.
+    private var begun = false
 
     fun attach(context: Context, methodChannel: MethodChannel) {
         owner = context
@@ -185,6 +187,7 @@ object SpeechBridge : MethodChannel.MethodCallHandler {
         if (from >= sentences.size) return result.success(mapOf("ended" to true, "index" to sentences.size))
         pendingSpeak = result
         lastIndex = from
+        begun = false
         val id = session
         for (index in from until sentences.size) {
             val params = Bundle()
@@ -195,12 +198,24 @@ object SpeechBridge : MethodChannel.MethodCallHandler {
                 return
             }
         }
+        // An engine that takes the text and never speaks would hold the
+        // reading, and every later one, for good (#667).
+        mainHandler.postDelayed({
+            if (id != session || begun || pendingSpeak !== result) return@postDelayed
+            session++
+            engine.stop()
+            finishError("speak", "TextToSpeech never started")
+        }, 15_000)
     }
 
     private val listener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {
             val (id, index, _) = parse(utteranceId) ?: return
-            mainHandler.post { if (id == session) lastIndex = index }
+            mainHandler.post {
+                if (id != session) return@post
+                begun = true
+                lastIndex = index
+            }
         }
 
         override fun onDone(utteranceId: String?) {

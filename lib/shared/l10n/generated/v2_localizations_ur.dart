@@ -1215,6 +1215,10 @@ class V2LocalizationsUr extends V2Localizations {
   String get readAloudFailUnavailable => 'یہاں بلند آواز سے پڑھنا دستیاب نہیں';
 
   @override
+  String get readAloudFailBusy =>
+      'کوئی کال یا دوسری ایپ آواز استعمال کر رہی ہے؛ بعد میں دوبارہ کوشش کریں';
+
+  @override
   String get composerSendNow => 'ابھی بھیجیں';
 
   @override

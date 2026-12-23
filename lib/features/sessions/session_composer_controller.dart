@@ -97,6 +97,23 @@ class SessionComposerController extends ChangeNotifier {
   ComposerNotice notice = ComposerNotice.none;
   final busy = <CommandId>{};
 
+  /// How each prompt sent here ended, counted so that two alike are two
+  /// (#667): true once the harness took it, told also by a later check of an
+  /// unconfirmed one; false when it was not sent or stays unconfirmed. A send
+  /// withdrawn before it was recorded says nothing.
+  final outcomes = ValueNotifier<(int, bool)>((0, true));
+  final _unconfirmed = <CommandId>{};
+
+  void _tell(bool taken) {
+    if (!_disposed) outcomes.value = (outcomes.value.$1 + 1, taken);
+  }
+
+  static bool _taken(SubmissionKind? state) => const {
+    SubmissionKind.admitted,
+    SubmissionKind.delivered,
+    SubmissionKind.settled,
+  }.contains(state);
+
   /// Taken-back messages whose text this view put back in the draft (#486);
   /// never put back twice here, even while the ledger still lists them.
   final _restoring = <CommandId>{};
@@ -778,6 +795,7 @@ class SessionComposerController extends ChangeNotifier {
       // Not current yet: the text stays in the field, read-only as for any
       // send, and the status bar tells the reconnect once the grace ends.
       if (inGrace && (!await _awaitCurrent() || !stillAuthorized())) {
+        if (isCurrent?.call() ?? true) _tell(false);
         return false;
       }
       final result = await outbox.submit(
@@ -806,17 +824,20 @@ class SessionComposerController extends ChangeNotifier {
       final current = identical(outbox, _outbox);
       if (entry == null) {
         notice = submitRefusal(result.refusal);
+        if (result.refusal != 'cancelledBeforeSend') _tell(false);
         // Offers the re-read the open-time failure offers.
         if (current && result.refusal == 'unreadable') unreadable = true;
         return false;
       }
       if (entry.state == SubmissionKind.rejected) {
         notice = rejection(entry.reason);
+        if (entry.reason != 'cancelledBeforeSend') _tell(false);
         // The field keeps the text, so the ledger need not.
         await outbox.dismiss(session, entry.commandId);
         if (current) await _refresh();
         return false;
       }
+      if (_taken(entry.state)) _tell(true);
       if (!current) return _sent(draftText, fromDraft);
       if (entry.state == SubmissionKind.uncertain) {
         notice = ComposerNotice.unconfirmed;
@@ -824,6 +845,10 @@ class SessionComposerController extends ChangeNotifier {
         // One check of a fresh uncertain send; later ones are the user's.
         // Decided by the check's own result, not a ledger read that may fail.
         final checked = await _check(entry.commandId);
+        _tell(_taken(checked?.state));
+        if (checked == null || checked.state == SubmissionKind.uncertain) {
+          _unconfirmed.add(entry.commandId);
+        }
         if (checked?.state == SubmissionKind.rejected) {
           await outbox.dismiss(session, entry.commandId);
           await _refresh();
@@ -902,6 +927,12 @@ class SessionComposerController extends ChangeNotifier {
 
   void _noteCheck(OutboxReconciliation result) {
     final entry = result.entry;
+    if (entry != null &&
+        entry.state != SubmissionKind.uncertain &&
+        _unconfirmed.remove(entry.commandId) &&
+        _taken(entry.state)) {
+      _tell(true);
+    }
     notice = switch (entry?.state) {
       null => mutationRefusal(result.refusal),
       SubmissionKind.uncertain => ComposerNotice.unconfirmed,
@@ -1038,6 +1069,7 @@ class SessionComposerController extends ChangeNotifier {
     final wait = _graceWait;
     if (wait != null && !wait.isCompleted) wait.complete();
     live.removeListener(_liveChanged);
+    outcomes.dispose();
     super.dispose();
   }
 }

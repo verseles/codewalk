@@ -1164,6 +1164,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get readAloudFailUnavailable => 'ここでは読み上げを使えません';
 
   @override
+  String get readAloudFailBusy => '通話または他のアプリが音声を使用中です。後でもう一度お試しください';
+
+  @override
   String get composerSendNow => '今すぐ送信';
 
   @override
