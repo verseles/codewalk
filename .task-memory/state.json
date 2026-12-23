@@ -496,10 +496,26 @@
     {
       "at": "2026-12-23T06:16:03Z",
       "text": "DONO (23/12): os helpers NAO precisam passar pelo OpenCode, pois hoje todos sao da familia Claude Code; chamar direto como subagentes nativos (ferramenta Agent, general-purpose) com model e effort do nome: haiku/sonnet/opus em max e xhigh, description = nome do modelo (ex.: CC-opus-5.6-max-F). Payload por arquivo (cwpay plan|review), entrega em /home/ubuntu/cw/{plans,reviews}/BLOCO/rN/<helper>.md, resposta so com o caminho. Isso substitui as ondas helper_batch e o uso do neo para helpers; quando review-672, plan-ditado e plan-668 terminarem no neo, apagar ~/.claude-conta1 de la. Sugerir a regra para o global no relatorio final."
+    },
+    {
+      "at": "2026-12-23T06:28:40Z",
+      "text": "BLOCOS (um plano, uma implementacao, um review e uma release por bloco; um commit por issue): 658 | cotas=660,661,663,662,664,665 | 671 | 666 | 668 | 670 | ditado=659,669 | 667 | 678 | lista=673,684,685 | 687 | 309 | 700+701 | 691 | 688 | 679 | 686+695 | 683+681 | 689+690+692 | 694 | 675 | 674+682+676 | 677+699 | 693+696 | 680 | 697 | 698. Por bloco: cwpay plan -> 6 agentes nativos -> pleno compara (payloads/synth-rules.md) e escreve plans/B/handoff.md -> senior na faixa (payloads/impl-rules.md) -> cwpay review + cwgate LANE native -> correcoes -> commits em cw/main + release-notes -> cwrel minor -> fechar issue. Em curso 06:35 UTC: seniors em i658 (base main db73cd49e) e cotas (base lane-i672 d1c919968: levar com rebase --onto main), planos 670 e lista nativos, 666/671/678 no mercury, ditado no neo, comparacao da 668."
+    },
+    {
+      "at": "2026-12-23T06:47:51Z",
+      "text": "DEFEITO GRAVE achado na comparacao da #678 e corrigido em commit proprio em cw/main (fix(sessions): show Allow and Reject on Claude Code permission requests): os cartoes de permissao do Claude Code nao tinham botoes (deny aceita nota e _scopedChoices descartava tudo). Teste reproduz. Sai na proxima release; contar ao dono no relatorio. DISCO do mercury 92%: laravel.log do backstop (11,6 GB, +0,3 MB/min) e log do conteiner backstop-api-1 (14,8 GB) crescem; sao do dono, nao mexer, avisar."
+    },
+    {
+      "at": "2026-12-23T06:51:51Z",
+      "text": "#671 implementada (d4cdca073 em cw/main, sobre a correcao cfc1d5bd4 do cartao do Claude Code); review nativo reviews/671 e gate em curso; notas em plans/671/notes-release.md; sai na v2.49.0. Planos fechados: 666, 668, 678, ditado (handoff.md em cada). Seniors ativos: cotas (6 commits prontos), i658, i666, ditado, i678. Comparacoes em curso: 670, lista. Planos em curso: avisos, arquivos. cwt limita 4 testes simultaneos no neo."
+    },
+    {
+      "at": "2026-12-23T07:16:23Z",
+      "text": "07:20 UTC. neo CAIU 06:51 e segue fora: cwt/cwgate caem para o mercury (1 por vez); gate completo = CI do GitHub em ramos temporarios cw-gate-main (v2.49.0: cfc1d5bd4+d4cdca073+0f8011644), cw-gate-cotas, cw-gate-666; cwci RAMO espera; APAGAR esses ramos no fim. Reviews: 671 aprovado (6/6), cotas aprovado (6/6) com 5 ajustes em curso no senior (lane cotas, notas em plans/cotas/notes-release.md), 666 em review. Seniors: i658, ditado, i678, i668 (sobre lane-i666). Handoffs prontos: avisos (depois da 668), lista (depois de 666+668+659). Comparacoes: 670 (refeita), arquivos. dart format precisa --language-version=3.8."
     }
   ],
-  "generation": 19,
-  "next_action": "S2 #658 em implementacao na faixa i658 (senior); cotas na faixa cotas (senior); planos 666/671/678/670/668/ditado chegando; conferir release v2.48.0 e fechar #672",
+  "generation": 25,
+  "next_action": "CI cw-gate-main verde -> cwrel (v2.49.0), fechar #671; depois cotas v2.50.0; depois 666",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -515,6 +531,14 @@
       "stage": "S1",
       "status": "open",
       "text": "Syncthing pausado no mercury (pasta mega-root) por ordem do dono ate o goal acabar: ~/MEGA daqui nao sincroniza com neo, coolify e celular"
+    },
+    {
+      "at": "2026-12-23T06:25:07Z",
+      "id": "R0002",
+      "mitigation": "NO FIM: docker start rakazo-postgres-1, esperar ficar healthy, depois docker start rakazo-supervisor-1 rakazo-api-1 rakazo-worker-1 rakazo-web-1; sudo systemctl start rakazo-backup.timer; conferir docker ps healthy. Lista em /home/ubuntu/cw/logs/rakazo-ativos.txt",
+      "stage": "S2",
+      "status": "open",
+      "text": "Rakazo parado no mercury por ordem do dono ate o goal acabar: 5 conteineres (api, worker, web, supervisor, postgres) com docker stop e rakazo-backup.timer parado; nada removido. Sem backup noturno enquanto isso"
     }
   ],
   "schema": 1,
@@ -522,13 +546,20 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T06:23:24Z",
+  "updated_at": "2026-12-23T07:46:49Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
       "check": "Gate da S0 no neo (make check + v2-native-check)",
       "criterion": null,
       "evidence": "e082217dd: 3897 testes do app + 187 nativos, 760 s; log /home/ubuntu/cw/logs/gate-main-e082217dd.log. Os testes instaveis antigos (origin_lock_web, claude catch-up) ja estavam corrigidos em 3bb94208c e fefe7beeb",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T07:46:49Z",
+      "check": "v2.49.0 (correcao dos botoes do Claude Code + #671)",
+      "criterion": null,
+      "evidence": "Review 6/6 aprova; CI do GitHub em cw-gate-main (0f8011644): shards 0-3, quality, web, native checks e builds linux/android verdes; commit de teste 0b35835b9 verde nos shards de cw-gate-cotas e cw-gate-ditado",
       "outcome": "pass"
     }
   ]

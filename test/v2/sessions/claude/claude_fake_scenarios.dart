@@ -597,13 +597,14 @@ void defineFakeClaudeScenarios() {
                     )
                     as ClaudeLiveHandle;
             addTearDown(waiting.close);
+            // The view goes live before the owner listing answers, by most of
+            // a second on a busy host.
             await until(
-              () => waiting.current.phase == SessionLivePhase.live,
+              () =>
+                  waiting.current.phase == SessionLivePhase.live &&
+                  waiting.current.state!.info!.ownership.kind ==
+                      OwnershipKind.runningElsewhere,
               'read-only live view',
-            );
-            expect(
-              waiting.current.state!.info!.ownership.kind,
-              OwnershipKind.runningElsewhere,
             );
             await Future<void>.delayed(const Duration(milliseconds: 3600));
           },
