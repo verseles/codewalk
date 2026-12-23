@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.61.0 - 2026-12-23
+
+> 📣 See what changed in your project: every changed file and its diff, without leaving the conversation.
+
+### Changes
+
+- **What is not committed yet:** open the conversation's menu and pick **Changes** to list the new, changed and deleted files, with the lines each one gained and lost.
+- **The whole branch:** switch to **Branch** to see everything since it left its base.
+- **Readable diffs:** tap a file to see its changed sections. Long ones start folded, lines wrap on a phone, and on a wide window the list stays beside the diff.
+- **Open in Files** takes you to the first changed line.
+
+It works with OpenCode servers. You can pin **Changes** to the toolbar, like the other menu items.
+
 ## v2.60.0 - 2026-12-23
 
 > 📣 Car mode: talk to your agent and hear its answers while you drive, with one large button.
