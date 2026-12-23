@@ -152,7 +152,9 @@ class SessionTurnController extends ChangeNotifier
 
   void _setRestoredDraft(String restored) {
     if (_disposed) return;
-    _dropRestoredFiles();
+    // The files of an edited draft are the user's now.
+    if (hasUntouchedRestoredText) _dropRestoredFiles();
+    _restoredFiles = const [];
     final (:dictated, :text, mentions: _) = splitDictated(restored);
     _restoredText = text;
     _lastDraftText = text;

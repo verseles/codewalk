@@ -198,16 +198,19 @@ final class ComposerQuickReplies {
         context() != null && page.mounted && place() == from && !insertOnly();
     if (picked == null || !here()) return;
     final prompt = prompts[picked];
-    endDictation();
     leaveRecall();
     final field = text();
-    final before = _draft();
-    final replaces =
-        before.$1.text.trim().isNotEmpty && before.$1.text != prompt.text;
-    if (replaces) {
+    bool replacing() =>
+        field.text.trim().isNotEmpty && field.text != prompt.text;
+    if (replacing()) {
       if (!page.mounted || !await confirmReplaceDraftDialog(page)) return;
-      if (!here() || field.text != before.$1.text) return;
+      if (!here()) return;
     }
+    // Only now, so a declined question changes nothing; what was dictated
+    // meanwhile comes back with Undo.
+    endDictation();
+    final before = _draft();
+    final replaces = replacing();
     field.hasDictation = prompt.dictated;
     writing(
       () => field.value = TextEditingValue(

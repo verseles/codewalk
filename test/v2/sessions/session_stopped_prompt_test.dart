@@ -493,6 +493,54 @@ void main() {
     },
   );
 
+  test('a steer the harness took and shows nowhere yet spares both', () async {
+    for (final (after, cuts) in [(true, 0), (false, 1)]) {
+      final port = _CutPort(staging: false);
+      await open(port: port);
+      OutboxEntry entry(String name, int second) => OutboxEntry(
+        session: ref,
+        commandId: CommandId('c$name'),
+        messageId: name,
+        text: name,
+        delivery: Delivery.steer,
+        state: SubmissionKind.admitted,
+        createdAt: now.add(Duration(seconds: second)),
+        updatedAt: now,
+        source: OutboxSource.current,
+      );
+      outbox.list.addAll([entry('msg_1', 0), entry('msg_2', after ? 1 : -1)]);
+      await live.composer.reload();
+      await stop(_prompt('msg_1', ref: ref, turn: 't1'));
+      expect(port.cuts, hasLength(cuts));
+      expect(live.draft.text, after ? isEmpty : 'msg_1');
+    }
+  });
+
+  test(
+    'a view that fell behind while the text was saved cuts nothing',
+    () async {
+      final port = _CutPort(staging: false);
+      await open(port: port);
+      final prompt = _prompt('m1', ref: ref, turn: 't1');
+      final items = [prompt, _end('e', ref: ref, turn: 't1')];
+      await emit([prompt]);
+      await live.stopCurrentTurn(fieldFree: fieldFree);
+      await pumpEventQueue();
+      // The link drops as soon as the text reaches the field.
+      var dropped = false;
+      live.draft.addListener(() {
+        if (dropped || live.draft.text.isEmpty) return;
+        dropped = true;
+        unawaited(emit(items, kind: ExecutionKind.idle, stale: true));
+      });
+      await settle(items);
+      await pumpEventQueue();
+      expect(dropped, isTrue);
+      expect(live.draft.text, 'text of m1');
+      expect(port.cuts, isEmpty);
+    },
+  );
+
   test(
     'a harness that cannot cut keeps the message; its undo never runs',
     () async {
@@ -762,6 +810,23 @@ void main() {
       await pumpEventQueue();
       expect(live.draft.text, isEmpty);
       expect(live.attachments.items, isEmpty);
+    });
+
+    test('stay when an earlier turn is undone over an edited text', () async {
+      final port = _CutPort();
+      await open(port: port);
+      outbox.list.add(sent([await file('f1', 'one')], text: 'see it'));
+      await live.composer.reload();
+      await stop(_prompt('msg_1', ref: ref, text: 'see it'));
+      expect(live.attachments.items, hasLength(1));
+      live.draft.text = 'see it now';
+      await live.turn.stageUndo(
+        target: _prompt('m0', ref: ref),
+        confirm: () async => true,
+      );
+      await pumpEventQueue();
+      expect(live.draft.text, 'text of m0');
+      expect(live.attachments.items, hasLength(1));
     });
 
     test('that this device could not save leave the message', () async {

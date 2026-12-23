@@ -179,6 +179,9 @@ final class SessionStoppedPrompt {
     final owner = 'stopped:${live.session.storageKey}:${prompt.id.value}';
     bool last() =>
         !live.disposed &&
+        live.phase == SessionLivePhase.live &&
+        !(live.view?.stale ?? true) &&
+        !composer.sentUnshownAfter(prompt) &&
         stoppedPrompt(live.state, ended: true)?.id == prompt.id;
     try {
       final all = await _attachments(prompt, sent, blobs, owner);

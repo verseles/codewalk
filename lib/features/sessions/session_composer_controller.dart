@@ -473,6 +473,27 @@ class SessionComposerController extends ChangeNotifier {
     return null;
   }
 
+  /// Whether the harness took a message of this device after [prompt] that it
+  /// shows nowhere yet, as Codex does with one steered into a step: it may
+  /// belong to the turn of [prompt] (#682).
+  bool sentUnshownAfter(UserInput prompt) {
+    final since = sentEntry(prompt.id)?.createdAt;
+    final state = live.state;
+    final shown = {
+      for (final pending in state?.pending ?? const <PendingInput>[])
+        ?live.nativeMessageOf(pending.id),
+      for (final item in state?.timeline ?? const <TimelineItem>[])
+        if (item is UserInput) ?live.nativeMessageOf(item.id),
+    };
+    return entries.any(
+      (entry) =>
+          entry.source == OutboxSource.current &&
+          entry.state == SubmissionKind.admitted &&
+          (since == null || entry.createdAt.isAfter(since)) &&
+          !shown.contains(entry.messageId),
+    );
+  }
+
   /// Whether the field holds nothing and nothing is on its way out of it or
   /// into it, so a stopped prompt can take it (#682).
   bool get fieldFree =>
