@@ -1,7 +1,9 @@
 @TestOn('browser')
 library;
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/prompt_payload_store.dart';
@@ -137,7 +139,10 @@ void main() {
       'closes', () async {
     // A newer database refuses this version, as an unavailable one does.
     final open = web.window.indexedDB.open(database, 9);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final opened = Completer<void>();
+    open.onsuccess = ((web.Event _) => opened.complete()).toJS;
+    open.onerror = ((web.Event _) => opened.completeError('not opened')).toJS;
+    await opened.future;
     (open.result as web.IDBDatabase).close();
     final store = page();
     final blob = await store.putBytes(_bytes(10, 1));
