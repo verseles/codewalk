@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 3,
+  "artifact_seq": 4,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -49,6 +49,22 @@
       "stage": "S18",
       "supersedes": null,
       "title": "Review r1 precisa julgado"
+    },
+    "A0004": {
+      "active": true,
+      "bytes": 272,
+      "created_at": "2026-12-24T15:31:57Z",
+      "evidence": "faixa gestao, commit fix(manage) apos df33efb8",
+      "id": "A0004",
+      "impact": "gate native novo e cwland gestao 2.63.0 com plans/v2.63.0-notes.md, issues 680 697 698",
+      "origin": "principal (helpers cancelados por ordem do dono)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0004.md",
+      "purpose": "#680 #697 #698",
+      "rerun_when": "nunca",
+      "sha256": "241fbb52f8b493c95b40a0f07d840c535a3734306222d14d307bce5de935aadd",
+      "stage": "S38",
+      "supersedes": null,
+      "title": "Review gestao feito pelo principal"
     }
   },
   "checklist": [
@@ -200,33 +216,33 @@
       "depends": [],
       "id": "S18",
       "label": "#687 Lista de projetos: marcar \"precisa de você\" nas conversas dos outros projetos abertos",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#687 entregue na v2.62.0",
+      "status": "done",
+      "validation": "gate native exit=0 17e0e2e6c; r1 de 2 helpers julgado"
     },
     {
       "depends": [],
       "id": "S19",
       "label": "#309 V2-074 — Attention model and notifications",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#309 parte entregue na v2.59.0 (avisos do sistema); issue segue aberta para segundo plano, bandeja, Android Auto e tons",
+      "status": "done",
+      "validation": "gate native 1e634805b; 2 rodadas de review"
     },
     {
       "depends": [],
       "id": "S20",
       "label": "#700 Avisos: opção de esconder o conteúdo",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#700 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
     },
     {
       "depends": [],
       "id": "S21",
       "label": "#701 Avisos: silenciar uma conversa",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#701 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
     },
     {
       "depends": [],
@@ -248,57 +264,57 @@
       "depends": [],
       "id": "S24",
       "label": "#679 Mostrar na conversa principal o pedido de um subagente criado por outro subagente",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#679 entregue na v2.62.0",
+      "status": "done",
+      "validation": "gate native exit=0 17e0e2e6c; r1 julgado, 2 defeitos corrigidos"
     },
     {
       "depends": [],
       "id": "S25",
       "label": "#683 Cartão de limite: dizer quando o uso é liberado de novo",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#683 entregue na v2.53.0",
+      "status": "done",
+      "validation": "gate 07c12a312; review 6/6"
     },
     {
       "depends": [],
       "id": "S26",
       "label": "#681 Cota do OpenCode Go para quem conectou pela conta OpenCode",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#681 entregue na v2.53.0",
+      "status": "done",
+      "validation": "gate 07c12a312; review 6/6"
     },
     {
       "depends": [],
       "id": "S27",
       "label": "#689 Arquivos: abrir Markdown formatado no visualizador",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#689 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
     },
     {
       "depends": [],
       "id": "S28",
       "label": "#690 Arquivos: ver imagens e ouvir áudio do projeto no visualizador",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#690 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
     },
     {
       "depends": [],
       "id": "S29",
       "label": "#692 Arquivos: salvar e compartilhar qualquer arquivo do projeto",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#692 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
     },
     {
       "depends": [],
       "id": "S30",
       "label": "#694 Mudanças: lista de arquivos alterados e diff de cada um (não commitado e branch)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#694 entregue e publicada na v2.61.0",
+      "status": "done",
+      "validation": "gate native exit=0 cac2d0ab5; r1 julgado"
     },
     {
       "depends": [],
@@ -328,17 +344,17 @@
       "depends": [],
       "id": "S34",
       "label": "#674 Recolher as mensagens muito longas do usuário na conversa",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#674 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
     },
     {
       "depends": [],
       "id": "S35",
       "label": "#684 Marcar na lista as conversas com rascunho não enviado",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#684 entregue na v2.57.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 845e4b2dd"
     },
     {
       "depends": [],
@@ -352,16 +368,16 @@
       "depends": [],
       "id": "S37",
       "label": "#676 Buscar os prompts antigos do usuário para reusar no composer",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#676 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
     },
     {
       "depends": [],
       "id": "S38",
       "label": "#680 Ver e revogar as regras \"permitir sempre\" criadas pelo app",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -376,17 +392,17 @@
       "depends": [],
       "id": "S40",
       "label": "#685 Mostrar como ativa a conversa com subagentes trabalhando",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#685 entregue na v2.57.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 845e4b2dd"
     },
     {
       "depends": [],
       "id": "S41",
       "label": "#682 Ao parar antes da resposta, devolver a mensagem ao campo de digitação",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#682 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
     },
     {
       "depends": [],
@@ -749,10 +765,18 @@
     {
       "at": "2026-12-23T20:15:30Z",
       "text": "Retomado no neo. #694: 5 correcoes do r1 em cac2d0ab, gate native rodando (cwgate mudancas native); notas plans/v2.61.0-notes.md e close-694.md prontas. #679: senior opus high conclui na faixa precisa. v2.60.0 PUBLICADA 19:54. Commits levam tambem a linha Claude-Session (cwland e impl-rules atualizados). Heartbeat 54 ativo."
+    },
+    {
+      "at": "2026-12-24T12:15:55Z",
+      "text": "Limite de uso cortou a sessao em 23/12 18:3x; retomado em 24/12 09:16. v2.62.0 PUBLICADA. Reviews gestao1/gestao2 r1 nao gravaram relatorio: agentes retomados. Senior partes (#686+#695, faixa partes sobre lane-gestao) retomado com 7 arquivos nao commitados. Gate gestao refeito. Commits so com a linha Co-Authored-By (sem Claude-Session)."
+    },
+    {
+      "at": "2026-12-24T15:30:32Z",
+      "text": "ORDEM DO DONO 24/12 12:3x: cancelar os agentes e trabalhar na tela principal, porque de onde ele esta nao alcanca os pedidos de permissao dos subagentes. Vale ate nova ordem: sem helpers, sem senior, sem heartbeat por agente; plano (ja prontos), implementacao e review feitos pelo principal. Os 4 reviews gestao r1 foram cancelados sem relatorio; o principal revisa."
     }
   ],
-  "generation": 103,
-  "next_action": "Gate verde: cwland mudancas 2.61.0 ~/cwork/plans/v2.61.0-notes.md 694. Depois review r1 da faixa precisa (#687+#679), gate, release v2.62.0",
+  "generation": 123,
+  "next_action": "Principal revisa a faixa gestao (main..074810a5 e 074810a5..df33efb8), corrige, gate native novo, cwland gestao 2.63.0; depois continuar #686 na faixa partes (7 arquivos nao commitados)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -783,7 +807,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T20:57:42Z",
+  "updated_at": "2026-12-24T15:31:57Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
