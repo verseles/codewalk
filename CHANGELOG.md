@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.65.0 - 2026-12-24
+
+> 📣 Compare models before you pick one, and see what the cache saves and what your sub-agents spend.
+
+### Models
+
+- **Model details:** tap the info button beside a model to see its context and output limits, what files it accepts and whether it can use tools. Works with OpenCode, and with Codex for accepted files.
+
+### Usage
+
+- **Input from cache:** the usage details show how much of the last request came from the cache.
+- **Sub-agents:** on OpenCode, see what all the sub-agents of a conversation spent, apart from its own cost.
+- Claude Code and Antigravity now show the tokens of the last turn, and Codex those of the last request.
+
 ## v2.64.0 - 2026-12-24
 
 > 📣 See the images and videos your agent makes, and what each script did, right in the conversation.
