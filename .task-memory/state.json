@@ -361,7 +361,7 @@
       "id": "S36",
       "label": "#693 Seletor de modelos: ver detalhes do modelo (contexto, arquivos aceitos e ferramentas)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -408,9 +408,9 @@
       "depends": [],
       "id": "S42",
       "label": "#695 Mostrar na conversa as imagens e os vídeos que o agente gerou",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#686 and #695 delivered in v2.64.0 (commits 93516a1c, edef5092). Generated files outside the project load only on tap (server opens the folder as a project and starts its MCP servers). main CI web flake fixed in b33bd5cd.",
+      "status": "done",
+      "validation": "Native gate exit=0 on edef5092a (4912 + 187 tests); tag v2.64.0 pushed, issues closed; cwpublish watching"
     },
     {
       "depends": [],
@@ -775,8 +775,8 @@
       "text": "ORDEM DO DONO 24/12 12:3x: cancelar os agentes e trabalhar na tela principal, porque de onde ele esta nao alcanca os pedidos de permissao dos subagentes. Vale ate nova ordem: sem helpers, sem senior, sem heartbeat por agente; plano (ja prontos), implementacao e review feitos pelo principal. Os 4 reviews gestao r1 foram cancelados sem relatorio; o principal revisa."
     }
   ],
-  "generation": 127,
-  "next_action": "Implementar #695 em ~/cwork/partes: primeiro nucleo+adaptador OpenCode, depois UI, depois Codex/Claude; gate native; cwland partes 2.64.0 '686 695'",
+  "generation": 128,
+  "next_action": "Lane ~/cwork/extras: #693 committed, finish #696 tests and docs, gate native, cwland extras 2.65.0 '693 696'; then #675 alone",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -807,7 +807,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-24T16:26:40Z",
+  "updated_at": "2026-12-24T21:43:19Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
