@@ -2,6 +2,27 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.63.0 - 2026-12-24
+
+> 📣 Manage your OpenCode server from the app: scheduled automations, MCP servers and the approvals you saved.
+
+Open the menu of any project in the list to find the three. They work with OpenCode servers.
+
+### Automations
+
+- **See what runs by itself:** every automation of the server, with its schedule, its next run and how the last one went.
+- **Pause, resume, run now or delete** one, and open the conversation it writes to. Run now needs OpenCode 2.4.5 or later.
+
+### MCP servers
+
+- **See the state** of each MCP server of the project, and why one failed.
+- **Connect or disconnect** one until the server restarts.
+- **Sign in and out:** the sign-in opens in your browser. When it ends on a page that does not load, copy that page's address and paste it in the app.
+
+### Always allowed
+
+- **See every approval saved for a project and stop any of them.** The server then follows its own rules again.
+
 ## v2.62.0 - 2026-12-23
 
 > 📣 See which project needs you, and answer a sub-agent however deep it is, from the main conversation.
