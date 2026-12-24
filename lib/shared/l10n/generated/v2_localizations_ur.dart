@@ -3151,6 +3151,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get toolKindTool => 'ٹول';
 
   @override
+  String get toolKindScript => 'اسکرپٹ';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'سوچ رہا ہے: $heading';
   }

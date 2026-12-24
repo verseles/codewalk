@@ -2585,6 +2585,7 @@
   "toolKindSkill": "مهارة",
   "toolKindQuestion": "سؤال",
   "toolKindTool": "أداة",
+  "toolKindScript": "نص برمجي",
   "chatThinkingHeading": "يفكّر: {heading}",
   "chatThought": "فكّر",
   "chatThoughtDuration": "فكّر · {duration}",

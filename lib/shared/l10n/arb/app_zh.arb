@@ -2586,6 +2586,7 @@
   "toolKindSkill": "技能",
   "toolKindQuestion": "问题",
   "toolKindTool": "工具",
+  "toolKindScript": "脚本",
   "chatThinkingHeading": "正在思考：{heading}",
   "chatThought": "已思考",
   "chatThoughtDuration": "已思考 · {duration}",

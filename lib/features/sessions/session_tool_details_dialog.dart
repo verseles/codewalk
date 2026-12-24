@@ -11,6 +11,8 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/theme/app_surface_tokens.dart';
+import 'session_request_details.dart';
+import 'session_script_details.dart';
 import 'session_timeline_projection.dart';
 
 /// Material symbol matching the canonical kind of a tool or shell run; a
@@ -22,6 +24,7 @@ IconData toolIcon(TimelineItem item) =>
 IconData _toolKindIcon(TimelineItem item) => switch (item) {
   ShellRun() => Symbols.terminal,
   Notice(shellReport: _?) => Symbols.terminal,
+  ToolCall(nested: _?) => Symbols.code,
   ToolCall(:final kind) => switch (kind.known) {
     ToolKind.shell => Symbols.terminal,
     ToolKind.read => Symbols.description,
@@ -57,6 +60,7 @@ IconData? _toolFileIcon(ToolCall call) {
 String toolKindLabel(TimelineItem item, V2Localizations l10n) => switch (item) {
   ShellRun() => l10n.toolKindShell,
   Notice(shellReport: _?) => l10n.toolKindShell,
+  ToolCall(nested: _?) => l10n.toolKindScript,
   ToolCall(:final kind, :final rawName) => switch (kind.known) {
     ToolKind.shell => l10n.toolKindShell,
     ToolKind.read => l10n.toolKindRead,
@@ -131,9 +135,17 @@ String? toolTarget(TimelineItem item) {
 }
 
 /// Concise single-line label (`Kind · target`) used in compact timeline rows
-/// and the composer status bar.
+/// and the composer status bar. A script names how many calls it made and what
+/// it called (#686).
 String toolCompactSummary(TimelineItem item, V2Localizations l10n) {
   final label = toolKindLabel(item, l10n);
+  if (item case ToolCall(:final nested?)) {
+    return [
+      label,
+      l10n.chatMessageToolChainCallsCompact(nested.total),
+      {for (final call in nested.calls) requestText(call.name)}.join(', '),
+    ].join(' · ');
+  }
   final target = toolTarget(item);
   if (target == null || target.isEmpty) return label;
   return label.isEmpty ? target : '$label · $target';
@@ -228,7 +240,14 @@ class _ToolDetailsDialog extends StatelessWidget {
     final l10n = context.v2L10n;
     final tokens = Theme.of(context).surfaceTokens;
     final live = this.live;
-    Widget body(TimelineItem item) => _ToolDetailsBody(item: item);
+    // The title follows the item too: a script goes on calling.
+    Widget following(Widget Function(TimelineItem item) build) => live == null
+        ? build(item)
+        : ValueListenableBuilder(
+            valueListenable: live,
+            builder: (context, items, _) =>
+                build(items.where((i) => i.id == item.id).firstOrNull ?? item),
+          );
     return Dialog(
       key: ValueKey('tool-details-${item.id.value}'),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -246,14 +265,22 @@ class _ToolDetailsDialog extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 8),
               child: Row(
                 children: [
-                  Icon(toolIcon(item), size: 18),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      toolCompactSummary(item, l10n),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    child: following(
+                      (item) => Row(
+                        children: [
+                          Icon(toolIcon(item), size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              toolCompactSummary(item, l10n),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   IconButton(
@@ -265,16 +292,7 @@ class _ToolDetailsDialog extends StatelessWidget {
                 ],
               ),
             ),
-            Flexible(
-              child: live == null
-                  ? body(item)
-                  : ValueListenableBuilder(
-                      valueListenable: live,
-                      builder: (context, items, _) => body(
-                        items.where((i) => i.id == item.id).firstOrNull ?? item,
-                      ),
-                    ),
-            ),
+            Flexible(child: following((item) => _ToolDetailsBody(item: item))),
           ],
         ),
       ),
@@ -308,6 +326,8 @@ class _ToolDetailsBody extends StatelessWidget {
                     : theme.colorScheme.onSurfaceVariant,
               ),
             ),
+          if (item case ToolCall(:final nested?))
+            ScriptCalls(key: ValueKey('tool-calls-$key'), calls: nested),
           for (final (index, section) in sections.indexed)
             _ToolSection(
               key: ValueKey('tool-section-$key-$index'),
@@ -315,6 +335,7 @@ class _ToolDetailsBody extends StatelessWidget {
               text: section.text,
               notice: section.notice,
               error: section.error,
+              language: section.language,
               style: mono,
             ),
         ],
@@ -336,6 +357,8 @@ bool toolFailed(TimelineItem item) => switch (item) {
     ShellStatus.exited => item.exitCode != null && item.exitCode != 0,
     ShellStatus.running => false,
   },
+  // One failed call marks a script, also when it handled the failure.
+  ToolCall(nested: NestedCalls(:final failed)) when failed > 0 => true,
   ToolCall(:final runFacts?) =>
     runFacts.timedOut ||
         runFacts.interrupted ||
@@ -425,6 +448,14 @@ String? toolStatusLabel(
       return '${l10n.liveShellExitCode} ${runFacts.exitToken}';
     }
   }
+  if (item case ToolCall(
+    nested: NestedCalls(:final failed),
+    status: OpenValue(:final known),
+  ) when failed > 0) {
+    final calls = l10n.activityFailed(failed);
+    if (known == ItemStatus.streaming) return '${l10n.toolRunning} · $calls';
+    if (known == ItemStatus.completed) return calls;
+  }
   return switch (item.status.known) {
     ItemStatus.pending => l10n.composerQueued,
     ItemStatus.streaming => l10n.toolRunning,
@@ -437,8 +468,8 @@ String? toolStatusLabel(
 
 /// Whether a tool or shell run has details to show.
 bool toolHasDetails(TimelineItem item) => switch (item) {
-  ToolCall(:final input, :final output, :final error) =>
-    input != null || output != null || error != null,
+  ToolCall(:final input, :final output, :final error, :final nested) =>
+    input != null || output != null || error != null || nested != null,
   ShellRun() => true,
   Notice(shellReport: _?) => true,
   _ => false,
@@ -446,13 +477,29 @@ bool toolHasDetails(TimelineItem item) => switch (item) {
 
 List<_Section> _sections(TimelineItem item, V2Localizations l10n) {
   switch (item) {
-    case ToolCall(:final input, :final output, :final outputRef, :final error):
+    case ToolCall(
+      :final input,
+      :final output,
+      :final outputRef,
+      :final error,
+      :final nested,
+    ):
       final errorDetails = error?.details?.value;
       final errorShortened =
           errorDetails is Map && errorDetails['messageTruncated'] == true;
+      // A script reads as code, apart from its other arguments.
+      final value = input?.value;
+      final code = nested != null && value is Map<String, Object?>
+          ? value['code']
+          : null;
+      final rest = code is String
+          ? ({...value! as Map<String, Object?>}..remove('code'))
+          : value;
       return [
-        if (input != null)
-          _Section(l10n.chatMessageToolInput, _json(input.value)),
+        if (code is String)
+          _Section(l10n.toolKindScript, code, language: nested!.language),
+        if (input != null && !(code is String && (rest! as Map).isEmpty))
+          _Section(l10n.chatMessageToolInput, _json(rest)),
         if (output != null)
           _Section(
             l10n.liveToolOutput,
@@ -517,11 +564,18 @@ String _toolOutput(Object? value) {
 }
 
 final class _Section {
-  const _Section(this.label, this.text, {this.notice, this.error = false});
+  const _Section(
+    this.label,
+    this.text, {
+    this.notice,
+    this.error = false,
+    this.language,
+  });
   final String label;
   final String text;
   final String? notice;
   final bool error;
+  final String? language;
 }
 
 /// One labelled value: its first part, and the rest on demand, inside a
@@ -537,6 +591,7 @@ class _ToolSection extends StatefulWidget {
     required this.style,
     this.notice,
     this.error = false,
+    this.language,
   });
 
   /// The part of a value shown before the reader asks for the rest.
@@ -547,6 +602,9 @@ class _ToolSection extends StatefulWidget {
   final String text;
   final String? notice;
   final bool error;
+
+  /// The language [text] is code of, which then shows highlighted.
+  final String? language;
   final TextStyle? style;
 
   @override
@@ -605,14 +663,21 @@ class _ToolSectionState extends State<_ToolSection> {
                   controller: _scroll,
                   padding: const EdgeInsets.all(8),
                   child: SelectionArea(
-                    child: Text(
-                      shown,
-                      style: widget.error
-                          ? widget.style?.copyWith(
-                              color: theme.colorScheme.error,
-                            )
-                          : widget.style,
-                    ),
+                    child: switch (widget.language) {
+                      final language? => ScriptCode(
+                        shown,
+                        language: language,
+                        style: widget.style ?? const TextStyle(),
+                      ),
+                      null => Text(
+                        shown,
+                        style: widget.error
+                            ? widget.style?.copyWith(
+                                color: theme.colorScheme.error,
+                              )
+                            : widget.style,
+                      ),
+                    },
                   ),
                 ),
               ),

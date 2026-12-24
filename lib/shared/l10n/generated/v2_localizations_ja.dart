@@ -3020,6 +3020,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get toolKindTool => 'ツール';
 
   @override
+  String get toolKindScript => 'スクリプト';
+
+  @override
   String chatThinkingHeading(String heading) {
     return '思考中: $heading';
   }

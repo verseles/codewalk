@@ -3021,6 +3021,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get toolKindTool => '도구';
 
   @override
+  String get toolKindScript => '스크립트';
+
+  @override
   String chatThinkingHeading(String heading) {
     return '생각 중: $heading';
   }

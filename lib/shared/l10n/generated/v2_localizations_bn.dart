@@ -3150,6 +3150,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get toolKindTool => 'টুল';
 
   @override
+  String get toolKindScript => 'স্ক্রিপ্ট';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'ভাবছে: $heading';
   }

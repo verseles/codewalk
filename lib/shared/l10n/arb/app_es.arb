@@ -2586,6 +2586,7 @@
   "toolKindSkill": "Skill",
   "toolKindQuestion": "Pregunta",
   "toolKindTool": "Herramienta",
+  "toolKindScript": "Script",
   "chatThinkingHeading": "Pensando: {heading}",
   "chatThought": "Pensó",
   "chatThoughtDuration": "Pensó · {duration}",

@@ -3882,6 +3882,10 @@
   "@toolKindTool": {
     "description": "Fallback compact row label for an unclassified tool"
   },
+  "toolKindScript": "Script",
+  "@toolKindScript": {
+    "description": "Compact row label for a script that calls tools"
+  },
   "chatThinkingHeading": "Thinking: {heading}",
   "@chatThinkingHeading": {
     "description": "Compact streaming reasoning line with extracted heading",

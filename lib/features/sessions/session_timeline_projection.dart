@@ -567,8 +567,9 @@ final class SessionTimelinePresentation {
               exitCode != 0) ||
           item.status.known == ItemStatus.failed ||
           item.status.known == ItemStatus.interrupted,
-    ToolCall(:final runFacts) =>
-      (runFacts?.timedOut ?? false) ||
+    ToolCall(:final runFacts, :final nested) =>
+      (nested?.failed ?? 0) > 0 ||
+          (runFacts?.timedOut ?? false) ||
           (runFacts?.interrupted ?? false) ||
           runFacts?.shellStatus?.known == ShellStatus.timeout ||
           runFacts?.shellStatus?.known == ShellStatus.killed ||

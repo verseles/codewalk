@@ -462,6 +462,7 @@ sealed class TimelineItem {
       error: item.error,
       runFacts: item.runFacts,
       label: item.label,
+      nested: item.nested,
     ),
     final ShellRun item => ShellRun(
       meta: meta,
@@ -634,6 +635,73 @@ final class ToolRunFacts {
   );
 }
 
+/// One call a script made while a [ToolCall] ran it.
+final class NestedCall {
+  NestedCall({
+    required this.index,
+    required String name,
+    required this.status,
+    this.input,
+  }) : name = requireText(name, 'name');
+
+  /// Its place among every call the script made, from zero.
+  final int index;
+  final String name;
+  final ItemStatus status;
+
+  /// Its arguments, bounded and redacted by the adapter; null when they are
+  /// not known or were left out for their size.
+  final CanonicalValue? input;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NestedCall &&
+      other.index == index &&
+      other.name == name &&
+      other.status == status &&
+      other.input == input;
+
+  @override
+  int get hashCode => Object.hash(index, name, status, input);
+}
+
+/// The calls a script made, in order. An adapter may leave some out of [calls]
+/// for their number; [total] and [failed] count every one.
+final class NestedCalls {
+  NestedCalls({
+    required Iterable<NestedCall> calls,
+    required this.total,
+    required this.failed,
+    this.language,
+  }) : calls = immutableList(calls);
+
+  final List<NestedCall> calls;
+  final int total;
+  final int failed;
+
+  /// The language the script is written in, as a code block names it.
+  final String? language;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! NestedCalls ||
+        other.total != total ||
+        other.failed != failed ||
+        other.language != language ||
+        other.calls.length != calls.length) {
+      return false;
+    }
+    for (final (index, call) in calls.indexed) {
+      if (other.calls[index] != call) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(total, failed, language, Object.hashAll(calls));
+}
+
 /// Whether a tool call's child session was observed or refused.
 enum ToolChildEvidenceKind { observed, rejected }
 
@@ -666,6 +734,7 @@ final class ToolCall extends TimelineItem {
     this.error,
     this.runFacts,
     this.label,
+    this.nested,
   });
 
   final OpenValue<ToolKind> kind;
@@ -690,6 +759,10 @@ final class ToolCall extends TimelineItem {
 
   /// Optional harness-neutral execution facts (e.g., for shell tools).
   final ToolRunFacts? runFacts;
+
+  /// The calls this one made on its own, when it ran a script that calls
+  /// tools; null when the harness reported none.
+  final NestedCalls? nested;
 
   /// Whether [childEvidence] fits this call: an observation names a child of
   /// this call's harness and generation, and a refusal names none.

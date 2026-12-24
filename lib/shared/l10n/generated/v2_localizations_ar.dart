@@ -3123,6 +3123,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get toolKindTool => 'أداة';
 
   @override
+  String get toolKindScript => 'نص برمجي';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'يفكّر: $heading';
   }

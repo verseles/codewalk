@@ -80,8 +80,9 @@ TimelineItemSignature _itemSignature(TimelineItem item) => (
       :final error,
       :final runFacts,
       :final label,
+      :final nested,
     ) =>
-      (input, output, outputRef, error?.details, runFacts, label),
+      (input, output, outputRef, error?.details, runFacts, label, nested),
     Notice(:final shellReport?) => shellReport,
     TurnOutcome(:final error) => (error?.kind.value, error?.rawMessage),
     _ => null,

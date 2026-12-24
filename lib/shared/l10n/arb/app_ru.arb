@@ -2586,6 +2586,7 @@
   "toolKindSkill": "Навык",
   "toolKindQuestion": "Вопрос",
   "toolKindTool": "Инструмент",
+  "toolKindScript": "Скрипт",
   "chatThinkingHeading": "Размышление: {heading}",
   "chatThought": "Размышлял",
   "chatThoughtDuration": "Размышлял · {duration}",

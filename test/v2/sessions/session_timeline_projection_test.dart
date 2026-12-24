@@ -336,6 +336,28 @@ void main() {
     },
   );
 
+  test('a script with failed calls is one failure of its group', () {
+    final rows = SessionTimelinePresentation().project([
+      _user('u1'),
+      ToolCall(
+        meta: _meta('s1', message: 'm1'),
+        kind: const OpenValue.known(ToolKind.other),
+        rawName: 'execute',
+        nested: NestedCalls(
+          calls: [
+            for (var i = 0; i < 2; i++)
+              NestedCall(index: i, name: 'a.b', status: ItemStatus.failed),
+          ],
+          total: 2,
+          failed: 2,
+        ),
+      ),
+      _tool('r1', 'm1'),
+      _text('a1', 'm2'),
+    ], settled: true);
+    expect(_shape(rows), contains('stretch(s1,r1,fail=1)'));
+  });
+
   test('failed TurnOutcome and Notices stay outside stretches', () {
     final rows = SessionTimelinePresentation().project([
       ..._turn(),

@@ -2586,6 +2586,7 @@
   "toolKindSkill": "স্কিল",
   "toolKindQuestion": "প্রশ্ন",
   "toolKindTool": "টুল",
+  "toolKindScript": "স্ক্রিপ্ট",
   "chatThinkingHeading": "ভাবছে: {heading}",
   "chatThought": "ভেবেছে",
   "chatThoughtDuration": "ভেবেছে · {duration}",

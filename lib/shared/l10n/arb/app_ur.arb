@@ -2586,6 +2586,7 @@
   "toolKindSkill": "مہارت",
   "toolKindQuestion": "سوال",
   "toolKindTool": "ٹول",
+  "toolKindScript": "اسکرپٹ",
   "chatThinkingHeading": "سوچ رہا ہے: {heading}",
   "chatThought": "سوچا",
   "chatThoughtDuration": "سوچا · {duration}",

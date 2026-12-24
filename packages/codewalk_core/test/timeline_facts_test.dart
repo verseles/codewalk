@@ -85,6 +85,75 @@ void main() {
     expect((state.timeline.single as ToolCall).runFacts, facts);
   });
 
+  test('nested calls compare by value and survive withMeta, a delta and the '
+      'loss of a live child', () {
+    NestedCalls calls({ItemStatus status = ItemStatus.failed}) => NestedCalls(
+      calls: [
+        NestedCall(
+          index: 0,
+          name: 'github.search_issues',
+          status: status,
+          input: CanonicalValue({'q': 'bug'}),
+        ),
+      ],
+      total: 3,
+      failed: 1,
+      language: 'typescript',
+    );
+    expect(calls(), calls());
+    expect(calls().hashCode, calls().hashCode);
+    expect(calls(), isNot(calls(status: ItemStatus.completed)));
+    expect(calls(), isNot(NestedCalls(calls: const [], total: 3, failed: 1)));
+    expect(
+      () => NestedCall(index: 0, name: '', status: ItemStatus.failed),
+      throwsArgumentError,
+    );
+
+    final call = ToolCall(
+      meta: _meta('t1'),
+      kind: const OpenValue.known(ToolKind.other),
+      rawName: 'execute',
+      input: CanonicalValue('a'),
+      child: const SessionRef(_host, _harnessId, 's2'),
+      childEvidence: ToolChildEvidence(
+        kind: ToolChildEvidenceKind.observed,
+        origin: _source(durability: Durability.ephemeral),
+        generation: 'g1',
+      ),
+      nested: calls(),
+    );
+    expect(
+      (call.withMeta(_meta('t1', status: ItemStatus.completed)) as ToolCall)
+          .nested,
+      calls(),
+    );
+    EventMeta at(BigInt seq) => EventMeta(
+      owner: const SessionOwner(_ref),
+      position: StreamPosition(id: 's', epoch: 'e', seq: seq),
+      receivedAt: DateTime.utc(2026),
+      source: _source(),
+    );
+    var state = reduce(
+      SessionState(_ref),
+      ItemUpserted(meta: at(BigInt.one), item: call),
+    ).state;
+    state = reduce(
+      state,
+      ItemDelta(
+        meta: at(BigInt.two),
+        itemId: const ItemId('t1'),
+        field: const OpenValue.known(DeltaField.toolInput),
+        text: 'b',
+        generation: 'g1',
+      ),
+    ).state;
+    expect((state.timeline.single as ToolCall).input!.value, 'ab');
+    expect((state.timeline.single as ToolCall).nested, calls());
+    final gone = disconnect(state).timeline.single as ToolCall;
+    expect(gone.child, isNull);
+    expect(gone.nested, calls());
+  });
+
   test(
     'Reasoning duration handles absent, valid, and inverted times and survives delta/gap',
     () {

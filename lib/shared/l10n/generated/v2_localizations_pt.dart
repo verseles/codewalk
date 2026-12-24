@@ -3185,6 +3185,9 @@ class V2LocalizationsPt extends V2Localizations {
   String get toolKindTool => 'Ferramenta';
 
   @override
+  String get toolKindScript => 'Script';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'Pensando: $heading';
   }

@@ -171,7 +171,10 @@ ComposerActivity? composerActivity(SessionState? state, V2Localizations l10n) {
       case ToolCall():
         return (
           kind: ComposerStatusKind.progress,
-          label: toolCompactSummary(item, l10n),
+          // A script names each new call, which would flash here.
+          label: item.nested == null
+              ? toolCompactSummary(item, l10n)
+              : toolKindLabel(item, l10n),
         );
       case Reasoning(:final text) when text.trim().isNotEmpty:
         return (

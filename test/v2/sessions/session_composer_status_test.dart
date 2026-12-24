@@ -126,6 +126,25 @@ void main() {
       ]),
       (kind: ComposerStatusKind.progress, label: l10n.toolKindSearch),
     );
+    // A script says what it is, not each call it makes.
+    expect(
+      of(ExecutionKind.running, [
+        _prompt('u1'),
+        ToolCall(
+          meta: _meta('t1', message: 'm1'),
+          kind: const OpenValue.known(ToolKind.other),
+          rawName: 'execute',
+          nested: NestedCalls(
+            calls: [
+              NestedCall(index: 0, name: 'a.b', status: ItemStatus.streaming),
+            ],
+            total: 1,
+            failed: 0,
+          ),
+        ),
+      ]),
+      (kind: ComposerStatusKind.progress, label: l10n.toolKindScript),
+    );
     expect(
       of(ExecutionKind.running, [
         _prompt('u1'),

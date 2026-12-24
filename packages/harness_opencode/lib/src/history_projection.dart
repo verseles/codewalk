@@ -11,6 +11,7 @@ import 'error_projection.dart';
 import 'goal_projection.dart';
 import 'item_ids.dart';
 import 'notice_text.dart';
+import 'script_calls.dart';
 import 'shell_projection.dart';
 import 'subagent_child.dart';
 import 'tool_metadata.dart';
@@ -55,6 +56,8 @@ List<TimelineItem> projectOpenCodeHistory(
   // Optional display labels have their own small budget, so they can never
   // turn a page whose content fits into a rejected one.
   var labelBytes = 0;
+  // So have the arguments of the calls a script made.
+  var scriptInputBytes = 0;
   final items = <TimelineItem>[];
   final messageIds = <String>{};
 
@@ -415,6 +418,8 @@ List<TimelineItem> projectOpenCodeHistory(
               ({bool present, SessionRef? child})? named;
               ToolRunFacts? runFacts;
               String? label;
+              NestedCalls? nested;
+              var scriptFailed = false;
               if (state['metadata'] is Map<String, Object?>) {
                 final metadata = state['metadata'] as Map<String, Object?>;
                 // The loaded skill's own name, which its id may only alias.
@@ -434,6 +439,17 @@ List<TimelineItem> projectOpenCodeHistory(
                     malformed();
                   }
                 }
+                if (name == openCodeScriptTool) {
+                  final reported = openCodeScriptCalls(
+                    metadata,
+                    settled: stateType != 'running',
+                    inputBudget:
+                        openCodeScriptPageInputLimit - scriptInputBytes,
+                  );
+                  nested = reported?.calls;
+                  scriptInputBytes += reported?.inputBytes ?? 0;
+                  scriptFailed = metadata['error'] == true;
+                }
                 if (metadata.containsKey('truncated')) {
                   if (metadata['truncated'] is! bool) malformed();
                   extra['truncated'] = metadata['truncated'];
@@ -441,7 +457,13 @@ List<TimelineItem> projectOpenCodeHistory(
               }
               ErrorInfo? error;
               var status = const OpenValue.known(ItemStatus.streaming);
-              if (stateType == 'completed') status = completed;
+              if (stateType == 'completed') {
+                // A script that throws or does not compile ends as a
+                // successful call.
+                status = scriptFailed
+                    ? const OpenValue.known(ItemStatus.failed)
+                    : completed;
+              }
               if (stateType == 'error') {
                 final rawError = map(state['error']);
                 final errorType = text(
@@ -508,6 +530,7 @@ List<TimelineItem> projectOpenCodeHistory(
                   error: error,
                   runFacts: runFacts,
                   label: label,
+                  nested: nested,
                 ),
               );
             default:

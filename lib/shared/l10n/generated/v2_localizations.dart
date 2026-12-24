@@ -5650,6 +5650,12 @@ abstract class V2Localizations {
   /// **'Tool'**
   String get toolKindTool;
 
+  /// Compact row label for a script that calls tools
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get toolKindScript;
+
   /// Compact streaming reasoning line with extracted heading
   ///
   /// In en, this message translates to:

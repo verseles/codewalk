@@ -2586,6 +2586,7 @@
   "toolKindSkill": "スキル",
   "toolKindQuestion": "質問",
   "toolKindTool": "ツール",
+  "toolKindScript": "スクリプト",
   "chatThinkingHeading": "思考中: {heading}",
   "chatThought": "思考完了",
   "chatThoughtDuration": "思考 · {duration}",

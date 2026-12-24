@@ -9,6 +9,7 @@ import 'error_projection.dart';
 import 'item_ids.dart';
 import 'message_context.dart';
 import 'plan_projection.dart';
+import 'script_calls.dart';
 import 'subagent_child.dart';
 import 'tool_metadata.dart';
 import 'version_policy.dart';
@@ -128,7 +129,8 @@ SessionEvent? projectOpenCodeToolEvent(
     return null;
   }
   final progress = type == 'session.tool.progress';
-  // Progress replaces live metadata; only a subagent's child is kept.
+  // Progress replaces live metadata; only a subagent's child, a shell's facts
+  // and a script's calls are kept.
   final progressMetadata = progress ? _object(data['metadata']) : null;
 
   var inputRedacted = false;
@@ -294,6 +296,45 @@ SessionEvent? projectOpenCodeToolEvent(
     if (resident is! ToolCall || !compatible(resident) || _settled(resident)) {
       return null;
     }
+    if (resident.rawName == openCodeScriptTool) {
+      final nested = openCodeScriptCalls(progressMetadata)?.calls;
+      // The same rows come again with each change of another part of the
+      // progress; only a change of theirs is an event.
+      if (nested == null || nested == resident.nested) return null;
+      return ItemUpserted(
+        meta: EventMeta(
+          owner: SessionOwner(current.ref),
+          position: position,
+          receivedAt: receivedAt,
+          source: SourceProvenance(
+            harness: current.ref.harnessRef,
+            version: sourceVersion,
+            nativeType: type,
+            nativeEventId: nativeId,
+            durability: const OpenValue.known(Durability.ephemeral),
+            extra: CanonicalValue({
+              'nativeCreated': created,
+              'nativeMessageId': messageId,
+              'nativeToolCallId': callId,
+            }),
+          ),
+        ),
+        item: ToolCall(
+          meta: resident.meta,
+          kind: resident.kind,
+          rawName: resident.rawName,
+          input: resident.input,
+          output: resident.output,
+          outputRef: resident.outputRef,
+          child: resident.child,
+          childEvidence: resident.childEvidence,
+          error: resident.error,
+          runFacts: resident.runFacts,
+          label: resident.label,
+          nested: nested,
+        ),
+      );
+    }
     final kind = resident.kind.known;
     if (kind == ToolKind.shell) {
       final facts = _shellFacts(progressMetadata, prior: resident.runFacts);
@@ -331,6 +372,7 @@ SessionEvent? projectOpenCodeToolEvent(
           error: resident.error,
           runFacts: facts,
           label: resident.label,
+          nested: resident.nested,
         ),
       );
     }
@@ -389,6 +431,7 @@ SessionEvent? projectOpenCodeToolEvent(
         error: resident.error,
         runFacts: resident.runFacts,
         label: resident.label,
+        nested: resident.nested,
       ),
     );
   }
@@ -449,6 +492,16 @@ SessionEvent? projectOpenCodeToolEvent(
   final label = toolKind == ToolKind.skill && terminalMetadata != null
       ? openCodeToolLabel(terminalMetadata['name']) ?? prior?.label
       : prior?.label;
+  var nested = prior?.nested;
+  if (terminal && name == openCodeScriptTool) {
+    // A script that throws or does not compile ends as a successful call.
+    if (success && terminalMetadata?['error'] == true) {
+      status = ItemStatus.failed;
+    }
+    nested = terminalMetadata == null
+        ? settledOpenCodeScriptCalls(nested)
+        : openCodeScriptCalls(terminalMetadata, settled: true)?.calls;
+  }
   return ItemUpserted(
     meta: eventMeta,
     item: ToolCall(
@@ -470,6 +523,7 @@ SessionEvent? projectOpenCodeToolEvent(
       error: error,
       runFacts: runFacts,
       label: label,
+      nested: nested,
     ),
   );
 }
@@ -537,6 +591,7 @@ List<SessionEvent> projectOpenCodeToolEvents(
             error: call.error,
             runFacts: call.runFacts,
             label: call.label,
+            nested: call.nested,
           ),
         );
       }
