@@ -859,6 +859,19 @@ description of this code.
 - If the agent name is unavailable or malformed, the reply uses a generic subagent label. The report text and any verified child link remain available when the history page runs out of space for optional labels.
 - The same presentation applies to live and historical replies. A harness without structured replies keeps the normal notice presentation. User-authored text always remains a user message.
 
+### V2 my messages
+
+- **Given** an open live conversation (#675)
+- **When** the user chooses **My messages** in the ⋮ menu, on a phone or a wide window (it can be pinned)
+- **Then** a sheet below 600 dp, a dialog otherwise, lists what they sent, newest first: up to two lines of text, or the attachments' names, and the time, with the day when it is not today; a filter ignores case. Prompts the harness wrote, waiting ones and those a staged undo hides are left out
+- **Then** the loaded ones show at once; with `history.promptIndex` (OpenCode, ADR-079) pages of 50 older ones are read while the end of the list is on the screen, also under a filter. Without it, offline or while reconnecting, only the loaded ones are listed, and the list says so when there is more history
+- **When** the user chooses one
+- **Then** a loaded one closes the list and lands in the timeline as a search match does, outlined, with no request, until the timeline follows again; one a little before the loaded messages is loaded with them, by at most three older pages
+- **Then** any other opens the stretch of the conversation around it, in three requests whatever the distance (five when newer prompts arrived since): the message outlined at the top, the 20 before it above, up to 50 from it on. Reaching either end reads on, with a pill, or Retry when that failed; the stretch holds at most 500 items, whole pages leaving at the far end
+- **Then** the control to the newest content is always there; reading down to the loaded messages goes on into them, and at the newest content the timeline is the live one again. The session goes on underneath with its status, approvals, tasks and composer; an arrival marks the control and moves nothing; staging or ending an undo returns to the live timeline
+- **Then** copy, read aloud, forward, quote and search work on the stretch; undo, rewind and fork are not offered there
+- **Then** another choice replaces the one being read, closing the list drops it, a message that is gone leaves the list with "This message is no longer in the conversation.", and any other failure keeps the list for another try
+
 ### V2 light notices
 
 - **Given** the harness adds a reminder to the conversation, other than a recognized subagent reply, such as OpenCode's Plan mode notes when the agent switches (`synthetic` inbox rows), or a system note (#491)

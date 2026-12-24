@@ -76,6 +76,7 @@ This document contains active architectural decisions for the current implementa
 
 - ADR-077: Noticing a Trip on Android to Offer the Car Mode
 - ADR-078: MCP Sign-In Finished with a Pasted Return Address
+- ADR-079: Reading Around an Old Prompt with a Typed Cursor
 
 ---
 
@@ -4845,3 +4846,35 @@ An MCP server may ask for an OAuth sign-in. OpenCode runs it: it gives the addre
 - ⚠️ On a plain `http` server the address crosses the network readable, like the server's password already does.
 - ⚠️ An attempt whose start got no answer is unknown to the app and ends by itself after 10 minutes; with a fixed callback port a new one may be refused until then.
 - **Rollback:** `takesReturnAddress` always false in the adapter; the dialog then says that only a browser on the server's computer can finish.
+
+## ADR-079: Reading Around an Old Prompt with a Typed Cursor (2026-12-24)
+
+**Status**: Accepted (product owner decision on #675, option A; exception under ADR-023)
+
+**Related**: #675, #658, #676; ADR-023 (contract first), ADR-058 (harness-neutral architecture); `v2-plan.md` §6.7, §7, §17. Files: `packages/harness_opencode/lib/src/prompt_index.dart`, `packages/harness_opencode/lib/src/history_reads.dart`, `lib/platform/sessions/opencode_prompt_index_port.dart`, `lib/features/sessions/session_prompt_jump.dart`.
+
+### Context
+
+A person wants to go to a message they sent long ago. OpenCode lists the prompts alone (`GET /api/session/:id/message?type=user`), but has no way to open the history around one. Its own desktop app walks the whole history back: 2,000 messages away cost 100 requests at the app's page, and every tool output in between, on mobile data.
+
+A cursor of that list names one message and a direction. The type is not in it: the server reads it from each request, and the documentation asks to repeat it.
+
+### Decision
+
+1. **Follow a cursor of the prompt list without its type.** It then continues the whole history from that prompt. Three requests reach any message, whatever the distance. CodeWalk neither builds nor decodes a cursor.
+2. **Prove every jump.** The page read towards the present must start at the chosen prompt. When it does not, or when nothing at all comes, nothing is shown and the shortcut stays off for that connection: the list then holds only what is loaded.
+3. **Behind a capability**, `history.promptIndex`, experimental and only on OpenCode 2.x. The other harnesses list what is loaded and say so.
+4. **A second window, not a moved one.** The stretch is held apart from the live window (at most 500 items), so live events keep their rows. Where both meet, the stretch goes on into the live one.
+5. **A near prompt loads normally**, by at most three older pages, because there undo, rewind and fork work.
+
+### Rationale
+
+- Checked on real, disposable 2.0.20 and 2.6.7 servers (2026-12-24, 40 turns of a stub model): the order equals a full read, for the first, last and middle prompts of a page and for the first message of the session. The source of both reads the type apart from the cursor.
+- Rejected: the documented walk (cost above); moving the live window, whose events would then miss their rows and start repairs; a separate read-only screen, which loses the running session. A walk as a fallback was planned and left out: both ends of the supported range pass the proof, and the loaded list still works.
+
+### Consequences
+
+- ✅ Any prompt opens in three small requests, five when newer ones arrived since the list was read.
+- ⚠️ A later server may tie a cursor to its type. The proof fails, the shortcut goes off, and loaded messages still work.
+- ⚠️ Undo, rewind and fork are not offered in the stretch.
+- **Rollback:** drop `history.promptIndex` from `openCodeHistoryCapabilities`.

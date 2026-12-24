@@ -13,6 +13,7 @@ import '../features/hosts/endpoint_health_view.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/sessions/session_context_usage.dart';
 import '../features/sessions/session_live_controller.dart';
+import '../features/sessions/session_prompt_list.dart';
 import '../features/sessions/session_side_questions.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_page.dart';
@@ -282,6 +283,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.redoAll => l.chatRedoAll,
         WorkspacePinnedAction.compactContext => l.chatCompactContext,
         WorkspacePinnedAction.sideQuestions => l.sideQuestionTitle,
+        WorkspacePinnedAction.myMessages => l.myMessages,
       };
   IconData _icon(WorkspacePinnedAction action) => switch (action) {
     WorkspacePinnedAction.contextUsage => Symbols.donut_large,
@@ -298,6 +300,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     WorkspacePinnedAction.redoAll => Symbols.fast_forward,
     WorkspacePinnedAction.compactContext => Symbols.compress,
     WorkspacePinnedAction.sideQuestions => Symbols.chat_bubble,
+    WorkspacePinnedAction.myMessages => Symbols.person_search,
   };
   VoidCallback? _run(
     BuildContext context,
@@ -357,6 +360,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         live?.sideQuestions == null
             ? null
             : () => showSideQuestions(context, live!),
+      WorkspacePinnedAction.myMessages =>
+        live == null ? null : () => unawaited(showMyMessages(context, live)),
     };
   }
 
@@ -459,6 +464,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       'workspace-side-questions',
     ),
     WorkspacePinnedAction.search => const ValueKey('workspace-search'),
+    WorkspacePinnedAction.myMessages => const ValueKey('workspace-my-messages'),
     WorkspacePinnedAction.undo => const ValueKey('turn-menu-undo'),
     WorkspacePinnedAction.redoNext => const ValueKey('turn-menu-redo-next'),
     WorkspacePinnedAction.redoAll => const ValueKey('turn-menu-redo-all'),
@@ -494,7 +500,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
         WorkspacePinnedAction.redoNext ||
         WorkspacePinnedAction.redoAll => live != null && !_hidesRedo(live),
-        WorkspacePinnedAction.compactContext => live != null,
+        WorkspacePinnedAction.compactContext ||
+        WorkspacePinnedAction.myMessages => live != null,
         _ => true,
       };
 
@@ -531,6 +538,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         live?.projectChanges != null || pins.contains(action),
       WorkspacePinnedAction.sideQuestions =>
         live?.sideQuestions != null || pins.contains(action),
+      WorkspacePinnedAction.myMessages => live != null || pins.contains(action),
       WorkspacePinnedAction.terminal =>
         !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
       WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,

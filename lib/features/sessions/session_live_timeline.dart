@@ -68,6 +68,7 @@ class SessionLiveTimeline extends StatefulWidget {
     this.onQuote,
     this.highlight,
     this.reveals = 0,
+    this.tailClosed = true,
   });
 
   /// The resident items, in the server's order.
@@ -156,6 +157,9 @@ class SessionLiveTimeline extends StatefulWidget {
 
   /// Grows each time [highlight] should be scrolled into view.
   final int reveals;
+
+  /// Whether the last turn is whole; one cut by the end of [items] is not.
+  final bool tailClosed;
 
   @override
   State<SessionLiveTimeline> createState() => _SessionLiveTimelineState();
@@ -1211,7 +1215,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
         ? resolveTurnTokensPerSecondByAnswer(
             shown,
             // While a turn runs, its finished steps are not the whole turn.
-            trailingTurnClosed: widget.settled,
+            trailingTurnClosed: widget.settled && widget.tailClosed,
           )
         : const <ItemId, double>{};
     final inlineStats = inlineTurnStatsMessages(shown, turnTpsByItem);
@@ -1430,6 +1434,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// The reader asked for the newest content: a finished answer that waited
   /// is not offered on top of it.
   void _onJumpToLatest() {
+    if (widget.scroll.isPast) return widget.scroll.jumpToLatest();
     _revealPending = false;
     _cut = null;
     final items = widget.items;

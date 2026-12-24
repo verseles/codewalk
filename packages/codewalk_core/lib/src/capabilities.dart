@@ -68,6 +68,15 @@ abstract final class FileCapabilities {
   static const keys = <String>[write, export];
 }
 
+/// Canonical capability keys for reading a conversation's history.
+abstract final class HistoryCapabilities {
+  /// Listing the person's prompts apart, and reading the messages around one
+  /// however far back it is (#675).
+  static const promptIndex = 'history.promptIndex';
+
+  static const keys = <String>[promptIndex];
+}
+
 /// Canonical capability keys for what the agent's work produced (#695).
 abstract final class MediaCapabilities {
   /// The pictures tools return and the files a generation saved are given as

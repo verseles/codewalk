@@ -15,7 +15,20 @@ import 'package:flutter/widgets.dart';
 /// locale need no separate rule.
 final class SessionLiveScroll extends ChangeNotifier {
   SessionLiveScroll({ScrollController? controller})
-    : controller = controller ?? _KeptScrollController();
+    : controller = controller ?? _KeptScrollController(),
+      _onLeave = null;
+
+  /// The rules of a stretch away from the newest content (#675): it never
+  /// follows, what is added below it is no arrival, and the control that
+  /// returns to the newest content calls [onLeave].
+  SessionLiveScroll.past({required VoidCallback onLeave})
+    : controller = _KeptScrollController(),
+      _onLeave = onLeave {
+    _following = false;
+  }
+
+  final VoidCallback? _onLeave;
+  bool get isPast => _onLeave != null;
 
   /// The distance from the bottom within which the viewport counts as the
   /// bottom. One logical pixel, like the retained reference.
@@ -146,7 +159,7 @@ final class SessionLiveScroll extends ChangeNotifier {
       // away from the reader.
       markUserIntent();
     }
-    if (!atBottom || userScrolling || _held) return;
+    if (!atBottom || userScrolling || _held || _onLeave != null) return;
     if (_following && !_unreadBelow && !_revealed) return;
     _following = true;
     _unreadBelow = false;
@@ -180,6 +193,11 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// arrived under it is what the reader has to come back to, so the control
   /// is offered again.
   void onContentArrivedAway() {
+    if (_onLeave == null) markUnread();
+  }
+
+  /// Marks the control that returns to the newest content.
+  void markUnread() {
     if (_following) return;
     _unreadBelow = true;
     _revealed = false;
@@ -295,6 +313,7 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// The jump is a single synchronous move: an animated scroll would trail
   /// the content it is chasing.
   void jumpToLatest({bool move = true}) {
+    if (_onLeave case final leave?) return leave();
     _held = false;
     _following = true;
     _revealed = false;

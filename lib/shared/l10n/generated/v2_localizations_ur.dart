@@ -4569,6 +4569,15 @@ class V2LocalizationsUr extends V2Localizations {
   String get earlierPrompts => 'پچھلے پرامپٹ';
 
   @override
+  String get myMessagesGone => 'یہ پیغام اب گفتگو میں نہیں ہے۔';
+
+  @override
+  String get myMessagesEmpty => 'آپ نے یہاں ابھی تک کوئی پیغام نہیں بھیجا۔';
+
+  @override
+  String get myMessages => 'میرے پیغامات';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'اس گفتگو کے صرف لوڈ شدہ پیغامات دکھائے گئے ہیں۔';
 

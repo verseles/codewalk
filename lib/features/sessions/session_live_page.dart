@@ -58,6 +58,7 @@ import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_live_timeline.dart';
 import 'session_message_turn.dart';
+import 'session_past_timeline.dart';
 import 'session_permission_card.dart';
 import 'session_plan_card.dart';
 import 'session_quote.dart';
@@ -882,6 +883,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       widget.controller,
       widget.controller.turn,
       widget.controller.search,
+      widget.controller.jump,
       // Waiting prompts read this device's sends from the ledger (#502).
       widget.controller.composer,
       _terminal,
@@ -947,7 +949,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       final appearance = ChatAppearance.maybeOf(context);
       final voice = context.watch<VoiceModeController?>();
       final reasoning = appearance?.showReasoning ?? true;
-      final timelineItems = sessionTimelineItems(items);
+      final timelineItems = sessionTimelineItems(c.jump.shown(items));
       final held = SessionTimelinePresentation.heldText(
         items,
         settled: settled,
@@ -1212,99 +1214,105 @@ class _SessionLivePageState extends State<SessionLivePage>
                                         externalFetcher: context
                                             .read<ExternalImageFetcher?>(),
                                         onOpenExternal: _openExternalImage,
-                                        child: SessionLiveTimeline(
-                                          bottomStartOverlay: ReadAloudPill(
-                                            session: c.session,
-                                            large: voice?.active ?? false,
-                                          ),
-                                          bottomEndAction:
-                                              (voice?.shown ?? false) &&
-                                                  !c.isChild &&
-                                                  c.outbox != null
-                                              ? const VoiceModeButton()
-                                              : null,
-                                          balloon:
-                                              voice?.notice != null &&
-                                                  !c.isChild &&
-                                                  c.outbox != null
-                                              ? const VoiceModeBalloon()
-                                              : null,
-                                          bottomEndOverlay: hasCapsule
-                                              ? SessionSubagentCapsule(
-                                                  live: c,
-                                                  onOpen: _openRosterChild,
-                                                )
-                                              : null,
-                                          bottomEndOverlayShown: c.capsuleShown,
-                                          highlight: search.open
-                                              ? search.current
-                                              : null,
-                                          reveals: search.reveals,
-                                          onOpenChild: _openChild,
-                                          onTapFilePath:
-                                              c.keptProjectFiles == null
-                                              ? null
-                                              : _openFile,
-                                          onOpenReportChild: canReadChild
-                                              ? _openRosterChild
-                                              : null,
-                                          items: items,
-                                          waiting: pinned,
-                                          messageActions: (item, turn) =>
-                                              _messageActions(
-                                                c,
-                                                l10n,
-                                                item,
-                                                turn,
-                                              ),
-                                          wrapMessage: (item, tile) =>
-                                              SelectableMessage(
-                                                selection: _selection,
-                                                item: item,
-                                                tile: tile,
-                                              ),
-                                          onQuote:
-                                              c.outbox != null &&
-                                                  !hideComposerForTerminal &&
-                                                  c.draftSettled
-                                              ? _quote
-                                              : null,
-                                          emptyBuilder: _empty(c, l10n),
-                                          scroll: widget.controller.scroll,
-                                          settled: settled,
-                                          olderLoading: c.olderHistory.loading,
-                                          topBuilder: _top(c, l10n),
-                                          onLoadOlder: c.canLoadOlderHistory
-                                              ? c.loadOlderHistory
-                                              : null,
-                                          onFillOlder:
-                                              c.canLoadOlderHistory &&
-                                                  c.olderHistory.failure ==
-                                                      null &&
-                                                  !c.olderHistory.loading
-                                              ? c.loadOlderHistory
-                                              : null,
-                                          errorRecovery: (error) =>
-                                              sessionErrorRecovery(
-                                                l10n,
-                                                error,
-                                                chooseModel:
-                                                    canShowSessionSelection(c)
-                                                    ? () =>
-                                                          showSessionSelection(
-                                                            context,
-                                                            c,
-                                                          )
-                                                    : null,
-                                                openServers: () =>
-                                                    context.push('/hosts'),
-                                              ),
-                                          headerBuilder: (context) => _header(
-                                            context,
-                                            c,
-                                            l10n,
-                                            textTheme,
-                                            canAct: canAct,
+                                        child: SessionJumpTimeline(
+                                          jump: c.jump,
+                                          live: SessionLiveTimeline(
+                                            bottomStartOverlay: ReadAloudPill(
+                                              session: c.session,
+                                              large: voice?.active ?? false,
+                                            ),
+                                            bottomEndAction:
+                                                (voice?.shown ?? false) &&
+                                                    !c.isChild &&
+                                                    c.outbox != null
+                                                ? const VoiceModeButton()
+                                                : null,
+                                            balloon:
+                                                voice?.notice != null &&
+                                                    !c.isChild &&
+                                                    c.outbox != null
+                                                ? const VoiceModeBalloon()
+                                                : null,
+                                            bottomEndOverlay: hasCapsule
+                                                ? SessionSubagentCapsule(
+                                                    live: c,
+                                                    onOpen: _openRosterChild,
+                                                  )
+                                                : null,
+                                            bottomEndOverlayShown:
+                                                c.capsuleShown,
+                                            highlight: search.open
+                                                ? search.current
+                                                : c.jump.landing,
+                                            reveals:
+                                                search.reveals + c.jump.reveals,
+                                            onOpenChild: _openChild,
+                                            onTapFilePath:
+                                                c.keptProjectFiles == null
+                                                ? null
+                                                : _openFile,
+                                            onOpenReportChild: canReadChild
+                                                ? _openRosterChild
+                                                : null,
+                                            items: items,
+                                            waiting: pinned,
+                                            messageActions: (item, turn) =>
+                                                _messageActions(
+                                                  c,
+                                                  l10n,
+                                                  item,
+                                                  turn,
+                                                ),
+                                            wrapMessage: (item, tile) =>
+                                                SelectableMessage(
+                                                  selection: _selection,
+                                                  item: item,
+                                                  tile: tile,
+                                                ),
+                                            onQuote:
+                                                c.outbox != null &&
+                                                    !hideComposerForTerminal &&
+                                                    c.draftSettled
+                                                ? _quote
+                                                : null,
+                                            emptyBuilder: _empty(c, l10n),
+                                            scroll: widget.controller.scroll,
+                                            settled: settled,
+                                            olderLoading:
+                                                c.olderHistory.loading,
+                                            topBuilder: _top(c, l10n),
+                                            onLoadOlder: c.canLoadOlderHistory
+                                                ? c.loadOlderHistory
+                                                : null,
+                                            onFillOlder:
+                                                c.canLoadOlderHistory &&
+                                                    c.olderHistory.failure ==
+                                                        null &&
+                                                    !c.olderHistory.loading
+                                                ? c.loadOlderHistory
+                                                : null,
+                                            errorRecovery: (error) =>
+                                                sessionErrorRecovery(
+                                                  l10n,
+                                                  error,
+                                                  chooseModel:
+                                                      canShowSessionSelection(c)
+                                                      ? () =>
+                                                            showSessionSelection(
+                                                              context,
+                                                              c,
+                                                            )
+                                                      : null,
+                                                  openServers: () =>
+                                                      context.push('/hosts'),
+                                                ),
+                                            headerBuilder: (context) => _header(
+                                              context,
+                                              c,
+                                              l10n,
+                                              textTheme,
+                                              canAct: canAct,
+                                            ),
                                           ),
                                         ),
                                       ),

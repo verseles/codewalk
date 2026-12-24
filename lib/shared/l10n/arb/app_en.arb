@@ -5477,6 +5477,9 @@
   "@earlierPrompts": {
     "description": "Earlier prompts (#676)"
   },
+  "myMessagesGone": "This message is no longer in the conversation.",
+  "myMessagesEmpty": "You have not sent a message here yet.",
+  "myMessages": "My messages",
   "earlierPromptsLoadedOnly": "Only the messages loaded in this conversation are listed.",
   "@earlierPromptsLoadedOnly": {
     "description": "Earlier prompts (#676)"

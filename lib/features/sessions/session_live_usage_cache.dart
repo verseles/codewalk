@@ -10,7 +10,9 @@ mixin SessionLiveUsageCache on ChangeNotifier {
   SessionState? get state;
   SessionSelectionState get selectionState;
   Map<String, Capability> get usageCapabilities;
-  SessionLiveHandle? get usageHandle;
+
+  /// The open lease.
+  SessionLiveHandle? get lease;
   bool get disposed;
 
   static const _subagentCostAge = Duration(seconds: 30);
@@ -26,7 +28,7 @@ mixin SessionLiveUsageCache on ChangeNotifier {
   /// Reads [subagentCost] again, unless it was read a moment ago or is being
   /// read. A failure keeps the last value.
   Future<void> refreshSubagentCost({required bool Function() wanted}) async {
-    final handle = usageHandle;
+    final handle = lease;
     if (handle is! SessionSubagentCostSource ||
         usageCapabilities[UsageCapabilities.cost]?.isAvailable != true ||
         (_subagentCostWanted?.call() ?? false) ||
@@ -34,7 +36,7 @@ mixin SessionLiveUsageCache on ChangeNotifier {
             _subagentCostRead.elapsed < _subagentCostAge) {
       return;
     }
-    bool current() => !disposed && wanted() && identical(usageHandle, handle);
+    bool current() => !disposed && wanted() && identical(lease, handle);
     _subagentCostWanted = current;
     Cost? cost;
     try {

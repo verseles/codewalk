@@ -177,6 +177,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 - **Permissions and questions.** See the whole command and every argument, answer from any device, or turn on auto-approve for a conversation.
 - **Subagents and shells.** See what is running and what finished, read the output, answer their requests from the main conversation, and stop what you don't need.
 - **Undo, rewind, and fork.** Step back, edit an earlier prompt, or branch from any message. Compact long conversations to free context.
+- **My messages.** List everything you sent in a conversation and jump to any message, however old.
 - **Side questions.** Type `/btw` to ask about the conversation without adding to it.
 - **Share and forward.** Share a message as an image, quote part of it, or forward several messages to other conversations.
 

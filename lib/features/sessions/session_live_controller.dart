@@ -40,6 +40,7 @@ import 'session_live_interaction_drafts.dart';
 import 'session_live_scroll.dart';
 import 'session_live_selection.dart';
 import 'session_live_usage_cache.dart';
+import 'session_prompt_jump.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
 import 'session_shell_recorder.dart';
@@ -129,6 +130,8 @@ class SessionLiveController extends ChangeNotifier
 
   /// Find in this conversation (#462), kept with the session like [scroll].
   final search = SessionTimelineSearch();
+  SessionPromptJump? _jump;
+  SessionPromptJump get jump => _jump ??= SessionPromptJump(this);
 
   /// The unsent prompt, kept with the session so switching tabs keeps it,
   /// and saved on this device through [drafts] so a relaunch restores it.
@@ -295,7 +298,7 @@ class SessionLiveController extends ChangeNotifier
   Map<String, Capability> get usageCapabilities =>
       _handle?.usageCapabilities ?? const {};
   @override
-  SessionLiveHandle? get usageHandle => _handle;
+  SessionLiveHandle? get lease => _handle;
 
   /// Explicit Stop for harness-observed background work; null when the
   /// harness offers none.
@@ -1479,6 +1482,7 @@ class SessionLiveController extends ChangeNotifier
     modelPreferences?.removeListener(_notify);
     _detach();
     scroll.dispose();
+    _jump?.dispose();
     search.dispose();
     capsuleShown.dispose();
     micBusy.dispose();

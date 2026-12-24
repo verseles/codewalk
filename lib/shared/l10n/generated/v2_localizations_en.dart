@@ -4582,6 +4582,15 @@ class V2LocalizationsEn extends V2Localizations {
   String get earlierPrompts => 'Earlier prompts';
 
   @override
+  String get myMessagesGone => 'This message is no longer in the conversation.';
+
+  @override
+  String get myMessagesEmpty => 'You have not sent a message here yet.';
+
+  @override
+  String get myMessages => 'My messages';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'Only the messages loaded in this conversation are listed.';
 

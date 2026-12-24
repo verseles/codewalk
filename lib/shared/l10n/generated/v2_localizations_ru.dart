@@ -4615,6 +4615,15 @@ class V2LocalizationsRu extends V2Localizations {
   String get earlierPrompts => 'Предыдущие запросы';
 
   @override
+  String get myMessagesGone => 'Этого сообщения больше нет в разговоре.';
+
+  @override
+  String get myMessagesEmpty => 'Вы ещё не отправляли сюда сообщений.';
+
+  @override
+  String get myMessages => 'Мои сообщения';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'Показаны только загруженные сообщения этого разговора.';
 

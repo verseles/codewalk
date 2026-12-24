@@ -4310,6 +4310,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get earlierPrompts => '之前的提示';
 
   @override
+  String get myMessagesGone => '此消息已不在对话中。';
+
+  @override
+  String get myMessagesEmpty => '你还没有在这里发送消息。';
+
+  @override
+  String get myMessages => '我的消息';
+
+  @override
   String get earlierPromptsLoadedOnly => '仅列出此对话中已加载的消息。';
 
   @override

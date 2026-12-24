@@ -35,6 +35,7 @@ export 'src/location_reader.dart';
 export 'src/manage_capabilities.dart';
 export 'src/saved_permission_client.dart';
 export 'src/project_changes_reader.dart';
+export 'src/prompt_index.dart';
 export 'src/project_file_reader.dart';
 export 'src/file_capabilities.dart';
 export 'src/generated_media.dart' show openCodeGeneratedPath;

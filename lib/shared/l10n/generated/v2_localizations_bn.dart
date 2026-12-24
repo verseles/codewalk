@@ -4568,6 +4568,15 @@ class V2LocalizationsBn extends V2Localizations {
   String get earlierPrompts => 'আগের প্রম্পট';
 
   @override
+  String get myMessagesGone => 'এই বার্তাটি আর কথোপকথনে নেই।';
+
+  @override
+  String get myMessagesEmpty => 'আপনি এখানে এখনও কোনো বার্তা পাঠাননি।';
+
+  @override
+  String get myMessages => 'আমার বার্তা';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'এই কথোপকথনের শুধু লোড হওয়া বার্তাগুলো দেখানো হচ্ছে।';
 

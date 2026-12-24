@@ -29,6 +29,7 @@ enum WorkspacePinnedAction {
   redoAll,
   compactContext,
   sideQuestions,
+  myMessages,
 }
 
 /// What closing the desktop window does: quit, or keep running minimized.
@@ -157,6 +158,7 @@ class AppPreferencesController extends ChangeNotifier {
     WorkspacePinnedAction.redoAll,
     WorkspacePinnedAction.compactContext,
     WorkspacePinnedAction.sideQuestions,
+    WorkspacePinnedAction.myMessages,
   ];
 
   List<WorkspacePinnedAction>? _appBarOrder;

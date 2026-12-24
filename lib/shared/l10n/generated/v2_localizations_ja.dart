@@ -4381,6 +4381,15 @@ class V2LocalizationsJa extends V2Localizations {
   String get earlierPrompts => '以前のプロンプト';
 
   @override
+  String get myMessagesGone => 'このメッセージはもう会話にありません。';
+
+  @override
+  String get myMessagesEmpty => 'ここではまだメッセージを送信していません。';
+
+  @override
+  String get myMessages => '自分のメッセージ';
+
+  @override
   String get earlierPromptsLoadedOnly => 'この会話で読み込まれたメッセージのみ表示されます。';
 
   @override

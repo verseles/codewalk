@@ -4578,6 +4578,15 @@ class V2LocalizationsHi extends V2Localizations {
   String get earlierPrompts => 'पिछले प्रॉम्प्ट';
 
   @override
+  String get myMessagesGone => 'यह संदेश अब बातचीत में नहीं है।';
+
+  @override
+  String get myMessagesEmpty => 'आपने यहाँ अभी तक कोई संदेश नहीं भेजा है।';
+
+  @override
+  String get myMessages => 'मेरे संदेश';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'इस बातचीत के केवल लोड किए गए संदेश दिखाए गए हैं।';
 

@@ -10,11 +10,10 @@ import 'composer_catalog_projection.dart';
 import 'attachment_projection.dart';
 import 'execution_projection.dart';
 import 'history_cursor.dart';
-import 'history_projection.dart';
+import 'history_reads.dart';
 import 'inbox_projection.dart';
 import 'json_reads.dart';
 import 'interaction_projection.dart';
-import 'media_client.dart';
 import 'model_catalog.dart';
 import 'plan_projection.dart';
 import 'revert_projection.dart';
@@ -93,7 +92,6 @@ final class OpenCodeSessionReader {
   /// Gets the newest history page of each hydration as the endpoint answered
   /// it, without its inline media, once it was projected (#452).
   final void Function(SessionRef ref, Object? page)? onTailPage;
-  bool _mediaUriRefused = false;
 
   /// A location's model list carries every model of every configured
   /// provider: an observed 2.0.22 list of 185 models took 178 KB, so the
@@ -106,6 +104,15 @@ final class OpenCodeSessionReader {
     deadline: deadline,
     maxBodyBytes: maxBodyBytes,
     checkOpen: _checkOpen,
+  );
+
+  /// Its reads of the conversation's messages.
+  late final historyReads = OpenCodeHistoryReads(
+    _reads,
+    cursorScope: _cursorScope,
+    maxBodyBytes: maxMediaBodyBytes,
+    maxItems: maxHistoryItems,
+    onInlineMedia: onInlineMedia,
   );
   bool _disposed = false;
 
@@ -669,7 +676,7 @@ final class OpenCodeSessionReader {
     final continuation = cursor == null
         ? null
         : _decodeHistoryCursor(cursor, ref, limit, sourceVersion);
-    return _readHistoryAdaptive(
+    return historyReads.page(
       ref,
       limit: limit,
       order: continuation?.order ?? 'asc',
@@ -733,7 +740,7 @@ final class OpenCodeSessionReader {
     }
 
     // Identity only: a row of another type under this id is not ours.
-    final inbox = await _readMediaAware(
+    final inbox = await historyReads.read(
       Uri(pathSegments: ['api', 'session', ref.nativeId, 'inbox']).toString(),
       (value) => rows(value, _hydrationListLimit),
       cancellation,
@@ -753,8 +760,8 @@ final class OpenCodeSessionReader {
     }
     String? native;
     for (var page = 0; page < maxHistoryPages; page++) {
-      final (found, next, length) = await _readMediaAware(
-        _historyPath(ref, limit, 'desc', native),
+      final (found, next, length) = await historyReads.read(
+        historyReads.path(ref, limit, 'desc', native),
         (value) {
           final data = rows(value, limit);
           final cursors = value is Map<String, Object?>
@@ -878,7 +885,7 @@ final class OpenCodeSessionReader {
     }) async {
       final started = clock();
       final value = mediaAware
-          ? await _readMediaAware(path, project, cancellation)
+          ? await historyReads.read(path, project, cancellation)
           : await _read(path, project, cancellation);
       final completed = clock();
       if (completed.isBefore(started)) {
@@ -983,7 +990,7 @@ final class OpenCodeSessionReader {
       mediaAware: true,
     );
     final historyStart = clock();
-    final page = await _readHistoryAdaptive(
+    final page = await historyReads.page(
       ref,
       limit: historyLimit,
       order: 'desc',
@@ -1286,117 +1293,6 @@ final class OpenCodeSessionReader {
     }
   }
 
-  String _historyPath(
-    SessionRef ref,
-    int limit,
-    String order,
-    String? native,
-  ) => Uri(
-    pathSegments: ['api', 'session', ref.nativeId, 'message'],
-    // The native API rejects an order next to a continuation cursor; the
-    // cursor already encodes its direction.
-    queryParameters: {
-      'limit': '$limit',
-      if (native == null) 'order': order else 'cursor': native,
-    },
-  ).toString();
-
-  Future<Page<TimelineItem>> _readHistoryAdaptive(
-    SessionRef ref, {
-    required int limit,
-    required String order,
-    required String? native,
-    required String sourceVersion,
-    required RequestCancellation? cancellation,
-    void Function(SessionRef ref, Object? page)? keep,
-  }) async {
-    var effective = limit;
-    while (true) {
-      try {
-        return await _readMediaAware(
-          _historyPath(ref, effective, order, native),
-          (v) {
-            final page = _historyPage(
-              v,
-              ref,
-              effective,
-              sourceVersion,
-              order,
-              native,
-              cursorLimit: limit,
-            );
-            keep?.call(ref, v);
-            return page;
-          },
-          cancellation,
-        );
-      } on OpenCodeSessionReadException catch (error) {
-        final shrinkable =
-            error.failure == OpenCodeSessionReadFailure.bodyTooLarge ||
-            error.failure == OpenCodeSessionReadFailure.projectionBudget;
-        if (!shrinkable || effective <= 1) {
-          rethrow;
-        }
-        effective = effective ~/ 2;
-      }
-    }
-  }
-
-  /// One page in chronological order. A descending page is reversed by native
-  /// message, before projection, so one message's items stay contiguous.
-  Page<TimelineItem> _historyPage(
-    Object? value,
-    SessionRef ref,
-    int limit,
-    String sourceVersion,
-    String order,
-    String? native, {
-    int? cursorLimit,
-  }) {
-    if (value is! Map<String, Object?> ||
-        value['data'] is! List ||
-        value['cursor'] is! Map<String, Object?>) {
-      throw const FormatException('Malformed history page.');
-    }
-    final rows = value['data'] as List;
-    if (rows.length > limit) {
-      throw const FormatException('History row limit.');
-    }
-    final cursors = value['cursor'] as Map<String, Object?>;
-    _nativeCursor(cursors['previous']);
-    final next = _nativeCursor(cursors['next']);
-    if (next != null && next == native) {
-      throw const FormatException('History cursor did not advance.');
-    }
-    final List<TimelineItem> items;
-    try {
-      items = projectOpenCodeHistory(
-        order == 'desc' ? rows.reversed.toList() : rows.cast<Object?>(),
-        ref,
-        sourceVersion: sourceVersion,
-        maxItems: maxHistoryItems,
-        onInlineMedia: onInlineMedia,
-      );
-    } on OpenCodeHistoryBudgetException {
-      throw const OpenCodeSessionReadException(
-        OpenCodeSessionReadFailure.projectionBudget,
-      );
-    }
-    return Page<TimelineItem>(
-      items: items,
-      nextCursor: next == null
-          ? null
-          : encodeOpenCodeHistoryCursor(
-              next,
-              scope: _cursorScope,
-              ref: ref,
-              limit: cursorLimit ?? limit,
-              sourceVersion: sourceVersion,
-              order: order,
-            ),
-    );
-  }
-
   ({String native, String order}) _decodeHistoryCursor(
     String value,
     SessionRef ref,
@@ -1438,42 +1334,6 @@ final class OpenCodeSessionReader {
     Map<String, String> headers = const {},
   }) =>
       _reads.read(path, project, parent, maxBytes: maxBytes, headers: headers);
-
-  /// History and inbox read that negotiates `experimental-media-uri` (retrying
-  /// once without the header on HTTP 400) and extracts any inline base64 media
-  /// into [onInlineMedia] before the bounded string projector runs.
-  Future<T> _readMediaAware<T>(
-    String path,
-    T Function(Object?) project,
-    RequestCancellation? parent,
-  ) async {
-    T run(Object? value) =>
-        project(extractOpenCodeInlineMedia(value, onMedia: onInlineMedia));
-    if (_mediaUriRefused) {
-      return _read(path, run, parent, maxBytes: maxMediaBodyBytes);
-    }
-    try {
-      return await _read(
-        path,
-        run,
-        parent,
-        maxBytes: maxMediaBodyBytes,
-        headers: const {openCodeCapabilitiesHeader: openCodeMediaUriCapability},
-      );
-    } on OpenCodeSessionReadException catch (error) {
-      if (error.failure != OpenCodeSessionReadFailure.invalidRequest) rethrow;
-      final result = await _read(
-        path,
-        run,
-        parent,
-        maxBytes: maxMediaBodyBytes,
-      );
-      // Latch refusal only when the headerless retry actually succeeded so an
-      // unrelated HTTP 400 (e.g. stale cursor) cannot downgrade negotiation.
-      _mediaUriRefused = true;
-      return result;
-    }
-  }
 
   String? _nativeCursor(Object? value) => parseOpenCodeNativeCursor(value);
 }

@@ -4540,6 +4540,15 @@ class V2LocalizationsAr extends V2Localizations {
   String get earlierPrompts => 'الطلبات السابقة';
 
   @override
+  String get myMessagesGone => 'لم تعد هذه الرسالة في المحادثة.';
+
+  @override
+  String get myMessagesEmpty => 'لم ترسل أي رسالة هنا بعد.';
+
+  @override
+  String get myMessages => 'رسائلي';
+
+  @override
   String get earlierPromptsLoadedOnly =>
       'تظهر فقط الرسائل المحمّلة في هذه المحادثة.';
 

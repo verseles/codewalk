@@ -8,6 +8,7 @@ import 'package:codewalk/shared/sessions/session_permission_reply.dart';
 import 'package:codewalk/shared/sessions/session_plan.dart';
 import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
+import 'package:codewalk/shared/sessions/session_prompt_index.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk/shared/sessions/session_side_question.dart';
@@ -35,6 +36,7 @@ class LiveHandle
         SessionProjectFilesSource,
         SessionProjectChangesSource,
         SessionSideQuestionSource,
+        SessionPromptIndexSource,
         SessionGoalSource,
         SessionWorkStopSource {
   LiveHandle(
@@ -89,6 +91,8 @@ class LiveHandle
       projectChangesPort?.root == root ? projectChangesPort : null;
   @override
   SessionSideQuestionPort? sideQuestions;
+  @override
+  SessionPromptIndexPort? promptIndex;
   @override
   SessionGoalPort? goals;
   @override
@@ -538,16 +542,18 @@ SnapshotBoundary _boundary(SessionRef ref) => SnapshotBoundary(
   authority: const OpenValue.known(SnapshotAuthority.authoritative),
 );
 
-ItemMeta liveMeta(SessionRef ref, String id) => ItemMeta(
-  id: ItemId(id),
-  generation: 'live',
-  status: const OpenValue.known(ItemStatus.completed),
-  source: SourceProvenance(
-    harness: ref.harnessRef,
-    version: '2.0.22',
-    nativeType: 'live',
-  ),
-);
+ItemMeta liveMeta(SessionRef ref, String id, {MessageAnchor? anchor}) =>
+    ItemMeta(
+      id: ItemId(id),
+      anchor: anchor,
+      generation: 'live',
+      status: const OpenValue.known(ItemStatus.completed),
+      source: SourceProvenance(
+        harness: ref.harnessRef,
+        version: '2.0.22',
+        nativeType: 'live',
+      ),
+    );
 
 /// A hydrated canonical state, built through the Core reducer like the
 /// native stream owner does.

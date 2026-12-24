@@ -7984,6 +7984,24 @@ abstract class V2Localizations {
   /// **'Earlier prompts'**
   String get earlierPrompts;
 
+  /// No description provided for @myMessagesGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer in the conversation.'**
+  String get myMessagesGone;
+
+  /// No description provided for @myMessagesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not sent a message here yet.'**
+  String get myMessagesEmpty;
+
+  /// No description provided for @myMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'My messages'**
+  String get myMessages;
+
   /// Earlier prompts (#676)
   ///
   /// In en, this message translates to:

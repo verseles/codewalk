@@ -4384,6 +4384,15 @@ class V2LocalizationsKo extends V2Localizations {
   String get earlierPrompts => '이전 프롬프트';
 
   @override
+  String get myMessagesGone => '이 메시지는 더 이상 대화에 없습니다.';
+
+  @override
+  String get myMessagesEmpty => '아직 여기에 보낸 메시지가 없습니다.';
+
+  @override
+  String get myMessages => '내 메시지';
+
+  @override
   String get earlierPromptsLoadedOnly => '이 대화에서 불러온 메시지만 표시됩니다.';
 
   @override

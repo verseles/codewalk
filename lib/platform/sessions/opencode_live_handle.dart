@@ -12,6 +12,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
 import '../../shared/sessions/session_project_changes.dart';
 import '../../shared/sessions/session_project_files.dart';
+import '../../shared/sessions/session_prompt_index.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_side_question.dart';
@@ -23,6 +24,7 @@ import '../../shared/sessions/session_usage.dart';
 import 'opencode_command_lane.dart';
 import 'opencode_profile_slot.dart';
 import 'opencode_project_files.dart';
+import 'opencode_prompt_index_port.dart';
 
 /// One live session's lease on an [OpenCodeProfileSlot]. It only delegates to
 /// the slot, and lives in its own file so the slot stays below the
@@ -36,6 +38,7 @@ final class OpenCodeLiveHandle
         SessionShellRunSource,
         SessionCommandSource,
         SessionSideQuestionSource,
+        SessionPromptIndexSource,
         SessionGoalSource,
         SessionComposerCatalogSource,
         SessionAttachmentSource,
@@ -151,6 +154,19 @@ final class OpenCodeLiveHandle
       session,
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
     );
+  }
+
+  @override
+  SessionPromptIndexPort? get promptIndex {
+    final reader = _closed ? null : _slot.composerReader;
+    final version = _slot.version;
+    return reader != null &&
+            version != null &&
+            openCodeHistoryCapabilities(
+              version,
+            )[HistoryCapabilities.promptIndex]!.isAvailable
+        ? OpenCodePromptIndexPort.of(reader, session, version: version)
+        : null;
   }
 
   @override
