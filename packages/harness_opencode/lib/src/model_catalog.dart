@@ -39,6 +39,10 @@ ModelEntry? projectOpenCodeModelRow(Object? row) {
     released: _catalogReleased(model['time']),
     deprecated: model['status'] == 'deprecated',
     providerRank: _providerRank(model['providerID']),
+    tools: switch (model['capabilities']) {
+      {'tools': final bool tools} => tools,
+      _ => null,
+    },
   );
 }
 

@@ -3465,6 +3465,12 @@ class V2LocalizationsHi extends V2Localizations {
   String get contextUsageQuotaNone => 'कोई कोटा विंडो रिपोर्ट नहीं की गई।';
 
   @override
+  String get contextUsagePartial => 'आंशिक';
+
+  @override
+  String get contextUsageFromCache => 'कैश से आया इनपुट';
+
+  @override
   String get contextUsageUnknownCurrency => 'अज्ञात मुद्रा';
 
   @override
@@ -4291,6 +4297,36 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'स्किल्स';
+
+  @override
+  String get modelNoTools => 'टूल इस्तेमाल नहीं कर सकता';
+
+  @override
+  String get modelUsesTools => 'टूल इस्तेमाल कर सकता है';
+
+  @override
+  String get modelInputVideo => 'वीडियो';
+
+  @override
+  String get modelInputText => 'टेक्स्ट';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'स्वीकार करता है: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'आउटपुट सीमा: $tokens टोकन';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'संदर्भ सीमा: $tokens टोकन';
+  }
+
+  @override
+  String get modelDetails => 'मॉडल विवरण';
 
   @override
   String liveSelectionChangeEffort(String variant) {

@@ -3433,6 +3433,12 @@ class V2LocalizationsAr extends V2Localizations {
   String get contextUsageQuotaNone => 'لم يتم الإبلاغ عن نوافذ حصة.';
 
   @override
+  String get contextUsagePartial => 'جزئي';
+
+  @override
+  String get contextUsageFromCache => 'الإدخال من الذاكرة المؤقتة';
+
+  @override
   String get contextUsageUnknownCurrency => 'عملة غير معروفة';
 
   @override
@@ -4247,6 +4253,36 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'مهارات';
+
+  @override
+  String get modelNoTools => 'لا يمكنه استخدام الأدوات';
+
+  @override
+  String get modelUsesTools => 'يمكنه استخدام الأدوات';
+
+  @override
+  String get modelInputVideo => 'فيديو';
+
+  @override
+  String get modelInputText => 'نص';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'يقبل: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'حد الإخراج: $tokens رمز';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'حد السياق: $tokens رمز';
+  }
+
+  @override
+  String get modelDetails => 'تفاصيل النموذج';
 
   @override
   String liveSelectionChangeEffort(String variant) {

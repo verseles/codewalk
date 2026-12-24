@@ -3315,6 +3315,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get contextUsageQuotaNone => '報告されたクォータウィンドウはありません。';
 
   @override
+  String get contextUsagePartial => '一部のみ';
+
+  @override
+  String get contextUsageFromCache => 'キャッシュからの入力';
+
+  @override
   String get contextUsageUnknownCurrency => '不明な通貨';
 
   @override
@@ -4101,6 +4107,36 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'スキル';
+
+  @override
+  String get modelNoTools => 'ツールは使えません';
+
+  @override
+  String get modelUsesTools => 'ツールを使えます';
+
+  @override
+  String get modelInputVideo => '動画';
+
+  @override
+  String get modelInputText => 'テキスト';
+
+  @override
+  String modelAccepts(String kinds) {
+    return '対応する入力: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return '出力上限: $tokens トークン';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'コンテキスト上限: $tokens トークン';
+  }
+
+  @override
+  String get modelDetails => 'モデルの詳細';
 
   @override
   String liveSelectionChangeEffort(String variant) {

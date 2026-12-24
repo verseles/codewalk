@@ -3461,6 +3461,12 @@ class V2LocalizationsUr extends V2Localizations {
   String get contextUsageQuotaNone => 'کوئی کوٹہ ونڈو رپورٹ نہیں ہوئی۔';
 
   @override
+  String get contextUsagePartial => 'جزوی';
+
+  @override
+  String get contextUsageFromCache => 'کیش سے آیا اِن پٹ';
+
+  @override
   String get contextUsageUnknownCurrency => 'نامعلوم کرنسی';
 
   @override
@@ -4282,6 +4288,36 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'اسکلز';
+
+  @override
+  String get modelNoTools => 'ٹولز استعمال نہیں کر سکتا';
+
+  @override
+  String get modelUsesTools => 'ٹولز استعمال کر سکتا ہے';
+
+  @override
+  String get modelInputVideo => 'ویڈیو';
+
+  @override
+  String get modelInputText => 'متن';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'قبول کرتا ہے: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'آؤٹ پٹ کی حد: $tokens ٹوکن';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'سیاق کی حد: $tokens ٹوکن';
+  }
+
+  @override
+  String get modelDetails => 'ماڈل کی تفصیلات';
 
   @override
   String liveSelectionChangeEffort(String variant) {

@@ -19,6 +19,7 @@ import 'session_agent_color.dart';
 import 'session_deepseek_window.dart';
 import 'session_deepseek_window_label.dart';
 import 'session_live_controller.dart';
+import 'session_model_details.dart';
 import 'session_model_options.dart';
 import 'session_selection_host.dart';
 import 'session_variant_menu.dart';
@@ -607,6 +608,17 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             ? remembered
             : null;
         final canFavorite = live.canFavoriteModels;
+        final detailed = hasModelDetails(model);
+        void details() => unawaited(
+          showModelDetails(
+            context,
+            model,
+            provider: state.providers[model.providerId] ?? model.providerId,
+          ),
+        );
+        final detailsKey = ValueKey(
+          'live-selection-details-${section ?? 'model'}-$key',
+        );
         // Outside its provider's group a model names its provider.
         final provider = section == null && !namesProvider
             ? null
@@ -627,6 +639,10 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           ),
           enabled: enabled,
           selected: selected,
+          // The details' button brings its own room at the end.
+          contentPadding: compact && detailed
+              ? const EdgeInsetsDirectional.only(start: 16, end: 4)
+              : null,
           title: Text(
             _label(model.label, model.id),
             maxLines: 1,
@@ -665,6 +681,26 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                   padding: EdgeInsetsDirectional.only(start: 8),
                   child: Icon(Symbols.check),
                 ),
+              // Neither do the details (#693). In the sheet the row's long
+              // press is the favorite's, so there it has no tooltip, and a
+              // screen reader finds it among the row's actions.
+              if (detailed && compact)
+                ExcludeSemantics(
+                  child: IconButton(
+                    key: detailsKey,
+                    iconSize: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    icon: const Icon(Symbols.info),
+                    onPressed: details,
+                  ),
+                )
+              else if (detailed)
+                IconButton(
+                  key: detailsKey,
+                  tooltip: l10n.modelDetails,
+                  icon: const Icon(Symbols.info),
+                  onPressed: details,
+                ),
               // Starring never picks the model.
               if (!compact)
                 IconButton(
@@ -694,13 +730,16 @@ class _SelectionPanelState extends State<_SelectionPanel> {
         // selection disables, as the dialog's star does.
         void toggle() => unawaited(_toggleFavorite(model, favorite: favorite));
         return Semantics(
-          customSemanticsActions: canFavorite
+          customSemanticsActions: canFavorite || detailed
               ? {
-                  CustomSemanticsAction(
-                    label: favorite
-                        ? l10n.liveModelFavoriteRemove
-                        : l10n.liveModelFavoriteAdd,
-                  ): toggle,
+                  if (canFavorite)
+                    CustomSemanticsAction(
+                      label: favorite
+                          ? l10n.liveModelFavoriteRemove
+                          : l10n.liveModelFavoriteAdd,
+                    ): toggle,
+                  if (detailed)
+                    CustomSemanticsAction(label: l10n.modelDetails): details,
                 }
               : null,
           child: GestureDetector(

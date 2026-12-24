@@ -3520,6 +3520,12 @@ class V2LocalizationsFr extends V2Localizations {
   String get contextUsageQuotaNone => 'Aucune fenêtre de quota signalée.';
 
   @override
+  String get contextUsagePartial => 'Partiel';
+
+  @override
+  String get contextUsageFromCache => 'Entrée issue du cache';
+
+  @override
   String get contextUsageUnknownCurrency => 'Devise inconnue';
 
   @override
@@ -4358,6 +4364,36 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'Skills';
+
+  @override
+  String get modelNoTools => 'Ne peut pas utiliser d’outils';
+
+  @override
+  String get modelUsesTools => 'Peut utiliser des outils';
+
+  @override
+  String get modelInputVideo => 'Vidéo';
+
+  @override
+  String get modelInputText => 'Texte';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'Accepte : $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'Limite de sortie : $tokens tokens';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'Limite de contexte : $tokens tokens';
+  }
+
+  @override
+  String get modelDetails => 'Détails du modèle';
 
   @override
   String liveSelectionChangeEffort(String variant) {

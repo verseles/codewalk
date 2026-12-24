@@ -86,6 +86,7 @@ final class ModelEntry {
     DateTime? released,
     this.deprecated = false,
     this.providerRank,
+    this.tools,
   }) : id = requireText(id),
        family = family == null || family.trim().isEmpty ? null : family,
        released = released?.toUtc(),
@@ -126,6 +127,9 @@ final class ModelEntry {
   /// Where the harness's own clients place this model's provider among the
   /// others, lower first; null when the harness does not rank it.
   final int? providerRank;
+
+  /// Whether the model can use tools (#693); null when not stated.
+  final bool? tools;
 
   /// Free only when the catalog states one untiered price and it is zero:
   /// an unknown, empty or tiered price is not called free.

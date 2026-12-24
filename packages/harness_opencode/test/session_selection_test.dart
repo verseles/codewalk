@@ -454,6 +454,25 @@ void main() {
       ]);
     });
 
+    test('whether a model uses tools is told only as the catalog states', () {
+      Future<bool?> tools(Object? capabilities) async {
+        final row = {..._modelFixture(), 'capabilities': capabilities};
+        final transport = _Transport((_) => _response(_catalog([row])));
+        return (await _reader(transport).readModels('/work/app')).single.tools;
+      }
+
+      return Future.wait([
+        for (final (capabilities, expected) in <(Object?, bool?)>[
+          ({'tools': true, 'input': <String>[]}, true),
+          ({'tools': false}, false),
+          ({'tools': 'yes'}, null),
+          (<String, Object?>{}, null),
+          (null, null),
+        ])
+          tools(capabilities).then((value) => expect(value, expected)),
+      ]);
+    });
+
     test('release facts order the pick; an unreadable one is unstated', () {
       Future<ModelEntry> read(Map<String, Object?> changes) async {
         final row = {..._modelFixture(), ...changes};

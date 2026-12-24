@@ -3487,6 +3487,12 @@ class V2LocalizationsRu extends V2Localizations {
   String get contextUsageQuotaNone => 'Окна квот не переданы.';
 
   @override
+  String get contextUsagePartial => 'Неполная сумма';
+
+  @override
+  String get contextUsageFromCache => 'Ввод из кэша';
+
+  @override
   String get contextUsageUnknownCurrency => 'Неизвестная валюта';
 
   @override
@@ -4319,6 +4325,36 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'Навыки';
+
+  @override
+  String get modelNoTools => 'Не может использовать инструменты';
+
+  @override
+  String get modelUsesTools => 'Может использовать инструменты';
+
+  @override
+  String get modelInputVideo => 'Видео';
+
+  @override
+  String get modelInputText => 'Текст';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'Принимает: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'Лимит ответа: $tokens токенов';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'Лимит контекста: $tokens токенов';
+  }
+
+  @override
+  String get modelDetails => 'О модели';
 
   @override
   String liveSelectionChangeEffort(String variant) {

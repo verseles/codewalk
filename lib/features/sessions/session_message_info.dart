@@ -221,22 +221,22 @@ Future<void> showActivityInfoDialog(
     final tokens = totals.isNotEmpty && !totals.contains(null)
         ? totals.fold<int>(0, (sum, value) => sum + value!)
         : null;
-    return _InfoDialog(
+    return InfoDialog(
       key: ValueKey('activity-info-$id'),
       title: l10n.activityDetailsTitle,
       rows: [
-        _InfoRow(Symbols.list, summary),
+        InfoRow(Symbols.list, summary),
         if (total != null)
-          _InfoRow(Symbols.schedule, l10n.activityDetailsTotalTime(total)),
+          InfoRow(Symbols.schedule, l10n.activityDetailsTotalTime(total)),
         if (tps != null)
-          _InfoRow(
+          InfoRow(
             Symbols.speed,
             l10n.activityDetailsAverageSpeed(
               formatTokensPerSecond(tps, dialogContext),
             ),
           ),
-        _InfoRow(Symbols.stacks, l10n.activityDetailsSteps(steps.length)),
-        if (tokens != null) _InfoRow(Symbols.token, l10n.msgInfoTokens(tokens)),
+        InfoRow(Symbols.stacks, l10n.activityDetailsSteps(steps.length)),
+        if (tokens != null) InfoRow(Symbols.token, l10n.msgInfoTokens(tokens)),
       ],
     );
   },
@@ -250,7 +250,7 @@ Future<void> showMessageInfoDialog(
   double? tokensPerSecond,
 }) => showDialog<void>(
   context: context,
-  builder: (dialogContext) => _InfoDialog(
+  builder: (dialogContext) => InfoDialog(
     key: ValueKey('message-info-${message.message.value}'),
     title: dialogContext.v2L10n.msgInfoMessageInfo,
     body: _MessageInfoRows(message: message, tokensPerSecond: tokensPerSecond),
@@ -258,8 +258,9 @@ Future<void> showMessageInfoDialog(
 );
 
 /// One icon and selectable text line of an info dialog.
-class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.icon, this.text);
+/// One fact of an [InfoDialog].
+class InfoRow extends StatelessWidget {
+  const InfoRow(this.icon, this.text, {super.key});
 
   final IconData icon;
   final String text;
@@ -283,9 +284,10 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
-/// The bounded, scrolling details dialog shared by messages and stretches.
-class _InfoDialog extends StatelessWidget {
-  const _InfoDialog({
+/// The bounded, scrolling details dialog shared by messages, stretches and
+/// models.
+class InfoDialog extends StatelessWidget {
+  const InfoDialog({
     super.key,
     required this.title,
     this.rows = const [],
@@ -373,31 +375,28 @@ class _MessageInfoRows extends StatelessWidget {
         ? '$rawCost (${l10n.contextUsageEstimated})'
         : rawCost;
     final rows = <Widget>[
-      if (elapsed != null) _InfoRow(Symbols.schedule, elapsed),
+      if (elapsed != null) InfoRow(Symbols.schedule, elapsed),
       if (tps != null)
-        _InfoRow(
+        InfoRow(
           Symbols.speed,
           l10n.msgInfoTokensPerSecond(formatTokensPerSecond(tps, context)),
         ),
       if (message.modelId case final model?)
-        _InfoRow(
-          Symbols.psychology,
-          l10n.chatMessageModelMessageModelId(model),
-        ),
+        InfoRow(Symbols.psychology, l10n.chatMessageModelMessageModelId(model)),
       if (message.modelProviderId case final provider?)
-        _InfoRow(
+        InfoRow(
           Symbols.cloud,
           l10n.chatMessageProviderMessageProviderId(provider),
         ),
-      if (total != null) _InfoRow(Symbols.token, l10n.msgInfoTokens(total)),
-      if (cost != null) _InfoRow(Symbols.payments, l10n.msgInfoCost(cost)),
+      if (total != null) InfoRow(Symbols.token, l10n.msgInfoTokens(total)),
+      if (cost != null) InfoRow(Symbols.payments, l10n.msgInfoCost(cost)),
     ];
     // A v2 message is one model step: it starts, then ends with a reason.
     final steps = <Widget>[
       if (message.created != null)
-        _InfoRow(Symbols.play_arrow, l10n.chatMessageStepStarted(1)),
+        InfoRow(Symbols.play_arrow, l10n.chatMessageStepStarted(1)),
       if (message.finish case final finish? when total != null && cost != null)
-        _InfoRow(
+        InfoRow(
           Symbols.check_circle_outline_rounded,
           l10n.chatMessageStepFinished(cost, finish, 1, total),
         ),
@@ -407,7 +406,7 @@ class _MessageInfoRows extends StatelessWidget {
     }
     rows.addAll(steps);
     if (rows.isEmpty) {
-      rows.add(_InfoRow(Symbols.info, l10n.chatMessageMetadataAvailable));
+      rows.add(InfoRow(Symbols.info, l10n.chatMessageMetadataAvailable));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

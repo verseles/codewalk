@@ -1433,4 +1433,102 @@ void main() {
       );
     });
   }
+
+  group('details of a model (#693)', () {
+    final full = ModelEntry(
+      id: 'full',
+      providerId: 'prov',
+      label: 'Full',
+      contextLimit: 200000,
+      outputLimit: 0,
+      inputModalities: const {'text': true, 'image': true, 'audio': false},
+      tools: false,
+    );
+    SessionSelectionState state({bool canChange = true}) =>
+        SessionSelectionState(
+          selection: _selection(_alpha),
+          models: [_alpha, full],
+          providers: const {'prov': 'Provider'},
+          loading: !canChange,
+        );
+    final button = find.byKey(
+      const ValueKey('live-selection-details-model-prov/full'),
+    );
+    final dialog = find.byKey(const ValueKey('model-details'));
+
+    testWidgets('show only what is stated, and pick nothing', (tester) async {
+      for (final size in const [Size(400, 900), Size(800, 900)]) {
+        final (_, handle) = await open(tester, state: state(), size: size);
+        await openPicker(tester);
+        expect(button, findsOneWidget);
+        // The provider and the price are on the row already.
+        expect(
+          find.byKey(const ValueKey('live-selection-details-model-prov/alpha')),
+          findsNothing,
+        );
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        final texts = [
+          for (final text in tester.widgetList<SelectableText>(
+            find.descendant(of: dialog, matching: find.byType(SelectableText)),
+          ))
+            text.data,
+        ];
+        expect(texts, [
+          'Provider: Provider',
+          'Context limit: 200,000 tokens',
+          'Accepts: Text, Image',
+          'Cannot use tools',
+        ]);
+        await tester.tap(find.byKey(const ValueKey('message-info-close')));
+        await tester.pumpAndSettle();
+        expect(row('model-prov/full'), findsOneWidget);
+        expect(switches(handle), isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('leave the long press of the sheet to the favorite', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, state: state(), size: const Size(400, 900));
+      await openPicker(tester);
+      final actions = [
+        for (final widget in tester.widgetList<Semantics>(
+          find.ancestor(of: button, matching: find.byType(Semantics)),
+        ))
+          ...?widget.properties.customSemanticsActions?.keys.map(
+            (action) => action.label,
+          ),
+      ];
+      expect(actions, [l10n.liveModelFavoriteAdd, l10n.modelDetails]);
+      await tester.longPress(button);
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(preferences.favorites(_server), ['prov/full']);
+      semantics.dispose();
+    });
+
+    testWidgets('fit a narrow phone with large text', (tester) async {
+      for (final locale in const [Locale('en'), Locale('ar')]) {
+        await open(
+          tester,
+          state: state(),
+          size: const Size(320, 700),
+          textScale: 2,
+          locale: locale,
+        );
+        await openPicker(tester);
+        final name = tester.getSize(find.text('Full'));
+        expect(name.width, greaterThan(60));
+        expect(tester.getSize(button), const Size(48, 48));
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(dialog, findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
 }

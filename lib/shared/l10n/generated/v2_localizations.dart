@@ -6076,6 +6076,18 @@ abstract class V2Localizations {
   /// **'No quota windows reported.'**
   String get contextUsageQuotaNone;
 
+  /// No description provided for @contextUsagePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get contextUsagePartial;
+
+  /// No description provided for @contextUsageFromCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Input from cache'**
+  String get contextUsageFromCache;
+
   /// No description provided for @contextUsageUnknownCurrency.
   ///
   /// In en, this message translates to:
@@ -7491,6 +7503,54 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Skills'**
   String get composerMentionsSkills;
+
+  /// No description provided for @modelNoTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot use tools'**
+  String get modelNoTools;
+
+  /// No description provided for @modelUsesTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Can use tools'**
+  String get modelUsesTools;
+
+  /// No description provided for @modelInputVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get modelInputVideo;
+
+  /// No description provided for @modelInputText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get modelInputText;
+
+  /// No description provided for @modelAccepts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepts: {kinds}'**
+  String modelAccepts(String kinds);
+
+  /// No description provided for @modelOutputLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Output limit: {tokens} tokens'**
+  String modelOutputLimit(String tokens);
+
+  /// No description provided for @modelContextLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Context limit: {tokens} tokens'**
+  String modelContextLimit(String tokens);
+
+  /// No description provided for @modelDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Model details'**
+  String get modelDetails;
 
   /// Tooltip and screen-reader label for opening the composer effort menu directly (#583)
   ///

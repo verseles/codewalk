@@ -4190,6 +4190,8 @@
   "contextUsageCompacting": "Compacting...",
   "contextUsageQuotaNotExposed": "Quota is not exposed by this harness.",
   "contextUsageQuotaNone": "No quota windows reported.",
+  "contextUsagePartial": "Partial",
+  "contextUsageFromCache": "Input from cache",
   "contextUsageUnknownCurrency": "Unknown currency",
   "updatesCachedInstall": "Update downloaded. Tap to install.",
   "updatesNotificationTitle": "CodeWalk updated",
@@ -5120,6 +5122,35 @@
   "@composerMentionsSkills": {
     "description": "V2 composer commands and mentions (#292) — composerMentionsSkills"
   },
+  "modelNoTools": "Cannot use tools",
+  "modelUsesTools": "Can use tools",
+  "modelInputVideo": "Video",
+  "modelInputText": "Text",
+  "modelAccepts": "Accepts: {kinds}",
+  "@modelAccepts": {
+    "placeholders": {
+      "kinds": {
+        "type": "String"
+      }
+    }
+  },
+  "modelOutputLimit": "Output limit: {tokens} tokens",
+  "@modelOutputLimit": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "modelContextLimit": "Context limit: {tokens} tokens",
+  "@modelContextLimit": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "modelDetails": "Model details",
   "liveSelectionChangeEffort": "Change effort: {variant}",
   "@liveSelectionChangeEffort": {
     "description": "Tooltip and screen-reader label for opening the composer effort menu directly (#583)",

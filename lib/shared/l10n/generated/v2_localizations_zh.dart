@@ -3257,6 +3257,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get contextUsageQuotaNone => '未报告配额窗口。';
 
   @override
+  String get contextUsagePartial => '部分';
+
+  @override
+  String get contextUsageFromCache => '来自缓存的输入';
+
+  @override
   String get contextUsageUnknownCurrency => '未知货币';
 
   @override
@@ -4034,6 +4040,36 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get composerMentionsSkills => '技能';
+
+  @override
+  String get modelNoTools => '不能使用工具';
+
+  @override
+  String get modelUsesTools => '可以使用工具';
+
+  @override
+  String get modelInputVideo => '视频';
+
+  @override
+  String get modelInputText => '文本';
+
+  @override
+  String modelAccepts(String kinds) {
+    return '支持输入：$kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return '输出上限：$tokens 个 token';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return '上下文上限：$tokens 个 token';
+  }
+
+  @override
+  String get modelDetails => '模型详情';
 
   @override
   String liveSelectionChangeEffort(String variant) {

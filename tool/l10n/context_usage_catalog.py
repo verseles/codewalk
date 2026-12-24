@@ -19,6 +19,8 @@ NEW_KEYS = (
     "contextUsageQuotaNotExposed",
     "contextUsageQuotaNone",
     "contextUsageUnknownCurrency",
+    "contextUsageFromCache",
+    "contextUsagePartial",
 )
 
 COPY = {
@@ -41,6 +43,8 @@ COPY = {
         "Quota is not exposed by this harness.",
         "No quota windows reported.",
         "Unknown currency",
+        "Input from cache",
+        "Partial",
     ),
     "pt": (
         "Uso de contexto",
@@ -61,6 +65,8 @@ COPY = {
         "A cota não é exposta por este harness.",
         "Nenhuma janela de cota reportada.",
         "Moeda desconhecida",
+        "Entrada vinda do cache",
+        "Parcial",
     ),
     "es": (
         "Uso de contexto",
@@ -81,6 +87,8 @@ COPY = {
         "Este harness no expone la cuota.",
         "No se informaron ventanas de cuota.",
         "Moneda desconocida",
+        "Entrada desde la caché",
+        "Parcial",
     ),
     "fr": (
         "Utilisation du contexte",
@@ -101,6 +109,8 @@ COPY = {
         "Le quota n’est pas exposé par ce harness.",
         "Aucune fenêtre de quota signalée.",
         "Devise inconnue",
+        "Entrée issue du cache",
+        "Partiel",
     ),
     "de": (
         "Kontextnutzung",
@@ -121,6 +131,8 @@ COPY = {
         "Kontingent wird von diesem Harness nicht bereitgestellt.",
         "Keine Kontingentfenster gemeldet.",
         "Unbekannte Währung",
+        "Eingabe aus dem Cache",
+        "Unvollständig",
     ),
     "it": (
         "Uso del contesto",
@@ -141,6 +153,8 @@ COPY = {
         "La quota non è esposta da questo harness.",
         "Nessuna finestra di quota segnalata.",
         "Valuta sconosciuta",
+        "Input dalla cache",
+        "Parziale",
     ),
     "ru": (
         "Использование контекста",
@@ -161,6 +175,8 @@ COPY = {
         "Квота не предоставляется этим harness.",
         "Окна квот не переданы.",
         "Неизвестная валюта",
+        "Ввод из кэша",
+        "Неполная сумма",
     ),
     "ja": (
         "コンテキスト使用量",
@@ -181,6 +197,8 @@ COPY = {
         "このハーネスではクォータが公開されていません。",
         "報告されたクォータウィンドウはありません。",
         "不明な通貨",
+        "キャッシュからの入力",
+        "一部のみ",
     ),
     "ko": (
         "컨텍스트 사용량",
@@ -201,6 +219,8 @@ COPY = {
         "이 하네스는 할당량을 제공하지 않습니다.",
         "보고된 할당량 기간이 없습니다.",
         "알 수 없는 통화",
+        "캐시에서 온 입력",
+        "일부만",
     ),
     "zh": (
         "上下文使用量",
@@ -221,6 +241,8 @@ COPY = {
         "此运行环境未提供配额信息。",
         "未报告配额窗口。",
         "未知货币",
+        "来自缓存的输入",
+        "部分",
     ),
     "hi": (
         "संदर्भ उपयोग",
@@ -241,6 +263,8 @@ COPY = {
         "यह हार्नेस कोटा प्रदान नहीं करता।",
         "कोई कोटा विंडो रिपोर्ट नहीं की गई।",
         "अज्ञात मुद्रा",
+        "कैश से आया इनपुट",
+        "आंशिक",
     ),
     "bn": (
         "প্রসঙ্গ ব্যবহার",
@@ -261,6 +285,8 @@ COPY = {
         "এই হারনেস কোটা প্রদান করে না।",
         "কোনো কোটা উইন্ডো রিপোর্ট করা হয়নি।",
         "অজানা মুদ্রা",
+        "ক্যাশ থেকে ইনপুট",
+        "আংশিক",
     ),
     "ar": (
         "استخدام السياق",
@@ -281,6 +307,8 @@ COPY = {
         "لا يوفر هذا الـ harness بيانات الحصة.",
         "لم يتم الإبلاغ عن نوافذ حصة.",
         "عملة غير معروفة",
+        "الإدخال من الذاكرة المؤقتة",
+        "جزئي",
     ),
     "ur": (
         "سیاق و سباق کا استعمال",
@@ -301,5 +329,7 @@ COPY = {
         "یہ ہارنس کوٹہ فراہم نہیں کرتا۔",
         "کوئی کوٹہ ونڈو رپورٹ نہیں ہوئی۔",
         "نامعلوم کرنسی",
+        "کیش سے آیا اِن پٹ",
+        "جزوی",
     ),
 }

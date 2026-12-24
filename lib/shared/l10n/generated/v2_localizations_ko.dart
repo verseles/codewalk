@@ -3316,6 +3316,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get contextUsageQuotaNone => '보고된 할당량 기간이 없습니다.';
 
   @override
+  String get contextUsagePartial => '일부만';
+
+  @override
+  String get contextUsageFromCache => '캐시에서 온 입력';
+
+  @override
   String get contextUsageUnknownCurrency => '알 수 없는 통화';
 
   @override
@@ -4104,6 +4110,36 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get composerMentionsSkills => '스킬';
+
+  @override
+  String get modelNoTools => '도구를 사용할 수 없음';
+
+  @override
+  String get modelUsesTools => '도구를 사용할 수 있음';
+
+  @override
+  String get modelInputVideo => '동영상';
+
+  @override
+  String get modelInputText => '텍스트';
+
+  @override
+  String modelAccepts(String kinds) {
+    return '지원 입력: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return '출력 한도: $tokens 토큰';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return '컨텍스트 한도: $tokens 토큰';
+  }
+
+  @override
+  String get modelDetails => '모델 세부정보';
 
   @override
   String liveSelectionChangeEffort(String variant) {

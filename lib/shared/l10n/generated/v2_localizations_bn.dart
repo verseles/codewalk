@@ -3459,6 +3459,12 @@ class V2LocalizationsBn extends V2Localizations {
   String get contextUsageQuotaNone => 'কোনো কোটা উইন্ডো রিপোর্ট করা হয়নি।';
 
   @override
+  String get contextUsagePartial => 'আংশিক';
+
+  @override
+  String get contextUsageFromCache => 'ক্যাশ থেকে ইনপুট';
+
+  @override
   String get contextUsageUnknownCurrency => 'অজানা মুদ্রা';
 
   @override
@@ -4281,6 +4287,36 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'স্কিল';
+
+  @override
+  String get modelNoTools => 'টুল ব্যবহার করতে পারে না';
+
+  @override
+  String get modelUsesTools => 'টুল ব্যবহার করতে পারে';
+
+  @override
+  String get modelInputVideo => 'ভিডিও';
+
+  @override
+  String get modelInputText => 'টেক্সট';
+
+  @override
+  String modelAccepts(String kinds) {
+    return 'গ্রহণ করে: $kinds';
+  }
+
+  @override
+  String modelOutputLimit(String tokens) {
+    return 'আউটপুট সীমা: $tokens টোকেন';
+  }
+
+  @override
+  String modelContextLimit(String tokens) {
+    return 'কনটেক্সট সীমা: $tokens টোকেন';
+  }
+
+  @override
+  String get modelDetails => 'মডেলের বিবরণ';
 
   @override
   String liveSelectionChangeEffort(String variant) {
