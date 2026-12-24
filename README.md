@@ -158,7 +158,7 @@ See how much you have left before you start a long task. CodeWalk finds the logi
 - **Subscriptions:** Codex (ChatGPT), Claude Code, Gemini and Claude/GPT (both groups reported by the Antigravity CLI on the server), GitHub Copilot, and OpenCode Go.
 - **Balances:** OpenRouter, DeepSeek, and OpenCode Zen.
 
-In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Settings > Appearance chooses whether the bars show what you used or what is left, in blocks or as one continuous bar. Each conversation also shows how full its context is.
+In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Settings > Appearance chooses whether the bars show what you used or what is left, in blocks or as one continuous bar. Each conversation also shows how full its context is, what it cost, and how much came from the cache.
 
 ### Voice
 
@@ -166,14 +166,16 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 - **Or with a local model** on Android, macOS, Linux, and Windows: `tinyasr` writes while you speak, in 78 languages, from a download of about 35 MB; Parakeet v3 (466 MB) makes fewer mistakes and writes when you stop. Your voice never leaves the device.
 - **Teach it your words** with a dictionary, such as "comete" → "commit". This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
 - **Or with an online service**: OpenAI, Groq, NVIDIA, or your own OpenAI-compatible server, with your key kept in the device's secure storage.
+- **Car mode.** Talk to your agent and hear its answers while you drive, with one large button.
 - **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, or NVIDIA NIM service. Not available in the browser.
 
 ### Conversations
 
 - **Live timeline.** Replies stream in while tool calls, shell commands, and reasoning stay as one-line summaries you can open.
 - **Steer or queue.** Send a message into the running turn, or hold Send to make it wait until the turn ends.
-- **Permissions and questions.** Answer the agent's requests from any device, or turn on auto-approve for a conversation.
-- **Subagents and shells.** See what is running and what finished, read the output, and stop what you don't need.
+- **Images and videos.** See the screenshots its tools return and the pictures and videos it generates, then save or share them.
+- **Permissions and questions.** See the whole command and every argument, answer from any device, or turn on auto-approve for a conversation.
+- **Subagents and shells.** See what is running and what finished, read the output, answer their requests from the main conversation, and stop what you don't need.
 - **Undo, rewind, and fork.** Step back, edit an earlier prompt, or branch from any message. Compact long conversations to free context.
 - **Side questions.** Type `/btw` to ask about the conversation without adding to it.
 - **Share and forward.** Share a message as an image, quote part of it, or forward several messages to other conversations.
@@ -181,14 +183,16 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 ### Composer
 
 - **Commands and mentions.** `/` runs commands and skills; `@` references files, agents, and skills.
-- **Models and agents.** Switch model, effort, and agent in the composer, and keep favorites on top.
+- **Models and agents.** Switch model, effort, and agent in the composer, keep favorites on top, and see each model's limits and accepted files before you pick it.
 - **Attachments.** Add images, files, audio, or a location.
 - **Goals.** Give the agent an objective and it keeps working, round after round, until it is met; see its state on the + button, and pause, resume or clear it.
 - **Quick replies.** Save the prompts you repeat, each with its own agent and model if you want.
 
 ### Projects
 
-- **Files.** Browse the project, find a file by name (`Ctrl/⌘+P`), and open the paths an answer mentions at the right line.
+- **Files.** Browse the project, find a file by name (`Ctrl/⌘+P`), and open the paths an answer mentions at the right line. View pictures and listen to audio, and open, save or share any file, from PDFs to APKs.
+- **Changes.** See every changed file, uncommitted or on the branch, with its diff (OpenCode).
+- **Manage the server.** On OpenCode, see scheduled automations, MCP servers and the approvals you saved, and pause, connect or revoke them.
 - **Editor.** Make small edits to text files up to 64 KB, with tabs and syntax highlighting.
 - **Terminal.** Open the project's terminal, with extra keys on phones, or type `!` to run one command.
 - **Several projects and servers.** Conversations are grouped by project, with tabs if you want them, and you can switch servers at any time.
@@ -201,7 +205,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 ### Not available yet
 
-iOS, notifications while CodeWalk is not running, session export, a visual diff, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
+iOS, notifications while CodeWalk is not running, session export, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
 
 ## Tell Your Agent What CodeWalk Shows
 
