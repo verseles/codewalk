@@ -165,7 +165,7 @@ class McpSignInController extends ChangeNotifier {
         final signedIn = await this.signedIn();
         if (_disposed) return;
         if (signedIn == null) {
-          _schedule();
+          _overdue ? _end(McpSignInStep.expired) : _schedule();
         } else {
           _end(signedIn ? McpSignInStep.done : McpSignInStep.failed);
         }

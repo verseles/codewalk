@@ -98,6 +98,21 @@ void main() {
     expect(port.sent, ['sign-in docs']);
   });
 
+  testWidgets('one the server forgot is not asked about for ever', (
+    tester,
+  ) async {
+    port.state = McpSignInState.gone;
+    signedIn = null;
+    final controller = start();
+    await tester.pump(const Duration(minutes: 12));
+    await tester.pump(const Duration(seconds: 2));
+    expect(controller.step, McpSignInStep.expired);
+    final reads = port.stateReads;
+    await tester.pump(const Duration(minutes: 5));
+    expect(port.stateReads, reads);
+    controller.dispose();
+  });
+
   testWidgets('failures and the end of its time', (tester) async {
     for (final (state, step) in [
       (McpSignInState.failed, McpSignInStep.failed),
