@@ -179,6 +179,7 @@ UsageObservation? codexUsage(
       limit: jsonCount(usage['modelContextWindow']),
       measurement: const OpenValue.known(ContextMeasurement.measured),
       modelId: modelId,
+      tokens: last == null ? null : codexTokens(last),
     ),
     cumulative: true,
     aggregationKey: 'thread',

@@ -558,6 +558,9 @@ void main() {
         find.byKey(const ValueKey('context-usage-popover')),
         findsOneWidget,
       );
+      // 6,000 of the 78,000 tokens of input came from the cache (#696).
+      expect(find.text('Input from cache'), findsOneWidget);
+      expect(find.text('8%'), findsOneWidget);
       expect(find.text('88%'), findsOneWidget);
       expect(find.text('88,000'), findsOneWidget);
       expect(find.text(r'$0.4200'), findsOneWidget);
@@ -631,6 +634,98 @@ void main() {
       }
       expect(find.byKey(const ValueKey('turn-menu-compact')), findsOneWidget);
     }
+  });
+
+  testWidgets('the cost of the sub-agents is read as the panel opens (#696)', (
+    tester,
+  ) async {
+    final rig = _UsageRig(
+      tester,
+      usageCapabilities: openCodeUsageCapabilities('2.0.22'),
+    );
+    addTearDown(rig.dispose);
+    await rig.start();
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(rig.buildApp(width: 900));
+    final knob = find.byKey(const ValueKey('workspace-pinned-contextUsage'));
+    final line = find.byKey(const ValueKey('context-usage-subagent-cost'));
+    Future<void> toggle() async {
+      await tester.tap(knob);
+      await tester.pumpAndSettle();
+    }
+
+    void work(List<WorkItem> items) => rig.handle.emit(
+      SessionLiveView(
+        session: rig.ref,
+        phase: SessionLivePhase.live,
+        state: liveState(rig.ref, work: items),
+      ),
+    );
+    final reads = rig.handle.subagentCosts;
+
+    // Without a sub-agent there is nothing to ask.
+    work(const []);
+    await tester.pumpAndSettle();
+    await toggle();
+    expect(reads, isEmpty);
+    await toggle();
+
+    final child = SessionRef(rig.ref.host, rig.ref.harness, 'ses_child');
+    work([
+      WorkItem(
+        id: const WorkId('w'),
+        owner: SessionOwner(child, origin: rig.ref),
+        child: child,
+        parent: rig.ref,
+        status: const OpenValue.known(WorkStatus.running),
+        completionScope: const OpenValue.known(CompletionScope.child),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    await toggle();
+    expect(reads, hasLength(1));
+    expect(line, findsNothing);
+    // Closed before the answer: it is dropped, and the next opening asks.
+    await toggle();
+    expect(reads.single.wanted(), isFalse);
+    await toggle();
+    expect(reads, hasLength(2));
+    reads.first.answer.complete(Cost(amount: 9, currency: 'USD'));
+    await tester.pumpAndSettle();
+    expect(line, findsNothing);
+    // Nothing but a part that adds up to zero is no value either.
+    reads.last.answer.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(line, findsNothing);
+    await toggle();
+    await toggle();
+    reads.last.answer.complete(
+      Cost(amount: 0.0123, currency: 'USD', partial: true),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: line, matching: find.text('Sub-agents (Partial)')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: line, matching: find.text(r'$0.0123')),
+      findsOneWidget,
+    );
+    // The session's own cost stays as it was.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('context-usage-metric-cost')),
+        matching: find.text('—'),
+      ),
+      findsOneWidget,
+    );
+    // A moment later the value is still good.
+    await toggle();
+    await toggle();
+    expect(line, findsOneWidget);
+    expect(reads, hasLength(3));
   });
 
   testWidgets('unpinned wide overflow action opens bounded dialog', (

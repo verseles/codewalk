@@ -48,6 +48,69 @@ void main() {
       expect(view.quotas, isEmpty);
     });
 
+    test('the share of the input from the cache (#696)', () {
+      num? share(num? input, num? read, num? write) => TokenBreakdown(
+        input: input,
+        cacheRead: read,
+        cacheWrite: write,
+      ).cacheReadPercent;
+      expect(share(500, 400, 100), 40);
+      expect(share(0, 10, 0), 100);
+      // Only a full hit reads 100.
+      expect(share(4, 9996, 0), 99.9);
+      expect(share(100, 9900, 0), 99);
+      expect(share(12, 988, 0), 99);
+      // The cache was only written.
+      expect(share(10, 0, 90), 0);
+      // Not reported, which some harnesses tell with zeros.
+      expect(share(10, 0, 0), isNull);
+      expect(share(0, 0, 0), isNull);
+      expect(share(null, 1, 1), isNull);
+      expect(share(1, null, 1), isNull);
+      expect(share(1, 1, null), isNull);
+    });
+
+    test('a meter without tokens takes those of the newest turn (#696)', () {
+      UsageObservation meter({TokenBreakdown? own, TokenBreakdown? total}) =>
+          UsageObservation(
+            id: 'context',
+            owner: owner,
+            scope: const OpenValue.known(UsageScope.session),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: t0,
+            tokens: total,
+            context: ContextMeter(
+              used: 10,
+              measurement: const OpenValue.known(ContextMeasurement.measured),
+              tokens: own,
+            ),
+          );
+      UsageObservation turn(int input, {int at = 0, bool whole = false}) =>
+          UsageObservation(
+            id: 'turn$input',
+            owner: owner,
+            scope: const OpenValue.known(UsageScope.turn),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: t0.add(Duration(seconds: at)),
+            cumulative: whole,
+            tokens: TokenBreakdown(input: input),
+          );
+      num? input(List<UsageObservation> usage) => resolveSessionUsage(
+        usage: usage,
+        capabilities: nativeCaps(),
+        hasMoreHistory: false,
+      ).contextTokens?.input;
+      final turns = [turn(1), turn(2, at: 5), turn(3, at: 9, whole: true)];
+      expect(input([meter(), ...turns]), 2);
+      expect(input([meter()]), isNull);
+      final total = TokenBreakdown(input: 7);
+      expect(input([meter(total: total), ...turns]), 7);
+      expect(
+        input([meter(own: TokenBreakdown(input: 8), total: total), ...turns]),
+        8,
+      );
+    });
+
     test('measured zero is distinct from unknown', () {
       final meterObs = UsageObservation(
         id: 'context-occupancy',

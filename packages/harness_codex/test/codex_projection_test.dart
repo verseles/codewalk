@@ -53,6 +53,10 @@ void main() {
       (600, 400, 40),
     );
     expect((usage.context!.used, usage.context!.limit), (1050, 258400));
+    // After two requests the totals are of both, the context of the last.
+    final two = Replay('patch').state.usage.single;
+    expect((two.tokens!.input, two.context!.tokens!.input), (1200, 600));
+    expect(two.context!.tokens!.cacheReadPercent, 40);
     // It grew word by word, never backwards.
     final texts = [
       for (final state in replay.states)

@@ -98,6 +98,14 @@ SessionSummary projectOpenCodeSession(Object? value, HarnessRef harness) {
     createdAt: created,
     outcome: outcome,
     archivedAt: _optionalEpoch(time['archived']),
+    cost: switch (data['cost']) {
+      final num amount when amount.isFinite && amount >= 0 => Cost(
+        amount: amount,
+        currency: 'USD',
+        cumulative: true,
+      ),
+      _ => null,
+    },
   );
 }
 

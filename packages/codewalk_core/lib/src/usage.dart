@@ -28,6 +28,21 @@ final class TokenBreakdown {
   final num? reasoning;
   final num? cacheRead;
   final num? cacheWrite;
+
+  /// How much of the input came from the cache, in percent (#696): whole,
+  /// except between 99 and 100, where one decimal is kept and rounded down,
+  /// so only a full hit reads 100. Null when a part is unknown, or when no
+  /// cache was read or written: a harness without one also reports zeros.
+  num? get cacheReadPercent {
+    final (fresh, read, written) = (input, cacheRead, cacheWrite);
+    if (fresh == null || read == null || written == null) return null;
+    if (read + written <= 0) return null;
+    final percent = read / (fresh + read + written) * 100;
+    if (!percent.isFinite) return null;
+    return percent >= 99 && percent < 100
+        ? (percent * 10).floor() / 10
+        : percent.round();
+  }
 }
 
 /// Currency and amount are observations, not values inferred from a model.
@@ -58,6 +73,7 @@ final class ContextMeter {
     required this.measurement,
     this.modelId,
     this.modelProviderId,
+    this.tokens,
   }) {
     _nonNegative(used, 'used');
     _nonNegative(limit, 'limit');
@@ -70,6 +86,10 @@ final class ContextMeter {
   final OpenValue<ContextMeasurement> measurement;
   final String? modelId;
   final String? modelProviderId;
+
+  /// The parts of the request the meter measured (#696), where the harness
+  /// also reports totals of the whole session.
+  final TokenBreakdown? tokens;
 }
 
 /// Native windows may report more than 100 percent and omit their reset time.

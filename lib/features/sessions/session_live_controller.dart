@@ -294,6 +294,8 @@ class SessionLiveController extends ChangeNotifier
   @override
   Map<String, Capability> get usageCapabilities =>
       _handle?.usageCapabilities ?? const {};
+  @override
+  SessionLiveHandle? get usageHandle => _handle;
 
   /// Explicit Stop for harness-observed background work; null when the
   /// harness offers none.
@@ -437,6 +439,7 @@ class SessionLiveController extends ChangeNotifier
   );
 
   /// True once disposed; a disposed view is never shown again.
+  @override
   bool get disposed => _disposed;
   final SessionLiveDirectory directory;
 

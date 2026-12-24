@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net_io.dart';
@@ -960,6 +961,146 @@ void main() {
         throwsA(failure(OpenCodeSessionReadFailure.invalidRequest)),
       );
       reader.dispose();
+    });
+  });
+
+  test('what a session spent is read, or unknown (#696)', () async {
+    final transport = TestTransport(
+      (_, _) => response(
+        page([
+          {...row('ses_a'), 'cost': 0.25},
+          {...row('ses_b'), 'cost': 0},
+          row('ses_c'),
+          {...row('ses_d'), 'cost': -1},
+          {...row('ses_e'), 'cost': '1'},
+        ]),
+      ),
+    );
+    final reader = OpenCodeSessionReader(transport, harness: harness);
+    final sessions = (await reader.listSessions(SessionQuery())).items;
+    expect(sessions.map((s) => s.cost?.amount), [0.25, 0, null, null, null]);
+    expect(sessions.first.cost!.currency, 'USD');
+    reader.dispose();
+  });
+
+  group('the cost of the sub-agents (#696)', () {
+    /// Children by parent, answered as the server pages them.
+    ({
+      OpenCodeSessionReader reader,
+      TestTransport transport,
+      int Function() peak,
+    })
+    tree(
+      Map<String, List<Object?>> children, {
+      Set<String> broken = const {},
+      Map<String, List<Object?>> second = const {},
+    }) {
+      var open = 0, peak = 0;
+      final transport = TestTransport((request, _) async {
+        final query = Uri.parse(request.path).queryParameters;
+        peak = max(peak, ++open);
+        await Future<void>.delayed(Duration.zero);
+        open--;
+        if (query['cursor'] case final cursor?) {
+          return response(page(second[cursor]!));
+        }
+        final parent = query['parentID']!;
+        if (broken.contains(parent)) throw StateError('offline');
+        return response(
+          page(
+            children[parent] ?? const [],
+            next: second.containsKey(parent) ? parent : null,
+          ),
+        );
+      });
+      return (
+        reader: OpenCodeSessionReader(transport, harness: harness),
+        transport: transport,
+        peak: () => peak,
+      );
+    }
+
+    Map<String, Object?> child(String id, String parent, [num? cost]) => {
+      ...row(id),
+      'parentID': parent,
+      'cost': ?cost,
+    };
+    Future<Cost?> read(
+      OpenCodeSessionReader reader, {
+      bool Function()? wanted,
+      int requests = 60,
+      int sessions = 200,
+    }) => readOpenCodeSubagentCost(
+      reader,
+      ref('ses_root'),
+      wanted: wanted ?? () => true,
+      maxRequests: requests,
+      maxSessions: sessions,
+    );
+
+    test('adds every depth and page once', () async {
+      final it = tree(
+        {
+          'ses_root': [
+            child('ses_a', 'ses_root', 1),
+            child('ses_b', 'ses_root', 2),
+          ],
+          'ses_a': [child('ses_c', 'ses_a', 4)],
+          'ses_c': [child('ses_d', 'ses_c', 8)],
+        },
+        second: {
+          'ses_root': [
+            child('ses_b', 'ses_root', 2),
+            child('ses_e', 'ses_root', 16),
+          ],
+        },
+      );
+      final cost = (await read(it.reader))!;
+      expect((cost.amount, cost.partial), (31, false));
+    });
+
+    test('says when a part of it is not known', () async {
+      final children = {
+        'ses_root': [
+          child('ses_a', 'ses_root', 1),
+          child('ses_b', 'ses_root', 2),
+        ],
+      };
+      final failed = (await read(tree(children, broken: {'ses_a'}).reader))!;
+      expect((failed.amount, failed.partial), (3, true));
+      final unstated = await read(
+        tree({
+          'ses_root': [child('ses_a', 'ses_root')],
+        }).reader,
+      );
+      expect((unstated!.amount, unstated.partial), (0, true));
+      final budget = tree(children);
+      expect((await read(budget.reader, requests: 2))!.partial, isTrue);
+      expect(budget.transport.requests, hasLength(2));
+      final crowd = (await read(tree(children).reader, sessions: 1))!;
+      expect((crowd.amount, crowd.partial), (1, true));
+      // Nothing at all: no value, not a zero.
+      expect(await read(tree(children, broken: {'ses_root'}).reader), isNull);
+    });
+
+    test('asks for four lists at a time, and stops when closed', () async {
+      final many = {
+        'ses_root': [
+          for (var i = 0; i < 12; i++) child('ses_$i', 'ses_root', 1),
+        ],
+      };
+      final it = tree(many);
+      expect((await read(it.reader))!.amount, 12);
+      expect(it.peak(), 4);
+      final closed = tree(many);
+      expect(
+        await read(
+          closed.reader,
+          wanted: () => closed.transport.requests.length < 5,
+        ),
+        isNull,
+      );
+      expect(closed.transport.requests, hasLength(5));
     });
   });
 }

@@ -11,6 +11,15 @@ abstract interface class SessionUsageSource {
   Map<String, Capability> get usageCapabilities;
 }
 
+/// A session whose sub-agents' spending can be read (#696). It is never part
+/// of the session's own cost.
+abstract interface class SessionSubagentCostSource {
+  /// What every sub-agent, at any depth, spent, `partial` when some of it is
+  /// not known; null when nothing could be read. Stops asking once [wanted]
+  /// says no.
+  Future<Cost?> subagentCost({required bool Function() wanted});
+}
+
 extension SessionLiveUsage on SessionLiveHandle {
   Map<String, Capability> get usageCapabilities {
     final handle = this;

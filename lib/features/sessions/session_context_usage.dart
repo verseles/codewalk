@@ -15,6 +15,7 @@ import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
 import '../quotas/quota_bar.dart';
 import 'session_live_controller.dart';
+import 'session_subagent_capsule.dart' show subagentWork;
 
 const _unknownDash = '—';
 
@@ -267,7 +268,7 @@ Future<void> showContextUsageDialog(
 
 /// Shared session context-usage details panel (grid, token breakdown,
 /// compaction explanation, full-width Compact now row, and quota footer).
-class ContextUsagePanel extends StatelessWidget {
+class ContextUsagePanel extends StatefulWidget {
   const ContextUsagePanel({
     super.key,
     required this.live,
@@ -287,7 +288,31 @@ class ContextUsagePanel extends StatelessWidget {
   final bool keepQuotasFresh;
 
   @override
+  State<ContextUsagePanel> createState() => _ContextUsagePanelState();
+}
+
+class _ContextUsagePanelState extends State<ContextUsagePanel> {
+  @override
+  void initState() {
+    super.initState();
+    // Read once for each opening (#696), and only with a sub-agent to ask
+    // about. A closed panel stops it.
+    final live = widget.live;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || live.disposed || subagentWork(live.state).isEmpty) return;
+      unawaited(live.refreshSubagentCost(wanted: () => mounted));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ContextUsagePanel(
+      :live,
+      :actionContext,
+      :onDismiss,
+      :trailingHeader,
+      :keepQuotasFresh,
+    ) = widget;
     return ListenableBuilder(
       listenable: Listenable.merge([live, live.turn]),
       builder: (context, _) {
@@ -379,6 +404,17 @@ class ContextUsagePanel extends StatelessWidget {
                 ),
               ],
             ),
+            if (live.subagentCost case final spent?
+                when view.supportsCost && (spent.amount ?? 0) > 0) ...[
+              const SizedBox(height: 10),
+              _UsageRow(
+                key: const ValueKey('context-usage-subagent-cost'),
+                label: spent.partial
+                    ? '${l10n.liveSubagentsTitle} (${l10n.contextUsagePartial})'
+                    : l10n.liveSubagentsTitle,
+                value: formatUsageCost(spent, locale, l10n),
+              ),
+            ],
             if (view.supportsTokens && view.contextTokens != null) ...[
               const SizedBox(height: 10),
               _TokenBreakdownList(
@@ -637,42 +673,65 @@ class _TokenBreakdownList extends StatelessWidget {
   String _fmt(num? value) =>
       value == null ? _unknownDash : formatUsageCount(value, locale);
 
+  /// Not [formatUsageCount], which would round 99.9 up to a full hit.
+  String _decimal(num value) {
+    try {
+      return NumberFormat.decimalPattern(locale.toLanguageTag()).format(value);
+    } on ArgumentError {
+      return '$value';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final rows = <(String, String)>[
       (l10n.contextUsageInput, _fmt(tokens.input)),
       (l10n.contextUsageOutput, _fmt(tokens.output)),
       (l10n.contextUsageReasoning, _fmt(tokens.reasoning)),
       (l10n.contextUsageCacheRead, _fmt(tokens.cacheRead)),
       (l10n.contextUsageCacheWrite, _fmt(tokens.cacheWrite)),
+      if (tokens.cacheReadPercent case final percent?)
+        (l10n.contextUsageFromCache, '${_decimal(percent)}%'),
     ];
     return Column(
       key: const ValueKey('context-usage-breakdown'),
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (label, value) in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(value, style: theme.textTheme.bodySmall),
-                ),
-              ],
+          _UsageRow(label: label, value: value),
+      ],
+    );
+  }
+}
+
+class _UsageRow extends StatelessWidget {
+  const _UsageRow({super.key, required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-      ],
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(value, style: theme.textTheme.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 }

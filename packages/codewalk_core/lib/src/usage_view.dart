@@ -45,7 +45,8 @@ final class SessionUsageView {
   final String? contextModelId;
   final String? contextModelProviderId;
 
-  /// Token breakdown of the active context step when `usage.tokens` is available.
+  /// Token breakdown of the active context step, or of the last turn where the
+  /// harness counts no steps, when `usage.tokens` is available.
   final TokenBreakdown? contextTokens;
 
   /// Authoritative session cost when `usage.cost` is available and known.
@@ -124,7 +125,20 @@ SessionUsageView resolveSessionUsage({
         contextMeasurement = meter.measurement;
         contextModelId = meter.modelId;
         contextModelProviderId = meter.modelProviderId;
-        contextTokens = supportsTokens ? meterObs.tokens : null;
+        // A harness that measures the context apart from its tokens tells
+        // them of each turn: the newest turn's stand for it (#696).
+        contextTokens = !supportsTokens
+            ? null
+            : meter.tokens ??
+                  meterObs.tokens ??
+                  _newestMatching(
+                    list,
+                    (o) =>
+                        o.tokens != null &&
+                        o.context == null &&
+                        !o.cumulative &&
+                        o.scope.known == UsageScope.turn,
+                  )?.tokens;
 
         final declaredLimit = meter.limit;
         if (declaredLimit != null && declaredLimit > 0) {

@@ -74,6 +74,7 @@ export 'src/plan_projection.dart';
 export 'src/revert_projection.dart' hide openCodeStagedRevert;
 export 'src/session_lifecycle_projection.dart';
 export 'src/step_usage_projection.dart';
+export 'src/subagent_cost.dart';
 export 'src/usage_capabilities.dart';
 export 'src/usage_limits_client.dart';
 export 'src/usage_series.dart';

@@ -31,6 +31,7 @@ class LiveHandle
         SessionShellRunSource,
         SessionPlanSource,
         SessionUsageSource,
+        SessionSubagentCostSource,
         SessionProjectFilesSource,
         SessionProjectChangesSource,
         SessionSideQuestionSource,
@@ -68,6 +69,16 @@ class LiveHandle
   Map<String, Capability> planCapabilities;
   @override
   Map<String, Capability> usageCapabilities;
+
+  /// The reads of the sub-agents' cost, answered by the test.
+  final subagentCosts = <({Completer<Cost?> answer, bool Function() wanted})>[];
+  @override
+  Future<Cost?> subagentCost({required bool Function() wanted}) {
+    final answer = Completer<Cost?>();
+    subagentCosts.add((answer: answer, wanted: wanted));
+    return answer.future;
+  }
+
   ProjectFiles? projectFilesPort;
   @override
   ProjectFiles? projectFiles(String root) =>

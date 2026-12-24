@@ -44,7 +44,8 @@ final class OpenCodeLiveHandle
         SessionProjectChangesSource,
         SessionOutputMediaSource,
         SessionPlanSource,
-        SessionUsageSource {
+        SessionUsageSource,
+        SessionSubagentCostSource {
   OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
   final OpenCodeProfileSlot _slot;
 
@@ -199,6 +200,18 @@ final class OpenCodeLiveHandle
     }
     _cachedUsageCapabilitiesVersion = version;
     return _cachedUsageCapabilities = openCodeUsageCapabilities(version);
+  }
+
+  @override
+  Future<Cost?> subagentCost({required bool Function() wanted}) async {
+    final reader = _closed ? null : _slot.composerReader;
+    return reader == null
+        ? null
+        : readOpenCodeSubagentCost(
+            reader,
+            session,
+            wanted: () => !_closed && wanted(),
+          );
   }
 
   String? _cachedPlanCapabilitiesVersion;

@@ -100,6 +100,7 @@ final class SessionSummary {
     this.outcome,
     this.view,
     this.archivedAt,
+    this.cost,
   });
   final SessionInfo info;
   final ExecutionState? execution;
@@ -119,6 +120,10 @@ final class SessionSummary {
 
   /// When the session was archived, when the record says it was.
   final DateTime? archivedAt;
+
+  /// What the session itself spent so far, without its sub-agents (#696),
+  /// when the record says so.
+  final Cost? cost;
 }
 
 /// How a session's last run ended.
