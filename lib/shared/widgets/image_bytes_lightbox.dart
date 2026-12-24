@@ -44,6 +44,7 @@ class ImageLightboxScaffold extends StatelessWidget {
     this.subtitle,
     this.onOpenExternal,
     this.openExternalTooltip,
+    this.actions = const [],
     required this.body,
   });
 
@@ -51,6 +52,9 @@ class ImageLightboxScaffold extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onOpenExternal;
   final String? openExternalTooltip;
+
+  /// More actions, at the end of the bar.
+  final List<Widget> actions;
   final Widget body;
 
   @override
@@ -94,6 +98,7 @@ class ImageLightboxScaffold extends StatelessWidget {
                   icon: const Icon(Symbols.open_in_new),
                   onPressed: onOpenExternal,
                 ),
+              ...actions,
             ],
           ),
           body: SafeArea(child: body),
@@ -184,6 +189,7 @@ class ImageBytesLightbox extends StatelessWidget {
     this.probedDimensions,
     this.onOpenExternal,
     this.openExternalTooltip,
+    this.actions = const [],
   });
 
   final String title;
@@ -193,12 +199,14 @@ class ImageBytesLightbox extends StatelessWidget {
   final ({int width, int height})? probedDimensions;
   final FutureOr<void> Function()? onOpenExternal;
   final String? openExternalTooltip;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => ImageLightboxScaffold(
     title: title,
     subtitle: formatAttachmentBytes(sizeBytes ?? bytes.length),
     openExternalTooltip: openExternalTooltip,
+    actions: actions,
     onOpenExternal: onOpenExternal == null
         ? null
         : () => unawaited(Future.sync(onOpenExternal!)),

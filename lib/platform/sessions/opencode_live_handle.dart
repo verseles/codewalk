@@ -7,6 +7,7 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../../shared/sessions/session_output_media.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
 import '../../shared/sessions/session_project_changes.dart';
@@ -21,6 +22,7 @@ import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/sessions/session_usage.dart';
 import 'opencode_command_lane.dart';
 import 'opencode_profile_slot.dart';
+import 'opencode_project_files.dart';
 
 /// One live session's lease on an [OpenCodeProfileSlot]. It only delegates to
 /// the slot, and lives in its own file so the slot stays below the
@@ -40,6 +42,7 @@ final class OpenCodeLiveHandle
         SessionProjectFilesSource,
         SessionProjectFileWriteSource,
         SessionProjectChangesSource,
+        SessionOutputMediaSource,
         SessionPlanSource,
         SessionUsageSource {
   OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
@@ -229,6 +232,28 @@ final class OpenCodeLiveHandle
     }
     _cachedFileCapabilitiesVersion = version;
     return _cachedFileCapabilities = openCodeFileCapabilities(version);
+  }
+
+  @override
+  Map<String, Capability> get mediaCapabilities =>
+      _closed ? const {} : openCodeMediaCapabilities(_slot.version);
+
+  @override
+  OutputMediaFile? outputMediaFile(AttachmentRef ref) {
+    final path = _closed ? null : openCodeGeneratedPath(ref);
+    if (path == null) return null;
+    final place = openCodeOutputPlace(
+      path,
+      project: _slot.view(session).state?.info?.project?.canonicalDirectory,
+      temporary: _slot.attachments?.temporaryPath,
+    );
+    if (place == null) return null;
+    final files = place.inProject
+        ? projectFiles(place.root)
+        : _slot.files.forRoot(place.root, usable: () => !_closed);
+    return files == null
+        ? null
+        : (files: files, path: place.path, inProject: place.inProject);
   }
 
   /// One port per project root, so its readers keep the same object.

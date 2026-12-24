@@ -68,6 +68,15 @@ abstract final class FileCapabilities {
   static const keys = <String>[write, export];
 }
 
+/// Canonical capability keys for what the agent's work produced (#695).
+abstract final class MediaCapabilities {
+  /// The pictures tools return and the files a generation saved are given as
+  /// media, readable in the live session.
+  static const output = 'media.output';
+
+  static const keys = <String>[output];
+}
+
 /// Canonical capability keys for what changed in a project (#694).
 abstract final class ChangeCapabilities {
   /// Reading the changed files, uncommitted or of the branch, and the diff of

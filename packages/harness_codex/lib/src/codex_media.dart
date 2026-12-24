@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'codex_json.dart';
@@ -10,6 +12,10 @@ final class CodexMedia {
   final int maxChars;
   final _kept = <String, String>{};
   int _chars = 0;
+
+  /// What tools returned, apart (#695): their pictures never push out those
+  /// the person sent.
+  late final _output = CodexMedia(maxChars: maxChars);
 
   static const _path = 'path:';
 
@@ -24,16 +30,21 @@ final class CodexMedia {
     }
   }
 
+  void keepOutput(String id, {String? dataUrl, String? path}) =>
+      _output.keep(id, dataUrl: dataUrl, path: path);
+
   void _drop(String id) => _chars -= _kept.remove(id)?.length ?? 0;
 
-  bool has(String id) => _kept.containsKey(id);
+  String? _find(String id) => _kept[id] ?? _output._kept[id];
 
-  String? dataUrlOf(String id) => switch (_kept[id]) {
+  bool has(String id) => _find(id) != null;
+
+  String? dataUrlOf(String id) => switch (_find(id)) {
     final value? when !value.startsWith(_path) => value,
     _ => null,
   };
 
-  String? pathOf(String id) => switch (_kept[id]) {
+  String? pathOf(String id) => switch (_find(id)) {
     final value? when value.startsWith(_path) => value.substring(_path.length),
     _ => null,
   };
@@ -142,6 +153,78 @@ List<AttachmentRef> codexAttachments(
     }
   }
   return out;
+}
+
+/// The most pictures shown of one tool call, and the longest of them, encoded.
+const codexToolImageLimit = 8;
+const codexToolImageChars = 12 * 1024 * 1024;
+
+/// The pictures a tool returned, as bare base64, a `data:` address or a path
+/// on the server's machine; anything else, such as a remote address, is
+/// skipped. Without [media] there is nowhere to read one from.
+List<AttachmentRef> codexToolImages(
+  String nativeId,
+  Iterable<({String? data, String? path})> images, {
+  required CodexMedia? media,
+}) {
+  final out = <AttachmentRef>[];
+  if (media == null) return out;
+  for (final (:data, :path) in images) {
+    if (out.length == codexToolImageLimit) break;
+    final id = '$nativeId:output:${out.length}';
+    final content = 'codex:$id';
+    final String mime;
+    if (data != null) {
+      final comma = data.startsWith('data:') ? data.indexOf(',') : -1;
+      if (data.length > codexToolImageChars ||
+          comma >= 0 && !data.substring(0, comma).endsWith(';base64')) {
+        continue;
+      }
+      final bytes = data.substring(comma + 1);
+      final type = _imageType(bytes);
+      if (type == null) continue;
+      mime = type;
+      media.keepOutput(content, dataUrl: 'data:$mime;base64,$bytes');
+    } else if (path != null) {
+      mime = _mime(path, 'image/png');
+      if (!mime.startsWith('image/')) continue;
+      media.keepOutput(content, path: path);
+    } else {
+      continue;
+    }
+    out.add(
+      AttachmentRef(
+        id: id,
+        mimeType: mime,
+        name: path == null
+            ? null
+            : safeText(path.split(RegExp(r'[/\\]')).last, 200),
+        kind: const OpenValue.known(AttachmentKind.image),
+        content: OutputRef(id: content, mimeType: mime),
+      ),
+    );
+  }
+  return out;
+}
+
+/// What the first bytes of [encoded], in base64, say it is.
+String? _imageType(String encoded) {
+  if (encoded.length < 16) return null;
+  final List<int> head;
+  try {
+    head = base64Decode(encoded.substring(0, 16));
+  } on FormatException {
+    return null;
+  }
+  final text = latin1.decode(head);
+  if (text.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (text.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (text.startsWith('GIF87a') || text.startsWith('GIF89a')) {
+    return 'image/gif';
+  }
+  return text.startsWith('RIFF') && text.startsWith('WEBP', 8)
+      ? 'image/webp'
+      : null;
 }
 
 String _mime(String path, String otherwise) =>

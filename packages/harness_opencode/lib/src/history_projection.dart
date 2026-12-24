@@ -14,6 +14,7 @@ import 'notice_text.dart';
 import 'script_calls.dart';
 import 'shell_projection.dart';
 import 'subagent_child.dart';
+import 'tool_media.dart';
 import 'tool_metadata.dart';
 
 /// Thrown when an entire history page exceeds its aggregate projection budget
@@ -395,6 +396,7 @@ List<TimelineItem> projectOpenCodeHistory(
               final toolKind = openCodeToolKind(name);
               CanonicalValue? output;
               OutputRef? outputRef;
+              var media = const <AttachmentRef>[];
               if (stateType == 'completed' ||
                   (stateType == 'error' && state.containsKey('content'))) {
                 try {
@@ -405,6 +407,7 @@ List<TimelineItem> projectOpenCodeHistory(
                   chargeNodes(bounded.nodes);
                   chargeBytes(bounded.bytes);
                   output = bounded.value;
+                  media = openCodeToolMedia(state['content'], callId);
                   if (bounded.redacted) extra['outputRedacted'] = true;
                   if (bounded.omitted) extra['outputContentOmitted'] = true;
                   if (bounded.truncated) {
@@ -531,6 +534,7 @@ List<TimelineItem> projectOpenCodeHistory(
                   runFacts: runFacts,
                   label: label,
                   nested: nested,
+                  media: media,
                 ),
               );
             default:

@@ -266,8 +266,11 @@ final class ClaudeAttachments
 
   // The transcript projector can keep returned base64 image blocks here and
   // put only the returned opaque ref in the timeline.
-  final _transcriptImages = <String, AttachmentMedia>{};
-  int _transcriptBytes = 0;
+  final _transcriptImages = _ImageShelf();
+
+  /// What tools returned, apart: their pictures never push out those the
+  /// person sent.
+  final _toolImages = _ImageShelf();
 
   AttachmentRef? rememberTranscriptImage(String id, ClaudeImage image) {
     if (!_usable() ||
@@ -279,18 +282,10 @@ final class ClaudeAttachments
     try {
       final key = requireAttachmentContentId('claude-image:$id');
       final bytes = base64.decode(image.base64Data);
-      _transcriptBytes -= _transcriptImages.remove(key)?.bytes.length ?? 0;
-      _transcriptImages[key] = AttachmentMedia(
-        bytes: bytes,
-        mimeType: image.mediaType,
+      (isClaudeToolImage(id) ? _toolImages : _transcriptImages).keep(
+        key,
+        AttachmentMedia(bytes: bytes, mimeType: image.mediaType),
       );
-      _transcriptBytes += bytes.length;
-      while (_transcriptBytes > maxBytes || _transcriptImages.length > 200) {
-        _transcriptBytes -= _transcriptImages
-            .remove(_transcriptImages.keys.first)!
-            .bytes
-            .length;
-      }
       return AttachmentRef(
         id: id,
         mimeType: image.mediaType,
@@ -313,7 +308,9 @@ final class ClaudeAttachments
   Future<AttachmentMedia?> read(AttachmentRef ref) async {
     if (!_usable()) return null;
     final id = ref.content.id;
-    if (_transcriptImages[id] case final image?) return image;
+    if (_transcriptImages[id] ?? _toolImages[id] case final image?) {
+      return image;
+    }
     final digest = _localDigest(id);
     if (digest == null) return null;
     final bytes = await blobs?.readBytes(digest, maxBytes: maxBytes);
@@ -321,4 +318,23 @@ final class ClaudeAttachments
         ? null
         : AttachmentMedia(bytes: bytes, mimeType: ref.mimeType);
   }
+}
+
+/// The latest pictures of one origin.
+final class _ImageShelf {
+  final _kept = <String, AttachmentMedia>{};
+  int _bytes = 0;
+
+  AttachmentMedia? operator [](String id) => _kept[id];
+
+  void keep(String id, AttachmentMedia media) {
+    _drop(id);
+    _kept[id] = media;
+    _bytes += media.bytes.length;
+    while (_bytes > ClaudeAttachments.maxBytes || _kept.length > 200) {
+      _drop(_kept.keys.first);
+    }
+  }
+
+  void _drop(String id) => _bytes -= _kept.remove(id)?.bytes.length ?? 0;
 }

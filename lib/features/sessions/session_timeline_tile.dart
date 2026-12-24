@@ -18,6 +18,7 @@ import 'session_attachment_strip.dart';
 import 'session_compaction_note.dart';
 import 'session_error_card.dart';
 import 'session_message_info.dart';
+import 'session_output_media.dart';
 import 'session_prompt_fold.dart';
 import 'session_quote.dart';
 import 'session_reasoning_body.dart';
@@ -184,7 +185,7 @@ class SessionTimelineTile extends StatelessWidget {
       // A note with nothing to say, such as an instructions update that
       // rendered empty, takes no room.
       if (light.trim().isEmpty) return const SizedBox.shrink();
-      return SessionLightNote(
+      final note = SessionLightNote(
         key: ValueKey('timeline-note-${item.id.value}'),
         text: light,
         // An unknown part has nothing more to show.
@@ -193,6 +194,26 @@ class SessionTimelineTile extends StatelessWidget {
         onTapFilePath: onTapFilePath,
         onCopyCode: onCopyCode,
       );
+      if (item case Notice(:final media) when media.isNotEmpty) {
+        return LayoutBuilder(
+          builder: (context, box) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              note,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: timelineReadingWidth(context, box.maxWidth),
+                  ),
+                  child: GeneratedMediaCards(media: media),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      return note;
     }
     if (item is Notice && item.kind.known == NoticeKind.interruption) {
       return ConversationTextScale(

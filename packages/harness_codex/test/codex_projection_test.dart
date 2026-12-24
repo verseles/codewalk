@@ -719,4 +719,90 @@ void main() {
       allOf(isNot(contains('hunter2')), isNot(contains(key))),
     );
   });
+
+  group('pictures', () {
+    // Shaped as codex-rs 0.173.0's items; no real one is recorded.
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+    const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD';
+    final ref = Replay('text').state.ref;
+    ToolCall read(Map<String, Object?> item, CodexMedia? media) =>
+        CodexItems(
+              session: ref,
+              version: '0.173.0',
+              media: media,
+            ).item({'id': 'x', ...item}, const CodexTurn('t'), settled: true)!
+            as ToolCall;
+    ToolCall made(Map<String, Object?> item, CodexMedia? media) =>
+        read({'type': 'imageGeneration', ...item}, media);
+
+    test('a generated one shows, from its bytes or its file', () {
+      final media = CodexMedia();
+      final inline = made({'result': jpeg, 'savedPath': '/s/a.png'}, media);
+      expect(inline.generatedMedia, isTrue);
+      expect(inline.media.single.mimeType, 'image/jpeg');
+      expect(
+        media.dataUrlOf(inline.media.single.content.id),
+        'data:image/jpeg;base64,$jpeg',
+      );
+      final saved = made({'savedPath': '/s/a.webp'}, media);
+      expect(saved.media.single.name, 'a.webp');
+      expect(saved.media.single.mimeType, 'image/webp');
+      expect(media.pathOf(saved.media.single.content.id), '/s/a.webp');
+    });
+
+    test('one that failed or is out of reach is a plain row', () {
+      final media = CodexMedia();
+      for (final (call, status) in [
+        (made({'fileId': 'file_1'}, media), ItemStatus.completed),
+        (made({'result': 'not an image, really'}, media), ItemStatus.completed),
+        (made({'result': png}, null), ItemStatus.completed),
+        (made({'status': 'failed', 'result': png}, media), ItemStatus.failed),
+      ]) {
+        expect(call.media, isEmpty);
+        expect(call.generatedMedia, isFalse);
+        expect(call.status.known, status);
+      }
+      final refused = made({
+        'failure': {'message': 'No quota'},
+      }, media);
+      expect(refused.status.known, ItemStatus.failed);
+      expect(refused.error?.rawMessage, 'No quota');
+    });
+
+    test('those a tool returned stand beside its text', () {
+      final media = CodexMedia();
+      final mcp = read({
+        'type': 'mcpToolCall',
+        'tool': 'shot',
+        'result': {
+          'content': [
+            {'type': 'text', 'text': 'done'},
+            for (var i = 0; i < 10; i++)
+              {'type': 'image', 'data': png, 'mimeType': 'image/png'},
+          ],
+        },
+      }, media);
+      expect(mcp.output!.value, 'done');
+      expect(mcp.media, hasLength(codexToolImageLimit));
+      expect(mcp.generatedMedia, isFalse);
+      final dynamic = read({
+        'type': 'dynamicToolCall',
+        'tool': 'shot',
+        'contentItems': [
+          {'type': 'inputImage', 'imageUrl': 'https://example.com/a.png'},
+          {'type': 'inputImage', 'imageUrl': 'data:image/png;base64,$png'},
+        ],
+      }, media);
+      expect(dynamic.media, hasLength(1));
+    });
+
+    test('never push out what the person sent', () {
+      final media = CodexMedia(maxChars: 40)..keep('mine', dataUrl: 'x' * 30);
+      for (var i = 0; i < 5; i++) {
+        media.keepOutput('tool$i', dataUrl: 'y' * 30);
+      }
+      expect(media.has('mine'), isTrue);
+      expect((media.has('tool3'), media.has('tool4')), (false, true));
+    });
+  });
 }

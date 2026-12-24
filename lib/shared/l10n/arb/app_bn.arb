@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "প্রশ্ন",
   "toolKindTool": "টুল",
   "toolKindScript": "স্ক্রিপ্ট",
+  "outputMediaPlayVideo": "ভিডিও চালান",
   "chatThinkingHeading": "ভাবছে: {heading}",
   "chatThought": "ভেবেছে",
   "chatThoughtDuration": "ভেবেছে · {duration}",

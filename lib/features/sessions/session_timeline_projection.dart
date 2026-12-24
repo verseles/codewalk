@@ -238,6 +238,8 @@ final class SessionTimelinePresentation {
   static bool isCompactable(TimelineItem item) => switch (item) {
     Reasoning() => true,
     ShellRun(:final shellStatus) => shellStatus?.known != null,
+    // A picture the call was asked to make is an answer, not a step.
+    ToolCall(generatedMedia: true) => false,
     ToolCall(:final kind) =>
       kind.known != ToolKind.subagent && kind.known != ToolKind.plan,
     Notice(shellReport: _?) => true,
@@ -602,6 +604,7 @@ final class _Rows {
 
   bool _shows(TimelineItem item) => switch (item) {
     Reasoning() => showReasoning,
+    ToolCall(generatedMedia: true) => true,
     ToolCall() || ShellRun() || Notice(shellReport: _?) => showToolCalls,
     _ => true,
   };

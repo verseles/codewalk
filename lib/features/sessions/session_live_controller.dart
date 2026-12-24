@@ -14,6 +14,7 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../../shared/sessions/session_output_media.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_project_changes.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -207,6 +208,16 @@ class SessionLiveController extends ChangeNotifier
     closed:
         phase == SessionLivePhase.closed || phase == SessionLivePhase.evicted,
   );
+
+  final _outputMedia = OutputMediaRelays();
+
+  /// Where a file its work left on the server is read (#695), kept across
+  /// reconnects; null without `media.output`.
+  OutputMediaFile? Function(AttachmentRef ref)? get outputFile =>
+      _outputMedia.ready(_handle) ? _outputFile : null;
+
+  OutputMediaFile? _outputFile(AttachmentRef ref) =>
+      _outputMedia.of(ref, handle: () => _handle, project: keptProjectFiles);
 
   final _projectChanges = ProjectChangesCache();
 

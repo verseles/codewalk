@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "Domanda",
   "toolKindTool": "Strumento",
   "toolKindScript": "Script",
+  "outputMediaPlayVideo": "Riproduci video",
   "chatThinkingHeading": "Ragionamento: {heading}",
   "chatThought": "Ragionato",
   "chatThoughtDuration": "Ragionato · {duration}",

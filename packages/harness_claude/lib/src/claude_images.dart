@@ -11,6 +11,34 @@ typedef ClaudeRememberImage =
 String claudeImageAttachmentId(String messageId, int index) =>
     '$messageId:image:$index';
 
+/// Names one image block of what the tool call [toolId] returned (#695).
+String claudeToolImageAttachmentId(String toolId, int index) =>
+    '$_toolPrefix$toolId:image:$index';
+
+/// Whether [id] names a picture a tool returned, not one the person sent.
+bool isClaudeToolImage(String id) => id.startsWith(_toolPrefix);
+
+const _toolPrefix = 'tool:';
+
+/// The most pictures shown of one tool call.
+const claudeToolImageLimit = 8;
+
+/// References to the pictures in the [content] of a tool's result.
+List<AttachmentRef> claudeToolImages(
+  Iterable<ClaudeBlock> content,
+  String? toolId,
+  ClaudeRememberImage? remember,
+) {
+  final references = <AttachmentRef>[];
+  if (remember == null || toolId == null) return references;
+  for (final image in content.map((block) => block.image).nonNulls) {
+    if (references.length == claudeToolImageLimit) break;
+    final id = claudeToolImageAttachmentId(toolId, references.length);
+    if (remember(id, image) case final ref?) references.add(ref);
+  }
+  return references;
+}
+
 /// A non-storing projection of an image block: a stable opaque reference
 /// without decoding or keeping its base64 payload.
 AttachmentRef? claudeImagePlaceholder(String id, ClaudeImage image) =>

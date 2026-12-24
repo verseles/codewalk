@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import 'attachment_encoding.dart';
 import 'media_client.dart';
+import 'tool_media.dart';
 
 const _cwInlineIdKey = '_cwInlineId';
 const _cwByteSizeKey = '_cwByteSize';
@@ -83,6 +84,13 @@ final class _InlineBudget {
   final int maxEntry;
   final int maxTotal;
   int used = 0;
+
+  /// Takes [bytes] of the page when it still bears them.
+  bool charge(int bytes) {
+    if (used + bytes > maxTotal) return false;
+    used += bytes;
+    return true;
+  }
 }
 
 Object? _stripRow(
@@ -90,6 +98,9 @@ Object? _stripRow(
   OpenCodeInlineMediaSink? onMedia,
   _InlineBudget budget,
 ) {
+  if (row is Map<String, Object?> && row['type'] == 'assistant') {
+    return _stripAssistant(row, onMedia, budget);
+  }
   if (row is! Map<String, Object?> || row['type'] != 'user') return row;
   // History row has `files` directly; inbox row nests `payload.files`.
   if (row['files'] is List<Object?>) {
@@ -115,6 +126,60 @@ Object? _stripRow(
     };
   }
   return row;
+}
+
+/// Takes the pictures out of what the tools of an assistant row returned.
+Map<String, Object?> _stripAssistant(
+  Map<String, Object?> row,
+  OpenCodeInlineMediaSink? onMedia,
+  _InlineBudget budget,
+) {
+  final parts = row['content'];
+  if (parts is! List<Object?>) return row;
+  List<Object?>? next;
+  for (final (index, part) in parts.indexed) {
+    if (part is! Map<String, Object?> || part['type'] != 'tool') continue;
+    final state = part['state'];
+    if (state is! Map<String, Object?>) continue;
+    final content = extractOpenCodeToolImages(
+      state['content'],
+      onMedia: onMedia,
+      charge: budget.charge,
+    );
+    if (content == null) continue;
+    (next ??= List.of(parts))[index] = {
+      ...part,
+      'state': {...state, 'content': content},
+    };
+  }
+  return next == null ? row : {...row, 'content': next};
+}
+
+/// The same for the live end of a tool call; any other event stays as it is.
+Object? extractOpenCodeToolEventMedia(
+  Object? event, {
+  OpenCodeInlineMediaSink? onMedia,
+}) {
+  if (event is! Map<String, Object?> ||
+      event['type'] != 'session.tool.success' &&
+          event['type'] != 'session.tool.failed') {
+    return event;
+  }
+  final data = event['data'];
+  if (data is! Map<String, Object?>) return event;
+  final content = extractOpenCodeToolImages(
+    data['content'],
+    onMedia: onMedia,
+    charge: _InlineBudget(
+      _defaultMaxInlineEntryBytes,
+      _defaultMaxInlinePageBytes,
+    ).charge,
+  );
+  if (content == null) return event;
+  return {
+    ...event,
+    'data': {...data, 'content': content},
+  };
 }
 
 List<Object?>? _stripFilesList(

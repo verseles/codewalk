@@ -3886,6 +3886,10 @@
   "@toolKindScript": {
     "description": "Compact row label for a script that calls tools"
   },
+  "outputMediaPlayVideo": "Play video",
+  "@outputMediaPlayVideo": {
+    "description": "Button of a generated video: opens it in the device player"
+  },
   "chatThinkingHeading": "Thinking: {heading}",
   "@chatThinkingHeading": {
     "description": "Compact streaming reasoning line with extracted heading",

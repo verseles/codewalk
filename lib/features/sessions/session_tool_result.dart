@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import 'session_message_info.dart';
+import 'session_output_media.dart';
 import 'session_tool_details_dialog.dart';
 
 /// A compact single-line row for a tool call or shell run.
@@ -142,13 +143,30 @@ class SessionToolResult extends StatelessWidget {
           : labeled,
     );
 
-    if (messageHeader == null) return interactive;
-    return Row(
-      children: [
-        Expanded(child: interactive),
-        MessageElapsedChip(message: messageHeader!),
-      ],
-    );
+    final row = messageHeader == null
+        ? interactive
+        : Row(
+            children: [
+              Expanded(child: interactive),
+              MessageElapsedChip(message: messageHeader!),
+            ],
+          );
+    if (item case ToolCall(
+      :final media,
+      :final generatedMedia,
+    ) when media.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          if (generatedMedia)
+            for (final picture in media) GeneratedImage(attachment: picture)
+          else
+            OutputMediaThumbnails(media: media),
+        ],
+      );
+    }
+    return row;
   }
 }
 

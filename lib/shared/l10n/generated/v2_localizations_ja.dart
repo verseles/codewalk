@@ -3023,6 +3023,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get toolKindScript => 'スクリプト';
 
   @override
+  String get outputMediaPlayVideo => '動画を再生';
+
+  @override
   String chatThinkingHeading(String heading) {
     return '思考中: $heading';
   }

@@ -396,7 +396,12 @@ final class ClaudeEvents {
             _child(id, taskId: agentId),
           );
         }
-        owned.item = claudeToolResult(owned.item, block, details);
+        owned.item = claudeToolResult(
+          owned.item,
+          block,
+          details,
+          remember: rememberImage,
+        );
         events.add(p.forOwner(owned.owner).upsert(owned.item));
         if (!block.isError && owned.owner.session == session) {
           final plan = _taskPlan.observe(

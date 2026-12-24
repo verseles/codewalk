@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "سوال",
   "toolKindTool": "ٹول",
   "toolKindScript": "اسکرپٹ",
+  "outputMediaPlayVideo": "ویڈیو چلائیں",
   "chatThinkingHeading": "سوچ رہا ہے: {heading}",
   "chatThought": "سوچا",
   "chatThoughtDuration": "سوچا · {duration}",

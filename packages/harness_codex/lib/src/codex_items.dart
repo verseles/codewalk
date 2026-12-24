@@ -188,7 +188,7 @@ final class CodexItems {
       case 'fileChange':
         return _fileChange(item, meta);
       case 'mcpToolCall' || 'dynamicToolCall':
-        return _toolCall(item, type, meta);
+        return _toolCall(item, type, id, meta);
       case 'webSearch':
         return ToolCall(
           meta: meta(),
@@ -204,11 +204,7 @@ final class CodexItems {
           input: safeValue({'path': item['path']}),
         );
       case 'imageGeneration':
-        return ToolCall(
-          meta: meta(),
-          kind: const OpenValue.known(ToolKind.other),
-          rawName: 'image_generation',
-        );
+        return _imageGeneration(item, id, meta);
       // The end of delegated work is a report, not another start of it.
       case 'subAgentActivity'
           when item['kind'] == 'completed' || item['kind'] == 'interrupted':
@@ -375,17 +371,56 @@ final class CodexItems {
     );
   }
 
+  /// The picture itself, or its file on the server; one that only has a
+  /// `fileId` is nowhere this client can read, and stays a plain row.
+  ToolCall _imageGeneration(
+    Json item,
+    String id,
+    ItemMeta Function([ItemStatus?]) meta,
+  ) {
+    final failure = item['failure'];
+    final failed = failure != null || item['status'] == 'failed';
+    final images = failed
+        ? const <AttachmentRef>[]
+        : codexToolImages(id, [
+            // The first that can be shown, never both.
+            (data: jsonText(item['result']), path: null),
+            (data: null, path: jsonText(item['savedPath'])),
+          ], media: media).take(1).toList();
+    final message =
+        jsonText(failure) ?? jsonText(jsonObject(failure)?['message']);
+    return ToolCall(
+      meta: failed ? meta(ItemStatus.failed) : meta(),
+      kind: const OpenValue.known(ToolKind.other),
+      rawName: 'image_generation',
+      media: images,
+      generatedMedia: images.isNotEmpty,
+      error: message == null
+          ? null
+          : ErrorInfo(
+              kind: const OpenValue.known(ErrorKind.toolFailure),
+              rawType: 'imageGeneration',
+              rawMessage: safeText(message, 8 * 1024),
+            ),
+    );
+  }
+
   ToolCall _toolCall(
     Json item,
     String type,
+    String id,
     ItemMeta Function([ItemStatus?]) meta,
   ) {
     final mcp = type == 'mcpToolCall';
     final result = jsonObject(item['result']);
     final error = jsonText(jsonObject(item['error'])?['message']);
-    final output = jsonObjects(
+    final parts = jsonObjects(
       mcp ? (result?['content']) : item['contentItems'],
-    ).map((part) => part['text']).whereType<String>().join('\n');
+    ).toList();
+    final output = parts
+        .map((part) => part['text'])
+        .whereType<String>()
+        .join('\n');
     final failed = item['status'] == 'failed' || item['success'] == false;
     final server = jsonText(item[mcp ? 'server' : 'namespace']);
     final tool = jsonText(item['tool']) ?? 'tool';
@@ -403,6 +438,13 @@ final class CodexItems {
       output: output.isEmpty
           ? null
           : CanonicalValue(safeText(output, _outputLimit)),
+      media: codexToolImages(id, [
+        for (final part in parts)
+          if (part['type'] == 'image')
+            (data: jsonText(part['data']), path: null)
+          else if (part['type'] == 'inputImage')
+            (data: _dataAddress(part['imageUrl']), path: null),
+      ], media: media),
       error: error == null
           ? null
           : ErrorInfo(
@@ -412,6 +454,9 @@ final class CodexItems {
             ),
     );
   }
+
+  static String? _dataAddress(Object? value) =>
+      value is String && value.startsWith('data:') ? value : null;
 
   ToolCall _subagent(
     Json item,

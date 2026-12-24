@@ -3211,6 +3211,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get toolKindScript => 'Script';
 
   @override
+  String get outputMediaPlayVideo => 'Riproduci video';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'Ragionamento: $heading';
   }

@@ -3178,6 +3178,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get toolKindScript => 'Скрипт';
 
   @override
+  String get outputMediaPlayVideo => 'Воспроизвести видео';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'Размышление: $heading';
   }

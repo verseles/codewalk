@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/attachment_sniff.dart';
+import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/image_bytes_lightbox.dart';
 
@@ -34,11 +35,26 @@ class AttachmentImageThumbnail extends StatefulWidget {
     required this.attachment,
     required this.facet,
     this.onOpenExternal,
+    this.edge,
+    this.actionsOf,
   });
 
   final AttachmentRef attachment;
   final AttachmentFacet? facet;
   final Future<void> Function(AttachmentMedia media)? onOpenExternal;
+
+  /// The largest side of a picture an agent's work produced (#695), small
+  /// ones being square. Its type is then read from the bytes, and one whose
+  /// size cannot be told is not decoded.
+  final double? edge;
+
+  /// What the full screen offers for the picture.
+  final List<Widget> Function(
+    BuildContext context,
+    AttachmentRef attachment,
+    AttachmentMedia media,
+  )?
+  actionsOf;
 
   @override
   State<AttachmentImageThumbnail> createState() =>
@@ -103,6 +119,7 @@ class _AttachmentImageThumbnailState extends State<AttachmentImageThumbnail> {
             media: media,
             probedDimensions: probedDimensions,
             onOpenExternal: widget.onOpenExternal,
+            actionsOf: widget.actionsOf,
           ),
         ),
       ),
@@ -115,6 +132,7 @@ class _AttachmentImageThumbnailState extends State<AttachmentImageThumbnail> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final name = widget.attachment.name ?? l10n.composerAttachImage;
+    if (widget.edge case final edge?) return _output(context, edge, name);
 
     if (_unavailable || _exceedsPixelGuard) {
       return _fallbackTile(
@@ -225,6 +243,99 @@ class _AttachmentImageThumbnailState extends State<AttachmentImageThumbnail> {
     );
   }
 
+  Widget _output(BuildContext context, double edge, String name) {
+    final l10n = context.v2L10n;
+    final scheme = Theme.of(context).colorScheme;
+    final small = edge <= 96;
+    Widget frame({
+      required String label,
+      VoidCallback? onTap,
+      required Widget child,
+      bool fits = false,
+    }) => Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: onTap != null,
+        image: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: fits && !small
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: edge,
+                      maxHeight: edge,
+                    ),
+                    child: child,
+                  )
+                : SizedBox.square(
+                    dimension: small ? edge : 96,
+                    child: Center(child: child),
+                  ),
+          ),
+        ),
+      ),
+    );
+    Widget broken(String label, {VoidCallback? onTap}) => frame(
+      label: '$name. $label',
+      onTap: onTap,
+      child: Icon(Symbols.broken_image, color: scheme.onSurfaceVariant),
+    );
+    if (_unavailable) return broken(l10n.attachmentPreviewUnavailable);
+    return FutureBuilder<AttachmentMedia?>(
+      future: _loadFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return frame(
+            label: name,
+            child: const AppIndeterminateRing(size: 20, strokeWidth: 2),
+          );
+        }
+        final read = snapshot.data;
+        if (_failed || read == null || read.bytes.isEmpty) {
+          return broken(
+            '${l10n.attachmentLoadFailed}. ${l10n.attachmentRetry}',
+            onTap: () => setState(_startLoad),
+          );
+        }
+        final MarkdownImageData image;
+        try {
+          image = validateMarkdownImageBytes(read.bytes);
+        } on MarkdownImageException {
+          return broken(l10n.attachmentPreviewUnavailable);
+        }
+        final size = (width: image.width, height: image.height);
+        final bounds = imageDecodeBounds(size, maxDimension: small ? 192 : 960);
+        return frame(
+          label: '${l10n.attachmentImagePreview}: $name',
+          fits: true,
+          onTap: () => _openLightbox(
+            context,
+            AttachmentMedia(bytes: read.bytes, mimeType: image.mimeType),
+            probedDimensions: size,
+          ),
+          child: Image.memory(
+            read.bytes,
+            cacheWidth: bounds.cacheWidth,
+            cacheHeight: bounds.cacheHeight,
+            width: small ? edge : null,
+            height: small ? edge : null,
+            fit: small ? BoxFit.cover : BoxFit.contain,
+            errorBuilder: (_, _, _) =>
+                Icon(Symbols.broken_image, color: scheme.onSurfaceVariant),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _fallbackTile(
     BuildContext context,
     ColorScheme scheme, {
@@ -289,12 +400,19 @@ class _AttachmentImageLightbox extends StatelessWidget {
     required this.media,
     this.probedDimensions,
     this.onOpenExternal,
+    this.actionsOf,
   });
 
   final AttachmentRef attachment;
   final AttachmentMedia media;
   final ({int width, int height})? probedDimensions;
   final Future<void> Function(AttachmentMedia media)? onOpenExternal;
+  final List<Widget> Function(
+    BuildContext context,
+    AttachmentRef attachment,
+    AttachmentMedia media,
+  )?
+  actionsOf;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +427,7 @@ class _AttachmentImageLightbox extends StatelessWidget {
       sizeBytes: sizeBytes,
       probedDimensions: probedDimensions,
       openExternalTooltip: l10n.attachmentOpenFile,
+      actions: actionsOf?.call(context, attachment, media) ?? const [],
       onOpenExternal: onOpenExternal == null
           ? null
           : () => onOpenExternal!(media),

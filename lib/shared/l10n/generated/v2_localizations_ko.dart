@@ -3024,6 +3024,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get toolKindScript => '스크립트';
 
   @override
+  String get outputMediaPlayVideo => '동영상 재생';
+
+  @override
   String chatThinkingHeading(String heading) {
     return '생각 중: $heading';
   }

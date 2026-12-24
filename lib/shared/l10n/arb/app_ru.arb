@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "Вопрос",
   "toolKindTool": "Инструмент",
   "toolKindScript": "Скрипт",
+  "outputMediaPlayVideo": "Воспроизвести видео",
   "chatThinkingHeading": "Размышление: {heading}",
   "chatThought": "Размышлял",
   "chatThoughtDuration": "Размышлял · {duration}",

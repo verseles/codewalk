@@ -197,7 +197,7 @@ KEYS |= {
     "liveShellOutputEmpty", "liveShellOutputUnavailable", "liveShellLoadMore",
     "toolKindShell", "toolKindRead", "toolKindEdit", "toolKindWrite",
     "toolKindSearch", "toolKindFetch", "toolKindWebSearch", "toolKindSkill",
-    "toolKindQuestion", "toolKindTool", "toolKindScript",
+    "toolKindQuestion", "toolKindTool", "toolKindScript", "outputMediaPlayVideo",
     "chatThinkingHeading", "chatThought", "chatThoughtDuration",
     "activityEdited", "activityExplored", "activitySearched", "activityFetched",
     "activityCommands", "activitySkills", "activityThought", "activitySteps",

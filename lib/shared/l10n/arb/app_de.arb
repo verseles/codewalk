@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "Frage",
   "toolKindTool": "Werkzeug",
   "toolKindScript": "Skript",
+  "outputMediaPlayVideo": "Video abspielen",
   "chatThinkingHeading": "Denkt nach: {heading}",
   "chatThought": "Nachgedacht",
   "chatThoughtDuration": "Nachgedacht · {duration}",

@@ -177,6 +177,9 @@ final class ClaudeBlock {
   String? get toolName => nonempty(raw['name']);
   ClaudeJson get input => object(raw['input']);
   Object? get content => raw['content'];
+
+  /// The blocks of a tool's result; none when it is plain text.
+  List<ClaudeBlock> get parts => _blocks(content);
   bool get isError => raw['is_error'] == true;
 
   /// The base64 image this block carries, when it is one.

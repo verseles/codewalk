@@ -354,4 +354,41 @@ void main() {
     expect(transport.requests, hasLength(1));
     expect(transport.isClosed, isFalse);
   });
+
+  test('the temporary folder of the server is no project of it', () async {
+    Future<List<String>> listed(Object? info) async {
+      final reader = OpenCodeLocationReader(
+        TestTransport((request) {
+          if (Uri.parse(request.path).path == 'api/info') {
+            return info == null ? throw StateError('gone') : response(info);
+          }
+          return response([
+            for (final (id, path) in [
+              ('a', '/tmp/opencode'),
+              ('b', '/tmp/opencode/clone'),
+              ('c', '/work/app'),
+            ])
+              {'id': id, 'canonical': path, 'sandboxes': <String>[]},
+          ]);
+        }),
+        harness: harness,
+      );
+      final projects = await reader.listProjects();
+      reader.dispose();
+      return [for (final project in projects) project.ref.canonicalDirectory];
+    }
+
+    Map<String, Object?> info(Object? path) => {
+      'version': '2.6.7',
+      'pid': 1,
+      'urls': <String>[],
+      'paths': {'tmp': path},
+    };
+    const all = ['/tmp/opencode', '/tmp/opencode/clone', '/work/app'];
+    expect(await listed(info('/tmp/opencode/')), all.skip(1));
+    // Unknown: nothing is hidden, and the list still comes.
+    expect(await listed(info('')), all);
+    expect(await listed(info(null)), all);
+    expect(await listed(null), all);
+  });
 }

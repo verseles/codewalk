@@ -8,6 +8,7 @@ import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
 import '../../../shared/sessions/session_goal.dart';
 import '../../../shared/sessions/session_live_source.dart';
+import '../../../shared/sessions/session_output_media.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_plan.dart';
 import '../../../shared/sessions/session_project_files.dart';
@@ -39,6 +40,7 @@ final class CodexLiveHandle
         SessionProjectFileWriteSource,
         SessionComposerCatalogSource,
         SessionPlanSource,
+        SessionOutputMediaSource,
         SessionUsageSource {
   CodexLiveHandle(this._slot, this.session, {required this.watching});
 
@@ -341,6 +343,15 @@ final class CodexLiveHandle
     }
     return _writer!.$2;
   }
+
+  /// The pictures its tools return (#695).
+  @override
+  Map<String, Capability> get mediaCapabilities =>
+      _closed ? const {} : _native(MediaCapabilities.keys);
+
+  /// No notice of it names a file.
+  @override
+  OutputMediaFile? outputMediaFile(AttachmentRef ref) => null;
 
   @override
   AttachmentFacet? get attachments => _closed ? null : _slot.attachments;

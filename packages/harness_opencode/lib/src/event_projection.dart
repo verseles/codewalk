@@ -256,7 +256,7 @@ List<SessionEvent> projectOpenCodeEvent(
   final route = _routes[type];
   if (route != null) {
     return route(
-      value,
+      extractOpenCodeToolEventMedia(value, onMedia: onInlineMedia),
       current,
       sourceVersion: sourceVersion,
       position: position,

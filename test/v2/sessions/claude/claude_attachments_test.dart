@@ -113,6 +113,24 @@ void main() {
     },
   );
 
+  test('the pictures of tools never push out those the person sent', () async {
+    final mine = attachments.rememberTranscriptImage(
+      'message:image:0',
+      ClaudeImage(mediaType: 'image/png', base64Data: base64.encode(_png)),
+    )!;
+    final large = base64.encode(Uint8List(3 * 1024 * 1024));
+    final tools = [
+      for (var i = 0; i < 12; i++)
+        attachments.rememberTranscriptImage(
+          claudeToolImageAttachmentId('toolu_$i', 0),
+          ClaudeImage(mediaType: 'image/png', base64Data: large),
+        )!,
+    ];
+    expect((await attachments.read(mine))?.bytes, _png);
+    expect(await attachments.read(tools.first), isNull);
+    expect(await attachments.read(tools.last), isNotNull);
+  });
+
   test(
     'uploads private files under XDG state, with absolute path notes and unique names',
     () async {

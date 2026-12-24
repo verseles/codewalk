@@ -2587,6 +2587,7 @@
   "toolKindQuestion": "Question",
   "toolKindTool": "Outil",
   "toolKindScript": "Script",
+  "outputMediaPlayVideo": "Lire la vidéo",
   "chatThinkingHeading": "Réflexion : {heading}",
   "chatThought": "Réflexion",
   "chatThoughtDuration": "Réflexion · {duration}",

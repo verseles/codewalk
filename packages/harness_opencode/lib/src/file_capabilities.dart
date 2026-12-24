@@ -37,3 +37,18 @@ Map<String, Capability> openCodeFileCapabilities(String? connectedVersion) {
     ),
   };
 }
+
+/// The files the agent's work produced (#695): pictures come inside a tool's
+/// result, and the notice of a generation names what it saved.
+Map<String, Capability> openCodeMediaCapabilities(String? connectedVersion) {
+  final verified =
+      connectedVersion != null &&
+      OpenCodeCompatibility.supportsV2(connectedVersion);
+  return {
+    MediaCapabilities.output: Capability(
+      support: const OpenValue.known(Support.native),
+      verified: verified,
+      reason: verified ? null : 'unverifiedVersion',
+    ),
+  };
+}

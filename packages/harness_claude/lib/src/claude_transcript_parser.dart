@@ -620,7 +620,12 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
               );
             }
             if (result != null) {
-              tool = claudeToolResult(tool, result.block, result.details);
+              tool = claudeToolResult(
+                tool,
+                result.block,
+                result.details,
+                remember: wanted(offset) ? rememberImage : null,
+              );
               if (taskPlan != null && !result.block.isError) {
                 final plan = taskPlan.observe(
                   tool,

@@ -37,6 +37,7 @@ export 'src/saved_permission_client.dart';
 export 'src/project_changes_reader.dart';
 export 'src/project_file_reader.dart';
 export 'src/file_capabilities.dart';
+export 'src/generated_media.dart' show openCodeGeneratedPath;
 export 'src/project_file_writer.dart';
 export 'src/antigravity_usage_client.dart';
 export 'src/cached_session.dart';

@@ -11,6 +11,7 @@ import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_message_info.dart';
+import 'session_output_media.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_width.dart';
 
@@ -102,6 +103,11 @@ class SessionActivityStretchHeader extends StatelessWidget {
       color: scheme.onSurfaceVariant,
     );
     final parts = activitySummaryParts(row.work, l10n);
+    final pictures = [
+      if (!row.expanded)
+        for (final item in row.work)
+          if (item is ToolCall) ...item.media,
+    ];
     final base = parts.isEmpty
         ? l10n.activitySteps(row.work.length)
         : parts.join(' · ');
@@ -239,11 +245,24 @@ class SessionActivityStretchHeader extends StatelessWidget {
             maxWidth: timelineReadingWidth(context, box.maxWidth),
           ),
           child: ConversationTextScale(
-            child: Row(
-              key: ValueKey('work-group-${row.id}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: toggle),
-                ?elapsed,
+                Row(
+                  key: ValueKey('work-group-${row.id}'),
+                  children: [
+                    Expanded(child: toggle),
+                    ?elapsed,
+                  ],
+                ),
+                // A closed group shows its newest pictures, which nobody
+                // would find otherwise; the others are not even read.
+                if (pictures.isNotEmpty)
+                  OutputMediaThumbnails(
+                    media: pictures.sublist(max(0, pictures.length - 4)),
+                    more: max(0, pictures.length - 4),
+                    onMore: onToggle,
+                  ),
               ],
             ),
           ),

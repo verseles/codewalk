@@ -2965,6 +2965,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get toolKindScript => '脚本';
 
   @override
+  String get outputMediaPlayVideo => '播放视频';
+
+  @override
   String chatThinkingHeading(String heading) {
     return '正在思考：$heading';
   }

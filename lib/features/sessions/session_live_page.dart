@@ -1186,6 +1186,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                             width: timelineLaneWidth(context, body.maxWidth),
                             child: SessionAttachmentScope(
                               facet: c.attachmentFacet,
+                              outputFile: c.outputFile,
                               child: SessionSwitchLabels(
                                 models: c.selectionState.models,
                                 agents: c.selectionState.agents,

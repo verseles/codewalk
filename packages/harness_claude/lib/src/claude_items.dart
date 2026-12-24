@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'claude_images.dart';
 import 'claude_json.dart';
 import 'claude_protocol.dart';
 
@@ -68,6 +69,9 @@ ToolCall claudeToolWithChild(ToolCall tool, SessionRef child) => ToolCall(
   error: tool.error,
   runFacts: tool.runFacts,
   label: tool.label,
+  nested: tool.nested,
+  media: tool.media,
+  generatedMedia: tool.generatedMedia,
   child: child,
   childEvidence: ToolChildEvidence(
     kind: ToolChildEvidenceKind.observed,
@@ -76,7 +80,16 @@ ToolCall claudeToolWithChild(ToolCall tool, SessionRef child) => ToolCall(
   ),
 );
 
-ToolCall claudeToolResult(ToolCall tool, ClaudeBlock block, Object? details) {
+/// [tool] with what it returned; [remember] keeps its pictures (#695), whose
+/// bytes are never part of the output.
+ToolCall claudeToolResult(
+  ToolCall tool,
+  ClaudeBlock block,
+  Object? details, {
+  ClaudeRememberImage? remember,
+}) {
+  final parts = block.parts;
+  final pictured = parts.any((part) => part.image != null);
   final text = _outputText(block.content);
   final patch = _patch(object(details));
   final output = patch ?? text;
@@ -88,9 +101,11 @@ ToolCall claudeToolResult(ToolCall tool, ClaudeBlock block, Object? details) {
     rawName: tool.rawName,
     input: tool.input,
     output: safeValue(
-      output ?? block.content ?? details,
+      // The details repeat the bytes of a picture.
+      output ?? (pictured ? _withoutImages(parts) : block.content ?? details),
       limit: claudeOutputLimit,
     ),
+    media: claudeToolImages(parts, block.toolUseId, remember),
     child: tool.child,
     childEvidence: tool.childEvidence,
     error: block.isError
@@ -101,6 +116,14 @@ ToolCall claudeToolResult(ToolCall tool, ClaudeBlock block, Object? details) {
           )
         : null,
   );
+}
+
+List<Object?>? _withoutImages(List<ClaudeBlock> parts) {
+  final rest = [
+    for (final part in parts)
+      if (part.image == null) part.raw,
+  ];
+  return rest.isEmpty ? null : rest;
 }
 
 String? _outputText(Object? content) {

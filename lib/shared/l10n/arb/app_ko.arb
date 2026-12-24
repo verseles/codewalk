@@ -2625,6 +2625,7 @@
   "toolKindQuestion": "질문",
   "toolKindTool": "도구",
   "toolKindScript": "스크립트",
+  "outputMediaPlayVideo": "동영상 재생",
   "chatThinkingHeading": "생각 중: {heading}",
   "chatThought": "생각 완료",
   "chatThoughtDuration": "생각 · {duration}",

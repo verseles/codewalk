@@ -453,6 +453,7 @@ void main() {
     );
     expect(paths, [
       '/api/project',
+      '/api/info',
       '/api/location',
       '/api/fs/list',
       '/api/fs/find',

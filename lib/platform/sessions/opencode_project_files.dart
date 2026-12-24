@@ -306,6 +306,33 @@ final class _Write implements ProjectFileWriteOperation {
   };
 }
 
+/// The folder the file at the absolute [path], which the server saved, is read
+/// from, and its path there (#695): the session's [project], else the server's
+/// [temporary] folder, the same for every conversation, else the file's own.
+/// Any but the first becomes a project the server lists, so there are as few
+/// as can be; the root of a disk is never one.
+({String root, String path, bool inProject})? openCodeOutputPlace(
+  String path, {
+  required String? project,
+  required String? temporary,
+}) {
+  final folder = path.substring(0, path.lastIndexOf(RegExp(r'[\\/]')));
+  for (final (root, inProject) in [
+    (project, true),
+    (temporary, false),
+    (folder, false),
+  ]) {
+    if (root == null ||
+        root.replaceAll(RegExp(r'^[A-Za-z]:|[\\/]'), '').isEmpty) {
+      continue;
+    }
+    if (projectRelativePath(root, path) case final relative?) {
+      return (root: root, path: relative, inProject: inProject);
+    }
+  }
+  return null;
+}
+
 /// Whether [path] is a direct child of [parent] (the root when null); a
 /// trailing separator marks a folder, and on a Windows root either separator
 /// counts.

@@ -265,4 +265,128 @@ void main() {
       'claude-image:u3:image:1',
     );
   });
+
+  group('pictures a tool returned', () {
+    // Shaped as the API's tool_result blocks; no real one is recorded.
+    Map<String, Object?> picture() => {
+      'type': 'image',
+      'source': {
+        'type': 'base64',
+        'media_type': 'image/png',
+        'data': _image.base64Data,
+      },
+    };
+    List<Map<String, Object?>> lines(List<Object?> content) => [
+      {
+        'type': 'assistant',
+        'uuid': 'a1',
+        'parentUuid': null,
+        'message': {
+          'id': 'msg_1',
+          'role': 'assistant',
+          'model': 'claude-sonnet-5-5',
+          'content': [
+            {
+              'type': 'tool_use',
+              'id': 'toolu_1',
+              'name': 'Read',
+              'input': {'file_path': '/p/a.png'},
+            },
+          ],
+          'usage': <String, Object?>{},
+        },
+      },
+      {
+        'type': 'user',
+        'uuid': 'u1',
+        'parentUuid': 'a1',
+        'message': {
+          'role': 'user',
+          'content': [
+            {
+              'type': 'tool_result',
+              'tool_use_id': 'toolu_1',
+              'content': content,
+            },
+          ],
+        },
+        // The CLI repeats the bytes here.
+        'toolUseResult': {
+          'type': 'image',
+          'file': {'base64': _image.base64Data},
+        },
+      },
+    ];
+    ToolCall past(List<Object?> content) =>
+        claudeTranscriptHistoryRecords(
+              buildClaudeTranscriptChain(
+                parseClaudeTranscriptLines(
+                  utf8.encode(
+                    lines(
+                      content,
+                    ).map((line) => '${jsonEncode(line)}\n').join(),
+                  ),
+                ).entries,
+              ),
+              harness: _session.harnessRef,
+              version: '2.1.350',
+              rememberImage: _remember,
+            ).single.item
+            as ToolCall;
+    ToolCall live(List<Object?> content) {
+      final events = ClaudeEvents(
+        session: _session,
+        version: '2.1.350',
+        rememberImage: _remember,
+      );
+      var seq = BigInt.zero;
+      return [
+            for (final line in lines(content))
+              ...events.project(
+                ClaudeFrame.parse(
+                  jsonEncode({
+                    ...line,
+                    'tool_use_result': line['toolUseResult'],
+                  }),
+                ),
+                next: () => StreamPosition(
+                  id: 'id',
+                  epoch: 'epoch',
+                  seq: seq += BigInt.one,
+                ),
+                receivedAt: DateTime.utc(2026),
+              ),
+          ].whereType<ItemUpserted>().last.item
+          as ToolCall;
+    }
+
+    test('leave its output, live and from history', () {
+      for (final read in [live, past]) {
+        final only = read([picture()]);
+        expect(only.status.known, ItemStatus.completed);
+        expect(only.output?.value, isNull);
+        final ref = only.media.single;
+        expect(ref.id, claudeToolImageAttachmentId('toolu_1', 0));
+        expect(isClaudeToolImage(ref.id), isTrue);
+        final both = read([
+          {'type': 'text', 'text': 'A page'},
+          picture(),
+        ]);
+        expect(both.output!.value, 'A page');
+        expect(both.media, hasLength(1));
+        // What is neither text nor picture is still told, without the bytes.
+        final other = read([
+          picture(),
+          {'type': 'resource', 'uri': 'x:1'},
+        ]);
+        expect('${other.output!.value}', contains('x:1'));
+        expect('${other.output!.value}', isNot(contains(_image.base64Data)));
+        expect(
+          read([for (var i = 0; i < 12; i++) picture()]).media,
+          hasLength(claudeToolImageLimit),
+        );
+        expect(claudeToolWithChild(only, _session).media.single.id, ref.id);
+      }
+    });
+  });
 }

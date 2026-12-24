@@ -3153,6 +3153,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get toolKindScript => 'স্ক্রিপ্ট';
 
   @override
+  String get outputMediaPlayVideo => 'ভিডিও চালান';
+
+  @override
   String chatThinkingHeading(String heading) {
     return 'ভাবছে: $heading';
   }

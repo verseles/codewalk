@@ -986,6 +986,8 @@ final class _Draft {
           runFacts: item.runFacts,
           label: item.label,
           nested: item.nested,
+          media: item.media,
+          generatedMedia: item.generatedMedia,
         ),
       _ => null,
     };
@@ -1401,6 +1403,8 @@ TimelineItem _forgetEphemeral(TimelineItem item) => switch (item) {
       runFacts: item.runFacts,
       label: item.label,
       nested: item.nested,
+      media: item.media,
+      generatedMedia: item.generatedMedia,
     ),
   _ => item,
 };

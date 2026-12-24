@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'display_label.dart';
+import 'generated_media.dart';
 import 'shell_observation.dart';
 import 'shell_projection.dart';
 import 'subagent_child.dart';
@@ -80,6 +81,9 @@ Notice openCodeSyntheticNotice(
     );
     if (fallbackShell != null) return fallbackShell;
   }
+  final media = metaMap == null
+      ? const <AttachmentRef>[]
+      : openCodeGeneratedMedia(meta.id.value, text, metaMap);
   // Any other background job, named after its tool (scripts, images, videos):
   // the envelope says what it is, so a tool renamed or added later is read too.
   if (source is String) {
@@ -93,6 +97,7 @@ Notice openCodeSyntheticNotice(
         meta: meta,
         kind: const OpenValue.known(NoticeKind.continuation),
         text: clean,
+        media: media,
       );
     }
   }
@@ -100,6 +105,7 @@ Notice openCodeSyntheticNotice(
     meta: meta,
     kind: const OpenValue.known(NoticeKind.continuation),
     text: openCodeNoticeText(text),
+    media: media,
   );
 }
 

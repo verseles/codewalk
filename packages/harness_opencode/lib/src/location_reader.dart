@@ -5,6 +5,7 @@ import 'package:codewalk_net/codewalk_net.dart';
 
 import 'agent_color.dart';
 import 'json_reads.dart';
+import 'server_info.dart';
 import 'session_reader.dart';
 
 /// One agent a user may pick, with its optional model reference.
@@ -66,10 +67,42 @@ final class OpenCodeLocationReader {
   /// The directories of the projects the endpoint knows, in its order: each
   /// project's directory, then its sandboxes. The project id is only an
   /// annotation; a directory listed twice keeps its first place.
+  ///
+  /// The server's own temporary folder is left out: showing a file it saved
+  /// there makes the server list it as a project (#695). One inside it is a
+  /// project like any other.
   Future<List<ProjectInfo>> listProjects({
     RequestCancellation? cancellation,
   }) async {
     _checkOpen();
+    final projects = await _listProjects(cancellation);
+    final hidden = await _temporaryDirectory(cancellation);
+    return hidden == null
+        ? projects
+        : [
+            for (final project in projects)
+              if (_folder(project.ref.canonicalDirectory) != hidden) project,
+          ];
+  }
+
+  static String _folder(String path) =>
+      path.length > 1 ? path.replaceFirst(RegExp(r'[/\\]+$'), '') : path;
+
+  /// Null when the server does not say, which hides nothing.
+  Future<String?> _temporaryDirectory(RequestCancellation? cancellation) async {
+    try {
+      final path = await _reads.read(
+        'api/info',
+        (value) => OpenCodeServerInfo.tryParse(value)?.temporaryPath,
+        cancellation,
+      );
+      return path == null || path.isEmpty ? null : _folder(path);
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<List<ProjectInfo>> _listProjects(RequestCancellation? cancellation) {
     return _reads.read(
       'api/project',
       (value) {

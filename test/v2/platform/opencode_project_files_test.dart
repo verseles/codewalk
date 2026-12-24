@@ -45,6 +45,38 @@ Matcher fails(ProjectFileFailure kind) =>
     isA<ProjectFileException>().having((e) => e.failure, 'failure', kind);
 
 void main() {
+  test('a file the server saved is read from the fewest folders', () {
+    ({String root, String path, bool inProject})? place(
+      String path, {
+      String? project = '/home/u/app',
+      String? temporary = '/tmp/opencode',
+    }) => openCodeOutputPlace(path, project: project, temporary: temporary);
+    expect(place('/home/u/app/out/a.png'), (
+      root: '/home/u/app',
+      path: 'out/a.png',
+      inProject: true,
+    ));
+    expect(place('/tmp/opencode/images/ses_1/a.png'), (
+      root: '/tmp/opencode',
+      path: 'images/ses_1/a.png',
+      inProject: false,
+    ));
+    expect(place('/srv/media/a.mp4'), (
+      root: '/srv/media',
+      path: 'a.mp4',
+      inProject: false,
+    ));
+    // Never a whole disk.
+    expect(place('/a.png'), isNull);
+    expect(place('/a.png', project: '/', temporary: '/'), isNull);
+    expect(place(r'C:\a.png', project: r'C:\'), isNull);
+    expect(place(r'C:\Users\u\a.png', temporary: null), (
+      root: r'C:\Users\u',
+      path: 'a.png',
+      inProject: false,
+    ));
+  });
+
   test(
     'a folder lists only its own children, under the session root',
     () async {

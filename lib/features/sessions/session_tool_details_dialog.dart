@@ -11,6 +11,8 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/theme/app_surface_tokens.dart';
+import 'session_attachment_scope.dart';
+import 'session_output_media.dart';
 import 'session_request_details.dart';
 import 'session_script_details.dart';
 import 'session_timeline_projection.dart';
@@ -223,9 +225,16 @@ ToolProgress toolProgress(TimelineItem item) {
 /// Escape. Opened from the live timeline, it follows the item as it changes.
 Future<void> showToolDetailsDialog(BuildContext context, TimelineItem item) {
   final live = SessionTimelineScope.maybeOf(context)?.items;
+  // The dialog is outside the page, whose pictures it shows too.
+  final facet = context
+      .getInheritedWidgetOfExactType<SessionAttachmentScope>()
+      ?.facet;
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => _ToolDetailsDialog(item: item, live: live),
+    builder: (dialogContext) => SessionAttachmentScope(
+      facet: facet,
+      child: _ToolDetailsDialog(item: item, live: live),
+    ),
   );
 }
 
@@ -325,6 +334,11 @@ class _ToolDetailsBody extends StatelessWidget {
                     ? theme.colorScheme.error
                     : theme.colorScheme.onSurfaceVariant,
               ),
+            ),
+          if (item case ToolCall(:final media) when media.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutputMediaThumbnails(media: media),
             ),
           if (item case ToolCall(:final nested?))
             ScriptCalls(key: ValueKey('tool-calls-$key'), calls: nested),

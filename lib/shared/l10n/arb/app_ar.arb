@@ -2586,6 +2586,7 @@
   "toolKindQuestion": "سؤال",
   "toolKindTool": "أداة",
   "toolKindScript": "نص برمجي",
+  "outputMediaPlayVideo": "تشغيل الفيديو",
   "chatThinkingHeading": "يفكّر: {heading}",
   "chatThought": "فكّر",
   "chatThoughtDuration": "فكّر · {duration}",

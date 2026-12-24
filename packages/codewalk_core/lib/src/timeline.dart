@@ -463,6 +463,8 @@ sealed class TimelineItem {
       runFacts: item.runFacts,
       label: item.label,
       nested: item.nested,
+      media: item.media,
+      generatedMedia: item.generatedMedia,
     ),
     final ShellRun item => ShellRun(
       meta: meta,
@@ -485,6 +487,7 @@ sealed class TimelineItem {
       report: item.report,
       shellReport: item.shellReport,
       compaction: item.compaction,
+      media: item.media,
     ),
     final TurnOutcome item => TurnOutcome(
       meta: meta,
@@ -735,6 +738,8 @@ final class ToolCall extends TimelineItem {
     this.runFacts,
     this.label,
     this.nested,
+    this.media = const [],
+    this.generatedMedia = false,
   });
 
   final OpenValue<ToolKind> kind;
@@ -763,6 +768,14 @@ final class ToolCall extends TimelineItem {
   /// The calls this one made on its own, when it ran a script that calls
   /// tools; null when the harness reported none.
   final NestedCalls? nested;
+
+  /// The pictures the call returned (#695), read through the attachments of
+  /// the session.
+  final List<AttachmentRef> media;
+
+  /// Whether [media] is what the call was asked to make, so it is an answer
+  /// and not only a step of the work.
+  final bool generatedMedia;
 
   /// Whether [childEvidence] fits this call: an observation names a child of
   /// this call's harness and generation, and a refusal names none.
@@ -906,6 +919,7 @@ final class Notice extends TimelineItem {
     this.shellReport,
     this.selection,
     this.compaction,
+    this.media = const [],
   });
 
   final OpenValue<NoticeKind> kind;
@@ -923,6 +937,9 @@ final class Notice extends TimelineItem {
   /// Optional trigger and token usage for a [NoticeKind.compaction] notice
   /// (#520). Null when omitted or unsupported by the harness.
   final CompactionInfo? compaction;
+
+  /// The files that work told of here left on the server (#695).
+  final List<AttachmentRef> media;
 }
 
 final class TurnOutcome extends TimelineItem {

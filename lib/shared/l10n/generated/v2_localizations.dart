@@ -5656,6 +5656,12 @@ abstract class V2Localizations {
   /// **'Script'**
   String get toolKindScript;
 
+  /// Button of a generated video: opens it in the device player
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get outputMediaPlayVideo;
+
   /// Compact streaming reasoning line with extracted heading
   ///
   /// In en, this message translates to:

@@ -81,13 +81,27 @@ TimelineItemSignature _itemSignature(TimelineItem item) => (
       :final runFacts,
       :final label,
       :final nested,
+      :final media,
     ) =>
-      (input, output, outputRef, error?.details, runFacts, label, nested),
+      (
+        input,
+        output,
+        outputRef,
+        error?.details,
+        runFacts,
+        label,
+        nested,
+        _mediaIds(media),
+      ),
     Notice(:final shellReport?) => shellReport,
+    Notice(:final media) when media.isNotEmpty => _mediaIds(media),
     TurnOutcome(:final error) => (error?.kind.value, error?.rawMessage),
     _ => null,
   },
 );
+
+String _mediaIds(List<AttachmentRef> media) =>
+    media.map((ref) => ref.content.id).join(' ');
 
 /// Whether [now] holds content [previous] did not show. A removal is not an
 /// arrival, and neither is history that loaded above the rows [previous] saw,

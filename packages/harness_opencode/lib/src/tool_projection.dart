@@ -11,6 +11,7 @@ import 'message_context.dart';
 import 'plan_projection.dart';
 import 'script_calls.dart';
 import 'subagent_child.dart';
+import 'tool_media.dart';
 import 'tool_metadata.dart';
 import 'version_policy.dart';
 
@@ -332,6 +333,7 @@ SessionEvent? projectOpenCodeToolEvent(
           runFacts: resident.runFacts,
           label: resident.label,
           nested: nested,
+          media: resident.media,
         ),
       );
     }
@@ -373,6 +375,7 @@ SessionEvent? projectOpenCodeToolEvent(
           runFacts: facts,
           label: resident.label,
           nested: resident.nested,
+          media: resident.media,
         ),
       );
     }
@@ -432,6 +435,7 @@ SessionEvent? projectOpenCodeToolEvent(
         runFacts: resident.runFacts,
         label: resident.label,
         nested: resident.nested,
+        media: resident.media,
       ),
     );
   }
@@ -524,6 +528,9 @@ SessionEvent? projectOpenCodeToolEvent(
       runFacts: runFacts,
       label: label,
       nested: nested,
+      media: terminal
+          ? openCodeToolMedia(data['content'], callId)
+          : prior?.media ?? const [],
     ),
   );
 }
@@ -592,6 +599,7 @@ List<SessionEvent> projectOpenCodeToolEvents(
             runFacts: call.runFacts,
             label: call.label,
             nested: call.nested,
+            media: call.media,
           ),
         );
       }
