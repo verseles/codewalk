@@ -336,9 +336,9 @@
       "depends": [],
       "id": "S33",
       "label": "#686 Quando o agente usa MCP por script, mostrar o que foi chamado e o que falhou",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#686 pronta no commit 93516a1c da faixa partes; sai junto da #695",
+      "status": "done",
+      "validation": "78 testes focados e 992 do pacote verdes; analyzer limpo; gate junto da #695"
     },
     {
       "depends": [],
@@ -376,9 +376,9 @@
       "depends": [],
       "id": "S38",
       "label": "#680 Ver e revogar as regras \"permitir sempre\" criadas pelo app",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#680 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
     },
     {
       "depends": [],
@@ -409,24 +409,24 @@
       "id": "S42",
       "label": "#695 Mostrar na conversa as imagens e os vídeos que o agente gerou",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
       "depends": [],
       "id": "S43",
       "label": "#697 Automações do OpenCode: ver, pausar e rodar as tarefas agendadas",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#697 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
     },
     {
       "depends": [],
       "id": "S44",
       "label": "#698 Servidores MCP: ver o estado, entrar e sair da conta",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#698 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
     },
     {
       "depends": [],
@@ -775,8 +775,8 @@
       "text": "ORDEM DO DONO 24/12 12:3x: cancelar os agentes e trabalhar na tela principal, porque de onde ele esta nao alcanca os pedidos de permissao dos subagentes. Vale ate nova ordem: sem helpers, sem senior, sem heartbeat por agente; plano (ja prontos), implementacao e review feitos pelo principal. Os 4 reviews gestao r1 foram cancelados sem relatorio; o principal revisa."
     }
   ],
-  "generation": 123,
-  "next_action": "Principal revisa a faixa gestao (main..074810a5 e 074810a5..df33efb8), corrige, gate native novo, cwland gestao 2.63.0; depois continuar #686 na faixa partes (7 arquivos nao commitados)",
+  "generation": 127,
+  "next_action": "Implementar #695 em ~/cwork/partes: primeiro nucleo+adaptador OpenCode, depois UI, depois Codex/Claude; gate native; cwland partes 2.64.0 '686 695'",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -807,7 +807,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-24T15:31:57Z",
+  "updated_at": "2026-12-24T16:26:40Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
