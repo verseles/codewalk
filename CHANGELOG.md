@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.92.0 - 2026-12-25
+
+> 📣 Claude Code: ultracode is now one of the effort levels, and changing the effort takes effect right away.
+
+### Claude Code
+
+- **Ultracode:** pick it like any other effort level, on the models that support it.
+- **Effort changes at once:** a new effort level is used from then on, even while the agent is working. If your Claude Code does not confirm the change, it applies the next time the agent starts, as before.
+
 ## v2.91.0 - 2026-12-25
 
 > 📣 Claude Code: allow a command for good, switch to Accept edits right from a request, and find approved plans in the conversation.
