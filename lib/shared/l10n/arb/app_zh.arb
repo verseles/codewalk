@@ -691,10 +691,6 @@
   "@readAloudBaseUrl": {
     "description": "V2 read aloud (#541)"
   },
-  "readAloudBaseUrlRequired": "NVIDIA NIM 必填",
-  "@readAloudBaseUrlRequired": {
-    "description": "V2 read aloud (#541)"
-  },
   "readAloudBaseUrlInsecure": "此设备或网络之外的地址请使用 https",
   "@readAloudBaseUrlInsecure": {
     "description": "V2 read aloud (#541)"

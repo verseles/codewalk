@@ -287,6 +287,59 @@ void main() {
     );
   });
 
+  testWidgets('another NVIDIA server starts with no voice or model (#706)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await keys.write(SpeechProvider.nim.name, 'saved-with-no-address');
+    await controller.update(
+      controller.settings.copyWith(
+        provider: SpeechProvider.nim,
+        baseUrl: 'http://10.0.0.2:9000',
+        voice: 'English-US.Female-1',
+        model: 'mine',
+      ),
+    );
+    await tester.pumpWidget(app(const ReadAloudSettingsPage()));
+    await tester.pumpAndSettle();
+    final address = find.byKey(const ValueKey('read_aloud_base_url'));
+    final phrase = find.byKey(const ValueKey('read_aloud_test'));
+    // Another path of the same server keeps them.
+    await tester.enterText(address, 'http://10.0.0.2:9000/tts');
+    await tester.tap(phrase);
+    await tester.pumpAndSettle();
+    expect(controller.settings.voice, 'English-US.Female-1');
+    expect(controller.settings.model, 'mine');
+    await controller.stop();
+    await tester.pumpAndSettle();
+    await tester.enterText(address, '');
+    await tester.tap(phrase);
+    await tester.pumpAndSettle();
+    await controller.stop();
+    await tester.pumpAndSettle();
+    final settings = controller.settings;
+    expect(
+      (settings.baseUrl, settings.voice, settings.model),
+      (null, null, null),
+    );
+    expect(find.text('mine'), findsNothing);
+    // A key saved with no address is not taken for NVIDIA's own.
+    expect(find.text('A key is saved on this device'), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('read_aloud_api_key')),
+      'nvapi-test',
+    );
+    await tester.tap(find.byKey(const ValueKey('read_aloud_api_key_save')));
+    await tester.pumpAndSettle();
+    expect(
+      await keys.read(speechKeyScope(SpeechProvider.nim, null)),
+      'nvapi-test',
+    );
+    expect(await keys.read(SpeechProvider.nim.name), isNull);
+  });
+
   testWidgets('leaving settings ends the voice test', (tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;

@@ -79,6 +79,12 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       next = baseUrl == null
           ? next.copyWith(clearBaseUrl: true)
           : next.copyWith(baseUrl: baseUrl);
+      // Another NIM has its own voices and models (#706).
+      if (next.provider == SpeechProvider.nim &&
+          speechKeyScope(next.provider, next.baseUrl) !=
+              speechKeyScope(settings.provider, settings.baseUrl)) {
+        next = next.copyWith(clearVoice: true, clearModel: true);
+      }
     }
     if (model != settings.model) {
       next = model == null
@@ -96,7 +102,10 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
   /// Applies what the fields say, as the user leaves them or acts on them.
   Future<void> _commit(ReadAloudController controller) async {
     final next = _pending(controller);
-    if (next != null) await controller.update(next);
+    if (next == null) return;
+    // The model of the server left is gone from its field too.
+    if (next.model == null) _model.clear();
+    await controller.update(next);
   }
 
   /// Fills the fields from [settings] when another service is shown, and
@@ -142,6 +151,11 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     _keyRead++;
     try {
       await controller.keys.write(scope, value);
+      if (scope == speechKeyScope(SpeechProvider.nim, null)) {
+        // One saved while NVIDIA had no address of its own (#706): it may be
+        // for the user's server, so it is dropped, never sent to NVIDIA.
+        await controller.keys.write(SpeechProvider.nim.name, null);
+      }
     } on Object {
       showAppSnackBar(messenger, l10n.readAloudFailUnavailable);
       return;
@@ -369,9 +383,9 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                     keyboardType: TextInputType.url,
                     decoration: InputDecoration(
                       labelText: l10n.readAloudBaseUrl,
-                      helperText: provider == SpeechProvider.nim
-                          ? l10n.readAloudBaseUrlRequired
-                          : null,
+                      // The service's own, used while the field is empty.
+                      hintText: speechDefaultBase[provider],
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
                       errorText: _insecure(settings.baseUrl)
                           ? l10n.readAloudBaseUrlInsecure
                           : null,

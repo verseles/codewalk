@@ -1027,9 +1027,6 @@ class V2LocalizationsFr extends V2Localizations {
   String get readAloudBaseUrl => 'Adresse du serveur';
 
   @override
-  String get readAloudBaseUrlRequired => 'Obligatoire pour NVIDIA NIM';
-
-  @override
   String get readAloudBaseUrlInsecure =>
       'Utilisez https pour les adresses hors de cet appareil ou réseau';
 

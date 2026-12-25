@@ -14,7 +14,7 @@ enum SpeechProvider {
   openAi,
   elevenLabs,
 
-  /// An NVIDIA Speech NIM deployment.
+  /// NVIDIA Speech NIM: the voices NVIDIA hosts, or a deployment of one's own.
   nim;
 
   /// Whether the text leaves the device for a third party.
@@ -284,7 +284,8 @@ const speechLongest = {
   SpeechProvider.edge: 16000,
   SpeechProvider.openAi: 4096,
   SpeechProvider.elevenLabs: 10000,
-  SpeechProvider.nim: 2000,
+  // It takes 2,000, but refuses to answer with more than 4 MB, some 95 s.
+  SpeechProvider.nim: 1200,
 };
 
 /// Turns text into audio bytes: Edge and the cloud providers.
@@ -326,6 +327,10 @@ abstract interface class SpeechKeyStore {
 const speechDefaultBase = {
   SpeechProvider.openAi: 'https://api.openai.com',
   SpeechProvider.elevenLabs: 'https://api.elevenlabs.io',
+  // The function of its Magpie TTS Multilingual, which has the routes of a
+  // deployment (its page on build.nvidia.com, 2026-12-25).
+  SpeechProvider.nim:
+      'https://877104f7-e885-42b9-8de8-f6e4c6303969.invocation.api.nvcf.nvidia.com',
 };
 
 /// What a saved key belongs to: its service and the origin it is sent to,

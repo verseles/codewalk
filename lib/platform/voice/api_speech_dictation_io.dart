@@ -126,6 +126,7 @@ class SttApiClient {
         pcm,
         address: address,
         key: key!,
+        model: settings.modelId,
         cancel: cancel,
       );
     }
@@ -133,7 +134,7 @@ class SttApiClient {
     final body = BytesBuilder(copy: false);
     void text(String value) => body.add(utf8.encode(value));
     for (final (name, value) in [
-      ('model', settings.modelId!),
+      ('model', settings.modelId),
       ('response_format', 'json'),
     ]) {
       text(

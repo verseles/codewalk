@@ -151,6 +151,26 @@ void main() {
       );
     });
 
+    test('a model this version does not have is the default (#706)', () {
+      String id(Object? json) => SttApiSettings.parse(json).modelId;
+      const own = 'parakeet-1_1b-rnnt-multilingual-asr';
+      expect(id({'service': 'nvidia'}), own);
+      expect(
+        id({
+          'service': 'nvidia',
+          'models': {'nvidia': 'gone'},
+        }),
+        own,
+      );
+      expect(
+        id({
+          'service': 'nvidia',
+          'models': {'nvidia': ' conformer-ctc-asr ', 'groq': 3},
+        }),
+        'conformer-ctc-asr',
+      );
+    });
+
     test('the choice and the service are kept, the key apart', () async {
       final metadata = V2MetadataStore(backend: FakeMetadataBackend());
       final keys = MemorySpeechKeys();
@@ -443,7 +463,7 @@ void main() {
 
     late ServerSocket server;
     late Map<String, String> headers;
-    late int received;
+    late List<int> received;
     late (String, Uint8List?, int) answer;
 
     setUp(() async {
@@ -452,7 +472,7 @@ void main() {
         ServerTransportConnection.viaSocket(socket).incomingStreams.listen((
           stream,
         ) async {
-          received = 0;
+          received = [];
           await for (final message in stream.incomingMessages) {
             if (message is HeadersStreamMessage) {
               headers = {
@@ -460,7 +480,7 @@ void main() {
                   utf8.decode(h.name): utf8.decode(h.value),
               };
             } else if (message is DataStreamMessage) {
-              received += message.bytes.length;
+              received.addAll(message.bytes);
             }
           }
           final (status, data, code) = answer;
@@ -475,13 +495,18 @@ void main() {
     });
     tearDown(() => server.close());
 
-    Future<String> ask(Uint8List pcm, {SpeechCancel? cancel}) =>
+    Future<String> ask(
+      Uint8List pcm, {
+      SpeechCancel? cancel,
+      String model = 'parakeet-1_1b-rnnt-multilingual-asr',
+    }) =>
         NvidiaAsr(
           connect: (_, _) => Socket.connect(server.address, server.port),
         ).transcribe(
           pcm,
           address: Uri.parse('https://grpc.nvcf.nvidia.com'),
           key: 'nvapi-test',
+          model: model,
           cancel: cancel ?? SpeechCancel(),
         );
 
@@ -489,11 +514,31 @@ void main() {
       answer = ('200', _hex('0a090a070a056d756e646f'), 0);
       // Three minutes, past every flow-control window.
       expect(await ask(_sound(180000)), 'mundo');
-      expect(received, greaterThan(180 * 32000));
+      expect(received.length, greaterThan(180 * 32000));
       expect(headers['authorization'], 'Bearer nvapi-test');
-      expect(headers['function-id'], NvidiaAsr.functionId);
+      expect(headers['function-id'], startsWith('71203149-'));
       expect(headers[':authority'], 'grpc.nvcf.nvidia.com');
     });
+
+    test(
+      'each model is its own function; an unknown one asks nobody',
+      () async {
+        answer = ('200', _hex('0a090a070a056d756e646f'), 0);
+        for (final model in nvidiaSttModels) {
+          await ask(_sound(10), model: model.id);
+          expect(headers['function-id'], model.function);
+          expect(latin1.decode(received), contains(model.language));
+        }
+        final functions = {for (final m in nvidiaSttModels) m.function};
+        expect(functions, hasLength(nvidiaSttModels.length));
+        headers = {};
+        await expectLater(
+          ask(_sound(10), model: 'gone'),
+          _fails(SpeechFailure.notConfigured),
+        );
+        expect(headers, isEmpty);
+      },
+    );
 
     test('each status is told apart, without its message', () async {
       for (final (status, code, failure) in [
@@ -538,6 +583,7 @@ void main() {
             _sound(10),
             address: Uri.parse('https://grpc.nvcf.nvidia.com'),
             key: 'k',
+            model: 'parakeet-tdt-0_6b',
             cancel: cancel,
           );
       final failed = expectLater(asked, _fails(SpeechFailure.unavailable));
@@ -600,6 +646,39 @@ void main() {
     expect(await c.readApiKey(), isNull);
     expect(c.api.modelId, 'mine');
     expect(find.textContaining('sent to stt.example.com'), findsOneWidget);
+
+    // NVIDIA's models are picked from its list; only the key is typed (#706).
+    await tester.tap(by('voice-api-service'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('NVIDIA').last);
+    await tester.pumpAndSettle();
+    expect(by('voice-api-address'), findsNothing);
+    expect(find.text('Parakeet RNNT 1.1B multilingual'), findsOneWidget);
+    await tester.tap(by('voice-api-models'));
+    await tester.pumpAndSettle();
+    final vietnamese = find.text('Parakeet CTC 0.6B (vi-VN)');
+    await tester.scrollUntilVisible(
+      vietnamese,
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(vietnamese);
+    await tester.pumpAndSettle();
+    await tester.tap(vietnamese);
+    await tester.pumpAndSettle();
+    expect(c.api.modelId, 'parakeet-ctc-0_6b-vi');
+    expect(find.text('Parakeet CTC 0.6B (vi-VN)'), findsOneWidget);
+    // Each service keeps its own, and so does the user's server.
+    await c.chooseApi(c.api.withService(SttApiService.openAi));
+    expect(c.api.modelId, 'gpt-transcribe');
+    await c.chooseApi(c.api.withService(SttApiService.custom));
+    expect((c.api.modelId, c.api.baseUrl), ('mine', 'https://stt.example.com'));
+    final kept = SttApiSettings.parse(jsonDecode(jsonEncode(c.api.toJson())));
+    expect(kept, c.api);
+    expect(
+      kept.withService(SttApiService.nvidia).modelId,
+      'parakeet-ctc-0_6b-vi',
+    );
   });
 }
 

@@ -1018,9 +1018,6 @@ class V2LocalizationsRu extends V2Localizations {
   String get readAloudBaseUrl => 'Адрес сервера';
 
   @override
-  String get readAloudBaseUrlRequired => 'Обязателен для NVIDIA NIM';
-
-  @override
   String get readAloudBaseUrlInsecure =>
       'Используйте https для адресов вне этого устройства или сети';
 

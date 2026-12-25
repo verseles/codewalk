@@ -971,9 +971,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get readAloudBaseUrl => '서버 주소';
 
   @override
-  String get readAloudBaseUrlRequired => 'NVIDIA NIM에 필수';
-
-  @override
   String get readAloudBaseUrlInsecure => '이 기기나 네트워크 밖의 주소에는 https를 사용하세요';
 
   @override

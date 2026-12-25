@@ -9,6 +9,7 @@ import '../../shared/voice/api_stt.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/read_aloud.dart' show speechAddressSecure;
 import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/searchable_picker.dart';
 
 /// Settings > Voice input: the speech-to-text service the mic sends to, its
 /// key and, for the user's own server, its address and model (#639).
@@ -25,6 +26,7 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
   late final _address = TextEditingController(text: _settings.baseUrl);
   late final _model = TextEditingController(text: _settings.model);
   final _key = TextEditingController();
+  var _models = const <SttApiModel>[];
 
   LocalSttController get _controller => widget.controller;
   SttApiSettings get _settings => _controller.api;
@@ -33,6 +35,7 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
   void initState() {
     super.initState();
     unawaited(_controller.lookUpApiKey());
+    unawaited(_readModels());
   }
 
   @override
@@ -58,8 +61,46 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
         service: SttApiService.custom,
         baseUrl: value(_address),
         model: value(_model),
+        models: _settings.models,
       ),
     );
+  }
+
+  /// The name shown for the model in use: the service's own id until its list
+  /// was read.
+  String _modelName(SttApiSettings settings) =>
+      _models.where((m) => m.id == settings.modelId).firstOrNull?.label ??
+      nvidiaSttModels
+          .where((m) => m.id == settings.modelId)
+          .firstOrNull
+          ?.label ??
+      settings.modelId;
+
+  Future<void> _readModels() async {
+    final service = _settings.service;
+    if (!service.choosesModel) return;
+    final models = await _controller.apiModels();
+    if (mounted && service == _settings.service) {
+      setState(() => _models = models);
+    }
+  }
+
+  Future<void> _pickModel() async {
+    await _readModels();
+    if (!mounted || !_settings.service.choosesModel) return;
+    final settings = _settings;
+    final id = await showSearchablePicker<String>(
+      context,
+      title: context.v2L10n.readAloudModel,
+      options: {
+        for (final model in _models) model.id: model.label,
+        if (!_models.any((m) => m.id == settings.modelId))
+          settings.modelId: settings.modelId,
+      },
+      selected: settings.modelId,
+    );
+    if (id == null || !mounted || settings.service != _settings.service) return;
+    await _controller.chooseApi(_settings.withModel(id));
   }
 
   Future<void> _saveKey(String? value) async {
@@ -109,10 +150,23 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
             if (service == null) return;
             await _commit();
             _key.clear();
+            _models = const [];
             await _controller.chooseApi(_settings.withService(service));
+            await _readModels();
           },
         ),
         const SizedBox(height: 12),
+        if (settings.service.choosesModel) ...[
+          ListTile(
+            key: const ValueKey('voice-api-models'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.readAloudModel),
+            subtitle: Text(_modelName(settings)),
+            trailing: const Icon(Symbols.chevron_right),
+            onTap: () => unawaited(_pickModel()),
+          ),
+          const SizedBox(height: 4),
+        ],
         if (custom) ...[
           _leaving(
             TextField(

@@ -1012,9 +1012,6 @@ class V2LocalizationsHi extends V2Localizations {
   String get readAloudBaseUrl => 'सर्वर का पता';
 
   @override
-  String get readAloudBaseUrlRequired => 'NVIDIA NIM के लिए ज़रूरी';
-
-  @override
   String get readAloudBaseUrlInsecure =>
       'इस डिवाइस या नेटवर्क से बाहर के पतों के लिए https का उपयोग करें';
 

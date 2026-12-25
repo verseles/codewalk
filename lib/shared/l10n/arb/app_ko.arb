@@ -691,10 +691,6 @@
   "@readAloudBaseUrl": {
     "description": "V2 read aloud (#541)"
   },
-  "readAloudBaseUrlRequired": "NVIDIA NIM에 필수",
-  "@readAloudBaseUrlRequired": {
-    "description": "V2 read aloud (#541)"
-  },
   "readAloudBaseUrlInsecure": "이 기기나 네트워크 밖의 주소에는 https를 사용하세요",
   "@readAloudBaseUrlInsecure": {
     "description": "V2 read aloud (#541)"

@@ -131,7 +131,6 @@ READ_ALOUD_KEYS = (
     'readAloudVoicesFailed',
     'readAloudModel',
     'readAloudBaseUrl',
-    'readAloudBaseUrlRequired',
     'readAloudBaseUrlInsecure',
     'readAloudApiKey',
     'readAloudApiKeySaved',

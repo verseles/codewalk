@@ -691,10 +691,6 @@
   "@readAloudBaseUrl": {
     "description": "V2 read aloud (#541)"
   },
-  "readAloudBaseUrlRequired": "Obligatoire pour NVIDIA NIM",
-  "@readAloudBaseUrlRequired": {
-    "description": "V2 read aloud (#541)"
-  },
   "readAloudBaseUrlInsecure": "Utilisez https pour les adresses hors de cet appareil ou réseau",
   "@readAloudBaseUrlInsecure": {
     "description": "V2 read aloud (#541)"

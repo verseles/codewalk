@@ -56,6 +56,19 @@ final class CloudSpeech implements SpeechSynthesizer {
     return uri;
   }
 
+  /// Whether [settings] ask the service itself, not a server of one's own.
+  bool _hosted(ReadAloudSettings settings) =>
+      speechKeyScope(provider, settings.baseUrl) ==
+      speechKeyScope(provider, null);
+
+  /// Only a NIM of one's own may take no key.
+  void _needKey(ReadAloudSettings settings, String? key) {
+    if ((key == null || key.isEmpty) &&
+        (provider != SpeechProvider.nim || _hosted(settings))) {
+      throw const SpeechException(SpeechFailure.notConfigured);
+    }
+  }
+
   @override
   Future<SpeechAudio> synthesize(
     SpeechRequest request,
@@ -68,9 +81,7 @@ final class CloudSpeech implements SpeechSynthesizer {
     }
     final key = request.apiKey;
     final settings = request.settings;
-    if (provider != SpeechProvider.nim && (key == null || key.isEmpty)) {
-      throw const SpeechException(SpeechFailure.notConfigured);
-    }
+    _needKey(settings, key);
     switch (provider) {
       case SpeechProvider.openAi:
         final body = utf8.encode(
@@ -119,7 +130,11 @@ final class CloudSpeech implements SpeechSynthesizer {
         final boundary = 'codewalk${Random().nextInt(1 << 30)}';
         final fields = {
           'text': text,
-          'language': _language(settings.voice, request.locale),
+          'language': _language(
+            settings.voice,
+            request.locale,
+            hosted: _hosted(settings),
+          ),
           'voice': ?settings.voice,
           'model': ?settings.model,
         };
@@ -148,9 +163,15 @@ final class CloudSpeech implements SpeechSynthesizer {
     }
   }
 
-  /// A NIM voice names its language (`English-US.Female-1`); otherwise the
-  /// app's, as a BCP 47 tag with a region.
-  static String _language(String? voice, String locale) {
+  /// A NIM voice names its language (`Magpie-Multilingual.PT-BR.Aria`, or
+  /// `English-US.Female-1` in the older ones); otherwise the app's, as Magpie
+  /// takes it, then English, or a BCP 47 tag with a region for a server of
+  /// one's own.
+  static String _language(
+    String? voice,
+    String locale, {
+    required bool hosted,
+  }) {
     final known = {
       'English-US': 'en-US',
       'Spanish-US': 'es-US',
@@ -162,7 +183,26 @@ final class CloudSpeech implements SpeechSynthesizer {
     for (final entry in known.entries) {
       if (voice?.startsWith(entry.key) ?? false) return entry.value;
     }
-    return locale.contains('-') ? locale : 'en-US';
+    final named = RegExp(
+      r'\.([A-Z]{2})-([A-Z]{2})(?:\.|$)',
+    ).firstMatch(voice ?? '');
+    if (named != null) return '${named[1]!.toLowerCase()}-${named[2]}';
+    const magpie = {
+      'ar': 'ar-XA',
+      'de': 'de-DE',
+      'en': 'en-US',
+      'es': 'es-US',
+      'fr': 'fr-FR',
+      'hi': 'hi-IN',
+      'it': 'it-IT',
+      'ja': 'ja-JP',
+      'ko': 'ko-KR',
+      'pt': 'pt-BR',
+      'vi': 'vi-VN',
+      'zh': 'zh-CN',
+    };
+    return magpie[locale.split('-').first.toLowerCase()] ??
+        (!hosted && locale.contains('-') ? locale : 'en-US');
   }
 
   @override
@@ -194,6 +234,7 @@ final class CloudSpeech implements SpeechSynthesizer {
                 ),
         ];
       case SpeechProvider.nim:
+        _needKey(settings, key);
         final bytes = await _send(
           'GET',
           _base(settings, '/audio/list_voices'),

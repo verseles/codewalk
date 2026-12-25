@@ -1940,12 +1940,6 @@ abstract class V2Localizations {
   /// V2 read aloud (#541)
   ///
   /// In en, this message translates to:
-  /// **'Required for NVIDIA NIM'**
-  String get readAloudBaseUrlRequired;
-
-  /// V2 read aloud (#541)
-  ///
-  /// In en, this message translates to:
   /// **'Use https for addresses outside this device or network'**
   String get readAloudBaseUrlInsecure;
 

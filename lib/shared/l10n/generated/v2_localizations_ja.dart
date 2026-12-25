@@ -968,9 +968,6 @@ class V2LocalizationsJa extends V2Localizations {
   String get readAloudBaseUrl => 'サーバーのアドレス';
 
   @override
-  String get readAloudBaseUrlRequired => 'NVIDIA NIM では必須';
-
-  @override
   String get readAloudBaseUrlInsecure =>
       'このデバイスやネットワークの外のアドレスには https を使ってください';
 

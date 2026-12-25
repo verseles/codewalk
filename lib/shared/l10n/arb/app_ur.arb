@@ -691,10 +691,6 @@
   "@readAloudBaseUrl": {
     "description": "V2 read aloud (#541)"
   },
-  "readAloudBaseUrlRequired": "NVIDIA NIM کے لیے لازمی",
-  "@readAloudBaseUrlRequired": {
-    "description": "V2 read aloud (#541)"
-  },
   "readAloudBaseUrlInsecure": "اس ڈیوائس یا نیٹ ورک سے باہر کے پتوں کے لیے https استعمال کریں",
   "@readAloudBaseUrlInsecure": {
     "description": "V2 read aloud (#541)"

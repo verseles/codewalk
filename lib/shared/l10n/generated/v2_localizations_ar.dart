@@ -1003,9 +1003,6 @@ class V2LocalizationsAr extends V2Localizations {
   String get readAloudBaseUrl => 'عنوان الخادم';
 
   @override
-  String get readAloudBaseUrlRequired => 'مطلوب لـ NVIDIA NIM';
-
-  @override
   String get readAloudBaseUrlInsecure =>
       'استخدم https للعناوين خارج هذا الجهاز أو الشبكة';
 

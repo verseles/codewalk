@@ -318,6 +318,15 @@ final class LocalSttController extends ChangeNotifier {
     await lookUpApiKey();
   }
 
+  /// The models of the service shown, to pick one from.
+  Future<List<SttApiModel>> apiModels() async => switch (api.service) {
+    SttApiService.nvidia => [
+      for (final (:id, :label, function: _, language: _) in nvidiaSttModels)
+        (id: id, label: label),
+    ],
+    _ => const [],
+  };
+
   /// The key saved for [api]'s service at its address, or null; a storage
   /// that cannot be read counts as none.
   Future<String?> readApiKey() async {

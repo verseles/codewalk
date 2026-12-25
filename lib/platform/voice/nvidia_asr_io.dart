@@ -6,9 +6,10 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http2/http2.dart';
 
+import '../../shared/voice/api_stt.dart';
 import '../../shared/voice/read_aloud.dart';
 
-/// NVIDIA's hosted Parakeet: one unary gRPC call to Riva's
+/// NVIDIA's hosted models: one unary gRPC call to Riva's
 /// `RivaSpeechRecognition/Recognize` (#639, ADR-071). The call needs three
 /// messages, so they are written here rather than through a gRPC client.
 final class NvidiaAsr {
@@ -19,9 +20,6 @@ final class NvidiaAsr {
 
   final Future<Socket> Function(String host, int port) _connect;
 
-  /// parakeet-1.1b-rnnt-multilingual; `multi` hears any of its languages.
-  static const functionId = '71203149-d3b7-4460-8231-1be2543a1fca';
-  static const _language = 'multi';
   static const _path = '/nvidia.riva.asr.RivaSpeechRecognition/Recognize';
   static const _total = Duration(seconds: 60);
   static const _maxAnswer = 1024 * 1024;
@@ -43,8 +41,13 @@ final class NvidiaAsr {
     Uint8List pcm, {
     required Uri address,
     required String key,
+    required String model,
     required SpeechCancel cancel,
   }) async {
+    final chosen = nvidiaSttModels.where((m) => m.id == model).firstOrNull;
+    if (chosen == null) {
+      throw const SpeechException(SpeechFailure.notConfigured, 'model');
+    }
     Socket? socket;
     ClientTransportConnection? connection;
     // A cancel drops the connection at once, also one still opening.
@@ -72,7 +75,7 @@ final class NvidiaAsr {
         Header.ascii(':authority', address.host),
         Header.ascii('content-type', 'application/grpc'),
         Header.ascii('te', 'trailers'),
-        Header.ascii('function-id', functionId),
+        Header.ascii('function-id', chosen.function),
         // Never kept in the header table, where it could be probed for.
         Header(
           ascii.encode('authorization'),
@@ -81,7 +84,7 @@ final class NvidiaAsr {
         ),
       ]);
       stream.sendData(
-        grpcFrame(recognizeRequest(pcm, language: _language)),
+        grpcFrame(recognizeRequest(pcm, language: chosen.language)),
         endStream: true,
       );
       final answer = BytesBuilder(copy: false);

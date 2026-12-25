@@ -362,7 +362,7 @@ void main() {
       unawaited(controller.read('s|a', long, tail: 'The rest is on screen.'));
       await pumpEventQueue();
       final text = synth.requests.single.text;
-      expect(text.runes.length, lessThanOrEqualTo(2000));
+      expect(text.runes.length, lessThanOrEqualTo(1200));
       expect(text, endsWith('here.\nThe rest is on screen.'));
       await controller.stop();
       // Asked by hand, it is refused whole, as before.
