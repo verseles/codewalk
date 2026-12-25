@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.78.0 - 2026-12-25
+
+> 📣 A new Claude Code conversation now says which model it will use.
+
+### Claude Code
+
+- **New conversation:** the model button shows the model Claude Code will start with, such as Opus 5.5, instead of only "Default". It follows the choice you saved with `/model` and your project's settings. Pick another one there, as before.
+
 ## v2.77.0 - 2026-12-25
 
 > 📣 Messages sent with files show only your words again on Claude Code and Antigravity.
