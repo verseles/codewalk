@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.98.0 - 2026-12-25
+
+> 📣 Claude Code: know when a conversation you left needs you or has finished.
+
+### Claude Code
+
+- **Conversations that are not open:** the list now shows which ones need you and which ones are really working, and CodeWalk notifies you when one asks for something, finishes, or fails. It works for the conversations CodeWalk runs, while the app is open. The notice can take from 10 seconds to a minute.
+
 ## v2.97.0 - 2026-12-25
 
 > 📣 Claude Code: undo now takes the message out of the conversation too, and Redo brings it back.
