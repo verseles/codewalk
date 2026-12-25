@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.71.0 - 2026-12-25
+
+> 📣 Car mode and Voice mode now have their own place in Settings.
+
+### Settings
+
+- **Car mode** (**Voice mode** on a computer) opens straight from the main Settings list. Before, you had to look for it inside Behavior.
+
 ## v2.70.0 - 2026-12-25
 
 > 📣 Your phone can now hear from OpenCode while CodeWalk is closed.
