@@ -321,7 +321,7 @@
       "id": "S31",
       "label": "#675 Pular para uma mensagem sua anterior, mesmo que ainda não esteja carregada",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -360,9 +360,9 @@
       "depends": [],
       "id": "S36",
       "label": "#693 Seletor de modelos: ver detalhes do modelo (contexto, arquivos aceitos e ferramentas)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#693 delivered in v2.65.0 (b04cb23b). Info button in the model picker; ModelEntry.tools.",
+      "status": "done",
+      "validation": "Native gate exit=0 on 107b5119b (4916 + 187)"
     },
     {
       "depends": [],
@@ -384,9 +384,9 @@
       "depends": [],
       "id": "S39",
       "label": "#696 Uso: mostrar a porcentagem vinda do cache e somar o custo dos subagentes",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#696 delivered in v2.65.0 (107b5119): cache share, sub-agents cost on OpenCode, Codex breakdown of the last request.",
+      "status": "done",
+      "validation": "Gate exit=0 on 107b5119b; tag v2.65.0 pushed"
     },
     {
       "depends": [],
@@ -773,10 +773,18 @@
     {
       "at": "2026-12-24T15:30:32Z",
       "text": "ORDEM DO DONO 24/12 12:3x: cancelar os agentes e trabalhar na tela principal, porque de onde ele esta nao alcanca os pedidos de permissao dos subagentes. Vale ate nova ordem: sem helpers, sem senior, sem heartbeat por agente; plano (ja prontos), implementacao e review feitos pelo principal. Os 4 reviews gestao r1 foram cancelados sem relatorio; o principal revisa."
+    },
+    {
+      "at": "2026-12-24T23:39:45Z",
+      "text": "Owner order, 24/12 evening, verbatim: 'Caso acabe a tarefa, pegue as issues que eu abri ontem e hoje de madrugada no GitHub e repita o mesmo processo. Não pare o serviço.' After S46, reopen with tm continue and do, same process (plan, implement, review, test, minor release; no agents): #702 to #714 (opened 24/12 01:27-03:25 local; bodies in ~/cwork/issues). Yesterday's issues are the current list. #715-#719 were opened 24/12 12:28, not at dawn: not included; tell the owner."
+    },
+    {
+      "at": "2026-12-24T23:52:22Z",
+      "text": "Owner requests of 24/12 (standing): (1) work here on the main screen, no subagents; (2) after this list, do the issues opened yesterday and today at dawn (#702-#714) with the same process, without stopping; (3) keep README up to date in every unit (Features, Not available yet); (4) write the owner's requests in Task Memory as they come; (5) go through a checklist before EACH release: ~/cwork/plans/checklist.md, copied to plans/check-X.Y.Z.md with every line answered; cwland refuses a release without it."
     }
   ],
-  "generation": 128,
-  "next_action": "Lane ~/cwork/extras: #693 committed, finish #696 tests and docs, gate native, cwland extras 2.65.0 '693 696'; then #675 alone",
+  "generation": 132,
+  "next_action": "#675 in lane ~/cwork/pular. Cursor trick proven on real 2.0.20 and 2.6.7 (~/.cache/cw-oc: up.sh, down.sh, jump675.py). Design: past window (pages) shown by the same SessionLiveTimeline with SessionLiveScroll.past; joined with the live items when they overlap",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -807,7 +815,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-24T21:43:19Z",
+  "updated_at": "2026-12-24T23:52:22Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
