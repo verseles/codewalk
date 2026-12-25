@@ -1009,10 +1009,18 @@
     {
       "at": "2026-12-25T08:14:53Z",
       "text": "v2.70.0 published; v2.71.0 (#704) tagged at 4d2d5ea47, issue closed. Rounds 1 of #706, #707, #708 closed and fixed. Stack: instrucoes f6e4a4925, dicionario 301f80ecf, voz eb1afebd0, gemini 9d74ffb7b, openrouter 956fa3446, anexos 93bd7da10 (#710, review of the five running, ~/cw/reviews/anexos). A long python edit that fails can be recovered from session_part in ~/.local/share/opencode/opencode.db."
+    },
+    {
+      "at": "2026-12-25T10:10:16Z",
+      "text": "v2.72.0 (#702) published. CI green: #703 514c93feb, #706 e12c2902c, #708 956fa3446. #707 9d74ffb7b CI failed only on analyzer budget (raw string info in gemini_voice_io.dart, already fixed in lane openrouter; fix it in lane gemini). #710 lane anexos r2: titles fix pending (reviews/anexos/r1.md); two fake Claude scenarios in claude_workspace_fake_scenarios.dart (about line 683, 'uncertain send', 'image and file') expect 1 attachment, now 2: fix in lane anexos. #709 lane modelo f480cd694, on old anexos, no review yet, notes v2.78.0 written. #711 lane reuso uncommitted: test add_ssh_server_test 'another harness uses...' hangs (pumpAndSettle while _saving bar stays, since onDone keeps the page). Gemini and Haiku quota out until 12:50 UTC."
+    },
+    {
+      "at": "2026-12-25T10:10:53Z",
+      "text": "10:15 UTC: cwland dicionario 2.73.0 running (sh_2acae1d29001tXY1pi3rpFQ4iM). Lane gemini fixed at f6592c30d (raw string), needs cwci gemini 707 again. Lane anexos: round 2 title fixes and fake Claude scenarios edited, uncommitted, tests running (sh_2acae6369001HgYcRgOTo9ZAdS, log /tmp/opencode/a710.log). Lane reuso (#711) uncommitted: its test now reopens the panel after the first save, because a saved panel stays locked."
     }
   ],
-  "generation": 226,
-  "next_action": "RUNNING: cwland instrucoes 2.72.0 (#702); cwpublish; cwci dicionario 703 (run 51750879488 on 514c93feb), voz 706 (run 51752212777 on e12c2902c), gemini 707, openrouter 708. Then: check-2.73.0.md + cwland dicionario 2.73.0 ~/cw/plans/v2.73.0-notes.md 703; voz 2.74.0 706; gemini 2.75.0 707; openrouter 2.76.0 708; anexos 2.77.0 710 (notes and close written) after its review and cwci anexos 710. cwpublish after each batch, delete check/* branches. NOW: #709 (default model shown on a new Claude conversation). Then #711 to #719; #705, #714 need the owner's choice. Report S46 owed.",
+  "generation": 228,
+  "next_action": "Land in order: check-2.73.0.md + cwland dicionario 2.73.0 ~/cw/plans/v2.73.0-notes.md 703; voz 2.74.0 706; then fix gemini raw string, land 2.75.0 707 after its CI, openrouter 2.76.0 708; anexos 2.77.0 710; modelo 2.78.0 709; reuso 2.79.0 711. cwpublish after. Then #712 to #719, #721 not in series; #705, #714 need the owner's choice. HB are single-use: never recreate. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1043,7 +1051,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T08:14:53Z",
+  "updated_at": "2026-12-25T10:10:53Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
