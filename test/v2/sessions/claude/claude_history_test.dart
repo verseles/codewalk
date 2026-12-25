@@ -290,8 +290,8 @@ void main() {
 
       final first = await catalog.list(SessionQuery()).result;
       expect(first.items.map((row) => row.info.title).toList()..sort(), [
-        'SCRIPT:edit',
         'SCRIPT:task',
+        'SCRIPT:write',
       ]);
       final initialCommands = [...connection.commands];
       connection.commands.clear();

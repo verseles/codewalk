@@ -96,7 +96,7 @@ void main() {
     final all = await source.list(SessionQuery()).result;
     expect(_titles(all), [
       'SCRIPT:plan',
-      'SCRIPT:edit',
+      'SCRIPT:write',
       'SCRIPT:text',
       'SCRIPT:task',
     ]);
@@ -108,17 +108,17 @@ void main() {
           SessionQuery(project: ProjectRef(claudeTestHarness.host, project)),
         )
         .result;
-    expect(_titles(filtered), ['SCRIPT:edit', 'SCRIPT:text', 'SCRIPT:task']);
+    expect(_titles(filtered), ['SCRIPT:write', 'SCRIPT:text', 'SCRIPT:task']);
 
     final searched = await source
         .list(
           SessionQuery(
-            search: '  edit ',
+            search: '  write ',
             project: ProjectRef(claudeTestHarness.host, project),
           ),
         )
         .result;
-    expect(_titles(searched), ['SCRIPT:edit']);
+    expect(_titles(searched), ['SCRIPT:write']);
 
     final first = await source
         .list(
@@ -128,7 +128,7 @@ void main() {
           ),
         )
         .result;
-    expect(_titles(first), ['SCRIPT:edit', 'SCRIPT:text']);
+    expect(_titles(first), ['SCRIPT:write', 'SCRIPT:text']);
     expect(first.nextCursor, '2');
     final second = await source
         .list(

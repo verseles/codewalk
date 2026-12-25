@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
@@ -156,8 +157,10 @@ ClaudeTranscriptProject? claudeTranscriptProject(ClaudeTranscriptLite lite) {
 }
 
 /// The canonical summary of one transcript, derived from its lite read the
-/// way the Agent SDK's `_parse_session_info_from_lite` does. Null for
-/// sidechain files and metadata-only sessions with no summary.
+/// way the Agent SDK's `_parse_session_info_from_lite` does, except that an
+/// untitled one is named by its first message, not its last, so the title
+/// does not change at each message (#716). Null for sidechain files and
+/// metadata-only sessions with no summary.
 SessionSummary? claudeTranscriptSummary(
   ClaudeTranscriptLite lite, {
   required HarnessRef harness,
@@ -180,9 +183,9 @@ SessionSummary? claudeTranscriptSummary(
   final firstPrompt = _firstPromptFromHead(lite.head);
   final summary =
       nonempty(customTitle) ??
-      nonempty(_lastStringField(lite.tail, 'lastPrompt')) ??
-      nonempty(_lastStringField(lite.tail, 'summary')) ??
-      nonempty(firstPrompt);
+      nonempty(_compactionSummary(lite.tail)) ??
+      nonempty(firstPrompt) ??
+      nonempty(_lastStringField(lite.tail, 'lastPrompt'));
   if (summary == null) return null;
 
   final branch =
@@ -219,6 +222,17 @@ SessionSummary? claudeTranscriptSummary(
   );
 }
 
+/// The title an older Claude Code wrote as a line of its own; a tool result
+/// may hold a `summary` too.
+String? _compactionSummary(String text) {
+  for (final line in text.split('\n').reversed) {
+    if (line.startsWith('{"type":"summary"')) {
+      return _lastStringField(line, 'summary');
+    }
+  }
+  return null;
+}
+
 bool _hasJsonTrue(String text, String key) =>
     text.contains('"$key":true') || text.contains('"$key": true');
 
@@ -247,6 +261,22 @@ String? _lastStringField(String text, String key) {
     }
   }
   return last;
+}
+
+/// The start of the string [key] holds, whose own end may be cut off.
+String? _cutString(String text, String key) {
+  final start = RegExp('"$key": ?"').firstMatch(text)?.end;
+  if (start == null) return null;
+  final limit = min(text.length, start + 1000);
+  var end = start;
+  while (end < limit && text[end] != '"') {
+    final next = text[end] != r'\'
+        ? end + 1
+        : end + (text.startsWith(r'\u', end) ? 6 : 2);
+    if (next > limit) break; // An escape cut in half.
+    end = next;
+  }
+  return _unescape(text.substring(start, end));
 }
 
 String? _rawStringAt(String text, int start) {
@@ -296,13 +326,19 @@ String _firstPromptFromHead(String head) {
         _hasJsonTrue(line, 'isCompactSummary')) {
       continue;
     }
-    final ClaudeJson entry;
+    ClaudeJson entry;
     try {
       final decoded = jsonDecode(line);
       if (decoded is! ClaudeJson) continue;
       entry = decoded;
     } on FormatException {
-      continue;
+      // Cut by the end of the head, as with an image: its text comes first.
+      final text = _cutString(line, 'text') ?? _cutString(line, 'content');
+      if (text == null) continue;
+      entry = {
+        'type': 'user',
+        'message': {'content': text},
+      };
     }
     if (entry['type'] != 'user') continue;
     final message = object(entry['message']);

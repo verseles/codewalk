@@ -21,12 +21,12 @@ const _titles = {
   'interrupt-pending': 'SCRIPT:sh',
   'plan': 'SCRIPT:plan',
   'question': 'SCRIPT:ask',
-  'queue': 'SCRIPT:text queued',
+  'queue': 'SCRIPT:slow',
   'resume': 'SCRIPT:text',
   'task': 'SCRIPT:task',
   'text': 'SCRIPT:text',
   'todo': 'SCRIPT:todo',
-  'write-edit': 'SCRIPT:edit',
+  'write-edit': 'SCRIPT:write',
 };
 
 Directory _fixtureRoot() =>
@@ -353,6 +353,75 @@ void main() {
         }
         expect(_mainSessionId(version, 'controls'), isNull);
       }
+    });
+
+    test('a title stays the same as messages follow (#716)', () {
+      String user(String text) => jsonEncode({
+        'type': 'user',
+        'cwd': '/project',
+        'message': {'role': 'user', 'content': text},
+      });
+      String? title(List<String> lines) {
+        final text = '${lines.join('\n')}\n';
+        return claudeTranscriptSummary(
+          ClaudeTranscriptLite(
+            path: 'projects/p/00000000-0000-4000-8000-000000000001.jsonl',
+            size: text.length,
+            modifiedAt: DateTime.utc(2026),
+            head: text,
+            tail: text,
+          ),
+          harness: _harness,
+          version: '2.1.350',
+          readAt: DateTime.utc(2026),
+        )?.info.title;
+      }
+
+      String last(String text) => '{"type":"last-prompt","lastPrompt":"$text"}';
+      final lines = [user('fix the login'), last('fix the login')];
+      expect(title(lines), 'fix the login');
+      lines.addAll([
+        user('now the tests'),
+        '{"type":"user","toolUseResult":{"summary":"3 files read"}}',
+        last('now the tests'),
+      ]);
+      expect(title(lines), 'fix the login');
+      lines.add('{"type":"summary","summary":"Login repair"}');
+      expect(title(lines), 'Login repair');
+      lines.add('{"type":"ai-title","aiTitle":"Repair the login"}');
+      expect(title(lines), 'Repair the login');
+      lines.add('{"type":"custom-title","customTitle":"Login"}');
+      expect(title([...lines, last('and the docs')]), 'Login');
+      // An image takes the first message past the part that is read.
+      final long = jsonEncode({
+        'type': 'user',
+        'message': {
+          'role': 'user',
+          'content': [
+            {'type': 'text', 'text': 'what is "this"?'},
+            {
+              'type': 'image',
+              'source': {'type': 'base64', 'data': 'A' * 500},
+            },
+          ],
+        },
+      });
+      expect(
+        title([long.substring(0, 300), last('and the docs')]),
+        'what is "this"?',
+      );
+      final wordy = jsonEncode({
+        'type': 'user',
+        'message': {'role': 'user', 'content': 'say "é\n" ${'\\' * 300}'},
+      });
+      for (var cut = 80; cut < 200; cut++) {
+        expect(
+          title([wordy.substring(0, cut), last('and the docs')]),
+          startsWith('say "é'),
+        );
+      }
+      // Nothing but the last message is known.
+      expect(title([last('and the docs')]), 'and the docs');
     });
 
     test('history matches the stream recording of the same run', () async {
