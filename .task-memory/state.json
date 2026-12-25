@@ -274,10 +274,34 @@
     {
       "at": "2026-12-25T16:33:43Z",
       "text": "s723: fake CLI applies setMode on plan approval, backed up. Next there: tests, docs, notes 2.91.0, review (~/cw/plans/723-desenho.md). v2.87.0 landing: log /tmp/opencode/land-2.87.0.log."
+    },
+    {
+      "at": "2026-12-25T16:34:16Z",
+      "text": "v2.87.0 cut; confirm #721 closed in /tmp/opencode/land-2.87.0.log. s723 tests still to write."
+    },
+    {
+      "at": "2026-12-25T16:48:58Z",
+      "text": "#720 r1 complete (Haiku judged). #723+#657 committed 5df496469 in lane s723 with notes 2.91.0, close texts, check; r1 dispatched to five (sessions ses_d51e524d9 Opus, ses_d51e52096 Sonnet, ses_d51e51c35 Haiku, ses_d51e51714 Helium, ses_d51e512ae Neon). Lane s727 opened on lane-s723 for #727."
+    },
+    {
+      "at": "2026-12-25T17:03:01Z",
+      "text": "#722 CI failed in the Linux smoke: a build older than the latest release shows the update notice in Settings; the smoke now dismisses it (in lane mcp). #723 r1 judged and fixed (Haiku and Helium died on the usage limit until 20:20 UTC). #727 written, tested and committed in lane s727 (notes, close-727, check-2.92.0). Lanes restacked on main 2.87.0: mcp 73e847502, trava fabd6b676, s720 2ad70bf7c, s723 b3de672ed, s727 9bc36b8e3."
+    },
+    {
+      "at": "2026-12-25T18:19:48Z",
+      "text": "CI green: trava fabd6b676 (51818797277), s720 2ad70bf7c (51822981246). mcp 73e847502 failed one flaky test (lock folder listing) and is being rerun (51818808688). #727 r1 Opus fixed, lane amended; round 2 asked to Opus. Check files 2.88.0 to 2.90.0 filled."
+    },
+    {
+      "at": "2026-12-25T18:34:44Z",
+      "text": "s723 and s727 failed CI only on two unused imports (analyze infos): fixed, restacked and rerun (/tmp/opencode/redo-q4.out). #727 round 2 done (one race fixed). #726 written, tested and committed in lane s726 (notes 2.93.0, close-726, check). Background: mcp rerun then landing of 2.88.0 to 2.90.0 and cwpublish."
+    },
+    {
+      "at": "2026-12-25T18:43:44Z",
+      "text": "#726 r1 Opus and Sonnet judged and fixed (Neon pending), lane amended. #728 written, tested and committed in lane s728 (notes 2.94.0, close-728, check), r1 being dispatched."
     }
   ],
-  "generation": 26,
-  "next_action": "Check /tmp/opencode/land-2.87.0.log. In lane s723 write tests (claude_sessions_test near 'tool-plan'; session_plan_card_test; plan row), docs, notes 2.91.0, close-723, close-657, check, five reviewers. Judge #720 Haiku. When /tmp/opencode/redo-mcp.out is green land mcp 2.88.0 '722 656', trava 2.89.0 '648', s720 2.90.0 '720', then cwpublish.",
+  "generation": 32,
+  "next_action": "Judge #726 Neon and #728 reviews; when /tmp/opencode/redo-q4.out is green fill checks and land 2.91.0 '723 657', 2.92.0 '727'; queue CI for s726 (726) and s728 (728), then 2.93.0 and 2.94.0. Landing of 2.88.0 to 2.90.0 runs in background (land-2.8*.log). Next: #730 in a lane on lane-s728; claude_session_engine.dart is at 1,497 lines: extract before adding.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -291,6 +315,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T16:33:50Z",
+  "updated_at": "2026-12-25T18:43:44Z",
   "validations": []
 }
