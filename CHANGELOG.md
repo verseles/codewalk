@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.90.0 - 2026-12-25
+
+> 📣 Links to conversations in a worktree always open in the right project, and a first message is never marked as doubtful by mistake.
+
+### Worktrees
+
+- **Links to a worktree:** opening a conversation in a worktree CodeWalk did not know yet now opens the project it belongs to, also on a server you never used here or right after switching servers.
+- **First message in a new worktree:** if Android closes the app while the worktree is being made, the draft comes back as it was, ready to send.
+- **Projects still loading:** a project read while the server was starting is checked again, so its worktrees show up.
+
 ## v2.89.0 - 2026-12-25
 
 > 📣 Files Claude Code creates in your project get your server's normal permissions, so web servers and teammates can read them.
