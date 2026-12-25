@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_claude/harness_claude.dart' show isClaudeUuid;
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
@@ -13,6 +14,7 @@ import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_plan.dart';
 import '../../../shared/sessions/session_project_files.dart';
 import '../../../shared/sessions/session_selection.dart';
+import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
 import '../../../shared/sessions/session_terminal.dart';
 import '../../../shared/sessions/session_turn_actions.dart';
@@ -25,6 +27,7 @@ import 'claude_goal_port.dart';
 import 'claude_mentions.dart';
 import 'claude_models.dart';
 import 'claude_project_files.dart';
+import 'claude_side_question_port.dart';
 import 'claude_slot.dart';
 import 'claude_terminal.dart';
 import 'claude_turn_port.dart';
@@ -47,7 +50,8 @@ final class ClaudeLiveHandle
         SessionMentionFilesSource,
         SessionOutputMediaSource,
         SessionProjectFileWriteSource,
-        SessionTerminalSource {
+        SessionTerminalSource,
+        SessionSideQuestionSource {
   ClaudeLiveHandle(this._slot, this.session, {required this.watching});
 
   final ClaudeSlot _slot;
@@ -422,6 +426,18 @@ final class ClaudeLiveHandle
   @override
   Map<String, Capability> get usageCapabilities =>
       _closed ? const {} : _usageCapabilities;
+
+  /// Also of a conversation held elsewhere: its copy leaves it alone. A
+  /// sub-agent's cannot be resumed.
+  @override
+  SessionSideQuestionPort? get sideQuestions =>
+      _closed || !isClaudeUuid(session.nativeId)
+      ? null
+      : ClaudeSideQuestionPort(
+          _slot,
+          session,
+          () => !_closed && current.phase == SessionLivePhase.live,
+        );
 
   @override
   SessionCommandPort? get commands =>

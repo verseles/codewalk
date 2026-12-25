@@ -15,7 +15,6 @@ import 'package:codewalk/shared/sessions/session_composer_catalog.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
-import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/sessions/session_usage.dart';
 import 'package:codewalk/shared/sessions/session_work_stop.dart';
@@ -433,11 +432,12 @@ void defineSharedClaudeWiringScenarios({
         isFalse,
       );
       expect(handle is SessionShellSource, isFalse);
-      expect(handle is SessionSideQuestionSource, isFalse);
+      expect(handle.sideQuestions, isNotNull);
       expect(handle.shells, isNull);
       expect(handle.turnActions, isNotNull);
       handle.close();
       expect(handle.usageCapabilities, isEmpty);
+      expect(handle.sideQuestions, isNull);
     });
   });
 }

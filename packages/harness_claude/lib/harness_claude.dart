@@ -23,6 +23,7 @@ export 'src/claude_scripts.dart';
 export 'src/claude_session_support.dart';
 export 'src/claude_sessions.dart';
 export 'src/claude_shell.dart';
+export 'src/claude_side_question.dart';
 export 'src/claude_subagents.dart';
 export 'src/claude_transcript_parser.dart';
 export 'src/claude_transcript_summary.dart';

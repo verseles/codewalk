@@ -21,6 +21,7 @@ final class ClaudeComposerCatalog implements SessionComposerCatalog {
   Map<String, Capability> composerCapabilities({String? connectedVersion}) {
     final catalog = _read();
     return {
+      ComposerCapabilities.sideQuestion: claudeNativeCapability,
       if (catalog?.commands.isNotEmpty == true)
         ComposerCapabilities.commands: claudeNativeCapability,
       if (catalog?.skills.isNotEmpty == true)

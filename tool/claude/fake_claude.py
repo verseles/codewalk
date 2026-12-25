@@ -1885,6 +1885,22 @@ def record_invocation(argv: list[str]) -> None:
         pass
 
 
+def side_question(argv: list[str]) -> int:
+    """A copy of a conversation that answers once and is never written."""
+    session = argv[argv.index("--resume") + 1]
+    question = sys.stdin.read()
+    if "SCRIPT:lost" in question:
+        sys.stderr.write(f"No conversation found with session ID: {session}\n")
+        return 1
+    bad = "SCRIPT:error" in question
+    said = "Not logged in" if bad else question.rsplit("\n\n", 1)[-1][::-1]
+    answer: dict | list = {"type": "result", "is_error": bad, "result": said}
+    if "SCRIPT:verbose" in question:
+        answer = [{"type": "system", "subtype": "init"}, answer]
+    print(json.dumps(answer))
+    return 1 if bad else 0
+
+
 def main(argv: list[str]) -> int:
     record_invocation(argv)
     if "--version" in argv and not any(arg in ("-p", "--print") for arg in argv):
@@ -1898,6 +1914,8 @@ def main(argv: list[str]) -> int:
         return 2
     if argv[:1] == ["agents"]:
         return agents_output(show_all="--all" in argv[1:])
+    if "--no-session-persistence" in argv and "--fork-session" in argv:
+        return side_question(argv)
     opts = parse_stream_args(argv)
     session = FakeSession(opts)
     watch = os.environ.get("FAKE_CLAUDE_CLOSE_STDIN_ON_FILE")

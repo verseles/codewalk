@@ -16,6 +16,7 @@ import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_permission_reply.dart';
+import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -303,6 +304,27 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test('a side question stays out of the conversation (#728)', () async {
+      final h = await env();
+      final (_, handle) = await create(h);
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      final before = handle.current.state!.timeline.length;
+      final port = handle.sideQuestions!;
+      expect(port.canAsk, isTrue);
+      expect(await port.ask('abc'), (
+        outcome: SessionSideQuestionOutcome.answered,
+        text: 'cba',
+      ));
+      expect(
+        (await port.ask('SCRIPT:lost')).outcome,
+        SessionSideQuestionOutcome.notFound,
+      );
+      expect(handle.current.state!.timeline, hasLength(before));
+      handle.close();
+      expect(port.canAsk, isFalse);
+    });
+
     test(
       'the model and effort chosen survive a restart of the app (#717)',
       () async {
@@ -504,6 +526,7 @@ void defineFakeClaudeScenarios() {
         expect(handle.current.state?.info?.title, 'Look around');
         expect(handle.current.state?.info?.lineage.parent, claudeTestRef(main));
         expect(handle.supportsSelection, isFalse);
+        expect(handle.sideQuestions, isNull);
         await until(() => kind() == ExecutionKind.running, 'at work');
         say('second');
         tell(finished: true);
