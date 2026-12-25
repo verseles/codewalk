@@ -1005,10 +1005,14 @@
     {
       "at": "2026-12-25T08:07:34Z",
       "text": "Owner 25/12 05:07 BRT went to sleep (no pause, no questions). (1) 14 single-use HB subagents (junior, opencode-go/beam-contributor) at 05:40, then each 30 min to 11:40 and 12:00 BRT: never recreate them; they only wake me after an account quota error. (2) When a senior is needed, dispatch it with model claude-agent/opus#low (replaces 'senior = main agent'). #704 CI green, cwland 2.71.0 running (sh_2ac3d824d001OPsf7wB63zq39h; check the tag, it had a 115 s limit). #708 r1: Sonnet, Opus, Helium in ~/cw/reviews/openrouter/r1.md, accepted, not fixed. #710 half done in ~/cw/anexos (uncommitted): attachment_notes.dart in codewalk_core, Claude and Antigravity use it; tests left. #721 is new, outside #705-#719."
+    },
+    {
+      "at": "2026-12-25T08:14:53Z",
+      "text": "v2.70.0 published; v2.71.0 (#704) tagged at 4d2d5ea47, issue closed. Rounds 1 of #706, #707, #708 closed and fixed. Stack: instrucoes f6e4a4925, dicionario 301f80ecf, voz eb1afebd0, gemini 9d74ffb7b, openrouter 956fa3446, anexos 93bd7da10 (#710, review of the five running, ~/cw/reviews/anexos). A long python edit that fails can be recovered from session_part in ~/.local/share/opencode/opencode.db."
     }
   ],
-  "generation": 225,
-  "next_action": "Wait: cwwait #704 51747558892, #702 51747558665, cwci dicionario 703 (51750879488), cwpublish v2.70.0. Success -> check-<v>.md, cwland carro 2.71.0 704; instrucoes 2.72.0 702; dicionario 2.73.0 703; voz 2.74.0 706; gemini 2.75.0 707; openrouter 2.76.0 708. Rerun cwci voz 706 on e12c2902c; cwci gemini 707 after its last reviewers. Review #708 with the five (payloads in ~/cw/reviews/openrouter). Then #709 to #719; #705, #714 need the owner's choice. Report S46 owed.",
+  "generation": 226,
+  "next_action": "RUNNING: cwland instrucoes 2.72.0 (#702); cwpublish; cwci dicionario 703 (run 51750879488 on 514c93feb), voz 706 (run 51752212777 on e12c2902c), gemini 707, openrouter 708. Then: check-2.73.0.md + cwland dicionario 2.73.0 ~/cw/plans/v2.73.0-notes.md 703; voz 2.74.0 706; gemini 2.75.0 707; openrouter 2.76.0 708; anexos 2.77.0 710 (notes and close written) after its review and cwci anexos 710. cwpublish after each batch, delete check/* branches. NOW: #709 (default model shown on a new Claude conversation). Then #711 to #719; #705, #714 need the owner's choice. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1039,7 +1043,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T08:07:34Z",
+  "updated_at": "2026-12-25T08:14:53Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
