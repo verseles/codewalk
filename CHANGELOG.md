@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.84.0 - 2026-12-25
+
+> 📣 With Allow all on, Claude Code no longer asks for permission, even with the app closed.
+
+### Claude Code
+
+- **Allow all** now runs Claude Code without its permission checks, like `--dangerously-skip-permissions`. It works with the app closed and for sub-agents too. Allow all is on by default, so this also applies to conversations where you never changed it.
+- **To be asked again,** turn Allow all off: the run goes back to the mode you chose at once if the conversation is open, or else when you open it or send there. Plan mode still only plans, and questions and plan approvals still wait for you.
+- **On a server used as root,** or where your organization forbids it, Claude Code refuses this and CodeWalk answers the requests while the conversation is open, as before.
+
 ## v2.83.0 - 2026-12-25
 
 > 📣 Permission requests from Claude Code sub-agents can now be answered in the conversation.
