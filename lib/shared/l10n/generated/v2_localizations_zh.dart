@@ -4485,6 +4485,11 @@ class V2LocalizationsZh extends V2Localizations {
   String get myMessagesEmpty => '你还没有在这里发送消息。';
 
   @override
+  String myMessagesPinned(String text) {
+    return '你的上一条消息：$text。前往';
+  }
+
+  @override
   String get myMessages => '我的消息';
 
   @override

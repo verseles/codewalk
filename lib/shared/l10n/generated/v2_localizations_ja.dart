@@ -4560,6 +4560,11 @@ class V2LocalizationsJa extends V2Localizations {
   String get myMessagesEmpty => 'ここではまだメッセージを送信していません。';
 
   @override
+  String myMessagesPinned(String text) {
+    return '最後に送ったメッセージ: $text。移動する';
+  }
+
+  @override
   String get myMessages => '自分のメッセージ';
 
   @override

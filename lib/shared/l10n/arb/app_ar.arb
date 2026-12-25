@@ -3407,6 +3407,7 @@
   "earlierPrompts": "الطلبات السابقة",
   "myMessagesGone": "لم تعد هذه الرسالة في المحادثة.",
   "myMessagesEmpty": "لم ترسل أي رسالة هنا بعد.",
+  "myMessagesPinned": "رسالتك الأخيرة: {text}. الانتقال إليها",
   "myMessages": "رسائلي",
   "earlierPromptsLoadedOnly": "تظهر فقط الرسائل المحمّلة في هذه المحادثة.",
   "svgImageLabel": "صورة SVG",

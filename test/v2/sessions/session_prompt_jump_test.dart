@@ -32,6 +32,10 @@ final class _Session implements SessionPromptIndexPort {
 
   final reads = <String>[];
   Completer<void>? gate;
+  Completer<void>? listGate;
+
+  /// Words of the newest answer, beyond the usual ones.
+  int longest = 0;
   bool failing = false;
   final gone = <int>{};
 
@@ -45,7 +49,9 @@ final class _Session implements SessionPromptIndexPort {
         )
       : AssistantText(
           meta: liveMeta(ref, 'a${i ~/ 2}', anchor: _anchor(i)),
-          text: 'answer ${i ~/ 2}${' word' * (i % 5 * 9)}',
+          text:
+              'answer ${i ~/ 2}'
+              '${' word' * (i == turns * 2 - 1 && longest > 0 ? longest : i % 5 * 9)}',
           complete: true,
         );
 
@@ -74,7 +80,7 @@ final class _Session implements SessionPromptIndexPort {
 
   Future<void> _answer(String read) async {
     reads.add(read);
-    if (read != 'prompts') await gate?.future;
+    await (read == 'prompts' ? listGate : gate)?.future;
     if (failing) {
       throw const SessionLiveException(SessionLiveFailure.connection);
     }
@@ -128,6 +134,8 @@ Future<({LiveHandle handle, _Session session})> _open(
   int turns = 400,
   int resident = 40,
   bool indexed = true,
+  Completer<void>? listGate,
+  int longest = 0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -156,7 +164,9 @@ Future<({LiveHandle handle, _Session session})> _open(
   await tester.pump();
   await tester.pump();
   final handle = directory.grant(row.info.ref);
-  final session = _Session(row.info.ref, turns: turns, resident: resident);
+  final session = _Session(row.info.ref, turns: turns, resident: resident)
+    ..listGate = listGate
+    ..longest = longest;
   if (indexed) handle.promptIndex = session;
   await tester.pump();
   handle.emit(session.view());
@@ -430,6 +440,126 @@ void main() {
       find.text('Only the messages loaded in this conversation are listed.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the last prompt stays on one line at the top while it is off '
+      'the screen, and a tap goes to it (#731)', (tester) async {
+    final (handle: _, :session) = await _open(tester);
+    final pinned = find.byKey(const ValueKey('pinned-prompt'));
+    Finder line(String text) =>
+        find.descendant(of: pinned, matching: find.text(text));
+    // The newest turn is on the screen.
+    expect(pinned, findsNothing);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 900),
+    );
+    await tester.pumpAndSettle();
+    expect(line('prompt 399'), findsOneWidget);
+    expect(tester.getSize(pinned).height, 40);
+    expect(
+      tester.getSemantics(pinned),
+      isSemantics(isButton: true, hasTapAction: true, isFocusable: true),
+    );
+    await tester.tap(pinned);
+    await tester.pumpAndSettle();
+    expect(pinned, findsNothing);
+    expect(find.text('prompt 399').hitTestable(), findsOneWidget);
+
+    // Also over a stretch far back, without covering what was chosen.
+    await _list(tester);
+    await _choose(tester, 100);
+    await tester.pumpAndSettle();
+    expect(line('prompt 399'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('prompt 100')).dy,
+      greaterThan(tester.getBottomLeft(pinned).dy),
+    );
+    await tester.tap(pinned);
+    await tester.pumpAndSettle();
+    expect(pinned, findsNothing);
+    expect(find.text('prompt 399').hitTestable(), findsOneWidget);
+    expect(session.reads, isNot(contains('around 399')));
+  });
+
+  testWidgets('the last prompt of a turn longer than what is loaded is asked '
+      'once (#731)', (tester) async {
+    final (:handle, :session) = await _open(tester, resident: 1);
+    final pinned = find.byKey(const ValueKey('pinned-prompt'));
+    expect(
+      find.descendant(of: pinned, matching: find.text('prompt 399')),
+      findsOneWidget,
+    );
+    handle.emit(session.view());
+    await tester.pumpAndSettle();
+    expect(session.reads, ['prompts']);
+    await tester.tap(pinned);
+    await tester.pumpAndSettle();
+    expect(find.text('prompt 399').hitTestable(), findsOneWidget);
+    expect(pinned, findsNothing);
+  });
+
+  testWidgets(
+    'the last prompt is read again once a newer one was sent (#731)',
+    (tester) async {
+      final (:handle, :session) = await _open(tester, resident: 1);
+      final pinned = find.byKey(const ValueKey('pinned-prompt'));
+      session
+        ..turns = 401
+        ..first = 800;
+      handle.emit(session.view());
+      await tester.pumpAndSettle();
+      // Its turn outgrows what is loaded.
+      session.first = 801;
+      handle.emit(session.view());
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: pinned, matching: find.text('prompt 400')),
+        findsOneWidget,
+      );
+      // Undone, it is no longer the last one.
+      session.revert = RevertState(
+        kind: const OpenValue.known(RevertKind.staged),
+        anchor: _Session._anchor(800),
+      );
+      handle.emit(session.view());
+      await tester.pumpAndSettle();
+      expect(find.text('prompt 400'), findsNothing);
+    },
+  );
+
+  testWidgets('an answer already shown from its start moves below a prompt '
+      'known later (#731)', (tester) async {
+    final gate = Completer<void>();
+    await _open(tester, resident: 1, listGate: gate, longest: 900);
+    final pinned = find.byKey(const ValueKey('pinned-prompt'));
+    expect(pinned, findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.textContaining('answer 399')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(pinned).dy),
+    );
+  });
+
+  testWidgets('the first message is not covered by the last one (#731)', (
+    tester,
+  ) async {
+    await _open(tester, turns: 15, resident: 30);
+    final pinned = find.byKey(const ValueKey('pinned-prompt'));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 700),
+    );
+    await tester.pumpAndSettle();
+    final first = find.byKey(const ValueKey('live-jump-first'));
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('prompt 0')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(pinned).dy),
+    );
+    expect(_position(tester).pixels, _position(tester).minScrollExtent);
   });
 
   testWidgets('it is a dialog on a wide window', (tester) async {

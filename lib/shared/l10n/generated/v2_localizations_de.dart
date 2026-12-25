@@ -4858,6 +4858,11 @@ class V2LocalizationsDe extends V2Localizations {
   String get myMessagesEmpty => 'Du hast hier noch keine Nachricht gesendet.';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'Deine letzte Nachricht: $text. Dorthin springen';
+  }
+
+  @override
   String get myMessages => 'Meine Nachrichten';
 
   @override

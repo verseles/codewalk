@@ -7,6 +7,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_prompt_index.dart';
 import 'session_live_controller.dart';
 import 'session_live_scroll.dart';
+import 'session_pinned_prompt.dart';
 
 /// What came of opening a prompt that was not loaded.
 enum PromptJumpResult { opened, gone, failed, replaced }
@@ -55,6 +56,70 @@ class SessionPromptJump extends ChangeNotifier {
   /// What the reader sees of the conversation, whose live items are [items].
   List<TimelineItem> shown(List<TimelineItem> items) =>
       _past?.over(items) ?? items;
+
+  SessionListedPrompt? _newest;
+  bool _newestAsked = false;
+  int _newestRun = 0;
+  bool _wasLive = false;
+
+  /// Whether the person wrote [prompt] and it has something to show.
+  static bool _sent(UserInput prompt) =>
+      !prompt.automatic && promptLine(prompt).isNotEmpty;
+
+  void _forgetNewest() {
+    _newestRun++;
+    _newest = null;
+    _newestAsked = false;
+  }
+
+  /// The person's last message (#731): of [items] and the [waiting] ones, or,
+  /// when the last turn is longer than what is loaded, the newest one the
+  /// harness lists, asked once.
+  UserInput? last(List<TimelineItem> items, List<UserInput> waiting) {
+    for (final item in [...waiting.reversed, ...items.reversed]) {
+      if (item is UserInput && _sent(item)) {
+        // One listed before is older than this, or this very one.
+        _forgetNewest();
+        return item;
+      }
+    }
+    if (items.isEmpty) return null;
+    if (!_newestAsked && index != null) {
+      _newestAsked = true;
+      unawaited(_readNewest(_newestRun));
+    }
+    return _newest?.prompt;
+  }
+
+  Future<void> _readNewest(int run) async {
+    try {
+      final page = await index?.prompts();
+      if (_disposed || run != _newestRun) return;
+      final revert = _live.state?.revert;
+      final cut = revert?.kind.known == RevertKind.staged
+          ? revert?.anchor
+          : null;
+      _newest = page?.prompts.where((listed) {
+        final anchor = listed.prompt.meta.anchor;
+        // An undone message is out of the conversation.
+        return _sent(listed.prompt) &&
+            (cut == null || anchor == null || anchor.compareTo(cut) < 0);
+      }).firstOrNull;
+      _notify();
+    } on SessionLiveException {
+      // Shown once the message itself is loaded.
+    }
+  }
+
+  /// Goes to [prompt], what [last] told.
+  Future<PromptJumpResult> show(UserInput prompt) async {
+    final listed = _newest;
+    if (_loaded(prompt.id) || listed?.prompt.id != prompt.id) {
+      land(prompt.id);
+      return PromptJumpResult.opened;
+    }
+    return open(listed!, ahead: 0);
+  }
 
   bool _loaded(ItemId id) =>
       _live.state?.timeline.any((item) => item.id == id) ?? false;
@@ -154,6 +219,10 @@ class SessionPromptJump extends ChangeNotifier {
     final arrived = !identical(tail, _tail);
     _tail = tail;
     _revert = revert;
+    final live = _live.phase == SessionLivePhase.live;
+    // A read that failed is tried again once the session is back.
+    if (undo || live && !_wasLive && _newest == null) _forgetNewest();
+    _wasLive = live;
     final past = _past;
     if (past == null) return;
     if (undo) {

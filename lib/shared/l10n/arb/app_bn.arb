@@ -3408,6 +3408,7 @@
   "earlierPrompts": "আগের প্রম্পট",
   "myMessagesGone": "এই বার্তাটি আর কথোপকথনে নেই।",
   "myMessagesEmpty": "আপনি এখানে এখনও কোনো বার্তা পাঠাননি।",
+  "myMessagesPinned": "আপনার শেষ বার্তা: {text}। সেখানে যান",
   "myMessages": "আমার বার্তা",
   "earlierPromptsLoadedOnly": "এই কথোপকথনের শুধু লোড হওয়া বার্তাগুলো দেখানো হচ্ছে।",
   "svgImageLabel": "SVG ছবি",

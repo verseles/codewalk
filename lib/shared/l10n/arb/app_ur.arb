@@ -3408,6 +3408,7 @@
   "earlierPrompts": "پچھلے پرامپٹ",
   "myMessagesGone": "یہ پیغام اب گفتگو میں نہیں ہے۔",
   "myMessagesEmpty": "آپ نے یہاں ابھی تک کوئی پیغام نہیں بھیجا۔",
+  "myMessagesPinned": "آپ کا آخری پیغام: {text}۔ اس پر جائیں",
   "myMessages": "میرے پیغامات",
   "earlierPromptsLoadedOnly": "اس گفتگو کے صرف لوڈ شدہ پیغامات دکھائے گئے ہیں۔",
   "svgImageLabel": "SVG تصویر",

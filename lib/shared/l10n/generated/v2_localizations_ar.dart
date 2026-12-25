@@ -4730,6 +4730,11 @@ class V2LocalizationsAr extends V2Localizations {
   String get myMessagesEmpty => 'لم ترسل أي رسالة هنا بعد.';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'رسالتك الأخيرة: $text. الانتقال إليها';
+  }
+
+  @override
   String get myMessages => 'رسائلي';
 
   @override

@@ -2,7 +2,9 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/rendering/reading_place.dart';
+import '../../shared/theme/chat_appearance.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_signature.dart';
 import 'session_timeline_view.dart';
 import 'session_timeline_window.dart';
 
@@ -41,6 +43,42 @@ final class TimelineRowPlaces {
     return found;
   }
 
+  /// Where [row] starts and ends in the list, one of the [older] rows or not;
+  /// null while the list does not lay it out.
+  ({double offset, double end})? placeOf(
+    SessionTimelineRow row, {
+    required bool older,
+  }) {
+    final box = contextOf(row)?.findRenderObject();
+    final place = lazyListPlace(box);
+    final from = place?.layoutOffset;
+    if (box is! RenderBox ||
+        !box.hasSize ||
+        place == null ||
+        place.keptAlive ||
+        from == null) {
+      return null;
+    }
+    // The rows before the center are laid out from it upwards.
+    final offset = older
+        ? -from - box.size.height
+        : SessionTimelineList.centerTop + from;
+    return (offset: offset, end: offset + box.size.height);
+  }
+
+  /// Whether nothing of what stands for [id] lies between [from] and [to].
+  bool away(
+    List<SessionTimelineRow> rows,
+    ItemId id, {
+    required int center,
+    required double from,
+    required double to,
+  }) {
+    final at = timelineRowOf(rows, id);
+    final place = at < 0 ? null : placeOf(rows[at], older: at < center);
+    return place == null || place.end <= from || place.offset >= to;
+  }
+
   /// The rows of [rows] placed from the first one on the screen on, with the
   /// list at [pixels] and the one at [center] opening the center.
   ///
@@ -52,26 +90,28 @@ final class TimelineRowPlaces {
   }) {
     final placed = <TimelineRowPlace>[];
     for (final (at, row) in rows.indexed) {
-      final box = contextOf(row)?.findRenderObject();
-      final place = lazyListPlace(box);
-      final from = place?.layoutOffset;
-      if (box is! RenderBox ||
-          !box.hasSize ||
-          place == null ||
-          place.keptAlive ||
-          from == null) {
-        continue;
-      }
-      // The rows before the center are laid out from it upwards.
-      final offset = at < center
-          ? -from - box.size.height
-          : SessionTimelineList.centerTop + from;
-      if (offset + box.size.height > pixels) {
-        placed.add((at: at, offset: offset));
+      final place = placeOf(row, older: at < center);
+      if (place != null && place.end > pixels) {
+        placed.add((at: at, offset: place.offset));
       }
     }
     return placed;
   }
+}
+
+/// The index of the row of the last assistant answer; null when the last
+/// prompt has none, as after a stop: an older one is not what settled.
+int? timelineLastAnswer(List<SessionTimelineRow> rows) {
+  for (var i = rows.length - 1; i >= 0; i--) {
+    switch (rows[i]) {
+      case SessionItemRow(item: AssistantText()):
+        return i;
+      case SessionItemRow(item: UserInput(confirmed: true)):
+        return null;
+      default:
+    }
+  }
+  return null;
 }
 
 /// The index of the row that stands for [id], or for the nearest of [items]
@@ -132,3 +172,29 @@ TimelineRowPlace? timelineHeldRow(
   final row = timelineRowAt(items, now, old[first.at].items.firstOrNull?.id);
   return row < 0 ? null : (at: row, offset: first.offset);
 }
+
+/// What the timeline keeps with its scroll while it is not shown: the center
+/// row, the rows loaded, the place of a reader away from the newest content,
+/// the signature of the rows it last saw and whether the session was settled
+/// then.
+typedef TimelineMemory = ({
+  ({ItemId item, Key row})? pivot,
+  ItemId? from,
+  bool rebased,
+  int units,
+  List<SessionTimelineRow> rows,
+  int olderCount,
+  List<TimelineRowPlace> screen,
+  List<TimelineItemSignature>? signature,
+  List<TimelineItem> items,
+  TimelineDisplay? display,
+  bool settled,
+});
+
+/// What the reader chose to show: reasoning, tool calls and the render mode.
+typedef TimelineDisplay = ({
+  bool reasoning,
+  bool tools,
+  bool expanded,
+  ChatRenderMode mode,
+});

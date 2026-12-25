@@ -13,6 +13,7 @@ import 'message_action_bar.dart';
 import 'session_error_card.dart';
 import 'session_live_scroll.dart';
 import 'session_message_turn.dart';
+import 'session_pinned_prompt.dart';
 import 'session_timeline_controls.dart';
 import 'session_timeline_place.dart';
 import 'session_timeline_projection.dart';
@@ -69,6 +70,8 @@ class SessionLiveTimeline extends StatefulWidget {
     this.highlight,
     this.reveals = 0,
     this.tailClosed = true,
+    this.prompt,
+    this.onShowPrompt,
   });
 
   /// The resident items, in the server's order.
@@ -161,6 +164,13 @@ class SessionLiveTimeline extends StatefulWidget {
   /// Whether the last turn is whole; one cut by the end of [items] is not.
   final bool tailClosed;
 
+  /// The last message the person sent, on one line at the top while its row is
+  /// not on the screen (#731); null for none.
+  final UserInput? prompt;
+
+  /// Takes the reader to [prompt].
+  final VoidCallback? onShowPrompt;
+
   @override
   State<SessionLiveTimeline> createState() => _SessionLiveTimelineState();
 }
@@ -173,6 +183,32 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// The deferrals one follow may take, for a scroll that is in progress
   /// when the follow would jump and reports no direction of its own.
   static const int _maxDeferrals = 3;
+
+  /// Whether [SessionLiveTimeline.prompt] is out of the screen.
+  final _promptAway = ValueNotifier(false);
+
+  /// Measured on the last layout. What moves the list next measures again, so
+  /// a prompt about to be followed never shows twice.
+  void _syncPrompt() {
+    final prompt = widget.prompt;
+    final controller = widget.scroll.controller;
+    if (prompt == null || widget.onShowPrompt == null) {
+      _promptAway.value = false;
+      return;
+    }
+    if (_centerMoved || _followScheduled || !controller.hasClients) return;
+    final before = _promptAway.value;
+    _promptAway.value = _places.away(
+      _rows,
+      prompt.id,
+      center: _olderCount,
+      from: controller.position.pixels + SessionPinnedPrompt.height,
+      to: _screenEnd,
+    );
+    // Known only after the answer was revealed: it moves below it.
+    if (before || !_promptAway.value) return;
+    widget.scroll.clearRevealed(_answerContext);
+  }
 
   int _followPasses = 0;
   int _deferrals = 0;
@@ -199,7 +235,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 
   /// What the previous signature showed: a change of it is the reader's
   /// choice, not an arrival.
-  _Display? _lastDisplay;
+  TimelineDisplay? _lastDisplay;
 
   /// Whether the timeline already landed on the newest content.
   bool _landed = false;
@@ -297,7 +333,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     widget.bottomEndOverlayShown?.addListener(_overlayChanged);
     widget.scroll.controller.addListener(widget.scroll.onViewportChanged);
     widget.scroll.loadThrough = _loadThrough;
-    if (widget.scroll.timelineMemory case final _Memory memory) {
+    if (widget.scroll.timelineMemory case final TimelineMemory memory) {
       // The session is shown again: the rows open around the same center, so
       // the kept offset is the reader's place, and what changed while it was
       // hidden is told as it would have been while it was shown.
@@ -357,6 +393,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       _cut = null;
     }
     if (old.settled != widget.settled) _settledChanged();
+    // A new prompt is about to be laid out: it is not away until it is.
+    if (old.prompt?.id != widget.prompt?.id) _promptAway.value = false;
     if (widget.highlight == null) {
       // The search closed or found nothing: a reveal on its way stops, and
       // the follow it held is the reader's again.
@@ -443,7 +481,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             duration: Duration.zero,
           ),
         );
-        return;
+        return scroll.keepBelow(shown, SessionPinnedPrompt.height);
       }
       final controller = scroll.controller;
       if (!controller.hasClients) return;
@@ -502,6 +540,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   void dispose() {
     widget.bottomEndOverlayShown?.removeListener(_overlayChanged);
     _liveItems.dispose();
+    _promptAway.dispose();
     widget.scroll.controller.removeListener(widget.scroll.onViewportChanged);
     if (widget.scroll.loadThrough == _loadThrough) {
       widget.scroll.loadThrough = null;
@@ -542,11 +581,15 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// from the offset it moved.
   bool _onScroll(ScrollNotification notification) {
     if (!_ownList(notification, notification.metrics.axis)) return false;
+    if (notification is ScrollUpdateNotification) {
+      // The rows a move of the timeline reaches are laid out after it.
+      widget.scroll.programmatic ? _afterNextFrame(_syncPrompt) : _syncPrompt();
+    }
     if (notification is UserScrollNotification) {
       final direction = notification.direction;
       if (direction == ScrollDirection.idle) {
         widget.scroll.onViewportChanged();
-      } else if (_canMove(direction)) {
+      } else if (widget.scroll.canMove(direction)) {
         widget.scroll.markUserIntent();
       }
     } else if (notification is ScrollStartNotification) {
@@ -609,25 +652,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     _cut = null;
     setState(() => _from = timelineLoadedFrom(widget.items, end: at));
     return true;
-  }
-
-  /// Whether the list can still move in the direction of the gesture.
-  ///
-  /// A drag against the boundary reports its direction even when the physics
-  /// clamp the offset, so the direction alone is not the reader's intent: a
-  /// reader who pulls at the tail cannot move the list, and the follow must
-  /// go on. A gesture that can move the list is the reader's.
-  bool _canMove(ScrollDirection direction) {
-    final controller = widget.scroll.controller;
-    if (!controller.hasClients) return false;
-    final position = controller.position;
-    return switch (direction) {
-      // The reverse direction grows the offset, towards the end of the
-      // list; the forward direction shrinks it, towards the zero position.
-      ScrollDirection.reverse => position.pixels < position.maxScrollExtent,
-      ScrollDirection.forward => position.pixels > position.minScrollExtent,
-      ScrollDirection.idle => false,
-    };
   }
 
   /// The reader opened or closed a row's content: the growth that makes is
@@ -718,6 +742,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       }
     }
     _closeGap();
+    _afterNextFrame(_syncPrompt);
     if (_from != null
         ? extent - notification.metrics.minScrollExtent <= _topRearm
         : widget.scroll.following && widget.onFillOlder != null) {
@@ -937,6 +962,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 
   void _tidy() {
     if (!_closeGap()) _unloadOlder();
+    _syncPrompt();
   }
 
   /// Unloads the oldest rows once too many are loaded (#658), while the
@@ -1049,18 +1075,22 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     if (box is! RenderBox || !box.hasSize) return;
     final controller = widget.scroll.controller;
     if (!controller.hasClients) return;
-    if (box.size.height <= controller.position.viewportDimension) return;
-    widget.scroll.runProgrammatic(() {
-      Scrollable.ensureVisible(context, alignment: 0, duration: Duration.zero);
-    });
+    // Its start is read below the prompt that stays at the top.
+    final prompt = widget.prompt != null && widget.onShowPrompt != null;
+    final top = prompt ? SessionPinnedPrompt.height : 0.0;
+    if (box.size.height <= controller.position.viewportDimension - top) return;
+    widget.scroll.runProgrammatic(
+      () => Scrollable.ensureVisible(context, duration: Duration.zero),
+    );
     widget.scroll.reveal();
+    if (prompt) widget.scroll.clearRevealed(context);
   }
 
   /// The rows of [items] from [start] on as [display] shows them.
   List<SessionTimelineRow> _project(
     List<TimelineItem> items,
     int start,
-    _Display display,
+    TimelineDisplay display,
   ) => [
     ..._presentation.project(
       start == 0 ? items : items.sublist(start),
@@ -1074,21 +1104,6 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     for (final prompt in widget.waiting)
       SessionItemRow(prompt, messageHeader: false),
   ];
-
-  /// The index of the row of the last assistant answer; null when the last
-  /// prompt has none, as after a stop: an older one is not what settled.
-  int? _lastAnswerIndex(List<SessionTimelineRow> rows) {
-    for (var i = rows.length - 1; i >= 0; i--) {
-      switch (rows[i]) {
-        case SessionItemRow(item: AssistantText()):
-          return i;
-        case SessionItemRow(item: UserInput(confirmed: true)):
-          return null;
-        default:
-      }
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1204,12 +1219,15 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       if (following) _land();
     }
     if (items.isEmpty) _fillPages = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncPrompt();
+    });
     if (widget.onFillOlder != null && widget.scroll.following) {
       _scheduleFillOlder();
     }
     // The answer row sets its context again when the list lays it out.
     _answerContext = null;
-    final answerIndex = _lastAnswerIndex(rows);
+    final answerIndex = timelineLastAnswer(rows);
     final shown = start == 0 ? items : items.sublist(start);
     final turnTpsByItem = (appearance?.showTokensPerSecond ?? false)
         ? resolveTurnTokensPerSecondByAnswer(
@@ -1269,6 +1287,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                         ),
                         controls: _controls,
                         emptyBuilder: widget.emptyBuilder,
+                        covered: _promptAway,
                       ),
                     ),
                   ),
@@ -1276,9 +1295,20 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
               ),
             ),
           ),
+          if (widget.prompt case final prompt?)
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: 0,
+              child: SessionPinnedPrompt(
+                prompt: prompt,
+                shown: _promptAway,
+                onTap: widget.onShowPrompt,
+              ),
+            ),
           if (widget.olderLoading)
             const PositionedDirectional(
-              top: 12,
+              top: SessionPinnedPrompt.height + 8,
               start: 0,
               end: 0,
               child: Center(child: SessionOlderPill()),
@@ -1401,7 +1431,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     });
     widget.scroll.startAtFirst();
     final load = widget.onLoadOlder;
-    if (load == null) return;
+    if (load == null) return widget.scroll.keepAtFirst();
     // The page is read after the request, so the jump waits for it and lands
     // on the first message the window then holds. A move of the reader while
     // it loads cancels the landing instead of pulling the reader back.
@@ -1420,6 +1450,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       widget.scroll.runProgrammatic(
         () => controller.jumpTo(controller.position.minScrollExtent),
       );
+      await widget.scroll.keepAtFirst();
     } finally {
       _jumpToFirstPending = false;
     }
@@ -1467,29 +1498,3 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     return _turns[item.id] ?? const MessageTurn();
   }
 }
-
-/// What the timeline keeps with its scroll while it is not shown: the center
-/// row, the rows loaded, the place of a reader away from the newest content,
-/// the signature of the rows it last saw and whether the session was settled
-/// then.
-typedef _Memory = ({
-  ({ItemId item, Key row})? pivot,
-  ItemId? from,
-  bool rebased,
-  int units,
-  List<SessionTimelineRow> rows,
-  int olderCount,
-  List<TimelineRowPlace> screen,
-  List<TimelineItemSignature>? signature,
-  List<TimelineItem> items,
-  _Display? display,
-  bool settled,
-});
-
-/// What the reader chose to show: reasoning, tool calls and the render mode.
-typedef _Display = ({
-  bool reasoning,
-  bool tools,
-  bool expanded,
-  ChatRenderMode mode,
-});

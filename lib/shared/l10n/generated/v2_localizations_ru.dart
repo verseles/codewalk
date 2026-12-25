@@ -4807,6 +4807,11 @@ class V2LocalizationsRu extends V2Localizations {
   String get myMessagesEmpty => 'Вы ещё не отправляли сюда сообщений.';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'Ваше последнее сообщение: $text. Перейти к нему';
+  }
+
+  @override
   String get myMessages => 'Мои сообщения';
 
   @override

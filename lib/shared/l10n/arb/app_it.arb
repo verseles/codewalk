@@ -3408,6 +3408,7 @@
   "earlierPrompts": "Prompt precedenti",
   "myMessagesGone": "Questo messaggio non è più nella conversazione.",
   "myMessagesEmpty": "Non hai ancora inviato messaggi qui.",
+  "myMessagesPinned": "Il tuo ultimo messaggio: {text}. Vai al messaggio",
   "myMessages": "I miei messaggi",
   "earlierPromptsLoadedOnly": "Sono elencati solo i messaggi caricati in questa conversazione.",
   "svgImageLabel": "Immagine SVG",

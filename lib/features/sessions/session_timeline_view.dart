@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../shared/rendering/markdown_link_opener.dart';
 import 'session_live_timeline.dart';
 import 'session_message_turn.dart';
+import 'session_pinned_prompt.dart';
 import 'session_report_group.dart';
 import 'session_timeline_controls.dart';
 import 'session_timeline_empty_space.dart';
@@ -28,6 +30,7 @@ class SessionTimelineList extends StatelessWidget {
     required this.rowBuilder,
     required this.controls,
     required this.emptyBuilder,
+    required this.covered,
   });
 
   /// The space above the first row of the center sliver.
@@ -52,6 +55,10 @@ class SessionTimelineList extends StatelessWidget {
   final int controls;
   final WidgetBuilder? emptyBuilder;
 
+  /// Whether the last prompt covers the top of the list (#731): what comes
+  /// first can then scroll clear of it.
+  final ValueListenable<bool> covered;
+
   @override
   Widget build(BuildContext context) {
     final rowIndex = {for (final (i, row) in rows.indexed) row.key: i};
@@ -62,6 +69,9 @@ class SessionTimelineList extends StatelessWidget {
       controller: controller,
       center: centerKey,
       slivers: [
+        SliverToBoxAdapter(
+          child: _PinnedRoom(covered: covered, controller: controller),
+        ),
         if (aboveOlder.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -221,4 +231,36 @@ class SessionTimelineRowView extends StatelessWidget {
 
   Widget _wrap(TimelineItem item, Widget tile) =>
       timeline.wrapMessage?.call(item, tile) ?? tile;
+}
+
+/// The room the pinned prompt takes above the first row while it covers it.
+class _PinnedRoom extends StatefulWidget {
+  const _PinnedRoom({required this.covered, required this.controller});
+
+  final ValueListenable<bool> covered;
+  final ScrollController controller;
+
+  @override
+  State<_PinnedRoom> createState() => _PinnedRoomState();
+}
+
+class _PinnedRoomState extends State<_PinnedRoom> {
+  bool _open = false;
+
+  /// Whether the reader is in the room itself: taking it away would move them.
+  bool get _occupied {
+    if (!widget.controller.hasClients) return false;
+    final position = widget.controller.position;
+    return position.hasContentDimensions &&
+        position.pixels < position.minScrollExtent + SessionPinnedPrompt.height;
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.covered,
+    builder: (_, covered, _) {
+      _open = covered || _open && _occupied;
+      return SizedBox(height: _open ? SessionPinnedPrompt.height : 0);
+    },
+  );
 }

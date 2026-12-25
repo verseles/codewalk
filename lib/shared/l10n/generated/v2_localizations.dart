@@ -8290,6 +8290,12 @@ abstract class V2Localizations {
   /// **'You have not sent a message here yet.'**
   String get myMessagesEmpty;
 
+  /// No description provided for @myMessagesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last message: {text}. Go to it'**
+  String myMessagesPinned(String text);
+
   /// No description provided for @myMessages.
   ///
   /// In en, this message translates to:

@@ -3408,6 +3408,7 @@
   "earlierPrompts": "之前的提示",
   "myMessagesGone": "此消息已不在对话中。",
   "myMessagesEmpty": "你还没有在这里发送消息。",
+  "myMessagesPinned": "你的上一条消息：{text}。前往",
   "myMessages": "我的消息",
   "earlierPromptsLoadedOnly": "仅列出此对话中已加载的消息。",
   "svgImageLabel": "SVG 图像",

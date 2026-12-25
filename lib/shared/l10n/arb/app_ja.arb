@@ -3408,6 +3408,7 @@
   "earlierPrompts": "以前のプロンプト",
   "myMessagesGone": "このメッセージはもう会話にありません。",
   "myMessagesEmpty": "ここではまだメッセージを送信していません。",
+  "myMessagesPinned": "最後に送ったメッセージ: {text}。移動する",
   "myMessages": "自分のメッセージ",
   "earlierPromptsLoadedOnly": "この会話で読み込まれたメッセージのみ表示されます。",
   "svgImageLabel": "SVG 画像",

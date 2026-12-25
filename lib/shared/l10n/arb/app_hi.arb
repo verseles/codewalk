@@ -3408,6 +3408,7 @@
   "earlierPrompts": "पिछले प्रॉम्प्ट",
   "myMessagesGone": "यह संदेश अब बातचीत में नहीं है।",
   "myMessagesEmpty": "आपने यहाँ अभी तक कोई संदेश नहीं भेजा है।",
+  "myMessagesPinned": "आपका पिछला संदेश: {text}। उस पर जाएँ",
   "myMessages": "मेरे संदेश",
   "earlierPromptsLoadedOnly": "इस बातचीत के केवल लोड किए गए संदेश दिखाए गए हैं।",
   "svgImageLabel": "SVG छवि",

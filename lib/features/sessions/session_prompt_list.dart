@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/sessions/dictation_mark.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_prompt_index.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_input_history.dart';
 import 'session_live_controller.dart';
+import 'session_pinned_prompt.dart';
 import 'session_prompt_jump.dart';
 import 'session_timeline_projection.dart' show sessionWaitingPrompts;
 
@@ -122,12 +122,7 @@ class _SessionPromptListState extends State<SessionPromptList> {
           !seen.add(prompt.id)) {
         return null;
       }
-      var text = splitDictated(prompt.text).text.trim();
-      if (text.isEmpty) {
-        text = [
-          for (final file in prompt.attachments) file.name ?? file.mimeType,
-        ].join(', ');
-      }
+      final text = promptLine(prompt);
       return text.isEmpty
           ? null
           : (prompt: prompt, text: text, listed: listed[prompt.id]);

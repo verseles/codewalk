@@ -4770,6 +4770,11 @@ class V2LocalizationsHi extends V2Localizations {
   String get myMessagesEmpty => 'आपने यहाँ अभी तक कोई संदेश नहीं भेजा है।';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'आपका पिछला संदेश: $text। उस पर जाएँ';
+  }
+
+  @override
   String get myMessages => 'मेरे संदेश';
 
   @override

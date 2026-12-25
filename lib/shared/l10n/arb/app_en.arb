@@ -5602,6 +5602,14 @@
   },
   "myMessagesGone": "This message is no longer in the conversation.",
   "myMessagesEmpty": "You have not sent a message here yet.",
+  "myMessagesPinned": "Your last message: {text}. Go to it",
+  "@myMessagesPinned": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "myMessages": "My messages",
   "earlierPromptsLoadedOnly": "Only the messages loaded in this conversation are listed.",
   "@earlierPromptsLoadedOnly": {

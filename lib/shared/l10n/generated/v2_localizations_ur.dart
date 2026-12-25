@@ -4761,6 +4761,11 @@ class V2LocalizationsUr extends V2Localizations {
   String get myMessagesEmpty => 'آپ نے یہاں ابھی تک کوئی پیغام نہیں بھیجا۔';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'آپ کا آخری پیغام: $text۔ اس پر جائیں';
+  }
+
+  @override
   String get myMessages => 'میرے پیغامات';
 
   @override

@@ -3408,6 +3408,7 @@
   "earlierPrompts": "Предыдущие запросы",
   "myMessagesGone": "Этого сообщения больше нет в разговоре.",
   "myMessagesEmpty": "Вы ещё не отправляли сюда сообщений.",
+  "myMessagesPinned": "Ваше последнее сообщение: {text}. Перейти к нему",
   "myMessages": "Мои сообщения",
   "earlierPromptsLoadedOnly": "Показаны только загруженные сообщения этого разговора.",
   "svgImageLabel": "Изображение SVG",

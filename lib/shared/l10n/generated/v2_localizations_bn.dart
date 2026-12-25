@@ -4760,6 +4760,11 @@ class V2LocalizationsBn extends V2Localizations {
   String get myMessagesEmpty => 'আপনি এখানে এখনও কোনো বার্তা পাঠাননি।';
 
   @override
+  String myMessagesPinned(String text) {
+    return 'আপনার শেষ বার্তা: $text। সেখানে যান';
+  }
+
+  @override
   String get myMessages => 'আমার বার্তা';
 
   @override

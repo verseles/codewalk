@@ -1,8 +1,12 @@
+import 'dart:async' show unawaited;
+import 'dart:math' show max;
 import 'dart:ui' show clampDouble;
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+import 'session_pinned_prompt.dart';
 
 /// The scroll and viewport rules of the live session timeline.
 ///
@@ -124,6 +128,24 @@ final class SessionLiveScroll extends ChangeNotifier {
   bool get userScrolling =>
       controller.hasClients &&
       controller.position.userScrollDirection != ScrollDirection.idle;
+
+  /// Whether the list can still move in the direction of the gesture.
+  ///
+  /// A drag against the boundary reports its direction even when the physics
+  /// clamp the offset, so the direction alone is not the reader's intent: a
+  /// reader who pulls at the tail cannot move the list, and the follow must
+  /// go on. A gesture that can move the list is the reader's.
+  bool canMove(ScrollDirection direction) {
+    if (!controller.hasClients) return false;
+    final position = controller.position;
+    return switch (direction) {
+      // The reverse direction grows the offset, towards the end of the
+      // list; the forward direction shrinks it, towards the zero position.
+      ScrollDirection.reverse => position.pixels < position.maxScrollExtent,
+      ScrollDirection.forward => position.pixels > position.minScrollExtent,
+      ScrollDirection.idle => false,
+    };
+  }
 
   /// Whether a follow may move the viewport now. The reader's priority is
   /// carried by [following]: it stays off until the reader is back at the
@@ -297,6 +319,44 @@ final class SessionLiveScroll extends ChangeNotifier {
   void startAtFirst() {
     _stop();
     shift(-controller.position.pixels);
+  }
+
+  /// Keeps a landing on the first message at the very top while the pinned
+  /// prompt, known only once that is laid out, opens its room over it.
+  Future<void> keepAtFirst() async {
+    final moves = readerMoves;
+    for (var frame = 0; frame < 3; frame++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!controller.hasClients || following || readerMoves != moves) return;
+      final top = controller.position.minScrollExtent;
+      if (controller.position.pixels > top) {
+        runProgrammatic(() => controller.jumpTo(top));
+      }
+    }
+  }
+
+  /// Moves the revealed [answer] below the prompt pinned at the top.
+  void clearRevealed(BuildContext? answer) {
+    if (!_revealed || answer == null) return;
+    unawaited(keepBelow(answer, SessionPinnedPrompt.height));
+  }
+
+  /// Keeps the start of [row], just brought into view, [top] below the edge,
+  /// also when what covers that edge opens its room a frame later. A move of
+  /// the reader ends it.
+  Future<void> keepBelow(BuildContext row, double top) async {
+    final moves = readerMoves;
+    for (var frame = 0; frame < 3; frame++) {
+      if (!row.mounted || !controller.hasClients) return;
+      if (following || readerMoves != moves) return;
+      final box = row.findRenderObject();
+      if (box == null || !box.attached) return;
+      final position = controller.position;
+      final start = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0);
+      final to = max(position.minScrollExtent, start.offset - top);
+      if (position.pixels > to) runProgrammatic(() => controller.jumpTo(to));
+      await WidgetsBinding.instance.endOfFrame;
+    }
   }
 
   /// Ends the scroll in progress, whose target is a place in rows about to be

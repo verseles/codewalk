@@ -4562,6 +4562,11 @@ class V2LocalizationsKo extends V2Localizations {
   String get myMessagesEmpty => '아직 여기에 보낸 메시지가 없습니다.';
 
   @override
+  String myMessagesPinned(String text) {
+    return '마지막으로 보낸 메시지: $text. 이동';
+  }
+
+  @override
   String get myMessages => '내 메시지';
 
   @override

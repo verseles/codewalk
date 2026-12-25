@@ -3408,6 +3408,7 @@
   "earlierPrompts": "Frühere Prompts",
   "myMessagesGone": "Diese Nachricht ist nicht mehr in der Unterhaltung.",
   "myMessagesEmpty": "Du hast hier noch keine Nachricht gesendet.",
+  "myMessagesPinned": "Deine letzte Nachricht: {text}. Dorthin springen",
   "myMessages": "Meine Nachrichten",
   "earlierPromptsLoadedOnly": "Es werden nur die geladenen Nachrichten dieses Gesprächs angezeigt.",
   "svgImageLabel": "SVG-Bild",

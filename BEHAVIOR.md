@@ -939,6 +939,14 @@ description of this code.
 - **Then** copy, read aloud, forward, quote and search work on the stretch; undo, rewind and fork are not offered there
 - **Then** another choice replaces the one being read, closing the list drops it, a message that is gone leaves the list with "This message is no longer in the conversation.", and any other failure keeps the list for another try
 
+### V2 last message at the top
+
+- **Given** an open conversation, live or in a stretch far back (#731)
+- **When** the last message the user sent is off the screen, above or below
+- **Then** it shows over the top of the timeline on one line, ended by an ellipsis when it does not fit, or with its attachments' names when it has no text; messages the harness wrote do not count. A tap lands on the message, outlined, as from My messages
+- **Then** it covers the first 40 dp without resizing the list: a finished answer shown from its start, a message opened from My messages and the first message of the conversation stop below it
+- **Then** when the last turn is longer than what is loaded, `history.promptIndex` (OpenCode) is asked once for the message; other harnesses show it as soon as it is loaded
+
 ### V2 light notices
 
 - **Given** the harness adds a reminder to the conversation, other than a recognized subagent reply, such as OpenCode's Plan mode notes when the agent switches (`synthetic` inbox rows), or a system note (#491)
