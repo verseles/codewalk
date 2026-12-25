@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.67.0 - 2026-12-25
+
+> 📣 Move a conversation to another folder, even when its old one is gone.
+
+### Conversations
+
+- **Move to…** (OpenCode): open the menu of a conversation, choose a folder, and keep going there. Its pin, tab, draft, and attachments go along; your files stay where they are.
+- **A way out of a missing folder:** when a conversation's folder no longer exists, the notice now offers to move it. The text you were writing is kept.
+- CodeWalk moves a conversation only while nothing is running or waiting in it, tells you why when it can't, and says it moved only after the server shows the new folder.
+
 ## v2.66.0 - 2026-12-25
 
 > 📣 Jump to any message you sent, however old, and keep reading from there.
