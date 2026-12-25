@@ -506,8 +506,9 @@ void defineFakeClaudeWiringScenarios() {
       () async {
         final h = _envOf(target);
         final (ref, handle) = await _create(h);
+        // They are offered once the server's Claude Code told of them.
+        await until(() => handle.commands != null, 'commands');
         final commands = handle.commands;
-        expect(commands, isNotNull);
         const rawObjective = 'Finish token=abc123 SCRIPT:slow';
         final objective = redactCredentialText(rawObjective);
         expect(
