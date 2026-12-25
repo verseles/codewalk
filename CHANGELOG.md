@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.76.0 - 2026-12-25
+
+> 📣 OpenRouter joins the voice services, with free models for dictation and reading aloud.
+
+### Voice
+
+- **Read aloud with OpenRouter:** save your key and pick a model; the free ones come first. The page shows a voice, a speed or a voice style only when the model takes it.
+- **Voice style:** describe the voice you want, or pick one of twenty suggestions, such as "Warm energetic male".
+- **Dictate with OpenRouter:** the same list, with a free transcription model already chosen.
+- Free models have daily limits, and some only work after you allow free providers in your OpenRouter privacy settings.
+
 ## v2.75.0 - 2026-12-25
 
 > 📣 Google Gemini can now read messages aloud and write what you dictate.
