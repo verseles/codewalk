@@ -38,6 +38,12 @@ final class WorktreeCatalog {
   /// a folder that has none of its own.
   Map<String, String> _ids = const {};
 
+  /// The open folders read as in no repository. The server also says so of
+  /// one it is still loading, so they are asked about again with the next
+  /// reads, a few times (#720).
+  final _bare = <String, int>{};
+  static const _bareReads = 3;
+
   static bool offers(SessionCatalogSource? source) =>
       source is SessionWorktreeSource &&
       ((source as SessionWorktreeSource)
@@ -88,6 +94,7 @@ final class WorktreeCatalog {
       _entries = null;
       _open = const {};
       _ids = const {};
+      _bare.clear();
       _listed.clear();
       _settled.clear();
       _origins.clear();
@@ -148,13 +155,23 @@ final class WorktreeCatalog {
     final ids = <String, String>{};
     await Future.wait([
       for (final directory in open)
-        if (known[directory] ?? _ids[directory] case final id?)
+        if (known[directory] ??
+                ((_bare[directory] ?? _bareReads) < _bareReads
+                    ? null
+                    : _ids[directory])
+            case final id?)
           Future.sync(() => ids[directory] = id)
         else
           // Only a folder the server does not list as a project is asked
           // about. Below the top of a checkout it has no worktrees of its own.
           source.checkout(directory).then<void>((info) {
             ids[directory] = info.startsWorktrees ? info.projectId : '';
+            if (token != _token) return;
+            if (info.repository) {
+              _bare.remove(directory);
+            } else {
+              _bare[directory] = (_bare[directory] ?? 0) + 1;
+            }
           }, onError: (_) {}),
     ]);
     if (!current()) return null;

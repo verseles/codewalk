@@ -422,7 +422,7 @@ class ProjectContextsController extends ChangeNotifier {
       }
       unawaited(openContext(directory));
     }
-    _placing = null;
+    _stopPlacing();
     if (remember) _lastViews[directory] = summary.info.ref;
     if (remember && _views[directory] != summary.info.ref) {
       _views[directory] = summary.info.ref;
@@ -439,15 +439,41 @@ class ProjectContextsController extends ChangeNotifier {
 
   /// Whether [directory] could be a worktree made elsewhere since the last
   /// read: it must not become a project of its own.
-  bool _unplaced(String directory) =>
-      worktrees.source != null &&
-      !workspace.open.contains(directory) &&
-      !_placed.contains(directory);
+  /// The server's own source tells, also before a project is shown (#720);
+  /// without one yet it is not known, and nothing is opened by guess.
+  bool _unplaced(String directory) {
+    final source = catalog.directorySourceForBuild;
+    return (source == null || WorktreeCatalog.offers(source)) &&
+        !workspace.open.contains(directory) &&
+        !_placed.contains(directory);
+  }
+
+  void _stopPlacing() {
+    _placing = null;
+    _waitingView = null;
+  }
+
+  /// The view that waited for its server is recorded once there is one.
+  void _placeWaiting() {
+    if (_placing != null || _busy || catalog.directorySourceForBuild == null) {
+      return;
+    }
+    if (_waitingView case (final summary, :final remember)?) {
+      _waitingView = null;
+      recordView(summary, remember: remember);
+    }
+  }
 
   /// Asks what [directory] is, then records the waiting view in its project,
   /// unless one of another folder was shown meanwhile.
   Future<void> _place(String directory) async {
     if (_placing == directory) return;
+    final source = catalog.directorySourceForBuild;
+    // Asked once the server answers, see [_apply].
+    if (source == null) {
+      _placing = null;
+      return;
+    }
     _placing = directory;
     final profile = catalog.selectedProfile?.id;
     final shown = active;
@@ -459,7 +485,7 @@ class ProjectContextsController extends ChangeNotifier {
     var told = true;
     try {
       at = closed == null
-          ? await worktrees.originOf(directory)
+          ? await worktrees.originOf(directory, source)
           : (projectId: closed.value.projectId, origin: closed.key);
     } on Object {
       // Opened as a project it would stay one: it is asked about again when
@@ -471,21 +497,24 @@ class ProjectContextsController extends ChangeNotifier {
         _placing == directory &&
         catalog.selectedProfile?.id == profile;
     // Another project picked during the read stays.
-    if (current() && shown != null && active != shown) _placing = null;
+    if (current() && active != shown) _stopPlacing();
     if (!current()) return;
     if (!told) {
-      _placing = null;
+      _stopPlacing();
+      // A server without projects can start by itself now.
+      _sync();
       return;
     }
     if (at != null && await openContext(at.origin) && profile != null) {
       await _store.addCheckouts(profile, at.origin, at.projectId, [directory]);
       if (!current()) return;
     }
-    _placing = null;
+    final waiting = _waitingView;
+    _stopPlacing();
     if (at == null) _placed.add(directory);
     // With no room for its project it is not opened in the project's place.
     if (at == null || catalog.families.homeOf(directory) != directory) {
-      if (_waitingView case (final summary, :final remember)?) {
+      if (waiting case (final summary, :final remember)?) {
         recordView(summary, remember: remember);
       }
     }
@@ -493,7 +522,7 @@ class ProjectContextsController extends ChangeNotifier {
 
   /// The drawer shows the list or the draft of the active context.
   void recordHome() {
-    _placing = null;
+    _stopPlacing();
     final directory = active;
     if (directory != null && _views.remove(directory) != null) _notify();
   }
@@ -517,6 +546,8 @@ class ProjectContextsController extends ChangeNotifier {
     final profile = catalog.selectedProfile?.id;
     if (_disposed || _busy || profile == null || !available) return false;
     _tabs?.takeLaunchTab();
+    // A project chosen here wins over a link still waiting for its server.
+    if (_placing == null) _waitingView = null;
     _busy = true;
     _startToken++;
     _starting = false;
@@ -572,7 +603,7 @@ class ProjectContextsController extends ChangeNotifier {
     final profile = catalog.selectedProfile?.id;
     if (profile != _profile) {
       _profile = profile;
-      _placing = null;
+      _stopPlacing();
       _placed.clear();
       _views.clear();
       _lastViews.clear();
@@ -594,6 +625,7 @@ class ProjectContextsController extends ChangeNotifier {
       if (catalog.directory != null) catalog.setDirectory(null);
       return;
     }
+    _placeWaiting();
     final saved = _store.workspace(profile);
     final active = saved.active;
     if (active == null) return _start(profile);
@@ -622,6 +654,9 @@ class ProjectContextsController extends ChangeNotifier {
     // An explicit change in flight decides the context instead.
     if (_starting ||
         _busy ||
+        // A link is being placed: it chooses the project.
+        _placing != null ||
+        _waitingView != null ||
         _startFailed ||
         catalog.directory != null ||
         !catalog.loaded ||
@@ -679,7 +714,9 @@ class ProjectContextsController extends ChangeNotifier {
         // A left server, or a context the user opened or is opening
         // meanwhile, wins.
         if (_disposed || token != _startToken) return;
-        if (_busy || _store.workspace(profile).active != null) {
+        if (_busy ||
+            _placing != null ||
+            _store.workspace(profile).active != null) {
           _starting = false;
           return;
         }

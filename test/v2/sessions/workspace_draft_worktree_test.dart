@@ -155,6 +155,8 @@ void main() {
     expect(draft.sending, isTrue);
     expect(contexts.homeOf('/t/x'), '/repo');
     expect(draft.worktree.preparing(draft.currentKey), isTrue);
+    // An app closed here finds the draft as it was, not sent in doubt (#720).
+    expect((await store.read(key))?.status, WorkspaceDraftStatus.ready);
     source().respond([source().row('r1', directory: '/repo')]);
     await bind();
     expect(await sending, isTrue);
@@ -276,6 +278,28 @@ void main() {
     expect(draft.canSend, isTrue);
     expect(flow().choice, const DraftWorktree(branch: 'dev'));
   });
+
+  test(
+    'no second send gets in while the worktree is handed over (#720)',
+    () async {
+      await start((s) => s.trees = const []);
+      await flow().enable();
+      source().make = (_) async =>
+          const WorktreeCreation(WorktreeOutcome.done, directory: '/t/x');
+      final others = <Future<bool>>[];
+      void again() {
+        if (actions.created.isEmpty && draft.canSend) others.add(send());
+      }
+
+      final sending = send();
+      draft.addListener(again);
+      await bind();
+      expect(await sending, isTrue);
+      draft.removeListener(again);
+      expect(others, isEmpty);
+      expect(actions.created, ['/t/x']);
+    },
+  );
 
   test('a refusal says why and leaves the draft to be sent again', () async {
     await start((s) => s.trees = const []);

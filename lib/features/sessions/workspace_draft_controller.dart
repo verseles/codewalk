@@ -648,37 +648,47 @@ class WorkspaceDraftController extends ChangeNotifier {
     final marked = dictated ?? draft.dictated;
     final id = _commandIds();
     var send = _send = Object();
+    var fenced = false;
     _notice = WorkspaceDraftNotice.none;
     _notify();
     try {
       final sendMentions = List<MentionRef>.unmodifiable(mentions ?? _mentions);
-      if (!await _store.setAttemptFence(
-        key,
-        commandId: id.value,
-        text: text,
-        mentions: sendMentions,
-        dictated: marked,
-      )) {
-        if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
-        return false;
-      }
-      if (!going()) {
+      Future<bool> fence() async {
+        if (!await _store.setAttemptFence(
+          key,
+          commandId: id.value,
+          text: text,
+          mentions: sendMentions,
+          dictated: marked,
+        )) {
+          if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
+          return false;
+        }
+        fenced = true;
+        if (going()) {
+          _entry = await _store.read(key);
+          _notify();
+          if (going()) return true;
+        }
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }
-      _entry = await _store.read(key);
-      _notify();
-      if (!going()) {
-        await _store.updateStatus(key, WorkspaceDraftStatus.ready);
-        return false;
-      }
+
+      // While its worktree is made nothing was sent: an app closed there
+      // finds the draft as it was, not a send in doubt (#720).
+      final tree = _entry?.worktree;
+      if (tree == null && !await fence()) return false;
       await _loadDefaults(key);
       if (!going()) {
-        await _store.updateStatus(key, WorkspaceDraftStatus.ready);
+        if (fenced) {
+          await _store.updateStatus(key, WorkspaceDraftStatus.ready);
+        }
         return false;
       }
       final String? directory;
-      if (_entry?.worktree case final tree?) {
+      if (tree != null) {
+        // What was just typed is kept, should the app close meanwhile.
+        await _store.flush();
         _send = null;
         directory = await worktree.prepare(
           key,
@@ -688,10 +698,7 @@ class WorkspaceDraftController extends ChangeNotifier {
           ),
         );
         // Left meanwhile, or not made: the draft waits, with what is known.
-        if (directory == null || !going()) {
-          await _store.updateStatus(key, WorkspaceDraftStatus.ready);
-          return false;
-        }
+        if (directory == null || !going()) return false;
         // The project now lists the worktree too, and is read again for it:
         // no session is created before that ends.
         await worktree.hold(key, () async {
@@ -707,12 +714,12 @@ class WorkspaceDraftController extends ChangeNotifier {
           }
         });
         if (!going() || _catalog.createReason != SessionActionReason.none) {
-          await _store.updateStatus(key, WorkspaceDraftStatus.ready);
           if (going()) _notice = WorkspaceDraftNotice.unavailable;
           return false;
         }
         send = _send = Object();
         _notify();
+        if (!await fence()) return false;
       } else {
         directory = key.canonicalDirectory;
       }
@@ -804,10 +811,14 @@ class WorkspaceDraftController extends ChangeNotifier {
       onBound(validRef, text, id);
       return true;
     } on Object {
-      await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
+      if (fenced) {
+        await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
+      }
       if (wanted()) {
         _entry = await _store.read(key);
-        _notice = WorkspaceDraftNotice.uncertain;
+        _notice = fenced
+            ? WorkspaceDraftNotice.uncertain
+            : WorkspaceDraftNotice.unavailable;
       }
       return false;
     } finally {

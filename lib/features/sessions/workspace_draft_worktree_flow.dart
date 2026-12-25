@@ -447,8 +447,9 @@ final class WorkspaceDraftWorktreeFlow {
       }
       return null;
     } finally {
-      _preparing.remove(key);
+      // Held until the caller goes on: no other send gets in between (#720).
       await changed(key);
+      _preparing.remove(key);
     }
   }
 

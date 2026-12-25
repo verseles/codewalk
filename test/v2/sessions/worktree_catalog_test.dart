@@ -161,6 +161,90 @@ void main() {
     expect(contexts.open, ['/repo']);
   });
 
+  test('a link to a worktree of a server without projects yet opens the '
+      'project it is of (#720)', () async {
+    contexts.dispose();
+    rig.dispose();
+    rig = TreeRig()
+      ..prepare = (source) => source.origins = const {'/t/new': '/repo'};
+    contexts = ProjectContextsController(
+      catalog: rig.sessions,
+      store: ProjectWorkspaceStore(
+        store: V2MetadataStore(backend: FakeMetadataBackend()),
+      ),
+    );
+    await rig.save('a');
+    await rig.sessions.initialize();
+    await contexts.initialize();
+    final read = rig.sessions.selectProfile('profile_a');
+    contexts.recordView(source().row('n1', directory: '/t/new'));
+    await _settle();
+    expect(contexts.open, ['/repo']);
+    expect(contexts.active, '/repo');
+    expect(contexts.viewOf('/repo')?.nativeId, 'ses_n1');
+    source().respond([source().row('n1', directory: '/t/new')]);
+    await read;
+    await _settle();
+    expect(contexts.open, ['/repo']);
+  });
+
+  test(
+    'a folder read while the server was loading it is read again (#720)',
+    () async {
+      source().info = (directory) => CheckoutInfo(
+        directory: directory,
+        projectId: 'global',
+        root: '/',
+        origin: '/',
+        repository: false,
+      );
+      await projects(const ['/elsewhere']);
+      expect(contexts.worktrees.projectId('/repo'), isNull);
+      source().info = (directory) => CheckoutInfo(
+        directory: directory,
+        projectId: 'p1',
+        root: directory,
+        origin: directory,
+        repository: true,
+      );
+      await contexts.worktrees.refresh('profile_a');
+      expect(contexts.worktrees.projectId('/repo'), 'p1');
+      // Known by now, it is not asked about again.
+      source().asked.clear();
+      await contexts.worktrees.refresh('profile_a');
+      expect(source().asked, isNot(contains('checkout /repo')));
+    },
+  );
+
+  test('a link chooses the project of a server that has none, not its latest '
+      'conversation (#720)', () async {
+    contexts.dispose();
+    rig.dispose();
+    final gate = Completer<void>();
+    rig = TreeRig()
+      ..prepare = (source) => source
+        ..origins = const {'/t/new': '/repo'}
+        ..originGate = gate;
+    contexts = ProjectContextsController(
+      catalog: rig.sessions,
+      store: ProjectWorkspaceStore(
+        store: V2MetadataStore(backend: FakeMetadataBackend()),
+      ),
+    );
+    await rig.save('a');
+    await rig.sessions.initialize();
+    await contexts.initialize();
+    final read = rig.sessions.selectProfile('profile_a');
+    contexts.recordView(source().row('n1', directory: '/t/new'));
+    source().respond([source().row('x1', directory: '/latest')]);
+    await read;
+    await _settle();
+    expect(contexts.open, isEmpty);
+    gate.complete();
+    await _settle();
+    expect(contexts.open, ['/repo']);
+  });
+
   test('an unknown worktree is asked about until the server tells', () async {
     await projects(['/repo']);
     source()
