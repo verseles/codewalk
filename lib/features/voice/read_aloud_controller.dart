@@ -154,6 +154,17 @@ class ReadAloudController extends ChangeNotifier {
         : const [];
   }
 
+  /// What the chosen provider's model takes; null when it does not say.
+  Future<SpeechModelTraits?> modelTraits() async {
+    final settings = _settings;
+    final synth = synthesizer(settings.provider);
+    return synth is SpeechModelLister
+        ? (synth as SpeechModelLister).traits(
+            SpeechRequest(text: '', settings: settings, locale: locale()),
+          )
+        : null;
+  }
+
   /// A request that reads nothing, for what a service lists.
   Future<SpeechRequest> _question(ReadAloudSettings settings) async =>
       SpeechRequest(
@@ -188,6 +199,7 @@ class ReadAloudController extends ChangeNotifier {
     if (previous.provider != next.provider ||
         previous.voice != next.voice ||
         previous.model != next.model ||
+        previous.instructions != next.instructions ||
         previous.baseUrl != next.baseUrl ||
         !next.enabled) {
       await stop();
@@ -301,6 +313,7 @@ class ReadAloudController extends ChangeNotifier {
             settings: settings,
             locale: language,
             apiKey: apiKey,
+            tail: tail,
           ),
           cancel,
         );
@@ -625,6 +638,7 @@ class ReadAloudController extends ChangeNotifier {
     settings.rate,
     settings.model,
     settings.baseUrl,
+    settings.instructions,
   ]);
 
   void _remember(String key, SpeechAudio audio) {

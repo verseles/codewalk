@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:codewalk/features/sessions/message_action_bar.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
@@ -380,6 +381,68 @@ void main() {
     expect(synth.requests.last.apiKey, 'a-key');
     await controller.stop();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('OpenRouter shows what the model takes (#708)', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    synth
+      ..takes = (voices: false, instructions: true, speed: null)
+      ..listed = [(id: 'a/b', label: 'A B')];
+    await tester.pumpWidget(app(const ReadAloudSettingsPage()));
+    await tester.pumpAndSettle();
+    Finder by(String key) => find.byKey(ValueKey(key));
+    await tester.tap(by('read_aloud_provider_openRouter'));
+    await tester.pumpAndSettle();
+    expect(by('read_aloud_voice'), findsNothing);
+    expect(by('read_aloud_speed'), findsNothing);
+    expect(find.textContaining('settings/privacy'), findsOneWidget);
+    // One of the suggestions, then the user's own words.
+    await tester.tap(by('read_aloud_style_pick'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deep natural male'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.instructions, 'Deep natural male');
+    await tester.enterText(by('read_aloud_style'), 'whispering');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(controller.settings.instructions, 'whispering');
+    expect(
+      ReadAloudSettings.decode(jsonEncode(controller.settings.toJson())),
+      controller.settings,
+    );
+    // The list needs no key; another model has other voices.
+    await controller.update(controller.settings.copyWith(voice: 'old'));
+    synth.takes = (
+      voices: true,
+      instructions: false,
+      speed: (min: 0.7, max: 1.2),
+    );
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A B'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.model, 'a/b');
+    expect(controller.settings.voice, isNull);
+    expect(by('read_aloud_voice'), findsOneWidget);
+    expect(by('read_aloud_speed'), findsOneWidget);
+    expect(by('read_aloud_style'), findsNothing);
+    final slider = tester.widget<Slider>(by('read_aloud_speed'));
+    expect(slider.semanticFormatterCallback!(1), '1.2×');
+    // A catalog that cannot be read hides them and says so, until it can.
+    synth.takes = null;
+    await controller.update(controller.settings.copyWith(model: 'c/d'));
+    await tester.pumpAndSettle();
+    expect(by('read_aloud_voice'), findsNothing);
+    expect(find.textContaining('Could not load the models'), findsOneWidget);
+    synth.takes = (voices: true, instructions: false, speed: null);
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(by('read_aloud_voice'), findsOneWidget);
+    expect(find.textContaining('Could not load the models'), findsNothing);
   });
 
   testWidgets('leaving settings ends the voice test', (tester) async {

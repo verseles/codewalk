@@ -5868,6 +5868,18 @@
   "@voiceApiCustom": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
   },
+  "readAloudStyle": "Voice style",
+  "@readAloudStyle": {
+    "description": "Label of the field that describes how the voice should sound"
+  },
+  "readAloudStyleHint": "Describe the voice, or pick one. English works best.",
+  "@readAloudStyleHint": {
+    "description": "Help under the voice style field"
+  },
+  "voiceOpenRouterFree": "Free models may refuse until free providers are allowed in openrouter.ai/settings/privacy.",
+  "@voiceOpenRouterFree": {
+    "description": "Hint shown when OpenRouter is the voice service"
+  },
   "voiceModelsFailed": "Could not load the models",
   "@voiceModelsFailed": {
     "description": "Shown when a voice service's list of models could not be read"

@@ -177,8 +177,7 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
                 : const Icon(Symbols.chevron_right),
             // A service that lists its models does it for a key.
             onTap:
-                _loadingModels ||
-                    saved != true && settings.service != SttApiService.nvidia
+                _loadingModels || saved != true && settings.service.listsForKey
                 ? null
                 : () => unawaited(_pickModel()),
           ),
@@ -265,9 +264,15 @@ class _VoiceApiSectionState extends State<VoiceApiSection> {
           ),
         const SizedBox(height: 8),
         Text(
-          l10n.voiceApiPrivacy(
-            settings.service.brand ?? settings.uri?.host ?? l10n.voiceApiCustom,
-          ),
+          [
+            l10n.voiceApiPrivacy(
+              settings.service.brand ??
+                  settings.uri?.host ??
+                  l10n.voiceApiCustom,
+            ),
+            if (settings.service == SttApiService.openRouter)
+              l10n.voiceOpenRouterFree,
+          ].join('\n'),
           key: const ValueKey('voice-api-privacy'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

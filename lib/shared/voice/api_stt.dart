@@ -21,6 +21,13 @@ enum SttApiService {
     'gemini-transcribe-1',
   ),
 
+  /// The transcription models of many makers, some of them free (#708).
+  openRouter(
+    'OpenRouter',
+    'https://openrouter.ai/api',
+    'fish-audio/transcribe-2-pro:free',
+  ),
+
   /// Any server with the OpenAI `/v1/audio/transcriptions` route.
   custom(null, null, 'whisper-1');
 
@@ -36,7 +43,11 @@ enum SttApiService {
   final String model;
 
   /// Whether the user picks one of the service's own models.
-  bool get choosesModel => this == nvidia || this == gemini;
+  bool get choosesModel =>
+      this == nvidia || this == gemini || this == openRouter;
+
+  /// Whether it lists them only for a key.
+  bool get listsForKey => this == gemini;
 }
 
 /// A model that a service offers, by the name the service gives it.

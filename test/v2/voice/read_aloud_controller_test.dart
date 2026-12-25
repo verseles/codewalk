@@ -16,6 +16,10 @@ import '../storage/storage_fakes.dart';
 
 final class FakeSynth implements SpeechSynthesizer, SpeechModelLister {
   List<({String id, String label})>? listed;
+  SpeechModelTraits? takes;
+
+  @override
+  Future<SpeechModelTraits?> traits(SpeechRequest request) async => takes;
 
   @override
   Future<List<({String id, String label})>> models(

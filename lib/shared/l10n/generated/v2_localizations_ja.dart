@@ -4746,6 +4746,16 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceApiCustom => '自分のサーバー（OpenAI 互換）';
 
   @override
+  String get readAloudStyle => '声のスタイル';
+
+  @override
+  String get readAloudStyleHint => '声の特徴を書くか、一覧から選んでください。英語が最も確実です。';
+
+  @override
+  String get voiceOpenRouterFree =>
+      '無料モデルは、openrouter.ai/settings/privacy で無料プロバイダーを許可するまで拒否されることがあります。';
+
+  @override
   String get voiceModelsFailed => 'モデルを読み込めませんでした';
 
   @override

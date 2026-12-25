@@ -14,6 +14,7 @@ import 'gemini_voice_io.dart';
 import 'local_speech_dictation_io.dart';
 import 'local_stt_engine_io.dart';
 import 'nvidia_asr_io.dart';
+import 'openrouter_voice_io.dart';
 
 /// Dictation through the speech-to-text service the user chose (#639,
 /// ADR-071): it records until stopped, sends the recording once and writes
@@ -105,11 +106,13 @@ class SttApiClient {
   SttApiClient({HttpClient Function()? http, NvidiaAsr? nvidia})
     : _http = http ?? HttpClient.new,
       _nvidia = nvidia ?? NvidiaAsr(),
-      _gemini = GeminiVoice(http: http);
+      _gemini = GeminiVoice(http: http),
+      _openRouter = OpenRouterVoice(http: http);
 
   final HttpClient Function() _http;
   final NvidiaAsr _nvidia;
   final GeminiVoice _gemini;
+  final OpenRouterVoice _openRouter;
 
   static const _total = Duration(seconds: 90);
 
@@ -148,7 +151,8 @@ class SttApiClient {
     void text(String value) => body.add(utf8.encode(value));
     for (final (name, value) in [
       ('model', settings.modelId),
-      ('response_format', 'json'),
+      if (settings.service != SttApiService.openRouter)
+        ('response_format', 'json'),
     ]) {
       text(
         '--$boundary\r\n'
@@ -191,9 +195,14 @@ class SttApiClient {
 
   /// The models of [settings]' service that transcribe, for [key].
   Future<List<SttApiModel>> models(SttApiSettings settings, String? key) =>
-      settings.service == SttApiService.gemini && key != null
-      ? _gemini.models(key, speech: false)
-      : throw const SpeechException(SpeechFailure.notConfigured);
+      switch (settings.service) {
+        SttApiService.openRouter => _openRouter.hearing(),
+        SttApiService.gemini when key != null => _gemini.models(
+          key,
+          speech: false,
+        ),
+        _ => throw const SpeechException(SpeechFailure.notConfigured),
+      };
 
   /// What [ask] gives; the server's own trouble is not a wrong address or
   /// model.

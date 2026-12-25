@@ -8626,6 +8626,24 @@ abstract class V2Localizations {
   /// **'Your own server (OpenAI-compatible)'**
   String get voiceApiCustom;
 
+  /// Label of the field that describes how the voice should sound
+  ///
+  /// In en, this message translates to:
+  /// **'Voice style'**
+  String get readAloudStyle;
+
+  /// Help under the voice style field
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the voice, or pick one. English works best.'**
+  String get readAloudStyleHint;
+
+  /// Hint shown when OpenRouter is the voice service
+  ///
+  /// In en, this message translates to:
+  /// **'Free models may refuse until free providers are allowed in openrouter.ai/settings/privacy.'**
+  String get voiceOpenRouterFree;
+
   /// Shown when a voice service's list of models could not be read
   ///
   /// In en, this message translates to:

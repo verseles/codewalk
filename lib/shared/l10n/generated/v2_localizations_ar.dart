@@ -4924,6 +4924,17 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceApiCustom => 'خادمك الخاص (متوافق مع OpenAI)';
 
   @override
+  String get readAloudStyle => 'أسلوب الصوت';
+
+  @override
+  String get readAloudStyleHint =>
+      'صِف الصوت أو اختر واحدًا. الإنجليزية تعمل بشكل أفضل.';
+
+  @override
+  String get voiceOpenRouterFree =>
+      'قد ترفض النماذج المجانية حتى تسمح بالمزوّدين المجانيين في openrouter.ai/settings/privacy.';
+
+  @override
   String get voiceModelsFailed => 'تعذّر تحميل النماذج';
 
   @override

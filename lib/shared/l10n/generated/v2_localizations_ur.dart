@@ -4960,6 +4960,17 @@ class V2LocalizationsUr extends V2Localizations {
   String get voiceApiCustom => 'آپ کا اپنا سرور (OpenAI سے مطابقت رکھنے والا)';
 
   @override
+  String get readAloudStyle => 'آواز کا انداز';
+
+  @override
+  String get readAloudStyleHint =>
+      'آواز بیان کریں یا کوئی ایک چنیں۔ انگریزی سب سے بہتر کام کرتی ہے۔';
+
+  @override
+  String get voiceOpenRouterFree =>
+      'openrouter.ai/settings/privacy میں مفت فراہم کنندگان کی اجازت دینے تک مفت ماڈل انکار کر سکتے ہیں۔';
+
+  @override
   String get voiceModelsFailed => 'ماڈل لوڈ نہیں ہو سکے';
 
   @override

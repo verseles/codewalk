@@ -4748,6 +4748,16 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceApiCustom => '내 서버(OpenAI 호환)';
 
   @override
+  String get readAloudStyle => '음성 스타일';
+
+  @override
+  String get readAloudStyleHint => '원하는 음성을 설명하거나 목록에서 고르세요. 영어가 가장 잘 작동합니다.';
+
+  @override
+  String get voiceOpenRouterFree =>
+      'openrouter.ai/settings/privacy에서 무료 제공업체를 허용하기 전에는 무료 모델이 거부할 수 있습니다.';
+
+  @override
   String get voiceModelsFailed => '모델을 불러올 수 없습니다';
 
   @override

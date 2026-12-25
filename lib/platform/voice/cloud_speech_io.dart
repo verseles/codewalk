@@ -6,9 +6,10 @@ import 'dart:typed_data';
 
 import '../../shared/voice/read_aloud.dart';
 import 'gemini_voice_io.dart';
+import 'openrouter_voice_io.dart';
 
 /// The cloud providers' speech over HTTPS (#541): OpenAI-compatible
-/// servers, ElevenLabs, NVIDIA Speech NIM and Gemini. Keys go only in the headers
+/// servers, ElevenLabs, NVIDIA Speech NIM, Gemini and OpenRouter. Keys go only in the headers
 /// each provider expects; errors carry a status, never text or keys.
 final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
   CloudSpeech(this.provider, {HttpClient Function()? client})
@@ -17,6 +18,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
   final SpeechProvider provider;
   final HttpClient Function() _client;
   late final _gemini = GeminiVoice(http: _client);
+  late final _openRouter = OpenRouterVoice(http: _client);
 
   static const _connect = Duration(seconds: 10);
   static const _total = Duration(seconds: 45);
@@ -87,6 +89,8 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     switch (provider) {
       case SpeechProvider.gemini:
         return _gemini.synthesize(request, cancel);
+      case SpeechProvider.openRouter:
+        return _openRouter.synthesize(request, cancel);
       case SpeechProvider.openAi:
         final body = utf8.encode(
           jsonEncode({
@@ -213,10 +217,17 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
   Future<List<({String id, String label})>> models(
     SpeechRequest request,
   ) async {
+    if (provider == SpeechProvider.openRouter) return _openRouter.speaking();
     if (provider != SpeechProvider.gemini) return const [];
     _needKey(request.settings, request.apiKey);
     return _gemini.models(request.apiKey!, speech: true);
   }
+
+  @override
+  Future<SpeechModelTraits?> traits(SpeechRequest request) async =>
+      provider == SpeechProvider.openRouter
+      ? _openRouter.traits(request.settings)
+      : null;
 
   @override
   Future<List<SpeechVoice>> voices(SpeechRequest request) async {
@@ -271,6 +282,8 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
         ];
       case SpeechProvider.gemini:
         return GeminiVoice.voices;
+      case SpeechProvider.openRouter:
+        return _openRouter.voices(settings);
       case SpeechProvider.openAi:
         return [
           for (final voice in const [
@@ -321,6 +334,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     Duration total = _total,
     int maxBytes = _maxAudio,
     SpeechFailure? Function(String body)? refused,
+    void Function(String? type)? onType,
   }) async {
     client.connectionTimeout = _connect;
     // A stop drops the connection at once.
@@ -336,6 +350,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
         cancel: cancel,
         maxBytes: maxBytes,
         refused: refused,
+        onType: onType,
       ).timeout(total);
     } on SpeechException {
       rethrow;
@@ -377,6 +392,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     required SpeechCancel cancel,
     required int maxBytes,
     SpeechFailure? Function(String body)? refused,
+    void Function(String? type)? onType,
   }) async {
     final request = await client.openUrl(method, uri);
     // A key is for this host only: never follow a redirect with it.
@@ -406,6 +422,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
         status,
       );
     }
+    onType?.call(response.headers.value(HttpHeaders.contentTypeHeader));
     final out = BytesBuilder(copy: false);
     await for (final chunk in response) {
       if (cancel.cancelled) {

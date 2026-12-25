@@ -25,7 +25,9 @@ void main() {
     answer = (200, utf8.encode('audio'));
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
-      final body = await utf8.decodeStream(request);
+      final body = await const Utf8Decoder(
+        allowMalformed: true,
+      ).bind(request).join();
       asked.add((
         line: '${request.method} ${request.uri}',
         host: request.headers.host!,
@@ -366,6 +368,224 @@ void main() {
       expect(asked.last.body, isNot(contains('thinkingLevel')));
       answer = (503, json({}));
       await expectLater(dictate(settings), fails(SpeechFailure.unavailable));
+    });
+  });
+
+  group('OpenRouter (#708)', () {
+    const router = ReadAloudSettings(provider: SpeechProvider.openRouter);
+    Map<String, Object?> model(
+      String id,
+      Map<String, Object?> takes, {
+      int? longest,
+    }) => {
+      'id': id,
+      'name': 'Name of $id',
+      'input_modalities': [
+        {'type': 'text', 'max_characters': ?longest},
+      ],
+      'output_modalities': [
+        {'type': 'speech', 'supported_parameters': takes},
+      ],
+    };
+    Object? one(List<String> values) => {'type': 'enum', 'values': values};
+    final catalog = utf8.encode(
+      jsonEncode({
+        'data': [
+          model('a/paid', {
+            'voice': one(['alloy', 'nova']),
+            'response_format': one(['mp3', 'pcm']),
+            'speed': {'type': 'range', 'min': 0.7, 'max': 1.2},
+          }),
+          model('fish-audio/s3-pro:free', {
+            'voice': {'type': 'unknown'},
+            'instructions': {'type': 'unknown'},
+            'response_format': one(['mp3', 'pcm']),
+          }),
+          model('heygen/voice:free', {
+            'voice': one(['nadine', 'pt-PT-Ana', 'en-Bo']),
+            'response_format': one(['pcm']),
+          }, longest: 20),
+          'junk',
+        ],
+      }),
+    );
+
+    /// Reads with [settings], the catalog answered first.
+    Future<(SpeechAudio, Map<Object?, Object?>)> read(
+      CloudSpeech speaker,
+      ReadAloudSettings settings,
+    ) async {
+      answer = (200, catalog);
+      await speaker.traits(request(settings));
+      answer = (200, [1, 2, 3, 4]);
+      final audio = await speaker.synthesize(request(settings), SpeechCancel());
+      return (audio, jsonDecode(asked.last.body) as Map);
+    }
+
+    test('each model is sent only what the catalog says it takes', () async {
+      final speaker = speech(SpeechProvider.openRouter);
+      const warm = 'Warm energetic male';
+      final chosen = router.copyWith(instructions: warm, voice: 'nova');
+      var (audio, sent) = await read(speaker, chosen);
+      expect(sent, {
+        'model': 'fish-audio/s3-pro:free',
+        'input': 'Olá, mundo',
+        'instructions': warm,
+        'response_format': 'mp3',
+      });
+      expect(audio.mimeType, 'audio/mpeg');
+      // The key goes with the text alone, and the catalog is read once.
+      expect(
+        [for (final a in asked) (a.line, a.headers.value('authorization'))],
+        [
+          ('GET /api/v1/audio/speech/models', null),
+          ('POST /api/v1/audio/speech', 'Bearer the-key'),
+        ],
+      );
+      expect(asked.last.host, 'openrouter.ai');
+
+      (_, sent) = await read(
+        speaker,
+        chosen.copyWith(model: 'a/paid', rate: 1),
+      );
+      expect((sent['voice'], sent['speed']), ('nova', 1.2));
+      expect(sent.containsKey('instructions'), isFalse);
+
+      // No voice chosen, or one of another model: one of the language; and
+      // bare samples become a file.
+      (audio, sent) = await read(
+        speaker,
+        chosen.copyWith(model: 'heygen/voice:free'),
+      );
+      expect((sent['voice'], sent['response_format']), ('pt-PT-Ana', 'pcm'));
+      expect(utf8.decode(audio.bytes.sublist(0, 4)), 'RIFF');
+      expect(audio.bytes.sublist(24, 28), [0x44, 0xac, 0, 0]);
+      expect(audio.bytes.sublist(44), [1, 2, 3, 4]);
+      expect(asked, hasLength(4));
+    });
+
+    test('free models first, and what each one takes', () async {
+      final speaker = speech(SpeechProvider.openRouter);
+      answer = (503, const []);
+      await expectLater(
+        speaker.models(request(router, key: null)),
+        fails(SpeechFailure.rejected),
+      );
+      // A failed catalog is asked for again.
+      answer = (200, catalog);
+      final models = await speaker.models(request(router, key: null));
+      expect(
+        [for (final m in models) m.id],
+        ['fish-audio/s3-pro:free', 'heygen/voice:free', 'a/paid'],
+      );
+      Future<SpeechModelTraits?> traits(String? id) =>
+          speaker.traits(request(router.copyWith(model: id)));
+      expect(await traits(null), (
+        voices: false,
+        instructions: true,
+        speed: null,
+      ));
+      expect(await traits('a/paid'), (
+        voices: true,
+        instructions: false,
+        speed: (min: 0.7, max: 1.2),
+      ));
+      expect(await traits('gone'), isNull);
+      final voices = await speaker.voices(
+        request(router.copyWith(model: 'heygen/voice:free')),
+      );
+      expect([for (final v in voices) v.id], ['nadine', 'pt-PT-Ana', 'en-Bo']);
+    });
+
+    test('a long answer is cut to the model; a stop ends the wait', () async {
+      final speaker = speech(SpeechProvider.openRouter);
+      answer = (200, utf8.encode('{"data":[]}'));
+      final small = router.copyWith(model: 'heygen/voice:free');
+      SpeechRequest long(String? tail) => SpeechRequest(
+        text: 'One. Two is here and longer.',
+        settings: small,
+        locale: 'ja',
+        apiKey: 'the-key',
+        tail: tail,
+      );
+      await expectLater(
+        speaker.synthesize(long('More.'), SpeechCancel()),
+        fails(SpeechFailure.rejected),
+      );
+      // Stopped while the catalog comes: no text is sent.
+      answer = (200, catalog);
+      final cancel = SpeechCancel();
+      final stopped = speaker.synthesize(long('More.'), cancel);
+      cancel.cancel();
+      await expectLater(stopped, fails(SpeechFailure.unavailable));
+      await speaker.traits(request(small));
+      expect(asked.where((a) => a.line.startsWith('POST')), isEmpty);
+      answer = (200, [1, 2]);
+      await speaker.synthesize(long('More.'), SpeechCancel());
+      final sent = jsonDecode(asked.last.body) as Map;
+      expect((sent['input'], sent['voice']), ('One.\nMore.', 'en-Bo'));
+    });
+
+    test('a model gone, a text too long and no key ask for nothing', () async {
+      final speaker = speech(SpeechProvider.openRouter);
+      answer = (200, catalog);
+      Future<void> refused(
+        ReadAloudSettings settings,
+        SpeechFailure failure, {
+        String? key = 'the-key',
+        String text = 'Olá',
+      }) => expectLater(
+        speaker.synthesize(
+          SpeechRequest(
+            text: text,
+            settings: settings,
+            locale: 'pt-BR',
+            apiKey: key,
+          ),
+          SpeechCancel(),
+        ),
+        fails(failure),
+      );
+      await refused(router, SpeechFailure.notConfigured, key: null);
+      expect(asked, isEmpty);
+      await refused(router.copyWith(model: 'gone'), SpeechFailure.rejected);
+      await refused(
+        router.copyWith(model: 'heygen/voice:free'),
+        SpeechFailure.tooLong,
+        text: 'a' * 21,
+      );
+      expect(asked, hasLength(1));
+    });
+
+    test('dictates, with the free models first', () async {
+      const settings = SttApiSettings(service: SttApiService.openRouter);
+      answer = (
+        200,
+        utf8.encode(
+          '{"data":[{"id":"a/paid","name":"A"},'
+          '{"id":"m/x:batch","name":"X"},'
+          '{"id":"z/one:free","name":"Z (free)"}]}',
+        ),
+      );
+      final models = await dictation().models(settings, 'the-key');
+      expect(asked.single.headers.value('authorization'), isNull);
+      expect([for (final m in models) m.id], ['z/one:free', 'a/paid']);
+      expect(
+        asked.single.line,
+        'GET /api/v1/models?output_modalities=transcription',
+      );
+      answer = (200, utf8.encode('{"text":" oi "}'));
+      final words = await dictation().transcribe(
+        Uint8List.fromList([1, 0]),
+        settings,
+        'the-key',
+        SpeechCancel(),
+      );
+      expect(words, 'oi');
+      expect(asked.last.line, 'POST /api/v1/audio/transcriptions');
+      expect(asked.last.headers.value('authorization'), 'Bearer the-key');
+      expect(asked.last.body, contains('fish-audio/transcribe-2-pro:free'));
+      expect(asked.last.body, isNot(contains('response_format')));
     });
   });
 }

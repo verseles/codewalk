@@ -4669,6 +4669,16 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceApiCustom => '自己的服务器（兼容 OpenAI）';
 
   @override
+  String get readAloudStyle => '声音风格';
+
+  @override
+  String get readAloudStyleHint => '描述想要的声音，或从列表中选择。用英语效果最好。';
+
+  @override
+  String get voiceOpenRouterFree =>
+      '在 openrouter.ai/settings/privacy 允许免费提供商之前，免费模型可能会拒绝请求。';
+
+  @override
   String get voiceModelsFailed => '无法加载模型';
 
   @override

@@ -4956,6 +4956,17 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceApiCustom => 'আপনার নিজের সার্ভার (OpenAI-সামঞ্জস্যপূর্ণ)';
 
   @override
+  String get readAloudStyle => 'কণ্ঠের ধরন';
+
+  @override
+  String get readAloudStyleHint =>
+      'কণ্ঠের বর্ণনা দিন বা একটি বেছে নিন। ইংরেজি সবচেয়ে ভালো কাজ করে।';
+
+  @override
+  String get voiceOpenRouterFree =>
+      'openrouter.ai/settings/privacy-এ বিনামূল্যের প্রদানকারীদের অনুমতি না দেওয়া পর্যন্ত বিনামূল্যের মডেল প্রত্যাখ্যান করতে পারে।';
+
+  @override
   String get voiceModelsFailed => 'মডেল লোড করা যায়নি';
 
   @override

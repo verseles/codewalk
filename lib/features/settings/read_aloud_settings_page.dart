@@ -26,6 +26,12 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
   final _baseUrl = TextEditingController();
   final _key = TextEditingController();
   final _phrase = TextEditingController();
+  final _style = TextEditingController();
+  // What the model takes, and the one it was asked for.
+  SpeechModelTraits? _traits;
+  (SpeechProvider, String?)? _traitsOf;
+  bool _traitsFailed = false;
+  int _traitsRead = 0;
   SpeechProvider? _shown;
   // The service and address the key status was read for.
   String? _keyScope;
@@ -61,6 +67,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     _baseUrl.dispose();
     _key.dispose();
     _phrase.dispose();
+    _style.dispose();
     super.dispose();
   }
 
@@ -99,6 +106,12 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
           ? next.copyWith(clearTestPhrase: true)
           : next.copyWith(testPhrase: phrase);
     }
+    final style = value(_style);
+    if (style != settings.instructions) {
+      next = style == null
+          ? next.copyWith(clearInstructions: true)
+          : next.copyWith(instructions: style);
+    }
     return next == settings ? null : next;
   }
 
@@ -123,7 +136,18 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       _model.text = settings.model ?? '';
       _baseUrl.text = settings.baseUrl ?? '';
       _phrase.text = settings.testPhrase ?? '';
+      _style.text = settings.instructions ?? '';
       _key.clear();
+    }
+    final asked = (settings.provider, settings.model);
+    if (asked != _traitsOf) {
+      _traitsOf = asked;
+      _traits = null;
+      _traitsFailed = false;
+      _traitsRead++;
+      if (settings.provider == SpeechProvider.openRouter) {
+        unawaited(_readTraits(controller));
+      }
     }
     final scope = speechKeyScope(settings.provider, settings.baseUrl);
     if (scope == _keyScope) return;
@@ -142,6 +166,36 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
         onError: (Object _) {},
       ),
     );
+  }
+
+  /// Reads what the model takes. Until it is known, its choices stay hidden;
+  /// the model's row says when it cannot be.
+  Future<void> _readTraits(ReadAloudController controller) async {
+    final read = ++_traitsRead;
+    SpeechModelTraits? traits;
+    try {
+      traits = await controller.modelTraits();
+    } on Object {
+      // Said by the model's row.
+    }
+    if (!mounted || read != _traitsRead) return;
+    setState(() {
+      _traits = traits;
+      _traitsFailed = traits == null;
+    });
+  }
+
+  /// The model's description of a voice, typed or picked from a few (#708).
+  Future<void> _pickStyle(ReadAloudController controller) async {
+    final chosen = await showSearchablePicker<String>(
+      context,
+      title: context.v2L10n.readAloudStyle,
+      options: {for (final style in speechStyles) style: style},
+      selected: _style.text.trim(),
+    );
+    if (chosen == null || !mounted) return;
+    _style.text = chosen;
+    await _commit(controller);
   }
 
   /// Saves or clears the key of [scope], saying so if storage refuses.
@@ -200,7 +254,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     bool stale() {
       final now = controller.settings;
       return now.provider != settings.provider ||
-          now.baseUrl != settings.baseUrl;
+          now.baseUrl != settings.baseUrl ||
+          now.model != settings.model;
     }
 
     try {
@@ -232,13 +287,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     );
     // The list belongs to the service it came from: a choice made after
     // another service was picked is dropped.
+    if (chosen == null || !mounted || stale()) return;
     final now = controller.settings;
-    if (chosen == null ||
-        !mounted ||
-        now.provider != settings.provider ||
-        now.baseUrl != settings.baseUrl) {
-      return;
-    }
     await controller.update(
       chosen.isEmpty
           ? now.copyWith(clearVoice: true)
@@ -265,6 +315,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       showAppSnackBar(messenger, l10n.voiceModelsFailed);
       return;
     }
+    // The catalog is there now, if it was not before.
+    if (_traitsFailed) unawaited(_readTraits(controller));
     final current = controller.settings.model ?? speechDefaultModel[provider];
     final chosen = await showSearchablePicker<String>(
       context,
@@ -283,7 +335,12 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     }
     // The field says it too, as the other services' does.
     _model.text = chosen;
-    await _commit(controller);
+    final next = _pending(controller);
+    if (next == null) return;
+    // Each model of OpenRouter has its own voices.
+    await controller.update(
+      next.copyWith(clearVoice: provider == SpeechProvider.openRouter),
+    );
   }
 
   Future<void> _test(ReadAloudController controller) async {
@@ -339,6 +396,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
         ),
       ),
     );
+    final openRouter = provider == SpeechProvider.openRouter;
     final voiceLabel = settings.voice ?? l10n.readAloudVoiceDefault;
     return Align(
       alignment: Alignment.topCenter,
@@ -375,6 +433,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                         clearVoice: true,
                         clearModel: true,
                         clearBaseUrl: true,
+                        clearInstructions: true,
                       ),
                     ),
                   );
@@ -393,7 +452,10 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                readAloudNotice(l10n, provider),
+                [
+                  readAloudNotice(l10n, provider),
+                  if (openRouter) l10n.voiceOpenRouterFree,
+                ].join('\n'),
                 key: const ValueKey('read_aloud_privacy'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -409,31 +471,35 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
             ]),
             const SizedBox(height: 12),
             card([
-              ListTile(
-                key: const ValueKey('read_aloud_voice'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.readAloudVoice),
-                subtitle: Text(voiceLabel),
-                trailing: _loadingVoices
-                    ? const AppIndeterminateRing(size: 20)
-                    : const Icon(Icons.chevron_right),
-                onTap: _loadingVoices
-                    ? null
-                    : () => unawaited(_pickVoice(controller)),
-              ),
+              if (!openRouter || (_traits?.voices ?? false))
+                ListTile(
+                  key: const ValueKey('read_aloud_voice'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.readAloudVoice),
+                  subtitle: Text(voiceLabel),
+                  trailing: _loadingVoices
+                      ? const AppIndeterminateRing(size: 20)
+                      : const Icon(Icons.chevron_right),
+                  onTap: _loadingVoices
+                      ? null
+                      : () => unawaited(_pickVoice(controller)),
+                ),
               if (provider.listsModels)
                 ListTile(
                   key: const ValueKey('read_aloud_models'),
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.readAloudModel),
                   subtitle: Text(
-                    settings.model ?? speechDefaultModel[provider] ?? '',
+                    [
+                      settings.model ?? speechDefaultModel[provider] ?? '',
+                      if (_traitsFailed) l10n.voiceModelsFailed,
+                    ].join('\n'),
                   ),
                   trailing: _loadingModels
                       ? const AppIndeterminateRing(size: 20)
                       : const Icon(Icons.chevron_right),
                   // The service lists them for a key.
-                  onTap: _loadingModels || !_keySaved
+                  onTap: _loadingModels || !_keySaved && !openRouter
                       ? null
                       : () => unawaited(_pickModel(controller)),
                 )
@@ -464,6 +530,28 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                     key: const ValueKey('read_aloud_model'),
                     controller: _model,
                     decoration: InputDecoration(labelText: l10n.readAloudModel),
+                    onSubmitted: (_) => unawaited(_commit(controller)),
+                  ),
+                ),
+              ],
+              if (openRouter && (_traits?.instructions ?? false)) ...[
+                const SizedBox(height: 8),
+                _committed(
+                  controller,
+                  TextField(
+                    key: const ValueKey('read_aloud_style'),
+                    controller: _style,
+                    decoration: InputDecoration(
+                      labelText: l10n.readAloudStyle,
+                      helperText: l10n.readAloudStyleHint,
+                      helperMaxLines: 3,
+                      suffixIcon: IconButton(
+                        key: const ValueKey('read_aloud_style_pick'),
+                        tooltip: l10n.readAloudStyle,
+                        onPressed: () => unawaited(_pickStyle(controller)),
+                        icon: const Icon(Icons.arrow_drop_down),
+                      ),
+                    ),
                     onSubmitted: (_) => unawaited(_commit(controller)),
                   ),
                 ),
@@ -526,16 +614,21 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                 ),
               ],
               if (provider != SpeechProvider.nim &&
-                  provider != SpeechProvider.gemini) ...[
+                  provider != SpeechProvider.gemini &&
+                  (!openRouter || _traits?.speed != null)) ...[
                 const SizedBox(height: 8),
                 Text(l10n.readAloudSpeed, style: theme.textTheme.titleSmall),
                 Slider(
                   key: const ValueKey('read_aloud_speed'),
                   value: settings.rate,
                   divisions: 10,
-                  label: readAloudSpeed(provider, settings.rate),
+                  label: readAloudSpeed(
+                    provider,
+                    settings.rate,
+                    _traits?.speed,
+                  ),
                   semanticFormatterCallback: (value) =>
-                      readAloudSpeed(provider, value),
+                      readAloudSpeed(provider, value, _traits?.speed),
                   onChanged: (value) => unawaited(
                     controller.update(settings.copyWith(rate: value)),
                   ),

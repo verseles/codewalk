@@ -17,7 +17,8 @@ SpeechSynthesizer? createSpeechSynthesizer(SpeechProvider provider) =>
       SpeechProvider.openAi ||
       SpeechProvider.elevenLabs ||
       SpeechProvider.nim ||
-      SpeechProvider.gemini => _synthesizers.putIfAbsent(
+      SpeechProvider.gemini ||
+      SpeechProvider.openRouter => _synthesizers.putIfAbsent(
         provider,
         () => CloudSpeech(provider),
       ),

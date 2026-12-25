@@ -18,7 +18,10 @@ enum SpeechProvider {
   nim,
 
   /// Google's Gemini API (#707).
-  gemini;
+  gemini,
+
+  /// The speech models of many makers, some of them free (#708).
+  openRouter;
 
   /// Whether the text leaves the device for a third party.
   bool get cloud => this != system;
@@ -28,7 +31,7 @@ enum SpeechProvider {
 
   /// Whether the user picks one of the service's own models, at its one
   /// address.
-  bool get listsModels => this == gemini;
+  bool get listsModels => this == gemini || this == openRouter;
 
   static SpeechProvider? parse(Object? value) =>
       SpeechProvider.values.where((p) => p.name == value).firstOrNull;
@@ -46,6 +49,7 @@ final class ReadAloudSettings {
     this.baseUrl,
     this.model,
     this.testPhrase,
+    this.instructions,
   });
 
   final bool enabled;
@@ -63,6 +67,9 @@ final class ReadAloudSettings {
   final String? model;
   final String? testPhrase;
 
+  /// How the voice should sound, in words, for the models that take it.
+  final String? instructions;
+
   ReadAloudSettings copyWith({
     bool? enabled,
     SpeechProvider? provider,
@@ -76,6 +83,8 @@ final class ReadAloudSettings {
     bool clearModel = false,
     String? testPhrase,
     bool clearTestPhrase = false,
+    String? instructions,
+    bool clearInstructions = false,
   }) => ReadAloudSettings(
     enabled: enabled ?? this.enabled,
     provider: provider ?? this.provider,
@@ -85,6 +94,7 @@ final class ReadAloudSettings {
     baseUrl: clearBaseUrl ? null : baseUrl ?? this.baseUrl,
     model: clearModel ? null : model ?? this.model,
     testPhrase: clearTestPhrase ? null : testPhrase ?? this.testPhrase,
+    instructions: clearInstructions ? null : instructions ?? this.instructions,
   );
 
   Map<String, Object?> toJson() => {
@@ -97,6 +107,7 @@ final class ReadAloudSettings {
     'baseUrl': ?baseUrl,
     'model': ?model,
     'testPhrase': ?testPhrase,
+    'instructions': ?instructions,
   };
 
   /// Reads [raw] tolerantly: a field of the wrong type keeps its default,
@@ -135,6 +146,7 @@ final class ReadAloudSettings {
       baseUrl: text('baseUrl'),
       model: text('model'),
       testPhrase: text('testPhrase'),
+      instructions: text('instructions'),
     );
   }
 
@@ -148,7 +160,8 @@ final class ReadAloudSettings {
       other.pitch == pitch &&
       other.baseUrl == baseUrl &&
       other.model == model &&
-      other.testPhrase == testPhrase;
+      other.testPhrase == testPhrase &&
+      other.instructions == instructions;
 
   @override
   int get hashCode => Object.hash(
@@ -160,6 +173,7 @@ final class ReadAloudSettings {
     baseUrl,
     model,
     testPhrase,
+    instructions,
   );
 }
 
@@ -274,6 +288,7 @@ final class SpeechRequest {
     required this.settings,
     required this.locale,
     this.apiKey,
+    this.tail,
   });
 
   final String text;
@@ -282,6 +297,9 @@ final class SpeechRequest {
   /// The app's language, for a default voice.
   final String locale;
   final String? apiKey;
+
+  /// What a text cut to fit ends with; without it, a longer one is refused.
+  final String? tail;
 }
 
 /// The longest text each service reads in one message, in characters; the
@@ -295,7 +313,34 @@ const speechLongest = {
   SpeechProvider.nim: 1200,
   // What fits the audio of one answer.
   SpeechProvider.gemini: 1200,
+  // Some of its models take less, which its catalog says.
+  SpeechProvider.openRouter: 4000,
 };
+
+/// Voices to ask for in words, as the owner chose them (#708); the models
+/// read English best, so they are not translated.
+const speechStyles = [
+  'Deep natural male',
+  'Young articulate male',
+  'Deep authoritative male',
+  'Smooth relaxed male',
+  'Rich mature male',
+  'Deep gravelly male',
+  'Clear professional male',
+  'Warm energetic male',
+  'Casual natural male',
+  'Youthful easygoing male',
+  'Bright expressive female',
+  'Warm professional female',
+  'Confident natural female',
+  'Enthusiastic clear female',
+  'Gentle articulate female',
+  'Soft nuanced female',
+  'Confident conversational female',
+  'Wise mature female',
+  'Clear educational female',
+  'Friendly expressive female',
+];
 
 /// Turns text into audio bytes: Edge and the cloud providers.
 abstract interface class SpeechSynthesizer {
@@ -303,9 +348,23 @@ abstract interface class SpeechSynthesizer {
   Future<List<SpeechVoice>> voices(SpeechRequest request);
 }
 
+/// The speeds a model takes, 1 being its normal one.
+typedef SpeechSpeeds = ({double min, double max});
+
+/// Whether a model has named voices and takes a description of one, and the
+/// speeds it takes, if any.
+typedef SpeechModelTraits = ({
+  bool voices,
+  bool instructions,
+  SpeechSpeeds? speed,
+});
+
 /// A service that lists its models, by id and name.
 abstract interface class SpeechModelLister {
   Future<List<({String id, String label})>> models(SpeechRequest request);
+
+  /// What the model in use takes; null when the service does not say.
+  Future<SpeechModelTraits?> traits(SpeechRequest request);
 }
 
 /// The device's own speech engine; it speaks itself, offline voices only.
@@ -338,7 +397,10 @@ abstract interface class SpeechKeyStore {
 }
 
 /// The model a service that lists them reads with when none is picked.
-const speechDefaultModel = {SpeechProvider.gemini: 'gemini-3.8-flash-lite-tts'};
+const speechDefaultModel = {
+  SpeechProvider.gemini: 'gemini-3.8-flash-lite-tts',
+  SpeechProvider.openRouter: 'fish-audio/s3-pro:free',
+};
 
 /// The address a service is reached at when none is set.
 const speechDefaultBase = {
@@ -349,6 +411,7 @@ const speechDefaultBase = {
   SpeechProvider.nim:
       'https://877104f7-e885-42b9-8de8-f6e4c6303969.invocation.api.nvcf.nvidia.com',
   SpeechProvider.gemini: 'https://generativelanguage.googleapis.com',
+  SpeechProvider.openRouter: 'https://openrouter.ai/api',
 };
 
 /// What a saved key belongs to: its service and the origin it is sent to,

@@ -12,6 +12,7 @@ String readAloudProviderName(V2Localizations l10n, SpeechProvider provider) =>
       SpeechProvider.elevenLabs => l10n.readAloudProviderElevenLabs,
       SpeechProvider.nim => l10n.readAloudProviderNim,
       SpeechProvider.gemini => 'Google Gemini',
+      SpeechProvider.openRouter => 'OpenRouter',
     };
 
 /// Where the message's text goes with [provider] (#541).
@@ -38,10 +39,16 @@ String readAloudFailureText(V2Localizations l10n, SpeechFailure failure) =>
     };
 
 /// The speed [rate] (0–1, normal in the middle) gives with [provider], as
-/// a multiplier: `0.5×` to `2.0×`, or ElevenLabs' `0.7×` to `1.2×`.
-String readAloudSpeed(SpeechProvider provider, double rate) {
+/// a multiplier: `0.5×` to `2.0×`, or ElevenLabs' `0.7×` to `1.2×`, within
+/// what the model takes when its [speeds] are known.
+String readAloudSpeed(
+  SpeechProvider provider,
+  double rate, [
+  SpeechSpeeds? speeds,
+]) {
   final speed = provider == SpeechProvider.elevenLabs
       ? 0.7 + 0.5 * rate
       : 0.5 * pow(4, rate);
-  return '${speed.toStringAsFixed(1)}×';
+  final said = speeds == null ? speed : speed.clamp(speeds.min, speeds.max);
+  return '${said.toStringAsFixed(1)}×';
 }
