@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 4,
+  "artifact_seq": 6,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -65,6 +65,38 @@
       "stage": "S38",
       "supersedes": null,
       "title": "Review gestao feito pelo principal"
+    },
+    "A0005": {
+      "active": true,
+      "bytes": 403,
+      "created_at": "2026-12-25T01:50:01Z",
+      "evidence": "fixes in ~/cw/reviews/pastas/fix1.py, applied in the lane",
+      "id": "A0005",
+      "impact": "Fixes in progress on lane pastas",
+      "origin": "sonnet#low, opus#low (haiku#max failed: 5h quota)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0005.md",
+      "purpose": "Review of lane pastas 4a28b49c0",
+      "rerun_when": "fixes change concurrency or interfaces: r2",
+      "sha256": "0ff15dee0bf1a4719ee27694eede964026f4518136626862fe63f785d5a26a15",
+      "stage": "S32",
+      "supersedes": null,
+      "title": "#677 review r1"
+    },
+    "A0006": {
+      "active": true,
+      "bytes": 464,
+      "created_at": "2026-12-25T02:07:27Z",
+      "evidence": "lane pastas2, squashed on 901b39e97",
+      "id": "A0006",
+      "impact": "Ready for gate and v2.67.0",
+      "origin": "haiku#max, sonnet#low, opus#low",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0006.md",
+      "purpose": "r2 of #677",
+      "rerun_when": "never",
+      "sha256": "dcd73e5aade5b22970a28ad295e86c34a3b9865b90abc3dfffc82179efc86d74",
+      "stage": "S32",
+      "supersedes": null,
+      "title": "#677 review r2"
     }
   },
   "checklist": [
@@ -320,16 +352,16 @@
       "depends": [],
       "id": "S31",
       "label": "#675 Pular para uma mensagem sua anterior, mesmo que ainda não esteja carregada",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#675 delivered in v2.66.0 (3142646c + 34 test fix), Issue closed; main CI fixed (Claude goal test race; Maven 429 was network)",
+      "status": "done",
+      "validation": "gate native exit=0 on 3142646ca (4927+187); check-2.66.0.md complete"
     },
     {
       "depends": [],
       "id": "S32",
       "label": "#677 Mover a conversa para outra pasta, inclusive quando a original sumiu",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -781,10 +813,54 @@
     {
       "at": "2026-12-24T23:52:22Z",
       "text": "Owner requests of 24/12 (standing): (1) work here on the main screen, no subagents; (2) after this list, do the issues opened yesterday and today at dawn (#702-#714) with the same process, without stopping; (3) keep README up to date in every unit (Features, Not available yet); (4) write the owner's requests in Task Memory as they come; (5) go through a checklist before EACH release: ~/cwork/plans/checklist.md, copied to plans/check-X.Y.Z.md with every line answered; cwland refuses a release without it."
+    },
+    {
+      "at": "2026-12-25T01:21:16Z",
+      "text": "Owner orders 25/12: neo hung and he is too far to restart it: forget neo. Programming and releases on mercury (~/cw), tests and gates on coolify (cwt, cwgate; cwcool-setup installs, authorized; capped slice codewalk-tests). Code of #677 (75483b75) and #699 existed only on neo and is unreachable: redo both on mercury from ~/cw/plans/pastas. If neo returns, its ~/cwork lanes and its Task Memory are stale: do not land them. Standing orders of 24/12 stay: main screen only, no subagents, README per unit, checklist before each release, then #702-#714."
+    },
+    {
+      "at": "2026-12-25T01:22:45Z",
+      "text": "Tests on coolify work (first cwt green, 89 tests; Flutter 3.50.1, slice 3 CPUs/10 GB). WIP of each lane is also pushed to coolify ~/cw/gate refs/backup/<lane>, so no code lives on one machine only. delivery queue confirmed in the 2.0.20 and 2.6.7 schemas."
+    },
+    {
+      "at": "2026-12-25T01:28:17Z",
+      "text": "Owner order 25/12: reviewers are haiku max, sonnet low and opus low (claude-agent/haiku#max, claude-agent/sonnet#low, claude-agent/opus#low), in parallel, read-only, in every review. Replaces haiku max + sonnet xhigh and lifts the 24/12 no-agents order for reviews only; plans and code stay with the main agent. One stuck on a permission request does not hold the queue."
+    },
+    {
+      "at": "2026-12-25T01:28:40Z",
+      "text": "Owner order 25/12: only the senior role is taken over by the main agent (all code, tests and hard analysis stay with it; never dispatch senior). junior and pleno are authorized as usual for their own work and never edit code. Lifts the 24/12 no-agents order for them too."
+    },
+    {
+      "at": "2026-12-25T01:30:03Z",
+      "text": "Owner order 25/12: junior runs on Haiku high: dispatch it with model claude-agent/haiku#high (opencode.json still says sonnet#high; global config not edited). Pleno stays sonnet#xhigh; senior is the main agent; reviewers haiku#max, sonnet#low, opus#low."
+    },
+    {
+      "at": "2026-12-25T01:50:01Z",
+      "text": "Owner order 25/12: pleno runs on Sonnet low: dispatch with model claude-agent/sonnet#low (global config not edited). Roles now: senior = main agent; pleno sonnet#low; junior haiku#high; reviewers haiku#max, sonnet#low, opus#low."
+    },
+    {
+      "at": "2026-12-25T01:56:05Z",
+      "text": "#677 r2: sonnet#low approves, opus#low 1 medium + 4 low. Fixed in lane pastas2 (173443446, on top of beaa5d1c8): silent on server change also before the request, sending checked before the lease, late moves followed from the first folder, outdated rows skipped in tab reconciliation, pin finished after a server change. Rejected: an open view without a lease does not block, since a missing folder may leave it so. OpenCode renews time_updated on every move (2.0.20 and 2.6.7 projector)."
+    },
+    {
+      "at": "2026-12-25T02:09:08Z",
+      "text": "#699 premises verified live on disposable 2.0.20 and 2.6.7 (plans/pastas/live-699.md): project= family listing works on both, so the base plan stands. The #677 move route also worked live in both, out of a removed folder. v2.66.0 is published."
+    },
+    {
+      "at": "2026-12-25T02:28:04Z",
+      "text": "Owner 25/12: include #715-#719 (Claude Code) after #714, same process. Queue after S46 (tm continue): #702 to #714, then #715 to #719."
+    },
+    {
+      "at": "2026-12-25T03:04:04Z",
+      "text": "Owner 25/12: helpers Gemini Helium xhigh (helperGemini-helium-xhigh) and Gemini 4 Neon high (helperGemini-4-neon-high) activated. Reviewers from now on: haiku#max, sonnet#low, opus#low, plus these two; first use is the review of #699."
+    },
+    {
+      "at": "2026-12-25T03:04:43Z",
+      "text": "Gemini helpers answer from mercury (READY). Review sessions for WORK ITEM codewalk-review-arvores: helperGemini-helium-xhigh ses_d54d7d65affeicLNao6IbcIG5M, helperGemini-4-neon-high ses_d54d7d2bfffezV41oAlbANQMzs (native subagent tool). The prompt must begin exactly 'ROLE: INDEPENDENT CODE REVIEW HELPER' then 'WORK ITEM: codewalk-review-arvores'."
     }
   ],
-  "generation": 132,
-  "next_action": "#675 in lane ~/cwork/pular. Cursor trick proven on real 2.0.20 and 2.6.7 (~/.cache/cw-oc: up.sh, down.sh, jump675.py). Design: past window (pages) shown by the same SessionLiveTimeline with SessionLiveScroll.past; joined with the live items when they overlap",
+  "generation": 168,
+  "next_action": "#699 lane ~/cw/arvores: round 1 of Sonnet, Opus, Helium and Neon judged and fixed (Neon: known=directory half rejected, it would silence the first ask of a new worktree; empty /api/project half rejected, impossible in practice). Waiting only for Haiku max (ses_d54b42ce2ffeSGv0xB1sH8oACV); then round 2 over the fixup diff (8d7bd4251..HEAD), squash, land after #677, cwgate arvores native, check-2.68.0.md. #677: when cwgate pastas2 native reports 'gate exit=0 sha=18a5addb7': fill the PENDENTE line of ~/cw/plans/check-2.67.0.md, cwland pastas2 2.67.0 ~/cw/plans/v2.67.0-notes.md 677, cwpublish in background.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -815,7 +891,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-24T23:52:22Z",
+  "updated_at": "2026-12-25T03:53:07Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -871,6 +947,13 @@
       "check": "v2.61.0 (#694)",
       "criterion": null,
       "evidence": "r1 de 2 helpers, 5 correcoes em cac2d0ab; gate native exit=0 1320 s (4785 testes); tag v2.61.0 enviada, issue fechada, README ganhou a regra dos arquivos (ok do dono); cwpublish vigiando",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T02:39:18Z",
+      "check": "coolify as gate host (native gate on v2.66.0)",
+      "criterion": null,
+      "evidence": "gate exit=0 sha=901b39e97 host=coolify 4619 s, 4927 app + 187 native tests; log ~/cw/logs/gate-main-901b39e97.log",
       "outcome": "pass"
     }
   ]
