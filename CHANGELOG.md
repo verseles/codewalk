@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.97.0 - 2026-12-25
+
+> 📣 Claude Code: undo now takes the message out of the conversation too, and Redo brings it back.
+
+### Claude Code
+
+- **Undo the conversation, not only the files:** undoing a message restores the files and also takes the message and its answer out of what Claude remembers. The text returns to the field, and Redo brings the conversation back until you send the next message. Restored files stay restored.
+- **Stopped before an answer:** stopping a message Claude had not answered yet takes it out of the conversation, as on OpenCode. The first message of a conversation stays.
+
 ## v2.96.0 - 2026-12-25
 
 > 📣 Claude Code: see a project's MCP servers and turn them on or off from the app.
