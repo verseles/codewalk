@@ -158,7 +158,7 @@ ToolCall claudeToolResult(
 }) {
   final parts = block.parts;
   final pictured = parts.any((part) => part.image != null);
-  final text = _outputText(block.content);
+  final text = claudeOutputText(block.content);
   final patch = _patch(object(details));
   final output = patch ?? text;
   return ToolCall(
@@ -199,7 +199,7 @@ List<Object?>? _withoutImages(List<ClaudeBlock> parts) {
   return rest.isEmpty ? null : rest;
 }
 
-String? _outputText(Object? content) {
+String? claudeOutputText(Object? content) {
   if (content is String) return content;
   final lines = objects(content).map((block) => nonempty(block['text']));
   final text = lines.nonNulls.join('\n');

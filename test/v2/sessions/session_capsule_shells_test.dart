@@ -396,6 +396,116 @@ void main() {
     },
   );
 
+  testWidgets('a background command opens what it prints (#730)', (
+    tester,
+  ) async {
+    final rig = await _mount(tester);
+    final port = _FakeShellPort()
+      ..onReadOutput = (_, _, _, _) async => ShellOutputPage(
+        output: 'token=mysecretvalue12345\nline 1\n',
+        cursor: 32,
+        size: 32,
+        truncated: false,
+      );
+    void emit(WorkStatus status) => rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          rig.parent,
+          work: [
+            WorkItem(
+              id: const WorkId('cmd'),
+              owner: SessionOwner(rig.parent),
+              parent: rig.parent,
+              status: OpenValue.known(status),
+              completionScope: const OpenValue.known(CompletionScope.work),
+              title: 'Build it',
+              canStop: status == WorkStatus.running,
+              kind: WorkKind.command,
+            ),
+          ],
+        ),
+      ),
+    );
+    emit(WorkStatus.running);
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await _openTab(tester, 'shells-active');
+    final row = find.byKey(const ValueKey('work-row-cmd'));
+    expect(tester.widget<ListTile>(row).onTap, isNull, reason: 'no output');
+
+    rig.handle.workOutput = port;
+    emit(WorkStatus.running);
+    await _settle(tester);
+    await tester.tap(row);
+    await _settle(tester);
+    expect(port.readCalls.single.$1, 'cmd');
+    expect(find.textContaining('line 1'), findsOneWidget);
+    expect(find.textContaining('mysecretvalue12345'), findsNothing);
+    expect(find.text('Build it'), findsOneWidget);
+
+    // A secret cut between two pages stays hidden.
+    port.onReadOutput = (_, cursor, _, _) async => cursor == 0
+        ? ShellOutputPage(
+            output: 'token=mysecret',
+            cursor: 14,
+            size: 25,
+            truncated: false,
+          )
+        : ShellOutputPage(
+            output: 'value12345\n',
+            cursor: 25,
+            size: 25,
+            truncated: false,
+          );
+    await tester.tap(find.byKey(const ValueKey('shell-output-refresh-cmd')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shell-output-more-cmd')));
+    await _settle(tester);
+    expect(find.textContaining('value12345'), findsNothing);
+    expect(find.textContaining('[redacted]'), findsOneWidget);
+    port.onReadOutput = (_, _, _, _) async => ShellOutputPage(
+      output: 'line 1\n',
+      cursor: 7,
+      size: 7,
+      truncated: false,
+    );
+    await tester.tap(find.byKey(const ValueKey('shell-output-refresh-cmd')));
+    await _settle(tester);
+
+    // Output that cannot be read now takes neither Stop nor Refresh away.
+    port.onReadOutput = (_, _, _, _) async => null;
+    final refresh = find.byKey(const ValueKey('shell-output-refresh-cmd'));
+    await tester.tap(refresh);
+    await _settle(tester);
+    expect(tester.widget<IconButton>(refresh).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('shell-output-stop-cmd')));
+    await _settle(tester);
+    expect(port.stopCalls, ['cmd']);
+    expect(tester.widget<IconButton>(refresh).onPressed, isNotNull);
+
+    // It ends with the window open: the output stays and says how it went.
+    emit(WorkStatus.failed);
+    await _settle(tester);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.textContaining('line 1'), findsOneWidget);
+
+    // Not told of anymore: no Stop, and what it printed can still be read.
+    rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(rig.parent),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('shell-output-stop-cmd')), findsNothing);
+    expect(tester.widget<IconButton>(refresh).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'running shell opens cursor-paged redacted output dialog, handles truncation/404, and cancels read on dispose',
     (tester) async {

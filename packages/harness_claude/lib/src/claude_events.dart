@@ -6,6 +6,7 @@ import 'claude_interactions.dart';
 import 'claude_items.dart';
 import 'claude_json.dart';
 import 'claude_protocol.dart';
+import 'claude_task_output.dart';
 import 'claude_task_plan.dart';
 
 /// Projects a single process's ordered stdout. For another process use a new
@@ -31,6 +32,22 @@ final class ClaudeEvents {
   String? _activeCommand;
   bool _busy = false;
   final _seenFrames = <String>{};
+
+  /// The files the background commands print to, by task (#730).
+  final _outputs = <String, String>{};
+
+  String? taskOutput(String id) => _outputs[id];
+
+  /// Keeps what [before] was told: its files outlive a resync or a run.
+  void followOutputs(ClaudeEvents? before) =>
+      _outputs.addAll({...?before?._outputs, ..._outputs});
+
+  void _noteOutput(String? id, Object? details, [String? told]) {
+    if (id == null) return;
+    if (claudeTaskOutputPath(id, details, told) case final path?) {
+      _outputs[id] = path;
+    }
+  }
 
   /// The plan's limit that stops the turns until it renews.
   ({DateTime? until})? _limited;
@@ -402,6 +419,21 @@ final class ClaudeEvents {
         events.add(p.unknown('unpaired_tool_result', block.raw));
       } else if (owned.item.status.known == ItemStatus.streaming) {
         final details = results.length == 1 ? frame.toolUseResult : null;
+        if (owned.item.kind.known == ToolKind.shell) {
+          // A result with details tells it there; its words may be a
+          // command's own.
+          final told = object(details).containsKey('stdout')
+              ? null
+              : claudeOutputText(block.content);
+          _noteOutput(
+            nonempty(object(details)['backgroundTaskId']) ??
+                (told == null
+                    ? null
+                    : _backgroundId.firstMatch(told)?.group(1)),
+            details,
+            told,
+          );
+        }
         final agentId = nonempty(object(details)['agentId']);
         if (id != null &&
             agentId != null &&
@@ -905,6 +937,7 @@ final class ClaudeEvents {
           'task_updated' ||
           'task_notification' ||
           'task_progress':
+        _noteOutput(nonempty(data['task_id']), data);
         _task(data, frame.subtype, p, events);
         events.add(
           WorkChanged(
@@ -1008,6 +1041,10 @@ final class ClaudeEvents {
     if (child != null && toolId != null) _linkChild(toolId, child, p, events);
   }
 }
+
+final _backgroundId = RegExp(
+  r'^Command running in background with ID: ([A-Za-z0-9_-]+)\.',
+);
 
 final class _StoredInput {
   const _StoredInput({

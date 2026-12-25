@@ -25,6 +25,7 @@ export 'src/claude_sessions.dart';
 export 'src/claude_shell.dart';
 export 'src/claude_side_question.dart';
 export 'src/claude_subagents.dart';
+export 'src/claude_task_output.dart';
 export 'src/claude_transcript_parser.dart';
 export 'src/claude_transcript_summary.dart';
 export 'src/claude_transcripts.dart';

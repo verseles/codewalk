@@ -73,7 +73,18 @@ abstract interface class SessionShellSource {
   SessionShellPort? get shells;
 }
 
+/// Implemented by handles whose harness tells what its background commands
+/// ([WorkKind.command]) print (#730). The port goes by work ids.
+abstract interface class SessionWorkOutputSource {
+  SessionShellPort? get workOutput;
+}
+
 extension SessionLiveShells on SessionLiveHandle {
+  SessionShellPort? get workOutput => switch (this) {
+    final SessionWorkOutputSource source => source.workOutput,
+    _ => null,
+  };
+
   SessionShellPort? get shells {
     final handle = this;
     return handle is SessionShellSource

@@ -566,6 +566,7 @@ class SessionLiveController extends ChangeNotifier
   PromptOutbox? get outbox => _handle?.outbox;
   SessionTurnActionPort? get turnActions => _handle?.turnActions;
   SessionShellPort? get shells => _handle?.shells;
+  SessionShellPort? get workOutput => _handle?.workOutput;
   SessionStopState get stopState =>
       _handle?.stopState ?? const SessionStopState();
   bool get stopping => stopState.busy;

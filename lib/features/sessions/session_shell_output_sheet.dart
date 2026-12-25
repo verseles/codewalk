@@ -58,12 +58,50 @@ Future<void> showShellOutputDialog(
   ),
 );
 
+/// The same viewer for a background command its harness reports as work
+/// (#730), [command] being the one its tool call ran.
+Future<void> showWorkOutputDialog(
+  BuildContext context, {
+  required SessionLiveController live,
+  required WorkItem work,
+  String command = '',
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => _ShellOutputDialog(
+    live: live,
+    initialShell: _workShell(work, command),
+    fallbackCommand: work.title ?? '',
+    work: true,
+  ),
+);
+
+ShellWork _workShell(WorkItem work, String command) => ShellWork(
+  id: work.id.value,
+  owner: work.owner,
+  command: command,
+  status: switch (work.status.known) {
+    WorkStatus.running ||
+    WorkStatus.queued ||
+    WorkStatus.waiting => const OpenValue.known(ShellStatus.running),
+    WorkStatus.completed ||
+    WorkStatus.failed => const OpenValue.known(ShellStatus.exited),
+    WorkStatus.cancelled => const OpenValue.known(ShellStatus.killed),
+    WorkStatus.unknown || null => OpenValue.unknown('unknown'),
+  },
+  exitCode: work.status.known == WorkStatus.completed ? 0 : null,
+  startedAt: work.startedAt,
+);
+
 class _ShellOutputDialog extends StatefulWidget {
   const _ShellOutputDialog({
     required this.live,
     required this.initialShell,
     this.fallbackCommand = '',
+    this.work = false,
   });
+
+  /// Whether the command is one of the session's work items, not its shells.
+  final bool work;
 
   final SessionLiveController live;
   final ShellWork initialShell;
@@ -82,6 +120,9 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
   final _commandScroll = ScrollController();
   late ShellWork _lastObserved = widget.initialShell;
   String _output = '';
+
+  /// What was read, so that a secret cut between two pages is still found.
+  String _raw = '';
   int _cursor = 0;
   int _size = 0;
   bool _truncated = false;
@@ -106,6 +147,9 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
     super.dispose();
   }
 
+  SessionShellPort? get _port =>
+      widget.work ? widget.live.workOutput : widget.live.shells;
+
   bool get _isLive =>
       widget.live.phase == SessionLivePhase.live &&
       widget.live.view?.stale != true;
@@ -115,21 +159,52 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
     if (state == null) {
       return (shell: _lastObserved, removed: _stoppedLocally || _gone);
     }
-    for (final item in state.shells) {
+    final items = widget.work
+        ? [
+            for (final item in state.work)
+              if (item.id.value == widget.initialShell.id)
+                _workShell(item, widget.initialShell.command),
+          ]
+        : state.shells;
+    for (final item in items) {
       if (item.id == widget.initialShell.id) {
         _lastObserved = item;
         return (shell: item, removed: _stoppedLocally || _gone);
       }
     }
+    if (widget.work) {
+      // Its output stays when nothing tells of the command anymore.
+      final last = _lastObserved;
+      return (
+        shell: ShellWork(
+          id: last.id,
+          owner: last.owner,
+          command: last.command,
+          status: OpenValue.unknown('unknown'),
+          startedAt: last.startedAt,
+        ),
+        removed: false,
+      );
+    }
     return (shell: _lastObserved, removed: true);
   }
+
+  bool get _workStops =>
+      !widget.work ||
+      (widget.live.state?.work.any(
+            (item) =>
+                item.id.value == widget.initialShell.id && item.canStop == true,
+          ) ??
+          false);
 
   /// [shell] as shown: a reported end is final, so a live record that still
   /// says running or unknown for a shell whose run, tool call or report
   /// ended is behind it (#557), as in the pop-in. Only what is shown
   /// changes; the output keeps loading.
   ShellWork _withReportedEnd(ShellWork shell) {
-    if (!shell.isRunning && shell.status.known != null) return shell;
+    if (widget.work || !shell.isRunning && shell.status.known != null) {
+      return shell;
+    }
     final entry = sessionShellEntries(
       widget.live.state,
       canObserveShells: true,
@@ -158,7 +233,7 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
 
   Future<void> _loadPage({required bool reset}) async {
     if (_loading || _cancellation.isCancelled || !_isLive) return;
-    final port = widget.live.shells;
+    final port = _port;
     if (port == null || !port.canObserve) {
       if (mounted) setState(() => _unavailable = true);
       return;
@@ -175,24 +250,25 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       );
       if (!mounted || _cancellation.isCancelled) return;
       if (page == null) {
-        final confirmedGone =
-            _isLive && (widget.live.shells?.canObserve ?? false);
+        final confirmedGone = _isLive && (_port?.canObserve ?? false);
         setState(() {
           _unavailable = true;
-          if (confirmedGone) _gone = true;
+          // Work is known to run or not by its own state.
+          if (confirmedGone && !widget.work) _gone = true;
           _loading = false;
         });
         return;
       }
-      final combined = reset ? page.output : '$_output${page.output}';
+      final combined = reset ? page.output : '$_raw${page.output}';
       final redacted = redactCredentialText(combined);
       final clipped = _clipUtf8(redacted, _outputMaxDisplayBytes);
       setState(() {
         _unavailable = false;
         _gone = false;
         _output = clipped.text;
+        _raw = combined;
         _cursor = page.cursor;
-        _size = reset ? page.size : max(_size, page.size);
+        _size = reset || widget.work ? page.size : max(_size, page.size);
         _truncated = reset
             ? (page.truncated || clipped.clipped)
             : (_truncated || page.truncated || clipped.clipped);
@@ -214,14 +290,15 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
 
   Future<void> _stopShell() async {
     if (!_isLive) return;
-    final port = widget.live.shells;
+    final port = _port;
     if (port == null || !port.canStop) return;
     final outcome = await port.stop(widget.initialShell.id);
     if (!mounted) return;
     setState(() {
       _stopOutcome = outcome;
-      if (outcome == SessionShellStopOutcome.accepted ||
-          outcome == SessionShellStopOutcome.notFound) {
+      if (!widget.work &&
+          (outcome == SessionShellStopOutcome.accepted ||
+              outcome == SessionShellStopOutcome.notFound)) {
         _stoppedLocally = true;
         _gone = true;
         _unavailable = true;
@@ -264,6 +341,8 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       (final int code, _) =>
         '${l10n.statusFailed} · ${l10n.liveShellExitCode} $code',
       (null, final String token) => '${l10n.liveShellExitCode} $token',
+      // It tells that it failed, not with which code.
+      _ when widget.work => l10n.statusFailed,
       _ => l10n.liveSubagentsUnknown,
     },
     ShellStatus.running => l10n.toolRunning,
@@ -281,12 +360,13 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       final resolved = _resolveShell();
       final shell = _withReportedEnd(resolved.shell);
       final removed = resolved.removed;
-      final port = widget.live.shells;
+      final port = _port;
       final canStop =
           current &&
           !removed &&
           port != null &&
           port.canStop &&
+          _workStops &&
           shell.isRunning;
       final stopping = port?.isStopping(shell.id) ?? false;
       // Redacted whole, then shown whole (#604).
@@ -308,7 +388,10 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       final failed =
           shell.status.known == ShellStatus.timeout ||
           shell.status.known == ShellStatus.killed ||
-          (shell.exitCode != null && shell.exitCode != 0);
+          (shell.exitCode != null && shell.exitCode != 0) ||
+          widget.work &&
+              shell.status.known == ShellStatus.exited &&
+              shell.exitCode == null;
       final stopFeedback = switch (_stopOutcome) {
         SessionShellStopOutcome.rejected => l10n.liveStopFailed,
         SessionShellStopOutcome.uncertain => l10n.liveStopUnconfirmed,

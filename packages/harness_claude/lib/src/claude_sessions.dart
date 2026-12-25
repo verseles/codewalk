@@ -133,6 +133,10 @@ final class ClaudeSessions {
   Future<bool> settlePermissions(SessionRef ref) =>
       _core.settlePermissions(ref);
 
+  /// The file the background command [id] of [ref] prints to, when told.
+  String? taskOutput(SessionRef ref, String id) =>
+      _core.watches[ref]?.taskOutput(id);
+
   /// Whether the choices of [ref] still wait for its next launch.
   bool relaunchPending(SessionRef ref) => switch (_core.watches[ref]) {
     final watch? =>

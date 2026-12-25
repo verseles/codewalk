@@ -37,6 +37,16 @@ List<WorkItem> subagentWork(SessionState? state) => [
         work,
 ];
 
+/// The command the tool call of [work] ran, when the timeline still has it.
+String workCommand(WorkItem work, SessionState? state) =>
+    switch (state?.timeline.where((item) => item.id == work.tool).firstOrNull) {
+      ToolCall(:final input?) => switch (input.value) {
+        {'command': final String command} => command,
+        _ => '',
+      },
+      _ => '',
+    };
+
 WorkStatus subagentStatus(
   WorkItem work,
   SessionState state, {
@@ -88,6 +98,11 @@ final class _OpenChildAction extends _PopinAction {
 final class _OpenToolDetailsAction extends _PopinAction {
   const _OpenToolDetailsAction(this.item);
   final TimelineItem item;
+}
+
+final class _OpenWorkOutputAction extends _PopinAction {
+  const _OpenWorkOutputAction(this.work);
+  final WorkItem work;
 }
 
 final class _OpenShellOutputAction extends _PopinAction {
@@ -260,6 +275,13 @@ class _SessionSubagentCapsuleState extends State<SessionSubagentCapsule> {
             live: widget.live,
             shell: shell,
             command: command,
+          );
+        case _OpenWorkOutputAction(:final work):
+          await showWorkOutputDialog(
+            context,
+            live: live,
+            work: work,
+            command: workCommand(work, live.state),
           );
         case null:
           _focus.requestFocus();
@@ -1020,6 +1042,10 @@ class _SubagentPopinState extends State<_SubagentPopin> {
           : (child != null ? const Icon(Symbols.chevron_right) : null),
       onTap: enabled && child != null
           ? () => widget.onAction(_OpenChildAction(child))
+          : enabled &&
+                work.kind == WorkKind.command &&
+                (widget.live.workOutput?.canObserve ?? false)
+          ? () => widget.onAction(_OpenWorkOutputAction(work))
           : null,
     );
   }

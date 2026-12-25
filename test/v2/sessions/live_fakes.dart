@@ -28,6 +28,7 @@ class LiveHandle
         SessionLiveHandle,
         SessionTurnActionSource,
         SessionShellSource,
+        SessionWorkOutputSource,
         SessionTerminalSource,
         SessionShellRunSource,
         SessionPlanSource,
@@ -60,6 +61,8 @@ class LiveHandle
   SessionTurnActionPort? turnActions;
   @override
   SessionShellPort? shells;
+  @override
+  SessionShellPort? workOutput;
   SessionTerminalPort? terminalPort;
   @override
   Map<String, Capability> terminalCapabilities;

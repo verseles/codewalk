@@ -14,6 +14,7 @@ import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_plan.dart';
 import '../../../shared/sessions/session_project_files.dart';
 import '../../../shared/sessions/session_selection.dart';
+import '../../../shared/sessions/session_shells.dart';
 import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
 import '../../../shared/sessions/session_terminal.dart';
@@ -31,6 +32,7 @@ import 'claude_side_question_port.dart';
 import 'claude_slot.dart';
 import 'claude_terminal.dart';
 import 'claude_turn_port.dart';
+import 'claude_work_output.dart';
 import 'claude_work_stop.dart';
 
 /// One screen's lease on a watched Claude Code session.
@@ -51,6 +53,7 @@ final class ClaudeLiveHandle
         SessionOutputMediaSource,
         SessionProjectFileWriteSource,
         SessionTerminalSource,
+        SessionWorkOutputSource,
         SessionSideQuestionSource {
   ClaudeLiveHandle(this._slot, this.session, {required this.watching});
 
@@ -410,6 +413,16 @@ final class ClaudeLiveHandle
     session,
     () => _mutable && _slot.isLive(session),
   );
+  late final _workOutput = ClaudeWorkOutputPort(
+    _slot,
+    session,
+    () => !_closed && current.phase == SessionLivePhase.live,
+    () => workStop,
+  );
+
+  @override
+  SessionShellPort? get workOutput => _closed ? null : _workOutput;
+
   @override
   SessionWorkStopPort? get workStop =>
       _mutable && _slot.isLive(session) ? _workStop : null;

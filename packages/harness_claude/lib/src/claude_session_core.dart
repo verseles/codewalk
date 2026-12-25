@@ -1417,7 +1417,10 @@ final class ClaudeWatch {
   bool ownershipUnknown = false;
   ClaudeRun? run;
   int? runPid;
-  late ClaudeEvents events;
+  ClaudeEvents? _events;
+  ClaudeEvents get events => _events!;
+  set events(ClaudeEvents next) => _events = next..followOutputs(_events);
+  String? taskOutput(String id) => _events?.taskOutput(id);
   ClaudeAttachment? attachment;
   StreamSubscription<ClaudeAttachmentEvent>? eventsSub;
   int attachGeneration = 0;
