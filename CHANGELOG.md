@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.74.0 - 2026-12-25
+
+> 📣 NVIDIA voices and speech models now need only your key.
+
+### Voice
+
+- **Read aloud with NVIDIA NIM:** save your NVIDIA key and pick a voice. The server address is already filled in, and you can still use your own server. If you had saved a key with the address empty, save it once more.
+- **Dictation with NVIDIA:** choose among the models NVIDIA hosts, in Settings > Voice input. Before, only one was available.
+
 ## v2.73.0 - 2026-12-25
 
 > 📣 Teach the microphone a word once: the dictionary can now sync between your devices.
