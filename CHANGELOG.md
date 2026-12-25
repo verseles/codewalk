@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.83.0 - 2026-12-25
+
+> 📣 Permission requests from Claude Code sub-agents can now be answered in the conversation.
+
+### Claude Code
+
+- **Sub-agents that ask for permission** show the request in the conversation, marked as a sub-agent's, and you allow or reject it there. With **Allow all** on, it is answered for you while the conversation is open. Before, they stayed waiting with no way to answer.
+
 ## v2.82.0 - 2026-12-25
 
 > 📣 Claude Code conversations remember the model and effort you chose after the app restarts.
