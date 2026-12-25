@@ -1017,10 +1017,18 @@
     {
       "at": "2026-12-25T10:10:53Z",
       "text": "10:15 UTC: cwland dicionario 2.73.0 running (sh_2acae1d29001tXY1pi3rpFQ4iM). Lane gemini fixed at f6592c30d (raw string), needs cwci gemini 707 again. Lane anexos: round 2 title fixes and fake Claude scenarios edited, uncommitted, tests running (sh_2acae6369001HgYcRgOTo9ZAdS, log /tmp/opencode/a710.log). Lane reuso (#711) uncommitted: its test now reopens the panel after the first save, because a saved panel stays locked."
+    },
+    {
+      "at": "2026-12-25T10:11:35Z",
+      "text": "v2.73.0 (#703) tagged, issue closed. #711 committed in lane reuso 03569e2e9, 11 tests pass, notes v2.79.0 and close-711 written, not reviewed. cwland voz 2.74.0 (#706) started next."
+    },
+    {
+      "at": "2026-12-25T10:11:53Z",
+      "text": "Reviews of #709 (reviews/modelo) and #711 (reviews/reuso) dispatched to Opus low and Sonnet low only, on f480cd694 and the reuso commit. Haiku, Helium and Neon have no quota until 12:50 UTC: send them payload-claude.md / payload-gemini.md (already written) after that, before landing 2.78.0 and 2.79.0. cwland voz 2.74.0 is sh_2acaf3df6001GpQphOgsgXC7Pn."
     }
   ],
-  "generation": 228,
-  "next_action": "Land in order: check-2.73.0.md + cwland dicionario 2.73.0 ~/cw/plans/v2.73.0-notes.md 703; voz 2.74.0 706; then fix gemini raw string, land 2.75.0 707 after its CI, openrouter 2.76.0 708; anexos 2.77.0 710; modelo 2.78.0 709; reuso 2.79.0 711. cwpublish after. Then #712 to #719, #721 not in series; #705, #714 need the owner's choice. HB are single-use: never recreate. Report S46 owed.",
+  "generation": 230,
+  "next_action": "Confirm cwland voz 2.74.0 (tag on remote). Then: anexos test log /tmp/opencode/a710.log ok -> commit amend; cwstack main gemini openrouter anexos modelo reuso; cwci gemini 707 running (sh_2acae9aad001O6a8JioNOaL765, f6592c30d) -> check-2.75.0.md, cwland gemini 2.75.0 707; openrouter 2.76.0 708 (CI green 956fa3446); cwci anexos 710 -> 2.77.0; review and cwci modelo 709 -> 2.78.0; review and cwci reuso 711 -> 2.79.0. cwpublish after. Gemini/Haiku reviewers had no quota until 12:50 UTC: try, and record failures. Then #712, #713, #715 to #719; #705, #714 need the owner's choice. HB single-use, never recreate. Senior = claude-agent/opus#low. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1051,7 +1059,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T10:10:53Z",
+  "updated_at": "2026-12-25T10:11:53Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
