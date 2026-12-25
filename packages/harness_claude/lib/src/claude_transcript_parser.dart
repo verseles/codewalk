@@ -795,7 +795,12 @@ const _interruptionLines = {
     final args = _commandArgs.firstMatch(text)?.group(1)?.trim() ?? '';
     text = args.isEmpty ? name : '$name $args';
   }
-  final attachments = claudePromptImages(frame, rememberImage);
+  final said = splitAttachmentNotes(text, frame.id);
+  text = said.text;
+  final attachments = [
+    ...claudePromptImages(frame, rememberImage),
+    ...said.attachments,
+  ];
   if (text.trim().isEmpty && attachments.isEmpty) return null;
   return (text: text, attachments: attachments);
 }

@@ -54,11 +54,17 @@ final class ClaudeEvents {
     _inputs.putIfAbsent(input.id, () => _storeInput(input));
   }
 
-  _StoredInput _storeInput(UserMessage input) => _StoredInput(
-    text: input.text,
-    attachments: List.unmodifiable(claudePromptImages(input, rememberImage)),
-    writtenAt: input.writtenAt,
-  );
+  _StoredInput _storeInput(UserMessage input) {
+    final said = splitAttachmentNotes(input.text, input.id);
+    return _StoredInput(
+      text: said.text,
+      attachments: List.unmodifiable([
+        ...claudePromptImages(input, rememberImage),
+        ...said.attachments,
+      ]),
+      writtenAt: input.writtenAt,
+    );
+  }
 
   List<SessionEvent> project(
     ClaudeFrame frame, {

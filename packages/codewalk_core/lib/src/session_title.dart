@@ -1,3 +1,4 @@
+import 'attachment_notes.dart';
 import 'credential_text.dart';
 
 /// The successful replies after which a title may be renewed by itself (#670).
@@ -93,6 +94,8 @@ final _microphone = RegExp(r'^\s*\u{1F399}\uFE0F?\s*', unicode: true);
 
 /// A session title as it is shown: harnesses take it from the first message,
 /// so it can start with the microphone of a dictated one (#659), which says
-/// nothing in a list, or hold a credential the user pasted.
-String sessionTitleText(String raw) =>
-    redactCredentialText(raw.replaceFirst(_microphone, ''));
+/// nothing in a list, name the files sent with it (#710), or hold a credential
+/// the user pasted.
+String sessionTitleText(String raw) => redactCredentialText(
+  titleWithoutAttachmentNotes(raw.replaceFirst(_microphone, '')),
+);

@@ -287,6 +287,7 @@ final class AntigravityAttachments
 
 String? antigravityLocationLabel(String raw) {
   final cleaned = raw
+      .replaceAll('"', "'")
       .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();

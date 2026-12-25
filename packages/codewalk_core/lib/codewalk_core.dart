@@ -5,6 +5,7 @@ library;
 
 export 'src/approval_input.dart';
 export 'src/approval_text.dart' show redactApprovalText;
+export 'src/attachment_notes.dart';
 export 'src/attachments.dart';
 export 'src/attention_push.dart';
 export 'src/authentication.dart';

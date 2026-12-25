@@ -783,16 +783,24 @@ bool sessionPromptWaits(UserInput input) =>
 }
 
 /// [input] with this device's text and attachments of it, when the harness
-/// row carries no attachments and this device sent it with some; null when
+/// row carries no attachments, or only the name of some, and this device sent it with some; null when
 /// nothing changes.
 UserInput? _own(
   UserInput input,
   ({String text, List<AttachmentRef> attachments})? Function(ItemId id)?
   sentHere,
 ) {
-  if (input.attachments.isNotEmpty || sentHere == null) return null;
+  // A file the harness only names is better as this device has it.
+  if (sentHere == null ||
+      input.attachments.isNotEmpty &&
+          !input.attachments.any(
+            (file) => file.availability.known == AttachmentAvailability.omitted,
+          )) {
+    return null;
+  }
   final own = sentHere(input.id);
   if (own == null ||
+      own.attachments.length < input.attachments.length ||
       (own.attachments.isEmpty &&
           (own.text == input.text || !sessionPromptWaits(input)))) {
     return null;

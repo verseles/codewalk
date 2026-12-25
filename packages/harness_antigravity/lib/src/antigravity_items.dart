@@ -23,9 +23,14 @@ UserInput antigravityUser(
   ItemMeta meta,
   Iterable<Map<String, Object?>> blocks, {
   UserInput? previous,
+  StringBuffer? raw,
 }) {
-  final text = StringBuffer(previous?.text ?? '');
-  final attachments = [...?previous?.attachments];
+  // [raw] holds the text as it came: a line that names a file is told from
+  // words only once nothing follows it.
+  final text = raw ?? StringBuffer();
+  final attachments = [
+    ...?previous?.attachments.where((file) => !file.id.contains(':note:')),
+  ];
   for (final block in blocks) {
     final type = block['type'];
     if (type == 'text' && block['text'] is String) {
@@ -52,10 +57,14 @@ UserInput antigravityUser(
       );
     }
   }
+  final said = splitAttachmentNotes(
+    text.toString(),
+    'agy-${meta.ordinal}-${attachments.length}',
+  );
   return UserInput(
     meta: meta,
-    text: text.toString(),
-    attachments: attachments,
+    text: said.text,
+    attachments: [...attachments, ...said.attachments],
     confirmed: true,
     delivery: const OpenValue.known(DeliveryState.delivered),
   );

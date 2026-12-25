@@ -214,7 +214,9 @@ final class AntigravityOutbox implements PromptOutbox {
 
   void _unpin(CommandId id) => blobs?.unpin(_pinOwner(id)).ignore();
 
-  int _matchCount(SessionRef ref, String text) {
+  int _matchCount(SessionRef ref, String wire) {
+    // The timeline shows what was sent without its files' lines (#710).
+    final text = splitAttachmentNotes(wire, 'match').text;
     final timeline = sessions.store.peek(ref)?.timeline ?? const [];
     var count = 0;
     for (final item in timeline) {

@@ -560,10 +560,14 @@ void defineFakeClaudeWorkspaceScenarios() {
             .whereType<UserInput>()
             .single;
         expect(said.text, startsWith('SCRIPT:text'));
-        expect(said.text, contains('[Attached file: ${uploaded.single.path}]'));
-        expect(said.attachments, hasLength(1));
-        expect(said.attachments.single.kind.known, AttachmentKind.image);
-        final read = await handle.attachments!.read(said.attachments.single);
+        // The words alone: the file is an attachment too (#710).
+        expect(said.text, isNot(contains('Attached file')));
+        expect(
+          [for (final ref in said.attachments) ref.kind.known],
+          [AttachmentKind.image, AttachmentKind.file],
+        );
+        expect(said.attachments.last.name, 'note.txt');
+        final read = await handle.attachments!.read(said.attachments.first);
         expect(read!.bytes, _png);
 
         // The line written to the transcript carries the image block.
@@ -603,9 +607,12 @@ void defineFakeClaudeWorkspaceScenarios() {
         final fromHistory = page.page.items.whereType<UserInput>().firstWhere(
           (item) => item.attachments.isNotEmpty,
         );
-        expect(fromHistory.attachments.single.kind.known, AttachmentKind.image);
+        expect(
+          [for (final ref in fromHistory.attachments) ref.kind.known],
+          [AttachmentKind.image, AttachmentKind.file],
+        );
         final historyMedia = await history.attachments!.read(
-          fromHistory.attachments.single,
+          fromHistory.attachments.first,
         );
         expect(historyMedia!.bytes, _png);
       },
@@ -676,9 +683,9 @@ void defineFakeClaudeWorkspaceScenarios() {
         'single user row',
       );
       final said = handle.current.state!.timeline.whereType<UserInput>().single;
-      expect(said.attachments, hasLength(1));
+      expect(said.attachments, hasLength(2));
       expect(
-        (await handle.attachments!.read(said.attachments.single))!.bytes,
+        (await handle.attachments!.read(said.attachments.first))!.bytes,
         _png,
       );
       final stateRoot = rig.target.environment['XDG_STATE_HOME']!;

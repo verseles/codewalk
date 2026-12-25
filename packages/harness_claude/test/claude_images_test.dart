@@ -40,6 +40,37 @@ void main() {
     expect(user.attachments.single.mimeType, 'image/png');
   });
 
+  test('files sent with a prompt are not its words (#710)', () {
+    const file =
+        '[Attached file: /home/me/.local/state/codewalk/claude/s/uploads/'
+        'cmd_0123456789abcdef0123456789abcdef-notes.zip]';
+    UserInput read(String text) {
+      final line = userLine(
+        'u1',
+        text,
+        sessionId: _session.nativeId,
+        images: [_image],
+      );
+      final parsed = parseClaudeTranscriptLines(utf8.encode(line));
+      return claudeTranscriptHistoryRecords(
+            buildClaudeTranscriptChain(parsed.entries),
+            harness: _session.harnessRef,
+            version: '2.1.350',
+            rememberImage: _remember,
+          ).single.item
+          as UserInput;
+    }
+
+    final user = read('who is next?\n$file');
+    expect(user.text, 'who is next?');
+    expect(
+      [for (final ref in user.attachments) ref.kind.known],
+      [AttachmentKind.image, AttachmentKind.file],
+    );
+    expect(user.attachments.last.name, 'notes.zip');
+    expect(read(file).text, isEmpty);
+  });
+
   test('an image-only transcript prompt is kept', () {
     final line = userLine(
       'u2',

@@ -291,6 +291,54 @@ void main() {
     },
   );
 
+  test('a prompt sent with a place is seen delivered (#710)', () async {
+    final harness = AgyHarness();
+    addTearDown(harness.dispose);
+    final directory = directoryOf(
+      servers: serversFor(harness),
+      mode: AgyFixedMode(PermissionMode.ask),
+      payloads: AgyMemoryStore(),
+      blobs: MemoryAttachmentBlobStore(),
+    );
+    addTearDown(directory.close);
+    final created = await directory
+        .creationFor(antigravityProfile, antigravityCredential)
+        .create(directory: harness.project, title: 'Place');
+    final ref = created.session!;
+    final handle =
+        await directory.open(
+              profile: antigravityProfile,
+              credential: antigravityCredential,
+              session: ref,
+            )
+            as AntigravityLiveHandle;
+    addTearDown(handle.close);
+    await until(
+      () => handle.current.phase == SessionLivePhase.live,
+      'live view',
+    );
+    final submitted = await handle.outbox!.submit(
+      session: ref,
+      commandId: const CommandId('cmd_place'),
+      draft: PromptDraft(
+        text: 'where is it?',
+        attachments: [
+          AttachmentRef(
+            id: 'place',
+            mimeType: 'application/geo+json',
+            content: OutputRef(id: 'geo:place'),
+            location: GeoPoint(latitude: 1.5, longitude: 2, label: 'a "b" c'),
+          ),
+        ],
+      ),
+      delivery: Delivery.steer,
+    );
+    expect(submitted.entry?.state, SubmissionKind.delivered);
+    final said = handle.current.state!.timeline.whereType<UserInput>().single;
+    expect(said.text, 'where is it?');
+    expect(said.attachments.single.location?.latitude, 1.5);
+  });
+
   test(
     'a prompt refused as heldExternally settles as rejected, not uncertain',
     () async {

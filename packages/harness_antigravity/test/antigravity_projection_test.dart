@@ -281,6 +281,48 @@ void main() {
     });
   });
 
+  test('files sent with a prompt are not its words (#710)', () {
+    const file =
+        '[Attached file: /home/me/.local/state/codewalk/antigravity/s/uploads/'
+        'cmd_0123456789abcdef0123456789abcdef-notes.zip]';
+    final replay = _Replay('permission_cancel');
+    replay.add({
+      'jsonrpc': '2.0',
+      'id': 99,
+      'method': 'session/prompt',
+      'params': {
+        'prompt': [
+          {'type': 'text', 'text': 'who is next?\n$file'},
+        ],
+      },
+    }, sent: true);
+    final user = replay.state.timeline.whereType<UserInput>().last;
+    expect(user.text, 'who is next?');
+    expect(user.attachments.single.name, 'notes.zip');
+
+    // In pieces, a line followed by more words was the user's own.
+    UserInput heard(String text) {
+      replay.add({
+        'jsonrpc': '2.0',
+        'method': 'session/update',
+        'params': {
+          'sessionId': replay.state.ref.nativeId,
+          'update': {
+            'sessionUpdate': 'user_message_chunk',
+            'content': {'type': 'text', 'text': text},
+          },
+        },
+      });
+      return replay.state.timeline.whereType<UserInput>().last;
+    }
+
+    expect(heard('look\n$file').text, 'look');
+    final more = heard('\nand more');
+    expect(more.text, 'look\n$file\nand more');
+    expect(more.attachments, isEmpty);
+    expect(heard('\n$file').attachments, hasLength(1));
+  });
+
   test('permission_cancel: late answer cannot resolve the next request', () {
     final r = _Replay('permission_cancel');
     expect(r.opened.map((i) => i.rpcId), ['1', '2']);

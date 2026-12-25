@@ -207,6 +207,32 @@ void main() {
       // Delivered without them, it keeps this device's attachments.
       expect((items.single as UserInput).attachments, [file]);
       expect((items.single as UserInput).text, 'prompt done');
+      // Named by the harness, it is still the one this device can open; a row
+      // with more files than this device knows of keeps its own (#710).
+      final named = splitAttachmentNotes(
+        '[Attached file: /s/codewalk/claude/s/uploads/cmd_${'a' * 32}-n.txt]',
+        'done',
+      ).attachments;
+      List<AttachmentRef> shown(List<AttachmentRef> refs) =>
+          (sessionWaitingPrompts(
+                    [
+                      UserInput(
+                        meta: _meta('done', ItemStatus.completed),
+                        text: 'prompt done',
+                        attachments: refs,
+                        delivery: const OpenValue.known(
+                          DeliveryState.delivered,
+                        ),
+                      ),
+                    ],
+                    const [],
+                    harness: _ref.harnessRef,
+                    sentHere: sentHere,
+                  ).items.single
+                  as UserInput)
+              .attachments;
+      expect(shown(named), [file]);
+      expect(shown([...named, ...named]), hasLength(2));
       // Nothing waiting and nothing to add: the same list comes back.
       final plain = [_answer('a1', 'x')];
       expect(

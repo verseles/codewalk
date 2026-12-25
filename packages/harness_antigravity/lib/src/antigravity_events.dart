@@ -41,6 +41,7 @@ final class AntigravityEvents {
   bool _compacting = false;
   bool get compacting => _compacting;
   UserInput? _user;
+  var _userText = StringBuffer();
   _Stream? _stream;
 
   Map<Object, AntigravityInteraction> get pending => Map.unmodifiable(_pending);
@@ -178,6 +179,7 @@ final class AntigravityEvents {
           _user?.meta ?? _item(p, 'user', ItemStatus.completed),
           [content],
           previous: _user,
+          raw: _user == null ? _userText = StringBuffer() : _userText,
         );
         _user = user;
         p.upsert(user);
