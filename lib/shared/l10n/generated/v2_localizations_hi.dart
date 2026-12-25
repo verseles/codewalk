@@ -5094,6 +5094,25 @@ class V2LocalizationsHi extends V2Localizations {
   String get livePermissionReject => 'अस्वीकार करें';
 
   @override
+  String livePermissionAllowMode(String mode) {
+    return 'अनुमति दें और $mode पर जाएँ';
+  }
+
+  @override
+  String livePlanApproveMode(String mode) {
+    return 'स्वीकृत करें और $mode पर जाएँ';
+  }
+
+  @override
+  String get livePlanApproved => 'योजना स्वीकृत';
+
+  @override
+  String get livePlanSentBack => 'योजना लौटाई गई';
+
+  @override
+  String get livePlanProposed => 'योजना';
+
+  @override
   String get livePlanTitle => 'योजना आपकी स्वीकृति की प्रतीक्षा में है';
 
   @override

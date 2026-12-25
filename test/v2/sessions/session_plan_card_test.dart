@@ -182,6 +182,42 @@ void main() {
     expect(handle.replies.last.$3, isNull);
   });
 
+  testWidgets('a plan may be approved with the mode to go on in (#723)', (
+    tester,
+  ) async {
+    final plan = _plan(ref, 'p');
+    await show(tester, [
+      InteractionRequest(
+        id: plan.id,
+        owner: plan.owner,
+        kind: plan.kind,
+        title: plan.title,
+        choices: [
+          plan.choices.first,
+          ApprovalChoice(
+            id: 'go-edits',
+            label: 'x',
+            allows: true,
+            scope: const OpenValue.known(ApprovalScope.session),
+            resolutionScope: const OpenValue.known(ResolutionScope.session),
+            permissionPolicy: 'acceptEdits',
+          ),
+          plan.choices.last,
+        ],
+        subject: plan.subject,
+      ),
+    ]);
+    expect(find.text(l10n.livePlanApprove), findsOneWidget);
+    final label = find.text(
+      l10n.livePlanApproveMode(l10n.permissionPolicyAcceptEdits),
+    );
+    await tester.ensureVisible(label);
+    await tester.tap(label);
+    await settle(tester);
+    expect(handle.replies.single.$2, 'go-edits');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a file opens from the card and from its window', (tester) async {
     const inside = '/srv/app/lib/main.dart';
     final opened = <String>[];

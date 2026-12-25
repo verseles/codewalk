@@ -8848,6 +8848,36 @@ abstract class V2Localizations {
   /// **'Reject'**
   String get livePermissionReject;
 
+  /// No description provided for @livePermissionAllowMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow and switch to {mode}'**
+  String livePermissionAllowMode(String mode);
+
+  /// No description provided for @livePlanApproveMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and switch to {mode}'**
+  String livePlanApproveMode(String mode);
+
+  /// No description provided for @livePlanApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan approved'**
+  String get livePlanApproved;
+
+  /// No description provided for @livePlanSentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan sent back'**
+  String get livePlanSentBack;
+
+  /// No description provided for @livePlanProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get livePlanProposed;
+
   /// Approval of a plan before the agent works on it
   ///
   /// In en, this message translates to:

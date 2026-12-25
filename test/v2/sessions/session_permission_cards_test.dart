@@ -1303,6 +1303,14 @@ void main() {
             resolves: ResolutionScope.project,
             patterns: ['git push …'],
           ),
+          ApprovalChoice(
+            id: 'edits',
+            label: 'edits',
+            allows: true,
+            scope: const OpenValue.known(ApprovalScope.session),
+            resolutionScope: const OpenValue.known(ResolutionScope.session),
+            permissionPolicy: 'acceptEdits',
+          ),
           choice('decline', allows: false),
           choice('cancel', allows: false, resolves: ResolutionScope.session),
         ],
@@ -1322,6 +1330,7 @@ void main() {
         l10n.livePermissionAllowOnce,
         l10n.livePermissionAllowSession,
         l10n.livePermissionAllowRule,
+        l10n.livePermissionAllowMode(l10n.permissionPolicyAcceptEdits),
         l10n.livePermissionReject,
         l10n.livePermissionRejectStop,
       ]) {

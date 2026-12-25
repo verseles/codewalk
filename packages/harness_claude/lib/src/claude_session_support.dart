@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_initialize.dart';
+import 'claude_interactions.dart' show claudeGrant;
+import 'claude_items.dart' show claudePlanRefused;
 import 'claude_json.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
@@ -300,13 +302,19 @@ String? claudeAnswerLine(
     return null;
   }
   if (response is ApprovalResponse) {
-    final allow = response.choiceId == 'allow';
-    if (request.toolName == 'ExitPlanMode') {
-      return allow
-          ? allowLine(id, request.input)
-          : denyLine(id, response.note ?? 'Plan not approved');
+    final deny = response.choiceId == 'deny';
+    final grant = claudeGrant(request, response.choiceId);
+    if (!deny && grant == null) return null;
+    if (request.toolName == 'ExitPlanMode' && deny) {
+      return denyLine(id, response.note ?? claudePlanRefused);
     }
-    if (allow) return allowLine(id, request.input);
+    if (!deny) {
+      return allowLine(
+        id,
+        request.input,
+        permissions: grant!.isEmpty ? null : grant,
+      );
+    }
     if (response.note != null && response.note!.isNotEmpty) {
       return denyLine(id, response.note!);
     }

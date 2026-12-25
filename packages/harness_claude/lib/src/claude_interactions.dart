@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
@@ -98,6 +100,16 @@ InteractionRequest claudeInteraction(
               scope: const OpenValue.known(ApprovalScope.once),
               resolutionScope: const OpenValue.known(ResolutionScope.request),
             ),
+            ?_ruleChoice(request),
+            for (final (:mode, :policy) in _modes(request))
+              ApprovalChoice(
+                id: 'allow-$mode',
+                label: 'Allow, then $mode',
+                allows: true,
+                scope: const OpenValue.known(ApprovalScope.session),
+                resolutionScope: const OpenValue.known(ResolutionScope.session),
+                permissionPolicy: policy,
+              ),
             ApprovalChoice(
               id: 'deny',
               label: 'Deny',
@@ -127,6 +139,107 @@ InteractionRequest claudeInteraction(
     requiresInput: form != null || request.requiresUserInteraction,
     autoApprovable: autoApprovable(request),
   );
+}
+
+/// The rule Claude Code itself suggests so that it does not ask for this
+/// again, only where every word of it can be shown (ADR-059).
+({ClaudeJson update, List<String> rules, ApprovalScope scope})? _suggestedRule(
+  PermissionRequest request,
+) {
+  if (request.toolName == 'ExitPlanMode' ||
+      request.requiresUserInteraction ||
+      // Claude Code found its own rule wider than what is asked.
+      request.request['suppress_always_allow_rule'] == true) {
+    return null;
+  }
+  for (final update in request.permissionSuggestions.whereType<ClaudeJson>()) {
+    if (update['type'] != 'addRules' || update['behavior'] != 'allow') continue;
+    final scope = switch (update['destination']) {
+      'localSettings' || 'projectSettings' => ApprovalScope.persistentProject,
+      'userSettings' => ApprovalScope.persistentRule,
+      'session' => ApprovalScope.session,
+      _ => null,
+    };
+    final raw = array(update['rules']);
+    final rules = [
+      for (final rule in raw.whereType<ClaudeJson>())
+        if (nonempty(rule['toolName']) case final tool?)
+          switch (rule['ruleContent']) {
+            null => tool,
+            final String content => '$tool($content)',
+            _ => '',
+          },
+    ];
+    if (scope == null || rules.isEmpty || rules.length != raw.length) continue;
+    if (rules.any(
+      (rule) =>
+          rule.isEmpty ||
+          utf8.encode(rule).length > 4096 ||
+          utf8.decode(utf8.encode(rule)) != rule ||
+          redactApprovalText(rule) != rule,
+    )) {
+      continue;
+    }
+    return (update: update, rules: rules, scope: scope);
+  }
+  return null;
+}
+
+ApprovalChoice? _ruleChoice(PermissionRequest request) =>
+    switch (_suggestedRule(request)) {
+      final rule? => ApprovalChoice(
+        id: 'allow-always',
+        label: 'Allow always',
+        allows: true,
+        scope: OpenValue.known(rule.scope),
+        resolutionScope: OpenValue.known(
+          rule.scope == ApprovalScope.session
+              ? ResolutionScope.session
+              : ResolutionScope.project,
+        ),
+        scopePreview: CanonicalValue({'patterns': rule.rules}),
+      ),
+      null => null,
+    };
+
+/// The modes the session can go on in with this answer: the one suggested
+/// with the request, and those the CLI offers once a plan is approved.
+List<({String mode, String policy})> _modes(PermissionRequest request) => [
+  if (request.toolName == 'ExitPlanMode' ||
+      request.permissionSuggestions.whereType<ClaudeJson>().any(
+        (update) =>
+            update['type'] == 'setMode' &&
+            update['mode'] == 'acceptEdits' &&
+            update['destination'] == 'session',
+      ))
+    (mode: 'acceptEdits', policy: 'acceptEdits'),
+  if (request.toolName == 'ExitPlanMode' &&
+      request.request['auto_mode_offered'] == true)
+    (mode: 'auto', policy: 'auto'),
+];
+
+/// Whether [choice] also changes the mode of the run.
+bool claudeGrantsMode(PermissionRequest request, String choice) =>
+    claudeGrant(request, choice)?.any((u) => u['type'] == 'setMode') ?? false;
+
+/// What the answer [choice] changes besides this request, as the CLI takes
+/// it; null when it was not offered.
+List<ClaudeJson>? claudeGrant(PermissionRequest request, String choice) {
+  if (choice == 'allow') return const [];
+  if (choice == 'allow-always') {
+    return switch (_suggestedRule(request)) {
+      final rule? => [rule.update],
+      null => null,
+    };
+  }
+  for (final (:mode, policy: _) in _modes(request)) {
+    if (choice == 'allow-$mode') {
+      return [
+        {'type': 'setMode', 'mode': mode, 'destination': 'session'},
+      ];
+    }
+  }
+  return null;
 }
 
 FormSpec _form(ClaudeJson input) {

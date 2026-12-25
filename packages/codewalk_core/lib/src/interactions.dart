@@ -25,6 +25,7 @@ final class ApprovalChoice {
     required this.resolutionScope,
     this.acceptsNote = false,
     this.scopePreview,
+    this.permissionPolicy,
   }) {
     if (id.isEmpty) throw ArgumentError.value(id, 'id', 'Must be nonempty');
   }
@@ -36,6 +37,10 @@ final class ApprovalChoice {
   final bool acceptsNote;
   final CanonicalValue? scopePreview;
   final OpenValue<ResolutionScope> resolutionScope;
+
+  /// How the session asks from then on, in the words of a mode's
+  /// `permissionPolicy` in the catalog, when the choice also changes that.
+  final String? permissionPolicy;
 
   bool get isKnown => scope.known != null && resolutionScope.known != null;
 }

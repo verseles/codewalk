@@ -393,8 +393,15 @@ String controlLine(
   'request': {...params, 'subtype': subtype},
 });
 
-String allowLine(String requestId, ClaudeJson updatedInput) =>
-    _answerLine(requestId, {'behavior': 'allow', 'updatedInput': updatedInput});
+String allowLine(
+  String requestId,
+  ClaudeJson updatedInput, {
+  List<ClaudeJson>? permissions,
+}) => _answerLine(requestId, {
+  'behavior': 'allow',
+  'updatedInput': updatedInput,
+  'updatedPermissions': ?permissions,
+});
 
 String denyLine(String requestId, String message, {bool? interrupt}) =>
     _answerLine(requestId, {

@@ -704,6 +704,13 @@ final class ClaudeEvents {
           final id? => _childSession(id),
           null => session,
         };
+    if (_tools[frame.toolUseId] case final tool?) {
+      final told = claudeToolWithPlan(tool.item, frame.input);
+      if (!identical(told, tool.item)) {
+        tool.item = told;
+        events.add(p.forOwner(tool.owner).upsert(told));
+      }
+    }
     p = p.forOwner(SessionOwner(session));
     final request = claudeInteraction(
       frame,

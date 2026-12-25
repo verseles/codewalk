@@ -988,6 +988,7 @@ final class _Draft {
           nested: item.nested,
           media: item.media,
           generatedMedia: item.generatedMedia,
+          proposal: item.proposal,
         ),
       _ => null,
     };
@@ -1405,6 +1406,7 @@ TimelineItem _forgetEphemeral(TimelineItem item) => switch (item) {
       nested: item.nested,
       media: item.media,
       generatedMedia: item.generatedMedia,
+      proposal: item.proposal,
     ),
   _ => item,
 };

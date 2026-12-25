@@ -1700,8 +1700,12 @@ class FakeSession:
             )
             self.emit_user_tool_result(tool_use_id, content, is_error=False)
         elif tool_name == "ExitPlanMode":
-            self.permission_mode = "default"
-            self.emit_status_mode("default")
+            mode = "default"
+            for update in body.get("updatedPermissions") or []:
+                if update.get("type") == "setMode":
+                    mode = update["mode"]
+            self.permission_mode = mode
+            self.emit_status_mode(mode)
             self.emit_user_tool_result(
                 tool_use_id,
                 "User has approved exiting plan mode. You can now proceed.",

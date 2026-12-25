@@ -4865,6 +4865,25 @@ class V2LocalizationsKo extends V2Localizations {
   String get livePermissionReject => '거부';
 
   @override
+  String livePermissionAllowMode(String mode) {
+    return '허용하고 $mode(으)로 전환';
+  }
+
+  @override
+  String livePlanApproveMode(String mode) {
+    return '승인하고 $mode(으)로 전환';
+  }
+
+  @override
+  String get livePlanApproved => '계획 승인됨';
+
+  @override
+  String get livePlanSentBack => '계획 반려됨';
+
+  @override
+  String get livePlanProposed => '계획';
+
+  @override
   String get livePlanTitle => '계획이 승인을 기다리고 있습니다';
 
   @override

@@ -8,6 +8,7 @@ import 'claude_fork_session.dart';
 import 'claude_history_pages.dart';
 import 'claude_images.dart';
 import 'claude_initialize.dart';
+import 'claude_interactions.dart' show claudeGrantsMode;
 import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
@@ -915,6 +916,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     }
     switch (outcome) {
       case ClaudeSendOutcome.written:
+        if (response case ApprovalResponse(:final choiceId)) {
+          if (claudeGrantsMode(open, choiceId)) watch.native.granted = true;
+        }
         return claudeAccepted(commandId, ref, nativeRef: open.requestId);
       case ClaudeSendOutcome.alreadyAnswered:
         resolveElsewhere(ref, watch, open, response);

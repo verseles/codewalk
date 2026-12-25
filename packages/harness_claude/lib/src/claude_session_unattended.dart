@@ -22,6 +22,10 @@ final class ClaudeNativeMode {
   /// The switch changed here while the run could not be told.
   bool owed = false;
 
+  /// A mode was picked here with an answer while Allow all kept the run
+  /// skipping: the run goes back to it once it tells that mode (#723).
+  bool granted = false;
+
   /// The id of the run started here to skip permissions, until it tells its
   /// mode.
   String? skipLaunched;
@@ -76,7 +80,10 @@ extension ClaudeSessionUnattended on ClaudeSessionEngine {
       updateSelection(ref, watch, permissionMode: 'default');
     }
     // Not for a plan that ended before this device followed the run.
-    if (before == 'plan' && mode != 'plan' && !_replaying(watch)) {
+    if ((before == 'plan' && mode != 'plan' ||
+            watch.native.granted && mode != claudeBypassMode) &&
+        !_replaying(watch)) {
+      watch.native.granted = false;
       unawaited(settlePermissions(ref));
     }
   }

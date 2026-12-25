@@ -16,13 +16,14 @@ import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_permission_card.dart' show permissionNoticeText;
 import 'session_request_details.dart';
+import 'session_selection_chip.dart' show permissionPolicyLabel;
 import 'session_timeline_tile.dart'
     show conversationBodyStyle, copyConversationText;
 
 typedef _OpenFile = void Function(String path, int? line, int? column);
 
 /// Cards for the plans an agent wants approved before it works on them. The
-/// timeline has no row for them, so the plan is read here.
+/// timeline has a row for one only once it was answered.
 class SessionPlanCards extends StatelessWidget {
   const SessionPlanCards({
     super.key,
@@ -134,6 +135,11 @@ class _PlanCardState extends State<_PlanCard> {
 
   String _label(ApprovalChoice choice) {
     final l10n = context.v2L10n;
+    if (choice.permissionPolicy case final policy? when choice.allows) {
+      return l10n.livePlanApproveMode(
+        permissionPolicyLabel(policy, l10n) ?? policy,
+      );
+    }
     // Only one choice of each side has a name of its own here.
     final first = _choices.firstWhere((c) => c.allows == choice.allows);
     if (!identical(first, choice)) return choice.label;
@@ -148,7 +154,7 @@ class _PlanCardState extends State<_PlanCard> {
         ? () => setState(() => _noting = choice.id)
         : () => _reply(choice);
     final label = Text(_label(choice));
-    return choice.allows
+    return choice.allows && choice.permissionPolicy == null
         ? FilledButton(key: key, onPressed: onPressed, child: label)
         : OutlinedButton(key: key, onPressed: onPressed, child: label);
   }
@@ -348,20 +354,34 @@ class _PlanCardState extends State<_PlanCard> {
                     : 0));
   }
 
-  Future<void> _read(String plan) {
-    // The window opens above the conversation, out of its link scope.
-    final links = FileLinkScope.maybeOf(context);
-    return showDialog<void>(
-      context: context,
-      builder: (_) {
-        final dialog = _PlanDialog(
-          plan: plan,
-          onTapFilePath: widget.onTapFilePath,
-        );
-        return links == null ? dialog : links.around(dialog);
-      },
-    );
-  }
+  Future<void> _read(String plan) => showProposedPlan(
+    context,
+    plan: plan,
+    title: context.v2L10n.livePlanTitle,
+    onTapFilePath: widget.onTapFilePath,
+  );
+}
+
+/// Opens [plan] whole in a window of its own.
+Future<void> showProposedPlan(
+  BuildContext context, {
+  required String plan,
+  required String title,
+  void Function(String path, int? line, int? column)? onTapFilePath,
+}) {
+  // The window opens above the conversation, out of its link scope.
+  final links = FileLinkScope.maybeOf(context);
+  return showDialog<void>(
+    context: context,
+    builder: (_) {
+      final dialog = _PlanDialog(
+        plan: plan,
+        title: title,
+        onTapFilePath: onTapFilePath,
+      );
+      return links == null ? dialog : links.around(dialog);
+    },
+  );
 }
 
 /// The plan as the conversation renders an answer.
@@ -389,9 +409,14 @@ class _PlanText extends StatelessWidget {
 
 /// The whole plan in a window of its own, full screen where space is short.
 class _PlanDialog extends StatelessWidget {
-  const _PlanDialog({required this.plan, required this.onTapFilePath});
+  const _PlanDialog({
+    required this.plan,
+    required this.title,
+    required this.onTapFilePath,
+  });
 
   final String plan;
+  final String title;
   final _OpenFile? onTapFilePath;
 
   @override
@@ -407,7 +432,7 @@ class _PlanDialog extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.livePlanTitle,
+                  title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),

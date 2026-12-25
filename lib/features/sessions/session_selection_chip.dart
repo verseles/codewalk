@@ -172,11 +172,22 @@ String sessionSelectionLabel(
 
 String _stanceLabel(CatalogEntry entry, V2Localizations l10n) =>
     switch (entry.metadata?.value) {
-      {'permissionPolicy': 'ask'} => l10n.permissionPolicyAsk,
-      {'permissionPolicy': 'acceptEdits'} => l10n.permissionPolicyAcceptEdits,
-      {'permissionPolicy': 'plan'} => l10n.permissionPolicyPlan,
-      {'permissionPolicy': 'auto'} => l10n.permissionPolicyAuto,
-      _ => _label(entry.label, entry.id),
+      {'permissionPolicy': final String policy} => permissionPolicyLabel(
+        policy,
+        l10n,
+      ),
+      _ => null,
+    } ??
+    _label(entry.label, entry.id);
+
+/// The name of a mode's `permissionPolicy`; null for one the app has none for.
+String? permissionPolicyLabel(String policy, V2Localizations l10n) =>
+    switch (policy) {
+      'ask' => l10n.permissionPolicyAsk,
+      'acceptEdits' => l10n.permissionPolicyAcceptEdits,
+      'plan' => l10n.permissionPolicyPlan,
+      'auto' => l10n.permissionPolicyAuto,
+      _ => null,
     };
 
 String sessionSelectionReason(

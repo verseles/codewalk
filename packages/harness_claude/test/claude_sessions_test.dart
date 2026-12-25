@@ -705,15 +705,27 @@ void main() {
           (await t.sessions.answer(
             ref,
             plan.request.id,
-            ApprovalResponse('allow'),
+            ApprovalResponse('allow-acceptEdits'),
           )).state.known,
           ReceiptState.accepted,
         );
         await waitCompleted(4);
         expect(
           responseLineFor(plan.open.requestId),
-          allowLine(plan.open.requestId, plan.open.input).trimRight(),
+          allowLine(
+            plan.open.requestId,
+            plan.open.input,
+            permissions: [
+              {
+                'type': 'setMode',
+                'mode': 'acceptEdits',
+                'destination': 'session',
+              },
+            ],
+          ).trimRight(),
         );
+        // The mode shown follows the answer (#723).
+        expect(t.sessions.selection(ref).permissionMode, 'acceptEdits');
 
         // An MCP server's form (#722).
         await t.sessions.send(

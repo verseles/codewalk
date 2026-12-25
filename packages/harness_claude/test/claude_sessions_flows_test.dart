@@ -406,6 +406,40 @@ void main() {
         },
       );
 
+      test('a plan whose run died stops waiting (#657)', () async {
+        final harness = makeSessionsHarness(shell);
+        final sessions = makeSessions(harness, FakeClaudeHistory());
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final ref = (await sessions.create(project: projectRef(harness))).ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        await sessions.send(ref, const CommandId('p'), text: 'SCRIPT:plan');
+        ToolCall? plan() => sessions.store
+            .peek(ref)
+            ?.timeline
+            .whereType<ToolCall>()
+            .where((item) => item.proposal != null)
+            .firstOrNull;
+        await waitForStore(
+          sessions,
+          ref,
+          (s) => s.interactions.isNotEmpty && plan() != null,
+          reason: 'plan waiting',
+        );
+        expect(plan()!.status.known, ItemStatus.streaming);
+        final pid = (await sessions.liveRun(ref)!.state()).meta!.pid!;
+        Process.killPid(pid, ProcessSignal.sigkill);
+        await waitFor(
+          () => plan()?.status.known == ItemStatus.interrupted,
+          timeout: const Duration(seconds: 20),
+          reason: 'plan ended',
+        );
+        expect(plan()!.proposal!.decision, isNull);
+      });
+
       test(
         'changing effort and agent relaunches an idle run on the next send',
         () async {

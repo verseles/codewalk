@@ -10,6 +10,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_request_details.dart';
+import 'session_selection_chip.dart' show permissionPolicyLabel;
 
 /// Manual permission cards for the live session's resident requests. Each
 /// deliberate tap is one reply through the lease; 204 never removes a card,
@@ -117,7 +118,8 @@ List<ApprovalChoice> _scopedChoices(InteractionRequest request) =>
           choice.isKnown &&
           (!choice.acceptsNote || !choice.allows) &&
           !const {'once', 'always', 'reject'}.contains(choice.id) &&
-          (choice.scope.known != ApprovalScope.persistentRule ||
+          (choice.scope.known != ApprovalScope.persistentRule &&
+                  choice.scope.known != ApprovalScope.persistentProject ||
               _savePreview(choice)),
     )
     ? request.choices
@@ -125,16 +127,24 @@ List<ApprovalChoice> _scopedChoices(InteractionRequest request) =>
 
 String _scopedLabel(V2Localizations l10n, ApprovalChoice choice) =>
     choice.allows
-    ? switch (choice.scope.known) {
-        ApprovalScope.session => l10n.livePermissionAllowSession,
-        ApprovalScope.persistentProject => l10n.livePermissionAlwaysProject,
-        ApprovalScope.persistentRule => l10n.livePermissionAllowRule,
-        ApprovalScope.once || null => l10n.livePermissionAllowOnce,
+    ? switch (choice.permissionPolicy) {
+        final policy? => l10n.livePermissionAllowMode(
+          permissionPolicyLabel(policy, l10n) ?? policy,
+        ),
+        null => _scopeLabel(l10n, choice),
       }
     // A refusal that reaches past its request also ends the turn.
     : choice.resolutionScope.known == ResolutionScope.request
     ? l10n.livePermissionReject
     : l10n.livePermissionRejectStop;
+
+String _scopeLabel(V2Localizations l10n, ApprovalChoice choice) =>
+    switch (choice.scope.known) {
+      ApprovalScope.session => l10n.livePermissionAllowSession,
+      ApprovalScope.persistentProject => l10n.livePermissionAlwaysProject,
+      ApprovalScope.persistentRule => l10n.livePermissionAllowRule,
+      ApprovalScope.once || null => l10n.livePermissionAllowOnce,
+    };
 
 bool _savePreview(ApprovalChoice choice) {
   final patterns = _patterns(choice);
@@ -251,7 +261,7 @@ class _PermissionCardState extends State<_PermissionCard> {
           ];
     final rules = [
       for (final choice in scoped)
-        if (choice.scope.known == ApprovalScope.persistentRule)
+        if (choice.allows && choice.scope.known != ApprovalScope.once)
           ..._shownPatterns[choice.id]!,
     ];
     final details = _details;

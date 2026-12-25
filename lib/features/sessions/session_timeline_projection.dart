@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/theme/chat_appearance.dart';
+import 'session_plan_row.dart' show isAnsweredPlan;
 
 /// One row of the timeline: a resident item, a subagent call/report group, a
 /// collapsed activity stretch, or a Block-mode pending placeholder.
@@ -239,7 +240,7 @@ final class SessionTimelinePresentation {
     Reasoning() => true,
     ShellRun(:final shellStatus) => shellStatus?.known != null,
     // A picture the call was asked to make is an answer, not a step.
-    ToolCall(generatedMedia: true) => false,
+    ToolCall(generatedMedia: true) || ToolCall(proposal: _?) => false,
     ToolCall(:final kind) =>
       kind.known != ToolKind.subagent && kind.known != ToolKind.plan,
     Notice(shellReport: _?) => true,
@@ -604,7 +605,7 @@ final class _Rows {
 
   bool _shows(TimelineItem item) => switch (item) {
     Reasoning() => showReasoning,
-    ToolCall(generatedMedia: true) => true,
+    ToolCall(generatedMedia: true) || ToolCall(proposal: _?) => true,
     ToolCall() || ShellRun() || Notice(shellReport: _?) => showToolCalls,
     _ => true,
   };
@@ -868,7 +869,9 @@ List<TimelineItem> sessionTimelineItems(
   return [
     for (final item in items)
       if ((item is! TurnOutcome || item.kind.known != OutcomeKind.succeeded) &&
-          !(item is ToolCall && item.kind.known == ToolKind.plan) &&
+          !(item is ToolCall &&
+              (item.kind.known == ToolKind.plan || item.proposal != null) &&
+              !isAnsweredPlan(item)) &&
           !(item is UserInput && item.automatic && item.attachments.isEmpty) &&
           !(item is Notice &&
               item.shellReport?.shellId != null &&

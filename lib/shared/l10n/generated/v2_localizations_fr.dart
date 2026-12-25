@@ -5173,6 +5173,25 @@ class V2LocalizationsFr extends V2Localizations {
   String get livePermissionReject => 'Refuser';
 
   @override
+  String livePermissionAllowMode(String mode) {
+    return 'Autoriser et passer à $mode';
+  }
+
+  @override
+  String livePlanApproveMode(String mode) {
+    return 'Approuver et passer à $mode';
+  }
+
+  @override
+  String get livePlanApproved => 'Plan approuvé';
+
+  @override
+  String get livePlanSentBack => 'Plan renvoyé';
+
+  @override
+  String get livePlanProposed => 'Plan';
+
+  @override
   String get livePlanTitle => 'Plan en attente de votre approbation';
 
   @override

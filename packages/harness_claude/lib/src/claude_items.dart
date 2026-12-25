@@ -56,11 +56,82 @@ ToolCall claudeTool(ItemMeta meta, ClaudeBlock block) {
     }),
     rawName: safeText(name, 200),
     input: safeValue(block.input),
+    proposal: name == 'ExitPlanMode' ? _proposal(block.input) : null,
   );
 }
 
-ToolCall claudeToolWithChild(ToolCall tool, SessionRef child) => ToolCall(
-  meta: tool.meta,
+ProposedPlan? _proposal(ClaudeJson input) => switch (nonempty(input['plan'])) {
+  final plan? => switch (approvalText(plan)) {
+    (:final text, :final cut) => ProposedPlan(text, partial: cut),
+  },
+  null => null,
+};
+
+/// How a plan that no person answered fails: the turn was interrupted, or
+/// Claude Code refused the call itself.
+final _notAnswer = RegExp(
+  r"^(The user doesn't want to|\[Request interrupted|<tool_use_error>|"
+  'You are not in plan mode|Only the main conversation)',
+);
+
+/// [plan] with what the person made of it. An interrupted turn leaves it
+/// without an answer.
+ProposedPlan? _decided(ProposedPlan? plan, bool refused, String? told) {
+  if (plan == null) return null;
+  // Claude Code's own terminal wraps the note in its words.
+  const said = 'the user said:';
+  final note = told != null && _notAnswer.hasMatch(told)
+      ? told.contains(said)
+            ? told.substring(told.indexOf(said) + said.length).trim()
+            : null
+      : told;
+  return ProposedPlan(
+    plan.text,
+    partial: plan.partial,
+    decision: !refused
+        ? PlanDecision.approved
+        : note == null
+        ? null
+        : PlanDecision.refused,
+    note:
+        refused && note != null && note.isNotEmpty && note != claudePlanRefused
+        ? safeText(note, 4000)
+        : null,
+  );
+}
+
+/// What a plan sent back without a note is answered with.
+const claudePlanRefused = 'Plan not approved';
+
+ToolCall claudeToolWithChild(ToolCall tool, SessionRef child) => _copy(
+  tool,
+  child: child,
+  childEvidence: ToolChildEvidence(
+    kind: ToolChildEvidenceKind.observed,
+    origin: tool.source,
+    generation: tool.generation,
+  ),
+);
+
+/// [tool] with the [plan] its request told, which the call itself may not hold.
+ToolCall claudeToolWithPlan(ToolCall tool, ClaudeJson plan) =>
+    tool.proposal != null || tool.rawName != 'ExitPlanMode'
+    ? tool
+    : _copy(tool, proposal: _proposal(plan));
+
+ToolCall claudeToolInterrupted(ToolCall tool) => _copy(
+  tool,
+  meta: tool.meta.withStatus(const OpenValue.known(ItemStatus.interrupted)),
+);
+
+ToolCall _copy(
+  ToolCall tool, {
+  ItemMeta? meta,
+  SessionRef? child,
+  ToolChildEvidence? childEvidence,
+  ProposedPlan? proposal,
+}) => ToolCall(
+  meta: meta ?? tool.meta,
   kind: tool.kind,
   rawName: tool.rawName,
   input: tool.input,
@@ -72,12 +143,9 @@ ToolCall claudeToolWithChild(ToolCall tool, SessionRef child) => ToolCall(
   nested: tool.nested,
   media: tool.media,
   generatedMedia: tool.generatedMedia,
-  child: child,
-  childEvidence: ToolChildEvidence(
-    kind: ToolChildEvidenceKind.observed,
-    origin: tool.source,
-    generation: tool.generation,
-  ),
+  proposal: proposal ?? tool.proposal,
+  child: child ?? tool.child,
+  childEvidence: childEvidence ?? tool.childEvidence,
 );
 
 /// [tool] with what it returned; [remember] keeps its pictures (#695), whose
@@ -115,6 +183,11 @@ ToolCall claudeToolResult(
             rawMessage: safeText(text ?? 'Tool failed', claudeOutputLimit),
           )
         : null,
+    proposal: _decided(
+      claudeToolWithPlan(tool, object(details)).proposal,
+      block.isError,
+      text,
+    ),
   );
 }
 

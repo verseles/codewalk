@@ -6022,6 +6022,25 @@
   "@livePermissionReject": {
     "description": "Approval choices by their reach (ADR-072)"
   },
+  "livePermissionAllowMode": "Allow and switch to {mode}",
+  "@livePermissionAllowMode": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "livePlanApproveMode": "Approve and switch to {mode}",
+  "@livePlanApproveMode": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "livePlanApproved": "Plan approved",
+  "livePlanSentBack": "Plan sent back",
+  "livePlanProposed": "Plan",
   "livePlanTitle": "Plan waiting for your approval",
   "@livePlanTitle": {
     "description": "Approval of a plan before the agent works on it"

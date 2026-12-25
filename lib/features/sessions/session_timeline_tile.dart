@@ -19,6 +19,7 @@ import 'session_compaction_note.dart';
 import 'session_error_card.dart';
 import 'session_message_info.dart';
 import 'session_output_media.dart';
+import 'session_plan_row.dart';
 import 'session_prompt_fold.dart';
 import 'session_quote.dart';
 import 'session_reasoning_body.dart';
@@ -252,10 +253,17 @@ class SessionTimelineTile extends StatelessWidget {
               maxWidth: timelineReadingWidth(context, box.maxWidth),
             ),
             child: ConversationTextScale(
-              child: SessionToolResult(
-                item: item,
-                messageHeader: showElapsed ? message : null,
-              ),
+              child: switch (item) {
+                ToolCall(:final proposal?) => SessionPlanRow(
+                  id: item.id,
+                  plan: proposal,
+                  onTapFilePath: onTapFilePath,
+                ),
+                _ => SessionToolResult(
+                  item: item,
+                  messageHeader: showElapsed ? message : null,
+                ),
+              },
             ),
           ),
         ),

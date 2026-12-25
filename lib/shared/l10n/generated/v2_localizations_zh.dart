@@ -4785,6 +4785,25 @@ class V2LocalizationsZh extends V2Localizations {
   String get livePermissionReject => '拒绝';
 
   @override
+  String livePermissionAllowMode(String mode) {
+    return '允许并切换到$mode';
+  }
+
+  @override
+  String livePlanApproveMode(String mode) {
+    return '批准并切换到$mode';
+  }
+
+  @override
+  String get livePlanApproved => '计划已批准';
+
+  @override
+  String get livePlanSentBack => '计划已退回';
+
+  @override
+  String get livePlanProposed => '计划';
+
+  @override
   String get livePlanTitle => '计划等待你的批准';
 
   @override

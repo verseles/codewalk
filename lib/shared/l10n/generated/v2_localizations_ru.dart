@@ -5132,6 +5132,25 @@ class V2LocalizationsRu extends V2Localizations {
   String get livePermissionReject => 'Отклонить';
 
   @override
+  String livePermissionAllowMode(String mode) {
+    return 'Разрешить и перейти в режим $mode';
+  }
+
+  @override
+  String livePlanApproveMode(String mode) {
+    return 'Одобрить и перейти в режим $mode';
+  }
+
+  @override
+  String get livePlanApproved => 'План одобрен';
+
+  @override
+  String get livePlanSentBack => 'План возвращён';
+
+  @override
+  String get livePlanProposed => 'План';
+
+  @override
   String get livePlanTitle => 'План ждёт вашего одобрения';
 
   @override

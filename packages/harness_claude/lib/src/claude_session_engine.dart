@@ -11,6 +11,7 @@ import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
+import 'claude_session_plans.dart';
 import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_unattended.dart';
@@ -306,6 +307,7 @@ mixin ClaudeSessionEngine {
         }
       }
       if (isCurrentWatch(ref, watch) && watch.generation == gen) {
+        endWaitingPlans(ref, watch);
         watch.phase = ClaudeWatchPhase.live;
         mark(ref);
         if (runChanged && !launching) scheduleOwnershipRefresh(ref, watch);
@@ -637,6 +639,7 @@ mixin ClaudeSessionEngine {
       ..refusals.clear()
       ..requests.clear()
       ..resolved.clear();
+    endWaitingPlans(ref, watch);
     cancelStop(watch);
     failPendingControls(watch);
     await detach(ref, watch);

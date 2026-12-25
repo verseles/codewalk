@@ -465,6 +465,7 @@ sealed class TimelineItem {
       nested: item.nested,
       media: item.media,
       generatedMedia: item.generatedMedia,
+      proposal: item.proposal,
     ),
     final ShellRun item => ShellRun(
       meta: meta,
@@ -724,6 +725,31 @@ final class ToolChildEvidence {
   final String generation;
 }
 
+/// What the person made of a proposed plan.
+enum PlanDecision { approved, refused }
+
+/// A plan the agent wanted approved before it worked on it (#657), bounded
+/// and redacted by the adapter.
+final class ProposedPlan {
+  const ProposedPlan(
+    this.text, {
+    this.partial = false,
+    this.decision,
+    this.note,
+  });
+
+  final String text;
+
+  /// Whether [text] may not be the whole plan.
+  final bool partial;
+
+  /// Null while it waits, and when the turn ended without an answer.
+  final PlanDecision? decision;
+
+  /// What the person asked to change, when they told.
+  final String? note;
+}
+
 final class ToolCall extends TimelineItem {
   const ToolCall({
     required super.meta,
@@ -740,6 +766,7 @@ final class ToolCall extends TimelineItem {
     this.nested,
     this.media = const [],
     this.generatedMedia = false,
+    this.proposal,
   });
 
   final OpenValue<ToolKind> kind;
@@ -776,6 +803,10 @@ final class ToolCall extends TimelineItem {
   /// Whether [media] is what the call was asked to make, so it is an answer
   /// and not only a step of the work.
   final bool generatedMedia;
+
+  /// The plan this call asked the person to approve; null for every other
+  /// call, the ones that keep a task list included.
+  final ProposedPlan? proposal;
 
   /// Whether [childEvidence] fits this call: an observation names a child of
   /// this call's harness and generation, and a refusal names none.
