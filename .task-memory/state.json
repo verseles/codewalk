@@ -1141,10 +1141,38 @@
     {
       "at": "2026-12-25T12:11:35Z",
       "text": "v2.80.0 (#712) tagged, issue closed. #719 CI green on 34a20b3a3, #713 nearly done, #716 running, check/717 pushed early. cwauto sh_2acf281ec001TXW7H3DkXJMtUY lands the rest; timer sh_2acf28efb001cn5fe3qSX6z7Vb rings 12:52 UTC to send the owed reviews (payloads and src refreshed). OpenCode Smoke failures on tags are macOS runner cancellations only."
+    },
+    {
+      "at": "2026-12-25T12:52:28Z",
+      "text": "v2.81.0 (#716) tagged; cwauto going on with 717, 715, 719, 713 (CI of 719 and 713 green). Owed reviews dispatched 12:53 UTC. Batch A = segredo, reuso, modelo; batch B = livre, filhos, escolha (+titulos, pedidos in their diffs). Helium A ses_d52bd97ddffeRmIEJdBVWynClA B ses_d52bdb38cffenT5SejN2Axi5y8; Neon A ses_d52bd8e8dffe2UjoXVDeYM8s2I B ses_d52bdaa37ffeE2tAYNprHiN6Lz; Haiku A ses_d52bd8620ffeNrgxQsJNIwT8vj B ses_d52bda16bffejwqSfHjNmakz69. Accepted findings go in one fix release after 2.85.0 (deadline 45 min each)."
+    },
+    {
+      "at": "2026-12-25T12:56:54Z",
+      "text": "Late reviews are judged in ~/cw/reviews/final/r1.md (Helium A done: 4 small items accepted). v2.82.0 (#717) tagged. When the other five reviews are judged and v2.85.0 is out: lane ajustes from main, fix, CI, patch release."
+    },
+    {
+      "at": "2026-12-25T12:57:30Z",
+      "text": "cwauto STOPPED on purpose: Helium found a HIGH in #719 (Allow all off during a launch leaves the run skipping). 719 and 713 held; accepted items per lane in ~/cw/reviews/final/r1.md. Only 2.83.0 pedidos 715 goes on automatically (new cwauto)."
+    },
+    {
+      "at": "2026-12-25T13:00:53Z",
+      "text": "#719 lane livre fixed at 07f4c51a9 (Helium items); CI must run again after the Neon and Haiku batch B reports. Now fixing FILHOS items of final/r1.md in lane filhos (rebase onto lane-livre first)."
+    },
+    {
+      "at": "2026-12-25T13:02:11Z",
+      "text": "#713 fixed in lane filhos 50d545dd6. New lane ajustes stacked on filhos for the AJUSTES items of ~/cw/reviews/final/r1.md (H-A1..A4, H-B9, H-B10, N-A1..A3), to be v2.85.1. Neon B, Haiku A and B still running."
+    },
+    {
+      "at": "2026-12-25T13:09:47Z",
+      "text": "All late reviews judged but Haiku A; every accepted item fixed. Lanes: livre 332e4469d (2.84.0), filhos bb075a3c4 (2.85.0), ajustes 61b594ba6 (2.85.1, CWBUMP=patch cwland, no issue to close). CI queue sh_2ad52363e0019dR9bwnq9Jrosr (livre, filhos); local tests of ajustes sh_2ad523c3f001pbAZGKZA6JW34R; cwauto sh_2ad4724e4001e7RXubRU2PRNwx lands 2.83.0; cwauto2 lands 2.84.0 and 2.85.0 after it."
+    },
+    {
+      "at": "2026-12-25T13:14:24Z",
+      "text": "All six late reviews judged. ajustes dd962040c. CI 715 failed only on flaky test 'wake re-attaches' (fails on main under load too; fixed in ajustes): cwredo reruns run 51786239234 into /tmp/opencode/redo715.out; cwauto2 lands 2.83.0, 2.84.0, 2.85.0 in order. Then cwci ajustes 709 and CWBUMP=patch cwland for 2.85.1."
     }
   ],
-  "generation": 259,
-  "next_action": "Confirm v2.79.0; judge Opus r1 of #713 (ses_d5326dc8cffeY72hTqmgplePz3), fix, cwci filhos 713; land the lanes in order as CI turns green; cwpublish after the batch; after 12:50 UTC pending payloads to Haiku, Helium, Neon; #718 research; options for #705 and #714; report S46.",
+  "generation": 266,
+  "next_action": "Judge Haiku A (ses_d52bd8620ffeNrgxQsJNIwT8vj); start cwauto2 2.84.0:livre:719 2.85.0:filhos:713 once v2.83.0 is tagged; cwci ajustes 709; land 2.85.1; cwpublish; delete check/* branches; report S46 with ~/cw/plans/opcoes-705-714.md, passagem.md, #722-#730, ROADMAP lines.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1175,7 +1203,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T12:11:35Z",
+  "updated_at": "2026-12-25T13:14:24Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
