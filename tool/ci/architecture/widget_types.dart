@@ -18,11 +18,20 @@ final class WidgetTypes {
   final Map<String, Map<String, List<NamedType>>> _declarations = {};
   final Map<(String, String?, String), Set<_TypeSymbol>> _references = {};
   final Set<_TypeSymbol> _widgets = {};
+  final Set<_TypeSymbol> _others = {};
 
   Set<String> declarations(String path) => {
     for (final name in _types(path).keys)
-      if (_isWidget((path, name), {})) name,
+      if (_descends((path, name))) name,
   };
+
+  bool _descends(_TypeSymbol symbol) {
+    final visited = <_TypeSymbol>{};
+    if (_isWidget(symbol, visited)) return true;
+    // The whole ancestry was searched, so none of it is a widget.
+    _others.addAll(visited);
+    return false;
+  }
 
   Map<String, List<NamedType>> _types(String path) => _declarations.putIfAbsent(
     path,
@@ -55,9 +64,11 @@ final class WidgetTypes {
     },
   );
 
-  bool _isWidget(_TypeSymbol symbol, Set<_TypeSymbol> visiting) {
+  /// Both searches ask only what can be reached, so [visited] is shared by all
+  /// the branches of one: a copy for each takes exponential time.
+  bool _isWidget(_TypeSymbol symbol, Set<_TypeSymbol> visited) {
     if (_widgets.contains(symbol)) return true;
-    if (!visiting.add(symbol)) return false;
+    if (_others.contains(symbol) || !visited.add(symbol)) return false;
     final (path, name) = symbol;
     if (path == framework &&
         const {
@@ -71,7 +82,7 @@ final class WidgetTypes {
     }
     for (final base in _types(path)[name] ?? const <NamedType>[]) {
       for (final ancestor in _typeReference(path, base)) {
-        if (_isWidget(ancestor, {...visiting})) {
+        if (_isWidget(ancestor, visited)) {
           _widgets.add(symbol);
           return true;
         }
@@ -90,6 +101,7 @@ final class WidgetTypes {
         return {(path, name)};
       }
       final candidates = <_TypeSymbol>{};
+      final visited = <_TypeSymbol>{};
       for (final directive in unit(
         path,
       ).directives.whereType<ImportDirective>()) {
@@ -99,7 +111,9 @@ final class WidgetTypes {
         }
         for (final uri in _uris(directive)) {
           final target = resolve(path, uri);
-          if (target != null) candidates.addAll(_exported(target, name, {}));
+          if (target != null) {
+            candidates.addAll(_exported(target, name, visited));
+          }
         }
       }
       return candidates;
@@ -109,9 +123,9 @@ final class WidgetTypes {
   Set<_TypeSymbol> _exported(
     String path,
     String name,
-    Set<_TypeSymbol> visiting,
+    Set<_TypeSymbol> visited,
   ) {
-    if (name.startsWith('_') || !visiting.add((path, name))) return {};
+    if (name.startsWith('_') || !visited.add((path, name))) return {};
     if (_types(path).containsKey(name)) return {(path, name)};
     final candidates = <_TypeSymbol>{};
     // Imports do not form a public namespace; only explicit exports propagate
@@ -123,7 +137,7 @@ final class WidgetTypes {
       for (final uri in _uris(directive)) {
         final target = resolve(path, uri);
         if (target != null) {
-          candidates.addAll(_exported(target, name, {...visiting}));
+          candidates.addAll(_exported(target, name, visited));
         }
       }
     }

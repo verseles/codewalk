@@ -178,7 +178,10 @@ def smoke(archive_path, evidence):
                     report["checks"].append(name)
                     return words
                 position = None if clicking is None else locate(words, clicking, prefer_exact=True)
-                if position is not None and time.monotonic() >= again:
+                # Some of the state was read, so the click did land: another one
+                # would close the dialog it opened.
+                opened = any(ui_state_matches(words, [label], ()) for label in labels)
+                if position is not None and not opened and time.monotonic() >= again:
                     report["repeated_clicks"] = report.get("repeated_clicks", []) + [name]
                     # Not synced: a synced move to where the pointer already is never returns.
                     run(["xdotool", "mousemove", "--window", window, str(position[0]), str(position[1])])

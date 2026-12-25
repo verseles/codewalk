@@ -268,6 +268,8 @@ final class AstRules extends RecursiveAstVisitor<void> {
     }.contains(name);
   }
 
+  /// Asks only what [node] can reach, as [_harness] does, so the branches
+  /// share [visited]: a copy for each takes exponential time.
   bool _isLocator(AstNode node, Set<String> visited) {
     if (node is SimpleIdentifier) {
       if (node.name == 'GetIt') return true;
@@ -303,7 +305,7 @@ final class AstRules extends RecursiveAstVisitor<void> {
       final returns = _ReturnCollector();
       node.accept(returns);
       return returns.expressions.any(
-        (expression) => _isLocator(expression, {...visited}),
+        (expression) => _isLocator(expression, visited),
       );
     }
     if (node is InstanceCreationExpression) {
@@ -354,7 +356,7 @@ final class AstRules extends RecursiveAstVisitor<void> {
       return true;
     }
     for (final child in node.childEntities) {
-      if (child is AstNode && _harness(child, {...visited})) return true;
+      if (child is AstNode && _harness(child, visited)) return true;
     }
     return false;
   }

@@ -393,7 +393,13 @@ final class DependencyGraph {
   bool _production(String path) =>
       path.startsWith('lib/') || RegExp('^packages/[^/]+/lib/').hasMatch(path);
 
-  String? resolve(String importer, String uri) {
+  /// Each import is resolved once: every closure asks for the same ones, and
+  /// the files do not change during a run.
+  String? resolve(String importer, String uri) => (_resolved[importer] ??= {})
+      .putIfAbsent(uri, () => _resolve(importer, uri));
+  final Map<String, Map<String, String?>> _resolved = {};
+
+  String? _resolve(String importer, String uri) {
     final parsed = Uri.tryParse(uri);
     if (parsed == null) return null;
     String? target;
@@ -419,21 +425,38 @@ final class DependencyGraph {
     return File(normalized).resolveSymbolicLinksSync();
   }
 
+  _Place _place(String path) => _places.putIfAbsent(path, () {
+    final local = isLocal(path);
+    final name = local ? relative(path) : path;
+    return _Place(
+      name,
+      local: local,
+      legacy: local && manifest.isLegacy(name),
+      governed: manifest.isGoverned(name),
+      vendor: manifest.isVendor(name),
+      dio: manifest.allowsDio(name),
+      composition: manifest.isComposition(name),
+    );
+  });
+  final Map<String, _Place> _places = {};
+
   void checkClosure(String origin) {
     final originPath = relative(origin);
-    final visited = <String>{};
-    final queue = <(String, List<String>, bool)>[
-      (origin, [originPath], manifest.allowsDio(originPath)),
+    final fromFeature = manifest.isFeature(originPath);
+    final fromCore = manifest.isCore(originPath);
+    final visited = <(String, bool)>{};
+    final queue = <(String, _Route, bool)>[
+      (origin, _Route(null, originPath), manifest.allowsDio(originPath)),
     ];
     final emitted = <String>{};
-    void fail(String rule, String message, List<String> route, {int? line}) {
+    void fail(String rule, String message, _Route route, {int? line}) {
       final identity = '$rule|$message';
       if (!emitted.add(identity)) return;
       violations.add(
         Violation(
           rule,
           originPath,
-          '$message Via ${route.join(' → ')}.',
+          '$message Via ${route.steps.join(' → ')}.',
           line: line,
         ),
       );
@@ -441,28 +464,24 @@ final class DependencyGraph {
 
     while (queue.isNotEmpty) {
       final (path, route, throughNetwork) = queue.removeLast();
-      if (!visited.add('$path|$throughNetwork')) continue;
-      final localPath = isLocal(path) ? relative(path) : path;
-      if (isLocal(path) && manifest.isLegacy(localPath)) {
+      if (!visited.add((path, throughNetwork))) continue;
+      final at = _place(path);
+      final localPath = at.name;
+      if (at.legacy) {
         fail('legacy-import', 'New v2 code reaches retained v1 code', route);
         continue;
       }
-      if (isLocal(path) &&
-          !manifest.isGoverned(localPath) &&
-          !manifest.isVendor(localPath)) {
+      if (at.local && !at.governed && !at.vendor) {
         fail('scope', 'Dependency reaches unclassified local Dart code', route);
       }
-      if (manifest.isFeature(originPath) &&
-          localPath.startsWith('packages/harness_')) {
+      if (fromFeature && localPath.startsWith('packages/harness_')) {
         fail(
           'feature-harness',
           'Features must consume canonical ports, not harness packages',
           route,
         );
       }
-      if (manifest.isCore(originPath) &&
-          isLocal(path) &&
-          !_coreLeaf(localPath)) {
+      if (fromCore && at.local && !_coreLeaf(localPath)) {
         fail(
           'core-purity',
           'Core reaches app, transport or harness code',
@@ -473,10 +492,8 @@ final class DependencyGraph {
       final node = source(path);
       for (final edge in node.edges) {
         final uri = edge.uri;
-        final edgeRoute = [...route, uri];
-        if (uri.startsWith('package:dio/') &&
-            !throughNetwork &&
-            !manifest.allowsDio(localPath)) {
+        final edgeRoute = _Route(route, uri);
+        if (uri.startsWith('package:dio/') && !throughNetwork && !at.dio) {
           fail(
             'dio-boundary',
             'Dio must be reached through a net/harness package',
@@ -484,7 +501,7 @@ final class DependencyGraph {
             line: path == origin ? node.line(edge.offset) : null,
           );
         }
-        if (manifest.isCore(originPath) && !_pureUri(uri)) {
+        if (fromCore && !_pureUri(uri)) {
           fail(
             'core-purity',
             'Core reaches platform or protocol dependency $uri',
@@ -492,9 +509,8 @@ final class DependencyGraph {
             line: path == origin ? node.line(edge.offset) : null,
           );
         }
-        if (isLocal(path) && manifest.isGoverned(localPath)) {
-          if (uri.startsWith('package:dio/') &&
-              !manifest.allowsDio(localPath)) {
+        if (at.local && at.governed) {
+          if (uri.startsWith('package:dio/') && !at.dio) {
             fail(
               'dio-boundary',
               'Dio is allowed only in net/harness packages ($localPath)',
@@ -502,8 +518,7 @@ final class DependencyGraph {
               line: path == origin ? node.line(edge.offset) : null,
             );
           }
-          if (uri.startsWith('package:get_it/') &&
-              !manifest.isComposition(localPath)) {
+          if (uri.startsWith('package:get_it/') && !at.composition) {
             fail(
               'get-it-boundary',
               'get_it is allowed only in the composition root ($localPath)',
@@ -512,8 +527,7 @@ final class DependencyGraph {
             );
           }
         }
-        if (manifest.isFeature(originPath) &&
-            RegExp('^package:harness_[^/]+/').hasMatch(uri)) {
+        if (fromFeature && _harnessUri.hasMatch(uri)) {
           fail(
             'feature-harness',
             'Features reach harness import $uri',
@@ -532,8 +546,8 @@ final class DependencyGraph {
           );
           continue;
         }
-        if (isLocal(path) &&
-            !isLocal(resolved) &&
+        if (at.local &&
+            !_place(resolved).local &&
             Uri.parse(uri).scheme.isEmpty) {
           fail(
             'scope',
@@ -545,14 +559,13 @@ final class DependencyGraph {
         queue.add((
           resolved,
           edgeRoute,
-          throughNetwork ||
-              manifest.allowsDio(
-                isLocal(resolved) ? relative(resolved) : resolved,
-              ),
+          throughNetwork || _place(resolved).dio,
         ));
       }
     }
   }
+
+  static final _harnessUri = RegExp('^package:harness_[^/]+/');
 
   bool _coreLeaf(String path) =>
       path.startsWith('packages/codewalk_core/lib/') || manifest.isVendor(path);
@@ -765,6 +778,35 @@ final class DependencyGraph {
       }
     }
   }
+}
+
+/// What the manifest says of one file, asked once.
+final class _Place {
+  const _Place(
+    this.name, {
+    required this.local,
+    required this.legacy,
+    required this.governed,
+    required this.vendor,
+    required this.dio,
+    required this.composition,
+  });
+  final String name;
+  final bool local;
+  final bool legacy;
+  final bool governed;
+  final bool vendor;
+  final bool dio;
+  final bool composition;
+}
+
+/// How a closure got to a file, spelled out only for a violation.
+final class _Route {
+  const _Route(this.from, this.step);
+  final _Route? from;
+  final String step;
+
+  List<String> get steps => [...?from?.steps, step];
 }
 
 enum _SummaryKind { locator, lookup, harness }
