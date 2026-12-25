@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.79.0 - 2026-12-25
+
+> 📣 Add another agent on the same machine without typing its SSH access again.
+
+### Servers
+
+- **Add server over SSH:** choose a server you already saved for another agent, and CodeWalk uses its address, user and password or key. The password and key are never shown.
+
 ## v2.78.0 - 2026-12-25
 
 > 📣 A new Claude Code conversation now says which model it will use.
