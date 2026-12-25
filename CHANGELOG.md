@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.72.0 - 2026-12-25
+
+> 📣 One tap writes the request that teaches your agent how CodeWalk shows its replies.
+
+### Settings
+
+- **Teach your agent about CodeWalk**, in Settings > About: CodeWalk writes a request in a new conversation, for you to read and send. Your agent then adds the rules to its own instructions file: diagrams, file links, reply buttons, and more. You can also copy the request.
+- **Easy to update:** send the request again later. Your agent replaces only the CodeWalk block and leaves the rest of the file alone. If you pasted the older block by hand, it is replaced too.
+- The rules now live in [their own file](https://github.com/verseles/codewalk/blob/main/docs/agent-instructions.md), out of the README.
+
 ## v2.71.0 - 2026-12-25
 
 > 📣 Car mode and Voice mode now have their own place in Settings.
