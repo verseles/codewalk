@@ -156,7 +156,8 @@ extension ClaudeSessionOwners on ClaudeSessionEngine {
       }
       return true;
     }
-    watch.readOnly = false;
+    watch.readOnly = watch.isSubagent;
+    if (watch.isSubagent) return true;
     if (adopt && watch.run == null && !watch.resyncing) {
       final info = claudeFindLiveRunInfo(ref, runInfos);
       if (info != null) {

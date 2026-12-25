@@ -52,6 +52,9 @@ final class ClaudeLiveData {
 
   late final choices = ClaudeChoices(store: catalogStore, key: choicesKey);
 
+  /// The sub-agents read from the server, by id (#713).
+  final subagents = <String, SessionSummary>{};
+
   final created = <String, SessionSummary>{};
 
   final _listed = <String, ({String title, String? directory})>{};

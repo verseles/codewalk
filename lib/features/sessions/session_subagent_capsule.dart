@@ -69,6 +69,9 @@ bool subagentIsCompleted(WorkStatus status) =>
 typedef _PopinBuckets = ({
   List<(WorkItem, WorkStatus)> activeSubagents,
   List<(WorkItem, WorkStatus)> completedSubagents,
+
+  /// Commands the harness runs in the background as work of its own (#713).
+  List<(WorkItem, WorkStatus)> commands,
   List<CapsuleShellEntry> activeShells,
   List<CapsuleShellEntry> completedShells,
 });
@@ -702,12 +705,21 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     final state = live.state;
     final activeSubagents = <(WorkItem, WorkStatus)>[];
     final completedSubagents = <(WorkItem, WorkStatus)>[];
+    final commands = <(WorkItem, WorkStatus)>[];
+    final endedCommands = <(WorkItem, WorkStatus)>[];
     final activeShells = <CapsuleShellEntry>[];
     final completedShells = <CapsuleShellEntry>[];
     if (state != null && live.session == widget.parent) {
       for (final work in subagentWork(state)) {
         final status = subagentStatus(work, state, current: current);
-        (subagentIsCompleted(status) ? completedSubagents : activeSubagents)
+        final completed = subagentIsCompleted(status);
+        (work.kind == WorkKind.command
+                ? completed
+                      ? endedCommands
+                      : commands
+                : completed
+                ? completedSubagents
+                : activeSubagents)
             .add((work, status));
       }
       final shells = live.shellSightings.shown(
@@ -719,9 +731,18 @@ class _SubagentPopinState extends State<_SubagentPopin> {
         live.clock().toUtc(),
         settled: ShellSightings.settledFor(state, observed: _canObserveShells),
       );
+      // The call that started a command still running is not a finished one.
+      final started = {for (final (work, _) in commands) ?work.tool};
       for (final shell in shells) {
+        if (started.contains(shell.timelineItem?.id)) continue;
         (shell.isActiveTab ? activeShells : completedShells).add(shell);
       }
+      // One that ended is its call again, or keeps its row without one.
+      final calls = {for (final shell in shells) shell.timelineItem?.id};
+      completedSubagents.addAll([
+        for (final row in endedCommands)
+          if (row.$1.tool == null || !calls.contains(row.$1.tool)) row,
+      ]);
     }
     final sightings = live.shellSightings;
     return (
@@ -730,6 +751,7 @@ class _SubagentPopinState extends State<_SubagentPopin> {
         completedSubagents,
         (row) => row.$1.completedAt,
       ),
+      commands: newestFirst(commands, (row) => row.$1.startedAt),
       activeShells: newestFirst(
         activeShells,
         (shell) => sightings.timesOf(shell).$1,
@@ -747,7 +769,7 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     final opening = _buckets();
     final initialIndex = [
       if (opening.activeSubagents.isNotEmpty) 0,
-      if (opening.activeShells.isNotEmpty) 2,
+      if (opening.activeShells.isNotEmpty || opening.commands.isNotEmpty) 2,
       if (opening.completedSubagents.isNotEmpty) 1,
       if (opening.completedShells.isNotEmpty) 3,
     ].firstOrNull;
@@ -888,6 +910,7 @@ class _SubagentPopinState extends State<_SubagentPopin> {
                         buckets.activeShells,
                         l10n,
                         enabled: current,
+                        commands: buckets.commands,
                       ),
                       _shellList(
                         context,
@@ -961,13 +984,16 @@ class _SubagentPopinState extends State<_SubagentPopin> {
             ? 'subagent-row-${child.storageKey}'
             : 'work-row-${work.id.value}',
       ),
-      leading: Icon(
-        Symbols.smart_toy,
-        color: status == WorkStatus.running ? scheme.primary : null,
-      ),
+      leading: Icon(switch (work.kind) {
+        WorkKind.command => Symbols.terminal,
+        WorkKind.workflow => Symbols.account_tree,
+        _ => Symbols.smart_toy,
+      }, color: status == WorkStatus.running ? scheme.primary : null),
       title: Text(
         (work.title?.trim().isNotEmpty ?? false)
             ? work.title!
+            : work.kind == WorkKind.command
+            ? l10n.toolKindShell
             : l10n.livePermissionChildBadge,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -1003,8 +1029,11 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     List<CapsuleShellEntry> shells,
     V2Localizations l10n, {
     required bool enabled,
+    List<(WorkItem, WorkStatus)> commands = const [],
   }) {
-    if (shells.isEmpty) return _empty(l10n.liveActivityEmpty);
+    if (shells.isEmpty && commands.isEmpty) {
+      return _empty(l10n.liveActivityEmpty);
+    }
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final shellPort = widget.live.shells;
@@ -1012,6 +1041,16 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     return ListView(
       padding: const EdgeInsets.all(8),
       children: [
+        for (final (work, status) in commands)
+          _workRow(
+            work,
+            status,
+            l10n,
+            theme: theme,
+            scheme: scheme,
+            enabled: enabled,
+            workPort: widget.live.workStop,
+          ),
         for (final shell in shells)
           _shellTile(
             shell,

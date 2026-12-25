@@ -933,7 +933,9 @@ final class ClaudeEvents {
       'stopped' || 'killed' || 'cancelled' => WorkStatus.cancelled,
       _ => previous?.status.known ?? WorkStatus.running,
     };
-    final title = nonempty(data['description'] ?? patch['description']);
+    final title =
+        nonempty(data['description'] ?? patch['description']) ??
+        nonempty(data['workflow_name']);
     final parent = p.owner.session;
     final origin = p.owner.origin ?? parent;
     final background =
@@ -951,6 +953,14 @@ final class ClaudeEvents {
       title: title == null ? previous?.title : safeText(title, 400),
       source: p.source,
       canStop: background && status == WorkStatus.running,
+      kind: switch (data['task_type']) {
+        'local_agent' || 'remote_agent' => WorkKind.agent,
+        'local_bash' => WorkKind.command,
+        'local_workflow' => WorkKind.workflow,
+        String() => WorkKind.other,
+        _ => previous?.kind ?? (isAgent ? WorkKind.agent : null),
+      },
+      tool: toolId == null ? previous?.tool : ItemId('tool:$toolId'),
       startedAt: subtype == 'task_started' ? p.writtenAt : previous?.startedAt,
       completedAt: switch (status) {
         WorkStatus.completed ||

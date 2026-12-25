@@ -241,7 +241,7 @@ mixin ClaudeSessionEngine {
       observeHydratedGoal(ref, watch, page?.goal);
       watch
         ..ownership = ownership
-        ..readOnly = external != null
+        ..readOnly = external != null || watch.isSubagent
         ..resyncRequested = false
         ..loadingOlder = false;
       if (!runChanged) {

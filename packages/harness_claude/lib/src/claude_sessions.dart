@@ -104,13 +104,23 @@ final class ClaudeSessions {
     String? title,
     Selection? selection,
     bool relaunch = false,
+    SessionRef? parent,
   }) => _core.watch(
     ref,
     directory: directory,
     title: title,
     selection: selection,
     relaunch: relaunch,
+    parent: parent,
   );
+
+  /// Shows what a followed sub-agent wrote since, without reading it anew;
+  /// [running] is whether it still works.
+  Future<bool> followSubagent(
+    SessionRef ref, {
+    required bool running,
+    required bool grown,
+  }) => _core.followSubagent(ref, running: running, grown: grown);
 
   bool isWatched(SessionRef ref) => _core.watches.containsKey(ref);
 

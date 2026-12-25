@@ -441,6 +441,77 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test(
+      'a sub-agent opens read only and shows what it writes (#713)',
+      () async {
+        final h = await env();
+        const main = '00000000-0000-4000-8000-0000000000aa';
+        final folder = Directory(
+          '${target.configRoot}/projects/-p/$main/subagents',
+        )..createSync(recursive: true);
+        final file = File('${folder.path}/agent-abc.jsonl');
+        final about = File('${folder.path}/agent-abc.meta.json');
+        void tell({required bool finished}) => about.writeAsStringSync(
+          jsonEncode({
+            'description': 'Look around',
+            if (finished) 'finished': true,
+          }),
+        );
+        var said = 0;
+        String id(int n) => '00000000-0000-4000-8000-00000000000$n';
+        void say(String text) {
+          final line = jsonEncode({
+            'type': 'assistant',
+            'isSidechain': true,
+            'agentId': 'abc',
+            'uuid': id(said + 1),
+            'parentUuid': said == 0 ? null : id(said),
+            'sessionId': main,
+            'cwd': target.project,
+            'timestamp': '2026-12-25T10:00:0${said}Z',
+            'message': {
+              'id': 'msg_$said',
+              'role': 'assistant',
+              'model': 'claude-haiku-5-5',
+              'content': [
+                {'type': 'text', 'text': text},
+              ],
+            },
+          });
+          said++;
+          file.writeAsStringSync('$line\n', mode: FileMode.append);
+        }
+
+        tell(finished: false);
+        say('first');
+        final source = ClaudeCatalogSource(
+          claudeProfile,
+          claudeCredential,
+          servers: h.servers,
+        );
+        addTearDown(source.close);
+        final row = await source.read(claudeTestRef('abc')).result;
+        final handle = await open(h, row.info.ref);
+        List<String> texts() => [
+          for (final item
+              in handle.current.state?.timeline ?? const <TimelineItem>[])
+            if (item is AssistantText) item.text,
+        ];
+        ExecutionKind? kind() => handle.current.state?.execution?.kind.known;
+        expect(texts(), ['first']);
+        expect(handle.current.state?.info?.title, 'Look around');
+        expect(handle.current.state?.info?.lineage.parent, claudeTestRef(main));
+        expect(handle.supportsSelection, isFalse);
+        await until(() => kind() == ExecutionKind.running, 'at work');
+        say('second');
+        tell(finished: true);
+        await until(() => texts().length == 2, 'the new line');
+        expect(texts(), ['first', 'second']);
+        await until(() => kind() == ExecutionKind.idle, 'the end');
+        expect(target.runPids, isEmpty);
+      },
+    );
+
     test('Allow all makes Claude Code itself ask for nothing, and turning it '
         'off is asked about again (#719)', () async {
       final h = await env();

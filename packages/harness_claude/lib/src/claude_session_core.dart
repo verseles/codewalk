@@ -223,6 +223,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     String? title,
     Selection? selection,
     bool relaunch = false,
+    SessionRef? parent,
   }) {
     if (closed) return;
     if (directory != null) {
@@ -230,7 +231,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     }
     final known = watches[ref];
     if (known != null) {
-      known.holds++;
+      known
+        ..holds += 1
+        ..parent ??= parent;
       observeListed(ref, title: title, directory: directory);
       // The watch may predate a foreign `claude` taking the session, as when
       // creating still holds it.
@@ -240,6 +243,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     store.open(ref);
     final watch = ClaudeWatch(ref, directory ?? projectDirs[ref.nativeId])
       ..listedTitle = title
+      ..parent = parent
+      ..readOnly = !isClaudeUuid(ref.nativeId)
       ..keptRelaunch = relaunch;
     if (selection != null) {
       watch.selection = claudeNormalizeSelection(selection);
@@ -1429,6 +1434,10 @@ final class ClaudeWatch {
   bool relaunchPending = false;
   bool keptRelaunch = false;
   final native = ClaudeNativeMode();
+
+  /// The conversation or sub-agent that started this one, itself a sub-agent.
+  SessionRef? parent;
+  bool get isSubagent => !isClaudeUuid(ref.nativeId);
   bool diedNeedsResync = false;
   String? launchRefusal;
   Future<void>? pendingContextUsage;

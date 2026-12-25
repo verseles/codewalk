@@ -42,8 +42,12 @@ typedef SubconversationChoice = ({
   List<SessionSummary>? listed,
 });
 
-/// A roster already names its child; opening it still re-reads the exact
-/// lineage, with the same cancellation and timeout as a timeline lookup.
+/// How far above a sub-agent the conversation listing it may be.
+const subconversationMaxDepth = 8;
+
+/// A roster already names its child; opening it still re-reads the lineage,
+/// with the same cancellation and timeout as a timeline lookup. A roster may
+/// list the sub-agents of its sub-agents too: [parent] is then further up.
 Future<bool> verifySubconversation({
   required SessionRef parent,
   required SessionRef child,
@@ -53,18 +57,23 @@ Future<bool> verifySubconversation({
 }) async {
   if (child == parent || child.harnessRef != parent.harnessRef) return false;
   try {
-    final task = source.read(child);
-    lookup._track(task.cancel);
-    final row = await Future.any([
-      task.result,
-      lookup._whenCancelled.future.then<SessionSummary>(
-        (_) => throw StateError('Sub-conversation lookup cancelled'),
-      ),
-    ]).timeout(subconversationTimeout);
-    return current() &&
-        !lookup._cancelled &&
-        row.info.ref == child &&
-        row.info.lineage.parent == parent;
+    var at = child;
+    for (var depth = 0; depth < subconversationMaxDepth; depth++) {
+      final task = source.read(at);
+      lookup._track(task.cancel);
+      final row = await Future.any([
+        task.result,
+        lookup._whenCancelled.future.then<SessionSummary>(
+          (_) => throw StateError('Sub-conversation lookup cancelled'),
+        ),
+      ]).timeout(subconversationTimeout);
+      if (!current() || lookup._cancelled || row.info.ref != at) return false;
+      final above = row.info.lineage.parent;
+      if (above == parent) return true;
+      if (above == null || above.harnessRef != parent.harnessRef) return false;
+      at = above;
+    }
+    return false;
   } on Object {
     lookup.cancel();
     return false;

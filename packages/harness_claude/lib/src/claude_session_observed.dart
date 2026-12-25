@@ -73,6 +73,59 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     mark(ref);
   }
 
+  /// Whether it was shown; when not, the next look tries again.
+  Future<bool> followSubagent(
+    SessionRef ref, {
+    required bool running,
+    required bool grown,
+  }) async {
+    final watch = watches[ref];
+    if (watch == null || closed || watch.phase != ClaudeWatchPhase.live) {
+      return false;
+    }
+    final generation = watch.generation;
+    bool current() =>
+        !closed && isCurrentWatch(ref, watch) && watch.generation == generation;
+    if (grown) {
+      final page = await history.newest(ref.nativeId);
+      if (!current() || page == null) return false;
+      final shown = {
+        for (final item in store.peek(ref)?.timeline ?? const <TimelineItem>[])
+          item.id,
+      };
+      // Too much came at once for one page: the gap is read as on opening.
+      if (shown.isNotEmpty &&
+          page.items.isNotEmpty &&
+          !page.items.any((item) => shown.contains(item.id))) {
+        await hydrateSession(ref, watch);
+        if (closed ||
+            !isCurrentWatch(ref, watch) ||
+            watch.phase != ClaudeWatchPhase.live) {
+          return false;
+        }
+      } else {
+        for (final item in page.items) {
+          reduceEvent(
+            ref,
+            ItemUpserted(meta: meta(ref, 'subagent'), item: item),
+          );
+        }
+      }
+    }
+    final kind = running ? ExecutionKind.running : ExecutionKind.idle;
+    if (store.peek(ref)?.execution?.kind.known != kind) {
+      reduceEvent(
+        ref,
+        ExecutionChanged(
+          meta: meta(ref, 'subagent'),
+          state: ExecutionState(kind: OpenValue.known(kind)),
+        ),
+      );
+    }
+    mark(ref);
+    return true;
+  }
+
   void forgetChoice(SessionRef ref, String? reported) {
     final watch = watches[ref];
     if (watch == null || closed) return;
@@ -227,7 +280,9 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
       title: title,
       ownership: ownership,
       project: dir == null ? existing?.project : ProjectRef(ref.host, dir),
-      lineage: existing?.lineage ?? const SessionLineage(),
+      lineage: watch.parent == null
+          ? existing?.lineage ?? const SessionLineage()
+          : SessionLineage(parent: watch.parent),
       metadata: existing?.metadata,
     );
   }

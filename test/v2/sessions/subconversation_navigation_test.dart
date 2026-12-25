@@ -3,6 +3,7 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/features/sessions/session_report_group.dart';
+import 'package:codewalk/features/sessions/subconversation_resolver.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -319,8 +320,29 @@ void main() {
       'kid',
       _child(app, 'kid', parent: 'elsewhere'),
     );
+    for (var up = 1; up < subconversationMaxDepth; up++) {
+      await _answerRead(
+        tester,
+        app,
+        'elsewhere',
+        _child(app, 'elsewhere', parent: 'elsewhere'),
+      );
+    }
     expect(_location(app), '/s/profile_a/ses_parent');
     expect(find.text(app.l10n.chatNoSubConversationFound), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('roster opens the sub-agent of a sub-agent (#713)', (
+    tester,
+  ) async {
+    final app = await _launch(tester);
+    final handle = await _show(tester, app, 'parent', []);
+    await _tapRoster(tester, app, handle);
+    await _answerRead(tester, app, 'kid', _child(app, 'kid', parent: 'middle'));
+    await _answerRead(tester, app, 'middle', _child(app, 'middle'));
+    expect(_location(app), '/s/profile_a/ses_kid');
+    expect(find.text(app.l10n.chatNoSubConversationFound), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

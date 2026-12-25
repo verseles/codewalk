@@ -330,6 +330,73 @@ void main() {
   );
 
   testWidgets(
+    'a background command that is work of its own shows among the shells (#713)',
+    (tester) async {
+      final rig = await _mount(tester, shellPort: _FakeShellPort());
+      WorkItem work(
+        String id,
+        WorkKind kind, {
+        ItemId? tool,
+        WorkStatus status = WorkStatus.running,
+      }) => WorkItem(
+        id: WorkId(id),
+        owner: SessionOwner(rig.parent),
+        parent: rig.parent,
+        status: OpenValue.known(status),
+        completionScope: const OpenValue.known(CompletionScope.work),
+        title: 'title $id',
+        canStop: true,
+        kind: kind,
+        tool: tool,
+      );
+      void emit(WorkStatus status) => rig.handle.emit(
+        SessionLiveView(
+          session: rig.parent,
+          phase: SessionLivePhase.live,
+          state: liveState(
+            rig.parent,
+            work: [
+              work(
+                'cmd',
+                WorkKind.command,
+                tool: const ItemId('call_1'),
+                status: status,
+              ),
+              work('flow', WorkKind.workflow),
+            ],
+            items: [
+              _shellTool(
+                rig.parent,
+                'call_1',
+                shellStatus: ShellStatus.exited,
+                exitCode: 0,
+              ),
+            ],
+          ),
+        ),
+      );
+      emit(WorkStatus.running);
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('work-row-flow')), findsOneWidget);
+      expect(find.byKey(const ValueKey('work-row-cmd')), findsNothing);
+      await _openTab(tester, 'shells-active');
+      expect(find.byKey(const ValueKey('work-row-cmd')), findsOneWidget);
+      // The call that only started it is not listed as finished.
+      await _openTab(tester, 'shells-completed');
+      expect(find.byType(ListTile), findsNothing);
+
+      // Once it ends, its call is what stays.
+      emit(WorkStatus.completed);
+      await _settle(tester);
+      expect(find.byType(ListTile), findsOneWidget);
+      await _openTab(tester, 'shells-active');
+      expect(find.byKey(const ValueKey('work-row-cmd')), findsNothing);
+    },
+  );
+
+  testWidgets(
     'running shell opens cursor-paged redacted output dialog, handles truncation/404, and cancels read on dispose',
     (tester) async {
       final port = _FakeShellPort();

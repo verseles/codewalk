@@ -73,6 +73,16 @@ void main() {
         expect(running.status.known, WorkStatus.running);
         expect(running.canStop, isTrue);
         expect(running.child?.nativeId, taskId);
+        // It names the call shown in the timeline that started it (#713).
+        expect(running.tool, isNotNull);
+        expect(
+          capture
+              .replay('a')
+              .timeline
+              .whereType<ToolCall>()
+              .map((call) => call.id),
+          contains(running.tool),
+        );
         final stopped = capture.replay('a').work.single;
         expect(stopped.status.known, WorkStatus.cancelled);
         expect(stopped.canStop, isFalse);

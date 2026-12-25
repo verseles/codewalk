@@ -182,8 +182,11 @@ void main() {
       (await source
               .list(SessionQuery(parent: claudeTestRef(taskSessionId)))
               .result)
-          .items,
-      isEmpty,
+          .items
+          .single
+          .info
+          .ref,
+      claudeTestRef(taskAgentId),
     );
   });
 
@@ -658,6 +661,32 @@ void main() {
       expect(damaged['c']?.model, 'opus');
     },
   );
+
+  test('the sub-agents of a conversation are listed and read (#713)', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(harness, 'task');
+    final source = catalogFor(connectionFor(harness));
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final parent = claudeTestRef('0b099510-dc4b-4e81-865d-17741cd15af9');
+    final page = await source.list(SessionQuery(parent: parent)).result;
+    final child = page.items.single;
+    expect(child.info.ref, claudeTestRef('ab4a047b39a28f2a6'));
+    expect(child.info.title, 'Answer a question');
+    expect(child.info.lineage.parent, parent);
+    final read = await source.read(child.info.ref).result;
+    expect(read.info.lineage.parent, parent);
+    // It is no conversation of its own in the list.
+    final roots = await source.list(SessionQuery()).result;
+    expect(roots.items.single.info.ref, parent);
+    await expectLater(
+      source.read(claudeTestRef('gone')).result,
+      throwsA(isA<SessionCatalogException>()),
+    );
+  });
 
   test('saved catalog contains no commands, agents or skills', () async {
     final backend = FakeMetadataBackend();

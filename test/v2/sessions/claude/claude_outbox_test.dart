@@ -214,7 +214,7 @@ void main() {
   const session = SessionRef(
     HostId('host'),
     HarnessInstanceId('claude'),
-    'ses_one',
+    '00000000-0000-4000-8000-000000000001',
   );
   final profile = EndpointProfile(
     id: 'profile-a',

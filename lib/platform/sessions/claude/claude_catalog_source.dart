@@ -299,7 +299,6 @@ final class ClaudeCatalogSource
     SessionQuery? query,
     int? needed,
   }) async {
-    if (query?.parent != null) return const [];
     final directory = query?.project?.canonicalDirectory;
     final term = query?.search?.trim().toLowerCase();
     var limit = needed == null ? 64 : math.min(needed, 64);
@@ -361,6 +360,25 @@ final class ClaudeCatalogSource
           SessionCatalogFailure.invalidCursor,
         );
       }
+      if (query.parent case final parent?) {
+        final subagents = await _subagents(server);
+        final session = isClaudeSubagentId(parent.nativeId)
+            ? (await subagents.read(parent.nativeId))?.session
+            : parent.nativeId;
+        final children = session == null
+            ? const <ClaudeSubagent>[]
+            : await subagents.of(session);
+        final rows = [
+          for (final child in children)
+            if ((child.startedBy ?? child.session) == parent.nativeId)
+              _child(child, server),
+        ];
+        final end = math.min(offset + query.limit, rows.length);
+        return Page(
+          items: offset < end ? rows.sublist(offset, end) : const [],
+          nextCursor: end < rows.length ? '$end' : null,
+        );
+      }
       final snapshot = await _load();
       final rows = await _rows(
         snapshot,
@@ -378,10 +396,35 @@ final class ClaudeCatalogSource
     });
   });
 
+  Future<ClaudeSubagents> _subagents(ClaudeServer server) async {
+    await _ensureReady(server);
+    return ClaudeSubagents(
+      shell: server.runs.shell,
+      configRoot: claudeConfigRoot(server),
+    );
+  }
+
+  SessionSummary _child(ClaudeSubagent child, ClaudeServer server) {
+    final row = child.summary(
+      harness,
+      version: claudeVersion(server),
+      readAt: DateTime.now(),
+    );
+    server.data.subagents[child.id] = row;
+    return row;
+  }
+
   @override
   SessionReadTask read(SessionRef ref) => _Read(() async {
     final server = _server();
     return _guard(server, () async {
+      if (isClaudeSubagentId(ref.nativeId)) {
+        final child = await (await _subagents(server)).read(ref.nativeId);
+        if (child == null) {
+          throw const SessionCatalogException(SessionCatalogFailure.notFound);
+        }
+        return _child(child, server);
+      }
       final snapshot = await _load();
       final created =
           server.data.created[ref.nativeId] ?? snapshot.created[ref.nativeId];

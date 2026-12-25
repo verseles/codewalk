@@ -13,6 +13,9 @@ enum WorkStatus {
   unknown,
 }
 
+/// What a work item is; without one, a sub-agent when it has a child.
+enum WorkKind { agent, command, workflow, other }
+
 /// The scope of the observation, not a promise about another owner's execution.
 enum CompletionScope { work, child, session, sessionTree, notice, unknown }
 
@@ -35,6 +38,8 @@ final class WorkItem {
     this.startedAt,
     this.completedAt,
     this.canStop,
+    this.kind,
+    this.tool,
   });
 
   final WorkId id;
@@ -56,6 +61,12 @@ final class WorkItem {
 
   /// Whether the harness offers a stop action for this observed work item.
   final bool? canStop;
+
+  /// What it is, when the harness tells its work apart.
+  final WorkKind? kind;
+
+  /// The timeline call that started it, when the harness names it.
+  final ItemId? tool;
 }
 
 enum PlanStatus { pending, inProgress, completed, cancelled, unknown }

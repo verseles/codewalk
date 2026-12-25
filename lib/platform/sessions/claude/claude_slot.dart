@@ -88,6 +88,10 @@ final class ClaudeSlot {
 
   /// The Allow all of each open conversation, as last seen here.
   final _skipped = <SessionRef, bool>{};
+
+  Timer? _subagentTimer;
+  bool _followingSubagents = false;
+  final _subagentSizes = <SessionRef, int>{};
   final _settling = <SessionRef>{};
   final _retries = <SessionRef, Timer>{};
   final turnActions = <SessionRef>{};
@@ -297,11 +301,14 @@ final class ClaudeSlot {
       ref,
       directory:
           data.created[ref.nativeId]?.info.project?.canonicalDirectory ??
+          data.subagents[ref.nativeId]?.info.project?.canonicalDirectory ??
           listed?.directory,
-      title: listed?.title,
+      title: data.subagents[ref.nativeId]?.info.title ?? listed?.title,
       selection: choice?.selection,
       relaunch: choice?.pending ?? false,
+      parent: data.subagents[ref.nativeId]?.info.lineage.parent,
     );
+    if (isClaudeSubagentId(ref.nativeId)) _followSubagents();
     ensureGoalObserved(ref);
     if (permissionModes?.loaded == true) {
       // Its run may have been left skipping them, by an earlier run of the app
@@ -315,6 +322,48 @@ final class ClaudeSlot {
     // settle no retry remains.
     _scheduleSettle(ref, const Duration(seconds: 1));
     return handle;
+  }
+
+  /// A sub-agent writes only its own transcript: while one is open and at
+  /// work, its file is looked at every few seconds (#713).
+  void _followSubagents() {
+    if (_followingSubagents) return;
+    _followingSubagents = true;
+    _subagentTimer = Timer(const Duration(seconds: 4), () async {
+      final open = [
+        for (final ref in _watched)
+          if (isClaudeSubagentId(ref.nativeId)) ref,
+      ];
+      if (closed || open.isEmpty) {
+        _followingSubagents = false;
+        return;
+      }
+      for (final ref in open) {
+        if (!_current || !isLive(ref)) continue;
+        try {
+          final now = await ClaudeSubagents(
+            shell: server.runs.shell,
+            configRoot: claudeConfigRoot(server),
+          ).read(ref.nativeId);
+          if (now == null || closed || !_watched.contains(ref)) continue;
+          final before = _subagentSizes[ref];
+          // Without a word from Claude Code, one that went quiet is over.
+          final quiet = this.now().difference(now.modifiedAt).inMinutes >= 10;
+          final shown = await sessions.followSubagent(
+            ref,
+            running: now.finished != true && !quiet,
+            grown: before != now.size,
+          );
+          if (shown) _subagentSizes[ref] = now.size;
+        } on Object {
+          // The next look may reach it.
+        }
+      }
+      _followingSubagents = false;
+      if (!closed && _watched.any((ref) => isClaudeSubagentId(ref.nativeId))) {
+        _followSubagents();
+      }
+    });
   }
 
   bool isLive(SessionRef ref) =>
@@ -411,6 +460,7 @@ final class ClaudeSlot {
       _selections.remove(ref);
       _restored.remove(ref);
       _skipped.remove(ref);
+      _subagentSizes.remove(ref);
       _replies.removeWhere((key, _) => key.$1 == ref);
       _autoAttempted.removeWhere((key) => key.$1 == ref);
       turnActions.remove(ref);
@@ -923,6 +973,7 @@ final class ClaudeSlot {
     }
     _retries.clear();
     unawaited(terminals.close());
+    _subagentTimer?.cancel();
     permissionModes?.removeListener(_policyChanged);
     for (final handle in handles) {
       handle.detach();

@@ -1779,6 +1779,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | The model, effort and agent chosen in a Claude Code conversation are kept on the device (`cw2.claude.choices.<profile>`, 200 per server), and dropped when another model answered there since; the permission mode is not kept, so a restore never widens it, since Claude Code records no effort with a conversation (#717). A full model id is shown as the catalog entry whose `resolvedModel` it is. No new capability. |
 | 2026-12-25 | A Claude Code sub-agent's permission request is answered in the conversation it works for (#715): owned by the sub-agent, with that conversation as `origin`, and sent on the same run. `permission.reply` as before; no new capability. |
 | 2026-12-25 | Allow all runs Claude Code in its own `bypassPermissions` mode, except in Plan (#719, ADR-073 amended). It follows the existing local policy, is not a mode the user picks, and falls back to the app's answers where refused. Harnesses without an equivalent keep those answers. No new capability. |
+| 2026-12-25 | Claude Code sub-agents are listed and read from `subagents/agent-*.jsonl` and `.meta.json`, with their lineage (#713). `WorkItem` gains the optional neutral `kind` and `tool`; harnesses that leave them empty look as before. A roster may open a sub-agent of a sub-agent, checked through its ancestors. Ultracode has no documented signal and is not shown. |
 
 ---
 
