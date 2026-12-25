@@ -359,9 +359,16 @@ def smoke(archive_path, evidence):
             # sits near the top, so the check does not depend on the fold.
             # A build older than the latest release (any branch, once another one
             # is published) shows its notice on top, which moves the list down.
-            if locate(capture(window, snapshot), "Update available") is not None:
-                click(window, "Dismiss")
-                report["checks"].append("update-notice-dismissed")
+            # The list may still be on its way, so look until it shows without it.
+            deadline = time.monotonic() + 45
+            while time.monotonic() < deadline:
+                words = capture(window, snapshot)
+                if locate(words, "Update available") is not None:
+                    click(window, "Dismiss")
+                    report["checks"].append("update-notice-dismissed")
+                elif locate(words, "Appearance") is not None:
+                    break
+                time.sleep(0.5)
             expect(window, ["Appearance", "Provider quotas"], "10-compact-list", absent=["Visual style"])
             click(window, "Appearance")
             expect(window, ["Dark", "Light"], "11-compact-appearance", absent=["App Logs", "Shortcuts", "Visual style", "Refined"])

@@ -27,6 +27,14 @@ abstract interface class ProviderQuotaSource {
   void close();
 }
 
+/// A source that also hears of its limits between two reads (#726).
+abstract interface class LiveProviderQuotaSource
+    implements ProviderQuotaSource {
+  /// The windows heard of, some of the service's only. They bring the numbers
+  /// of a read up to date and never stand in for one.
+  Stream<ProviderQuotaReport> get live;
+}
+
 abstract interface class ProviderQuotaTask {
   /// Completes with the fetch, or with [ProviderQuotaCancelled] after
   /// [cancel].

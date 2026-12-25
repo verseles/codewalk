@@ -552,13 +552,77 @@ class ProviderQuotaController extends ChangeNotifier {
     _bound = profile;
   }
 
+  StreamSubscription<ProviderQuotaReport>? _live;
+
+  void _closeSource() {
+    unawaited(_live?.cancel());
+    _live = null;
+    _source?.close();
+  }
+
+  /// Brings the numbers of the last read up to date with those a conversation
+  /// heard since (#726). A window that renews at another time than the one still
+  /// running tells of another account: nothing of it is taken.
+  void _heard(ProviderQuotaReport heard) {
+    final bound = _bound;
+    final shown = _view.reports[heard.provider];
+    if (_disposed ||
+        bound == null ||
+        shown == null ||
+        shown.status != ProviderQuotaStatus.ok ||
+        shown.accountSource != heard.accountSource ||
+        !heard.observedAt.isAfter(shown.observedAt) ||
+        !enabled(bound.id).contains(heard.provider)) {
+      return;
+    }
+    final pairs = {
+      for (final window in shown.windows)
+        window: ?heard.windows.where((w) => _same(window, w)).firstOrNull,
+    };
+    if (pairs.isEmpty ||
+        !pairs.entries.every((pair) => _renews(pair.key, pair.value))) {
+      return;
+    }
+    final windows = [for (final w in shown.windows) pairs[w] ?? w];
+    final report = ProviderQuotaReport(
+      provider: shown.provider,
+      status: shown.status,
+      observedAt: heard.observedAt,
+      windows: windows,
+      modelProviderIds: shown.modelProviderIds,
+      accountSource: shown.accountSource,
+    );
+    _view = ProviderQuotaView(
+      loading: _view.loading,
+      availability: _view.availability,
+      fetchedAt: _view.fetchedAt,
+      reports: {..._view.reports, report.provider: report},
+      lastOk: _lastOkWith([report], enabled(bound.id)),
+    );
+    notifyListeners();
+  }
+
+  static bool _same(ProviderQuotaWindow shown, ProviderQuotaWindow heard) =>
+      shown.kind == heard.kind &&
+      shown.length == heard.length &&
+      shown.scope == heard.scope;
+
+  bool _renews(ProviderQuotaWindow shown, ProviderQuotaWindow heard) {
+    final before = shown.resetsAt;
+    final after = heard.resetsAt;
+    return before == null ||
+        !before.isAfter(_now()) ||
+        after != null &&
+            after.difference(before).abs() < const Duration(minutes: 5);
+  }
+
   void _drop() {
     _generation++;
     _task?.cancel();
     _task = null;
     _taskFor = null;
     _starting = null;
-    _source?.close();
+    _closeSource();
     _source = null;
     _sourceCredential = null;
     _bound = null;
@@ -625,7 +689,7 @@ class ProviderQuotaController extends ChangeNotifier {
     final credential = hosts.credentialFor(profile);
     if (credential == null) {
       // Waiting for a credential: its return, even the same one, reads again.
-      _source?.close();
+      _closeSource();
       _source = null;
       _sourceCredential = null;
       _view = ProviderQuotaView(
@@ -642,12 +706,15 @@ class ProviderQuotaController extends ChangeNotifier {
     }
     // A repaired or replaced server credential gets a new source.
     if (_source != null && !credential.matches(_sourceCredential)) {
-      _source!.close();
+      _closeSource();
       _source = null;
     }
     if (_source == null) {
       _source = _factory?.call(profile, credential);
       _sourceCredential = credential;
+      if (_source case final LiveProviderQuotaSource live) {
+        _live = live.live.listen(_heard);
+      }
     }
     final source = _source;
     if (source == null) {

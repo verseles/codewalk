@@ -88,6 +88,8 @@ mixin ClaudeSessionEngine {
   /// Whether the user wants nothing asked in [ref] (#719).
   bool Function(SessionRef ref)? skipPermissions;
 
+  void Function(RateLimitEvent event)? onLimits;
+
   ClaudeInitialize? lastCatalog;
 
   /// The catalog the last initialize answered on this server, used when a
@@ -699,6 +701,10 @@ mixin ClaudeSessionEngine {
           unawaited(sendInterruptNow(ref, watch));
         }
       }
+    }
+    // An old line of its log tells what was used then.
+    if (frame is RateLimitEvent && (watch.catchupBoundary ?? 0) <= 0) {
+      onLimits?.call(frame);
     }
     if (frame is ControlAnswer) {
       watch.refusals.remove(frame.requestId);

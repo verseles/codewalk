@@ -105,6 +105,14 @@ final class FakeSource implements ProviderQuotaSource {
   void close() => closed = true;
 }
 
+final class _LiveSource extends FakeSource implements LiveProviderQuotaSource {
+  _LiveSource(super.profileId);
+  // ignore: close_sinks
+  final heard = StreamController<ProviderQuotaReport>.broadcast(sync: true);
+  @override
+  Stream<ProviderQuotaReport> get live => heard.stream;
+}
+
 final class _GatedSource extends FakeSource {
   _GatedSource(super.profileId, this.detection);
   final Future<ProviderDetection> Function() detection;
@@ -229,6 +237,97 @@ void main() {
     expect(source.tasks, hasLength(2));
     lease.close();
     quotas.dispose();
+  });
+
+  test('a read is kept up to date with what is heard since (#726)', () async {
+    late _LiveSource source;
+    final quotas = ProviderQuotaController(
+      hosts: hosts,
+      store: store,
+      factory: (profile, _) => source = _LiveSource(profile.id),
+      now: () => now,
+      foreground: () => true,
+    );
+    final renews = now.add(const Duration(hours: 2));
+    ProviderQuotaWindow session(num used, DateTime at) => ProviderQuotaWindow(
+      kind: QuotaWindowKind.rolling,
+      length: const Duration(hours: 5),
+      usedPercent: used,
+      resetsAt: at,
+    );
+    ProviderQuotaReport report(
+      List<ProviderQuotaWindow> windows, {
+      required DateTime at,
+    }) => ProviderQuotaReport(
+      provider: QuotaProvider.anthropic,
+      status: ProviderQuotaStatus.ok,
+      observedAt: at,
+      windows: windows,
+      accountSource: ProviderQuotaAccountSource.claudeCode,
+    );
+    void hear(num used, DateTime renews, {int after = 1}) => source.heard.add(
+      report([session(used, renews)], at: now.add(Duration(minutes: after))),
+    );
+    List<num?> shown() => [
+      for (final window
+          in quotas
+                  .view('server-aaaa')
+                  ?.reports[QuotaProvider.anthropic]
+                  ?.windows ??
+              const <ProviderQuotaWindow>[])
+        window.usedPercent,
+    ];
+    await quotas.setEnabled('server-aaaa', QuotaProvider.anthropic, true);
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    hear(9, renews);
+    expect(shown(), isEmpty, reason: 'it never stands in for a read');
+    source.tasks.single.completer.complete(
+      ProviderQuotaFetch(
+        availability: ProviderLoginAvailability.available,
+        fetchedAt: now,
+        reports: [
+          report([
+            session(10, renews),
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.weekly,
+              usedPercent: 20,
+              resetsAt: now.add(const Duration(days: 5)),
+            ),
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.weekly,
+              scope: 'Opus',
+              usedPercent: 40,
+            ),
+          ], at: now),
+        ],
+      ),
+    );
+    await settle();
+    expect(shown(), [10, 20, 40]);
+    hear(12, renews.add(const Duration(seconds: 1)));
+    expect(shown(), [12, 20, 40]);
+    hear(5, renews, after: 0);
+    expect(shown(), [12, 20, 40], reason: 'older than what is shown');
+    hear(80, renews.add(const Duration(hours: 1)), after: 2);
+    expect(shown(), [12, 20, 40], reason: 'renews at another time');
+    now = renews.add(const Duration(minutes: 1));
+    source.heard.add(
+      report([
+        session(3, renews.add(const Duration(hours: 5))),
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.weekly,
+          usedPercent: 90,
+          resetsAt: now.add(const Duration(days: 1)),
+        ),
+      ], at: now.add(const Duration(seconds: 1))),
+    );
+    expect(shown(), [12, 20, 40], reason: 'the week is another account\'s');
+    hear(1, renews.add(const Duration(hours: 5)));
+    expect(shown(), [1, 20, 40], reason: 'the shown window is over');
+    lease.close();
+    quotas.dispose();
+    expect(source.heard.hasListener, isFalse);
   });
 
   test('choices are stored per server; Claude needs no warning', () async {

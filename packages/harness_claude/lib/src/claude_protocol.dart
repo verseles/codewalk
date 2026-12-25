@@ -28,6 +28,8 @@ sealed class ClaudeFrame {
           final subtype? => SystemNotice._(decoded, subtype),
           null => Unknown(decoded, 'system'),
         };
+      case 'rate_limit_event':
+        return RateLimitEvent._(decoded);
       case 'stream_event':
         final event = object(decoded['event']);
         final kind = nonempty(event['type']);
@@ -94,6 +96,44 @@ final class SystemStatus extends ClaudeFrame {
   String? get status => nonempty(_json['status']);
   String? get permissionMode => nonempty(_json['permissionMode']);
 }
+
+/// How much of the plan's limits is used, told when it changes (#726).
+final class RateLimitEvent extends ClaudeFrame {
+  const RateLimitEvent._(ClaudeJson raw) : super(raw, 'rate_limit_event');
+
+  ClaudeJson get _info => object(_json['rate_limit_info']);
+
+  /// Whether the limit stopped the turn.
+  bool get rejected => _info['status'] == 'rejected';
+
+  /// When the limit that matters now renews.
+  DateTime? get resetsAt => _epoch(_info['resetsAt']);
+
+  /// The five hours and the week of the whole plan, those the event tells.
+  ({ClaudeLimit? session, ClaudeLimit? week}) get limits {
+    final windows = object(_info['unifiedWindows']);
+    ClaudeLimit? read(String name) {
+      final window = object(windows[name]);
+      final used = window['utilization'];
+      return used is num && used >= 0 && used <= 10
+          ? (
+              // Two decimals of a fraction, without its binary dust.
+              usedPercent: (used * 1000).round() / 10,
+              resetsAt: _epoch(window['resetsAt']),
+            )
+          : null;
+    }
+
+    return (session: read('five_hour'), week: read('seven_day'));
+  }
+
+  static DateTime? _epoch(Object? seconds) =>
+      seconds is int && seconds > 0 && seconds < 100000000000
+      ? DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true)
+      : null;
+}
+
+typedef ClaudeLimit = ({num usedPercent, DateTime? resetsAt});
 
 final class SystemNotice extends ClaudeFrame {
   const SystemNotice._(ClaudeJson raw, this.subtype) : super(raw, 'system');

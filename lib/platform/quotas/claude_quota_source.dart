@@ -11,7 +11,7 @@ import 'provider_quota_readers.dart';
 /// The plan limits of the account a Claude Code server is signed in to, as
 /// that Claude Code's own `/usage` tells them over the server's connection:
 /// no login leaves the server.
-final class ClaudeQuotaSource implements ProviderQuotaSource {
+final class ClaudeQuotaSource implements LiveProviderQuotaSource {
   ClaudeQuotaSource(
     EndpointProfile profile,
     EndpointCredential credential, {
@@ -39,6 +39,42 @@ final class ClaudeQuotaSource implements ProviderQuotaSource {
   final DateTime Function() _now;
   final Duration deadline;
   bool _closed = false;
+
+  static ProviderQuotaReport _report(
+    ProviderQuotaStatus status,
+    DateTime at,
+    List<ProviderQuotaWindow> windows,
+  ) => ProviderQuotaReport(
+    provider: QuotaProvider.anthropic,
+    status: status,
+    observedAt: at,
+    windows: windows,
+    modelProviderIds: const [claudeProvider],
+    accountSource: ProviderQuotaAccountSource.claudeCode,
+  );
+
+  /// What the conversations followed here hear as they work.
+  @override
+  Stream<ProviderQuotaReport> get live =>
+      _lease?.server.data.limits.stream.map((event) {
+        final (:session, :week) = event.limits;
+        return _report(ProviderQuotaStatus.ok, _now(), [
+          if (session != null)
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.rolling,
+              length: const Duration(hours: 5),
+              usedPercent: session.usedPercent,
+              resetsAt: session.resetsAt,
+            ),
+          if (week != null)
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.weekly,
+              usedPercent: week.usedPercent,
+              resetsAt: week.resetsAt,
+            ),
+        ]);
+      }) ??
+      const Stream.empty();
 
   @override
   Future<ProviderDetection> detect() async {
@@ -83,14 +119,7 @@ final class ClaudeQuotaSource implements ProviderQuotaSource {
     ProviderQuotaReport report(
       ProviderQuotaStatus status, [
       List<ProviderQuotaWindow> windows = const [],
-    ]) => ProviderQuotaReport(
-      provider: QuotaProvider.anthropic,
-      status: status,
-      observedAt: _now(),
-      windows: windows,
-      modelProviderIds: const [claudeProvider],
-      accountSource: ProviderQuotaAccountSource.claudeCode,
-    );
+    ]) => _report(status, _now(), windows);
     if (!enabled.contains(QuotaProvider.anthropic)) return fetch();
     if (stillEnabled != null) {
       final still = await stillEnabled(QuotaProvider.anthropic);

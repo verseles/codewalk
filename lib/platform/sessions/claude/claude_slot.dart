@@ -146,6 +146,9 @@ final class ClaudeSlot {
       },
       now: now,
       skipPermissions: _skips,
+      onLimits: (event) {
+        if (_current) data.limits.add(event);
+      },
     );
     data.liveSessions = sessions;
     if (payloads case final store?) {

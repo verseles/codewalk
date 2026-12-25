@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -49,6 +50,11 @@ final class ClaudeLiveData {
       // The current process can still use the catalog.
     }
   }
+
+  /// What the runs followed here tell of the account's limits (#726).
+  // It lives as long as the app does.
+  // ignore: close_sinks
+  final limits = StreamController<RateLimitEvent>.broadcast(sync: true);
 
   late final choices = ClaudeChoices(store: catalogStore, key: choicesKey);
 

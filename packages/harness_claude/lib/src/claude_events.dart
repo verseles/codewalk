@@ -31,6 +31,10 @@ final class ClaudeEvents {
   String? _activeCommand;
   bool _busy = false;
   final _seenFrames = <String>{};
+
+  /// The plan's limit that stops the turns until it renews.
+  ({DateTime? until})? _limited;
+
   final _receipts = <String, ({String state, DeliveryState delivery})>{};
   final _inputs = <String, _StoredInput>{};
   final _replayedInputs = <String, _StoredInput>{};
@@ -126,6 +130,8 @@ final class ClaudeEvents {
         _result(frame, p, events);
       case PermissionRequest():
         _open(frame, p, events);
+      case RateLimitEvent():
+        _limited = frame.rejected ? (until: frame.resetsAt) : null;
       case ControlCancel():
         _resolve(frame.requestId, p, events, cancelled: true);
       case ControlAnswer():
@@ -585,9 +591,19 @@ final class ClaudeEvents {
       OutcomeKind.failed => ItemStatus.failed,
       OutcomeKind.succeeded => ItemStatus.completed,
     };
+    // Told only when it changes: it holds for the next turns until it renews.
+    final until = _limited?.until;
+    if (kind == OutcomeKind.succeeded ||
+        (until != null && !until.isAfter(p.writtenAt ?? p.receivedAt))) {
+      _limited = null;
+    }
+    final limited = _limited;
     final error = kind == OutcomeKind.failed
         ? ErrorInfo(
-            kind: const OpenValue.known(ErrorKind.provider),
+            kind: OpenValue.known(
+              limited == null ? ErrorKind.provider : ErrorKind.quota,
+            ),
+            retryAt: limited?.until,
             rawType: safeText(frame.subtype, 200),
             rawMessage: safeText(
               frame.errors.isNotEmpty

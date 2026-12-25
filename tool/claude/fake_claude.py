@@ -573,6 +573,11 @@ class FakeSession:
         stop_reason: str | None,
         text: str | None,
     ) -> None:
+        limits = os.environ.get("FAKE_CLAUDE_LIMITS")
+        if limits:
+            self.emit_written(
+                {"type": "rate_limit_event", "rate_limit_info": json.loads(limits)}
+            )
         command = self.current_command
         model_usage = {
             self.model: {

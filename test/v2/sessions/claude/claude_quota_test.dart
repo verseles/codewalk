@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:codewalk/platform/quotas/claude_quota_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_claude/harness_claude.dart';
 
 import 'claude_rig.dart';
 import 'claude_target.dart';
@@ -13,10 +14,11 @@ void main() {
     () async {
       final target = await FakeClaudeTarget.start();
       addTearDown(target.stop);
+      final servers = serversOf(target);
       final source = ClaudeQuotaSource(
         claudeProfile,
         claudeCredential,
-        servers: serversOf(target),
+        servers: servers,
       );
       addTearDown(source.close);
       expect(
@@ -41,6 +43,22 @@ echo '{"type":"assistant","usage_report":{"rate_limits":{"limits":[{"kind":"sess
       expect(report.accountSource, ProviderQuotaAccountSource.claudeCode);
       expect(report.modelProviderIds, contains('anthropic'));
       expect(report.windows.single.usedPercent, 37);
+      // What a conversation hears of the same account (#726).
+      final lease = servers.acquire(claudeProfile, claudeCredential);
+      addTearDown(lease.release);
+      final heard = source.live.first;
+      lease.server.data.limits.add(
+        ClaudeFrame.parse(
+              '{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":'
+              '{"five_hour":{"utilization":0.4,"resetsAt":1798239600}}}}',
+            )
+            as RateLimitEvent,
+      );
+      final live = await heard;
+      expect(live.accountSource, report.accountSource);
+      expect(live.windows.single.kind, report.windows.single.kind);
+      expect(live.windows.single.length, report.windows.single.length);
+      expect(live.windows.single.usedPercent, 40);
       File(path).writeAsStringSync('#!/bin/sh\nexit 127\n');
       final missing = (await source.read(providers).result).reports.single;
       expect(missing.status, ProviderQuotaStatus.unsupportedLogin);

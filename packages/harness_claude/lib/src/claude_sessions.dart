@@ -37,6 +37,7 @@ final class ClaudeSessions {
     Duration runCheckInterval = const Duration(seconds: 5),
     bool startTimers = true,
     bool Function(SessionRef ref)? skipPermissions,
+    void Function(RateLimitEvent event)? onLimits,
   }) : _core = ClaudeSessionsCore(
          runs: runs,
          harness: harness,
@@ -59,7 +60,9 @@ final class ClaudeSessions {
          runCheckInterval: runCheckInterval,
          startTimers: startTimers,
        ) {
-    _core.skipPermissions = skipPermissions;
+    _core
+      ..skipPermissions = skipPermissions
+      ..onLimits = onLimits;
   }
 
   final ClaudeSessionsCore _core;
