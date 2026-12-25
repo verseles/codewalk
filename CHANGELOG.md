@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.85.0 - 2026-12-25
+
+> 📣 You can now open the conversation of a Claude Code sub-agent and follow what it does.
+
+### Claude Code
+
+- **Sub-agents:** tap a sub-agent in the activity list, or its call in the conversation, to read its whole conversation, including those started by other sub-agents. It is read only and updates while the sub-agent works.
+- **Background commands** now show under Shells in the activity list, and workflows have their own icon. Before, both looked like sub-agents.
+
 ## v2.84.0 - 2026-12-25
 
 > 📣 With Allow all on, Claude Code no longer asks for permission, even with the app closed.
