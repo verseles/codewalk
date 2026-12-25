@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.69.0 - 2026-12-25
+
+> 📣 Answer your agent straight from the notification on Android.
+
+### Notifications
+
+- **Refuse** a request without opening the app, even with the phone locked.
+- **Allow once** appears only when the notification shows the whole request, and asks you to unlock first.
+- **Simple questions** can be answered right there, by typing or picking an option.
+- CodeWalk reads the request again before sending anything. If it changed or was already answered, nothing is sent and it tells you.
+
 ## v2.68.0 - 2026-12-25
 
 > 📣 Give a conversation its own Git worktree, so its changes stay apart from your folder.
