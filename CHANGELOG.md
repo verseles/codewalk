@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.87.0 - 2026-12-25
+
+> 📣 See what an update brings and install it right from its notice, already downloaded when you are on Wi-Fi.
+
+### Updates
+
+- **Two buttons in the notice:** What's new shows the notes of every version since yours, and Install updates at once, without going to Settings. The notice stays until you answer it.
+- **Ready to install on Android:** with automatic checks on, a new version is downloaded and verified in the background on Wi-Fi without a data limit, so Install only has to install it.
+
 ## v2.86.0 - 2026-12-25
 
 > 📣 Your last message stays in sight at the top of the conversation while you read a long answer.
