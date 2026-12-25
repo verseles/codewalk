@@ -3809,5 +3809,9 @@
   "pushRefused": "Il server ha rifiutato di registrare questo telefono",
   "pushNone": "Nessuno dei tuoi server può inviarle",
   "pushApps": "App che possono riceverle",
-  "pushLimitAndroid": "Con CodeWalk chiuso arrivano solo dai server elencati in Sperimentale e possono tardare o non arrivare."
+  "pushLimitAndroid": "Con CodeWalk chiuso arrivano solo dai server elencati in Sperimentale e possono tardare o non arrivare.",
+  "agentInstructionsTitle": "Insegna CodeWalk al tuo agente",
+  "agentInstructionsDescription": "Il suo file di istruzioni dirà come usare diagrammi, link ai file, pulsanti di risposta e altro. Invia di nuovo la richiesta più avanti per aggiornarlo.",
+  "agentInstructionsWrite": "Scrivi richiesta",
+  "agentInstructionsCopy": "Copia richiesta"
 }

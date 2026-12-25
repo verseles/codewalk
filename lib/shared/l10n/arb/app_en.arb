@@ -6776,5 +6776,21 @@
   "pushLimitAndroid": "With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.",
   "@pushLimitAndroid": {
     "description": "When notifications arrive with this setting on"
+  },
+  "agentInstructionsTitle": "Teach your agent about CodeWalk",
+  "@agentInstructionsTitle": {
+    "description": "Settings > About: the card that asks the agent to write the CodeWalk rules in its own instructions file"
+  },
+  "agentInstructionsDescription": "Its instructions file then says how to use diagrams, file links, reply buttons and more. Send the request again later to update it.",
+  "@agentInstructionsDescription": {
+    "description": "What the request does"
+  },
+  "agentInstructionsWrite": "Write request",
+  "@agentInstructionsWrite": {
+    "description": "Writes the request in a new conversation without sending it"
+  },
+  "agentInstructionsCopy": "Copy request",
+  "@agentInstructionsCopy": {
+    "description": "Copies the request"
   }
 }

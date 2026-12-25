@@ -9783,6 +9783,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.'**
   String get pushLimitAndroid;
+
+  /// Settings > About: the card that asks the agent to write the CodeWalk rules in its own instructions file
+  ///
+  /// In en, this message translates to:
+  /// **'Teach your agent about CodeWalk'**
+  String get agentInstructionsTitle;
+
+  /// What the request does
+  ///
+  /// In en, this message translates to:
+  /// **'Its instructions file then says how to use diagrams, file links, reply buttons and more. Send the request again later to update it.'**
+  String get agentInstructionsDescription;
+
+  /// Writes the request in a new conversation without sending it
+  ///
+  /// In en, this message translates to:
+  /// **'Write request'**
+  String get agentInstructionsWrite;
+
+  /// Copies the request
+  ///
+  /// In en, this message translates to:
+  /// **'Copy request'**
+  String get agentInstructionsCopy;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

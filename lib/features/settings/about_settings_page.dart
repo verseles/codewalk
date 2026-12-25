@@ -2,14 +2,18 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../shared/agent/agent_instructions.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/releases/linux_update.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../sessions/sessions_controller.dart';
+import '../sessions/workspace_draft_page.dart';
 import 'apk_update_controller.dart';
 import 'linux_update_controller.dart';
 import 'release_news_card.dart';
@@ -109,6 +113,8 @@ class AboutSettingsPage extends StatelessWidget {
                 leading: const Icon(Symbols.history),
                 onTap: onHistory,
               ),
+            const SizedBox(height: 12),
+            const _AgentInstructionsCard(),
             Padding(
               padding: const EdgeInsets.only(top: 20, bottom: 8),
               child: Text(
@@ -131,6 +137,78 @@ class AboutSettingsPage extends StatelessWidget {
               subtitle: Text(l.settingsAboutOurGroup),
               trailing: const Icon(Symbols.open_in_new),
               onTap: () => unawaited(_launch(context, telegramUri)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks the user's agent to write down what CodeWalk shows (#702). The request
+/// is only written, in a new conversation, for the user to read and send.
+class _AgentInstructionsCard extends StatelessWidget {
+  const _AgentInstructionsCard();
+
+  Future<void> _write(BuildContext context) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final copied = context.v2L10n.commonCopiedToClipboard;
+    if (await openWorkspaceDraftWith(context, agentInstructionsRequest)) return;
+    // The draft is on its way out, say: the request is not lost.
+    await Clipboard.setData(
+      const ClipboardData(text: agentInstructionsRequest),
+    );
+    showAppSnackBar(messenger, copied);
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final copied = context.v2L10n.commonCopiedToClipboard;
+    await Clipboard.setData(
+      const ClipboardData(text: agentInstructionsRequest),
+    );
+    showAppSnackBar(messenger, copied);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.v2L10n;
+    final theme = Theme.of(context);
+    final catalog = context.watch<SessionsController?>();
+    return Card(
+      key: const ValueKey('about_agent_instructions'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.agentInstructionsTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              l.agentInstructionsDescription,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (catalog != null && canOpenWorkspaceDraft(catalog))
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('about_agent_instructions_write'),
+                    onPressed: () => unawaited(_write(context)),
+                    icon: const Icon(Symbols.edit_square),
+                    label: Text(l.agentInstructionsWrite),
+                  ),
+                OutlinedButton.icon(
+                  key: const ValueKey('about_agent_instructions_copy'),
+                  onPressed: () => unawaited(_copy(context)),
+                  icon: const Icon(Symbols.content_copy),
+                  label: Text(l.agentInstructionsCopy),
+                ),
+              ],
             ),
           ],
         ),

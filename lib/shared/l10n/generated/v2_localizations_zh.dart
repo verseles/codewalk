@@ -5334,4 +5334,17 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get pushLimitAndroid => 'CodeWalk 关闭时，通知仅来自“实验性”中列出的服务器，可能延迟或无法送达。';
+
+  @override
+  String get agentInstructionsTitle => '让你的智能体了解 CodeWalk';
+
+  @override
+  String get agentInstructionsDescription =>
+      '它的指令文件会说明如何使用图表、文件链接、回复按钮等。以后再次发送该请求即可更新。';
+
+  @override
+  String get agentInstructionsWrite => '撰写请求';
+
+  @override
+  String get agentInstructionsCopy => '复制请求';
 }

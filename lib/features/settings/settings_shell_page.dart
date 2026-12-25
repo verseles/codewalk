@@ -422,7 +422,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     );
     final about = matches(
       l.settingsAboutTitle,
-      '${l.settingsAboutDescription} ${l.aboutGitHub} ${l.aboutTelegram}',
+      '${l.settingsAboutDescription} ${l.aboutGitHub} ${l.aboutTelegram} '
+      '${l.agentInstructionsTitle}',
       l.settingsGroupHelp,
     );
     final experimental = matches(

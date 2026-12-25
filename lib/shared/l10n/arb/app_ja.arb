@@ -3809,5 +3809,9 @@
   "pushRefused": "サーバーがこの電話の登録を拒否しました",
   "pushNone": "送信できるサーバーがありません",
   "pushApps": "受信できるアプリ",
-  "pushLimitAndroid": "CodeWalk を閉じている間は、「実験的機能」に表示されたサーバーからのみ届き、遅れたり届かなかったりすることがあります。"
+  "pushLimitAndroid": "CodeWalk を閉じている間は、「実験的機能」に表示されたサーバーからのみ届き、遅れたり届かなかったりすることがあります。",
+  "agentInstructionsTitle": "エージェントに CodeWalk を教える",
+  "agentInstructionsDescription": "エージェントの指示ファイルに、図、ファイルリンク、返信ボタンなどの使い方が書き込まれます。後でもう一度依頼を送ると更新できます。",
+  "agentInstructionsWrite": "依頼を書く",
+  "agentInstructionsCopy": "依頼をコピー"
 }

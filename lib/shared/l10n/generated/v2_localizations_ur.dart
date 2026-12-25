@@ -5668,4 +5668,17 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'CodeWalk بند ہونے پر یہ صرف تجرباتی میں درج سرورز سے آتی ہیں، اور دیر سے آ سکتی ہیں یا نہیں بھی آ سکتیں۔';
+
+  @override
+  String get agentInstructionsTitle => 'اپنے ایجنٹ کو CodeWalk سکھائیں';
+
+  @override
+  String get agentInstructionsDescription =>
+      'اس کی ہدایات کی فائل بتائے گی کہ خاکے، فائل لنکس، جواب کے بٹن وغیرہ کیسے استعمال کریں۔ اپ ڈیٹ کرنے کے لیے بعد میں درخواست دوبارہ بھیجیں۔';
+
+  @override
+  String get agentInstructionsWrite => 'درخواست لکھیں';
+
+  @override
+  String get agentInstructionsCopy => 'درخواست کاپی کریں';
 }

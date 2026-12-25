@@ -258,6 +258,33 @@ class WorkspaceDraftController extends ChangeNotifier {
     await _restoreDraft(key, carry: carry);
   }
 
+  /// Opens the draft with [text] after what is written there already. False
+  /// when it was not written: the draft is on its way out, or another one took
+  /// its place meanwhile.
+  Future<bool> openDraftWith(String text) async {
+    if (sending || worktree.preparing(_currentKey)) return false;
+    final opening = openDraft();
+    final generation = _restoreGeneration;
+    final key = _currentKey;
+    await opening;
+    if (_disposed ||
+        generation != _restoreGeneration ||
+        key != _currentKey ||
+        !isDraftActive ||
+        sending ||
+        (key != null && _store.isUnreadable(key))) {
+      return false;
+    }
+    if (draft.text.contains(text)) return true;
+    final kept = draft.text.trimRight();
+    final next = kept.isEmpty ? text : '$kept\n\n$text';
+    draft.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    return true;
+  }
+
   void exitDraft() {
     if (_disposed) return;
     _intent++;

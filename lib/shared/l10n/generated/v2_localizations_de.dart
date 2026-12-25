@@ -5785,4 +5785,17 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'Bei geschlossenem CodeWalk kommen sie nur von den unter Experimentell aufgeführten Servern und können sich verspäten oder ausbleiben.';
+
+  @override
+  String get agentInstructionsTitle => 'Bring deinem Agenten CodeWalk bei';
+
+  @override
+  String get agentInstructionsDescription =>
+      'Seine Anweisungsdatei erklärt dann, wie er Diagramme, Dateilinks, Antwortknöpfe und mehr nutzt. Sende die Anfrage später erneut, um sie zu aktualisieren.';
+
+  @override
+  String get agentInstructionsWrite => 'Anfrage schreiben';
+
+  @override
+  String get agentInstructionsCopy => 'Anfrage kopieren';
 }

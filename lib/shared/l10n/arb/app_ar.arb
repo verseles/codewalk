@@ -3808,5 +3808,9 @@
   "pushRefused": "رفض الخادم تسجيل هذا الهاتف",
   "pushNone": "لا يستطيع أي من خوادمك إرسالها",
   "pushApps": "تطبيقات يمكنها استقبالها",
-  "pushLimitAndroid": "عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل."
+  "pushLimitAndroid": "عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل.",
+  "agentInstructionsTitle": "عرّف وكيلك على CodeWalk",
+  "agentInstructionsDescription": "سيوضح ملف تعليماته كيفية استخدام المخططات وروابط الملفات وأزرار الرد وغيرها. أرسل الطلب مرة أخرى لاحقًا لتحديثه.",
+  "agentInstructionsWrite": "كتابة الطلب",
+  "agentInstructionsCopy": "نسخ الطلب"
 }

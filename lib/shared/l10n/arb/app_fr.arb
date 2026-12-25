@@ -3809,5 +3809,9 @@
   "pushRefused": "Le serveur a refusé d’enregistrer ce téléphone",
   "pushNone": "Aucun de vos serveurs ne peut les envoyer",
   "pushApps": "Applications pouvant les recevoir",
-  "pushLimitAndroid": "Quand CodeWalk est fermé, elles ne viennent que des serveurs indiqués dans Expérimental et peuvent tarder ou ne pas arriver."
+  "pushLimitAndroid": "Quand CodeWalk est fermé, elles ne viennent que des serveurs indiqués dans Expérimental et peuvent tarder ou ne pas arriver.",
+  "agentInstructionsTitle": "Apprenez CodeWalk à votre agent",
+  "agentInstructionsDescription": "Son fichier d''instructions indique alors comment utiliser les diagrammes, les liens de fichiers, les boutons de réponse et plus encore. Renvoyez la demande plus tard pour le mettre à jour.",
+  "agentInstructionsWrite": "Écrire la demande",
+  "agentInstructionsCopy": "Copier la demande"
 }

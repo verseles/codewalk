@@ -48,12 +48,22 @@ bool canOpenWorkspaceDraft(SessionsController catalog) =>
 
 /// Starts locally: no create is sent by this navigation or by opening a drawer.
 void openWorkspaceDraft(BuildContext context) {
+  final controller = _toDraft(context);
+  if (controller != null) unawaited(controller.openDraft());
+}
+
+/// The same, with [text] written in it for the user to read and send; false
+/// when it was not written.
+Future<bool> openWorkspaceDraftWith(BuildContext context, String text) async =>
+    await _toDraft(context)?.openDraftWith(text) ?? false;
+
+WorkspaceDraftController? _toDraft(BuildContext context) {
   final controller = context.read<WorkspaceDraftController?>();
-  if (controller == null) return;
+  if (controller == null) return null;
   context.read<SessionTabsController?>()?.takeLaunchTab();
   Scaffold.maybeOf(context)?.closeDrawer();
   context.go('/sessions');
-  unawaited(controller.openDraft());
+  return controller;
 }
 
 class WorkspaceDraftPage extends StatefulWidget {

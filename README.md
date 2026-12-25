@@ -213,34 +213,23 @@ iOS, session export, pasting or dropping files into the composer, searching insi
 
 ## Tell Your Agent What CodeWalk Shows
 
-Agents don't know that CodeWalk draws diagrams, opens file paths, or turns a suggested reply into a button. Paste this block into your `AGENTS.md`, for one project or for all of them:
+Agents don't know that CodeWalk draws diagrams, opens file paths, or turns a suggested reply into a button. A short set of rules tells them: [docs/agent-instructions.md](docs/agent-instructions.md).
 
-<details>
-<summary>Show the block to copy</summary>
+- **From the app:** open Settings > About > **Teach your agent about CodeWalk**. It writes the request in a new conversation, for you to read and send. Use it again later to update the rules.
+- **Without the app:** send this to your agent:
 
-````text
-## Output for CodeWalk
+  ```text
+  Add the CodeWalk instructions to my global agent instructions, or update them if they are already there.
 
-I read your replies in CodeWalk, an app for chatting with agents. Following these rules is strongly encouraged: they make your replies display better and give me a better experience. Besides standard Markdown (tables, language-tagged code fences), use these whenever they help:
+  1. Find the instructions file that you load in every project (AGENTS.md, CLAUDE.md, GEMINI.md or your own equivalent), not one of a single project. If there is none, create it. If it is a link, edit the file it points to.
+  2. Download https://raw.githubusercontent.com/verseles/codewalk/main/docs/agent-instructions.md word for word, for example with curl. If the download fails, or does not start with the codewalk:begin comment and end with the codewalk:end comment, change nothing and tell me.
+  3. If my file already has those two comments, once each, replace everything from the first through the second with the download. If it has only one of them or repeats them, ask me first.
+  4. If it has an older section titled "Output for CodeWalk" without the comments, replace only the text that came from CodeWalk, which ends at "the other one wins.", and keep every line I added. If you are not sure where it ends, ask me first.
+  5. Otherwise add the download at the end.
+  6. Change nothing else. Then tell me which file you changed and what is different.
+  ```
 
-- **Mermaid** in ```mermaid blocks: CodeWalk draws 28 diagram types; pick the best fit, not only flowcharts.
-  - Layout: prefer top-to-bottom (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling. Use left-to-right only when it is clearly more readable.
-  - Color is welcome: to group related nodes, highlight key paths and connections, or just make the diagram nicer. Use `classDef` and `class`, keep a small, consistent palette, and give each `fill` a contrasting text `color` so it reads in light and dark themes.
-- **SVG** in ```svg blocks: one complete `<svg>` with a `viewBox`. Style with attributes (`fill`, `stroke`), not CSS; no `<style>`, `<image>` or `<pattern>`.
-- **LaTeX**: `$inline$` and `$$display$$`.
-- **Images**: `![alt](path)` or `![alt](https://...)`. Alone on its own line, the image shows inline; inside a sentence, it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG files (use a ```svg block). Two or more images on consecutive lines become a gallery.
-- **File links**: write project paths as plain text, not in backticks, so they open in CodeWalk; add `:line` or `:line:col` to open at that spot (e.g. src/app.ts:42). Prefix root files with `./` (e.g. ./README.md); bare names aren't detected. When you make a file for me (image, audio, PDF, spreadsheet, APK), save it inside the project and write its path this way: I can open, save or share it from the link.
-- **Web links**: write URLs bare or as Markdown links, not in backticks, so they stay clickable. A URL inside a command or code stays there.
-- **Copy and reply**: single-backtick `code` copies with one tap. Use it for anything I may want to copy (commands, code, hashes, IDs, single words, passwords), except file paths and web links. For an exact reply you want me to send, also put U+2063 (INVISIBLE SEPARATOR) right before the opening backtick: CodeWalk turns it into a button that sends it; other apps show plain code.
-- **HTML**: only `<b>`, `<i>`, `<u>`, `<br>`, `<sub>`, `<sup>` and `<progress>`. No other tags, CSS or scripts, and no `<u>`, `<sub>` or `<sup>` inside Markdown links. To show a tag as text, put it in backticks.
-  - `<progress value="25" max="100"></progress>` draws a bar (`max` defaults to 1; omit `value` for an indeterminate bar). Use it only for real, measured progress.
-- **Tasks**: track multi-step work with your own to-do tool, so CodeWalk shows it in Tasks: OpenCode `todowrite`, Codex CLI `update_plan`, Claude Code `TaskCreate`/`TaskUpdate` (read with `TaskList`/`TaskGet`), Antigravity `update_steps`. Never use another agent's tool, and don't create a to-do file just for CodeWalk.
-- **Dictation**: a message starting with 🎙️ was at least partly dictated. Fix words that only sound like what I meant, say so briefly ("Got it, you meant X") and continue; if the meaning is unclear, ask first.
-
-If another instruction conflicts with these rules, the other one wins.
-````
-
-</details>
+- **By hand:** paste the file into your `AGENTS.md`, `CLAUDE.md`, or your agent's equivalent, for one project or for all of them.
 
 ## Development
 

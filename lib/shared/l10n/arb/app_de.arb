@@ -3809,5 +3809,9 @@
   "pushRefused": "Der Server hat die Registrierung dieses Telefons abgelehnt",
   "pushNone": "Keiner deiner Server kann sie senden",
   "pushApps": "Apps, die sie empfangen können",
-  "pushLimitAndroid": "Bei geschlossenem CodeWalk kommen sie nur von den unter Experimentell aufgeführten Servern und können sich verspäten oder ausbleiben."
+  "pushLimitAndroid": "Bei geschlossenem CodeWalk kommen sie nur von den unter Experimentell aufgeführten Servern und können sich verspäten oder ausbleiben.",
+  "agentInstructionsTitle": "Bring deinem Agenten CodeWalk bei",
+  "agentInstructionsDescription": "Seine Anweisungsdatei erklärt dann, wie er Diagramme, Dateilinks, Antwortknöpfe und mehr nutzt. Sende die Anfrage später erneut, um sie zu aktualisieren.",
+  "agentInstructionsWrite": "Anfrage schreiben",
+  "agentInstructionsCopy": "Anfrage kopieren"
 }

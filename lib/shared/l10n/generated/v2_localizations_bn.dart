@@ -5662,4 +5662,17 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'CodeWalk বন্ধ থাকলে এগুলো শুধু পরীক্ষামূলক অংশে দেখানো সার্ভার থেকে আসে, এবং দেরি হতে পারে বা না-ও আসতে পারে।';
+
+  @override
+  String get agentInstructionsTitle => 'আপনার এজেন্টকে CodeWalk শেখান';
+
+  @override
+  String get agentInstructionsDescription =>
+      'তার নির্দেশনা ফাইলে লেখা থাকবে ডায়াগ্রাম, ফাইল লিংক, উত্তর বোতাম ইত্যাদি কীভাবে ব্যবহার করতে হয়। আপডেট করতে পরে অনুরোধটি আবার পাঠান।';
+
+  @override
+  String get agentInstructionsWrite => 'অনুরোধ লিখুন';
+
+  @override
+  String get agentInstructionsCopy => 'অনুরোধ কপি করুন';
 }

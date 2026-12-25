@@ -5628,4 +5628,17 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل.';
+
+  @override
+  String get agentInstructionsTitle => 'عرّف وكيلك على CodeWalk';
+
+  @override
+  String get agentInstructionsDescription =>
+      'سيوضح ملف تعليماته كيفية استخدام المخططات وروابط الملفات وأزرار الرد وغيرها. أرسل الطلب مرة أخرى لاحقًا لتحديثه.';
+
+  @override
+  String get agentInstructionsWrite => 'كتابة الطلب';
+
+  @override
+  String get agentInstructionsCopy => 'نسخ الطلب';
 }

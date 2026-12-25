@@ -5715,4 +5715,17 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'При закрытом CodeWalk они приходят только от серверов из раздела «Экспериментально» и могут опоздать или не прийти.';
+
+  @override
+  String get agentInstructionsTitle => 'Расскажите агенту о CodeWalk';
+
+  @override
+  String get agentInstructionsDescription =>
+      'В его файле инструкций появится, как использовать диаграммы, ссылки на файлы, кнопки ответа и другое. Чтобы обновить его, отправьте запрос ещё раз позже.';
+
+  @override
+  String get agentInstructionsWrite => 'Написать запрос';
+
+  @override
+  String get agentInstructionsCopy => 'Копировать запрос';
 }

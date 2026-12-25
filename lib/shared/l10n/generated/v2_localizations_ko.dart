@@ -5425,4 +5425,17 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get pushLimitAndroid =>
       'CodeWalk이 닫혀 있으면 실험적 기능에 표시된 서버의 알림만 오며, 늦거나 오지 않을 수 있습니다.';
+
+  @override
+  String get agentInstructionsTitle => '에이전트에게 CodeWalk 알려주기';
+
+  @override
+  String get agentInstructionsDescription =>
+      '에이전트의 지침 파일에 다이어그램, 파일 링크, 답장 버튼 등의 사용법이 추가됩니다. 나중에 요청을 다시 보내면 업데이트됩니다.';
+
+  @override
+  String get agentInstructionsWrite => '요청 작성';
+
+  @override
+  String get agentInstructionsCopy => '요청 복사';
 }
