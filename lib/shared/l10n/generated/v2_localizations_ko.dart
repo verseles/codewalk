@@ -4748,6 +4748,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceApiCustom => '내 서버(OpenAI 호환)';
 
   @override
+  String get voiceModelsFailed => '모델을 불러올 수 없습니다';
+
+  @override
   String voiceApiPrivacy(String service) {
     return '말한 내용은 $service(으)로 전송되며 해당 서비스의 약관이 적용됩니다. 키는 이 기기의 보안 저장소에 남습니다.';
   }

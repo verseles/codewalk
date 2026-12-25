@@ -4956,6 +4956,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceApiCustom => 'আপনার নিজের সার্ভার (OpenAI-সামঞ্জস্যপূর্ণ)';
 
   @override
+  String get voiceModelsFailed => 'মডেল লোড করা যায়নি';
+
+  @override
   String voiceApiPrivacy(String service) {
     return 'আপনি যা বলেন তা $service-এ তাদের শর্ত অনুযায়ী পাঠানো হয়। কী এই ডিভাইসের নিরাপদ স্টোরেজে থাকে।';
   }

@@ -11,6 +11,7 @@ String readAloudProviderName(V2Localizations l10n, SpeechProvider provider) =>
       SpeechProvider.openAi => l10n.readAloudProviderOpenAi,
       SpeechProvider.elevenLabs => l10n.readAloudProviderElevenLabs,
       SpeechProvider.nim => l10n.readAloudProviderNim,
+      SpeechProvider.gemini => 'Google Gemini',
     };
 
 /// Where the message's text goes with [provider] (#541).

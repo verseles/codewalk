@@ -3464,6 +3464,7 @@
   "voiceApiInfo": "話し終えると入力します。録音は選んだサービスに送信されます。",
   "voiceApiService": "サービス",
   "voiceApiCustom": "自分のサーバー（OpenAI 互換）",
+  "voiceModelsFailed": "モデルを読み込めませんでした",
   "voiceApiPrivacy": "音声は {service} に送信され、そのサービスの規約が適用されます。キーはこのデバイスの安全な保管場所に残ります。",
   "voiceApiKeyFirst": "マイクで使うにはキーを保存してください。",
   "voiceApiAddressFirst": "マイクで使うにはサーバーのアドレスを入力してください。",

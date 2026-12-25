@@ -15,13 +15,20 @@ enum SpeechProvider {
   elevenLabs,
 
   /// NVIDIA Speech NIM: the voices NVIDIA hosts, or a deployment of one's own.
-  nim;
+  nim,
+
+  /// Google's Gemini API (#707).
+  gemini;
 
   /// Whether the text leaves the device for a third party.
   bool get cloud => this != system;
 
   /// Whether it needs an API key the user saves.
-  bool get keyed => this == openAi || this == elevenLabs || this == nim;
+  bool get keyed => cloud && this != edge;
+
+  /// Whether the user picks one of the service's own models, at its one
+  /// address.
+  bool get listsModels => this == gemini;
 
   static SpeechProvider? parse(Object? value) =>
       SpeechProvider.values.where((p) => p.name == value).firstOrNull;
@@ -286,12 +293,19 @@ const speechLongest = {
   SpeechProvider.elevenLabs: 10000,
   // It takes 2,000, but refuses to answer with more than 4 MB, some 95 s.
   SpeechProvider.nim: 1200,
+  // What fits the audio of one answer.
+  SpeechProvider.gemini: 1200,
 };
 
 /// Turns text into audio bytes: Edge and the cloud providers.
 abstract interface class SpeechSynthesizer {
   Future<SpeechAudio> synthesize(SpeechRequest request, SpeechCancel cancel);
   Future<List<SpeechVoice>> voices(SpeechRequest request);
+}
+
+/// A service that lists its models, by id and name.
+abstract interface class SpeechModelLister {
+  Future<List<({String id, String label})>> models(SpeechRequest request);
 }
 
 /// The device's own speech engine; it speaks itself, offline voices only.
@@ -323,6 +337,9 @@ abstract interface class SpeechKeyStore {
   Future<void> write(String scope, String? key);
 }
 
+/// The model a service that lists them reads with when none is picked.
+const speechDefaultModel = {SpeechProvider.gemini: 'gemini-3.8-flash-lite-tts'};
+
 /// The address a service is reached at when none is set.
 const speechDefaultBase = {
   SpeechProvider.openAi: 'https://api.openai.com',
@@ -331,6 +348,7 @@ const speechDefaultBase = {
   // deployment (its page on build.nvidia.com, 2026-12-25).
   SpeechProvider.nim:
       'https://877104f7-e885-42b9-8de8-f6e4c6303969.invocation.api.nvcf.nvidia.com',
+  SpeechProvider.gemini: 'https://generativelanguage.googleapis.com',
 };
 
 /// What a saved key belongs to: its service and the origin it is sent to,

@@ -10,6 +10,7 @@ import '../../shared/voice/read_aloud.dart';
 import '../../shared/voice/speech_dictation.dart';
 import 'audio_resampler.dart';
 import 'cloud_speech_io.dart';
+import 'gemini_voice_io.dart';
 import 'local_speech_dictation_io.dart';
 import 'local_stt_engine_io.dart';
 import 'nvidia_asr_io.dart';
@@ -103,10 +104,12 @@ final class _ApiTake implements SttTake {
 class SttApiClient {
   SttApiClient({HttpClient Function()? http, NvidiaAsr? nvidia})
     : _http = http ?? HttpClient.new,
-      _nvidia = nvidia ?? NvidiaAsr();
+      _nvidia = nvidia ?? NvidiaAsr(),
+      _gemini = GeminiVoice(http: http);
 
   final HttpClient Function() _http;
   final NvidiaAsr _nvidia;
+  final GeminiVoice _gemini;
 
   static const _total = Duration(seconds: 90);
 
@@ -130,6 +133,16 @@ class SttApiClient {
         cancel: cancel,
       );
     }
+    if (settings.service == SttApiService.gemini) {
+      return _ownTrouble(
+        () => _gemini.transcribe(
+          pcm,
+          key: key!,
+          model: settings.modelId,
+          cancel: cancel,
+        ),
+      );
+    }
     final boundary = 'codewalk${math.Random().nextInt(1 << 30)}';
     final body = BytesBuilder(copy: false);
     void text(String value) => body.add(utf8.encode(value));
@@ -151,9 +164,8 @@ class SttApiClient {
       ..add(wavHeader(pcm.length))
       ..add(pcm);
     text('\r\n--$boundary--\r\n');
-    final Uint8List answer;
-    try {
-      answer = await CloudSpeech.send(
+    final answer = await _ownTrouble(
+      () => CloudSpeech.send(
         _http(),
         'POST',
         CloudSpeech.endpoint(settings.address!, '/audio/transcriptions'),
@@ -165,9 +177,30 @@ class SttApiClient {
         body: body.takeBytes(),
         cancel: cancel,
         total: _total,
-      );
+      ),
+    );
+    try {
+      if (jsonDecode(utf8.decode(answer)) case {'text': final String words}) {
+        return words.trim();
+      }
+    } on FormatException {
+      // An address that answers something else, as a web page.
+    }
+    throw const SpeechException(SpeechFailure.rejected, 'answer');
+  }
+
+  /// The models of [settings]' service that transcribe, for [key].
+  Future<List<SttApiModel>> models(SttApiSettings settings, String? key) =>
+      settings.service == SttApiService.gemini && key != null
+      ? _gemini.models(key, speech: false)
+      : throw const SpeechException(SpeechFailure.notConfigured);
+
+  /// What [ask] gives; the server's own trouble is not a wrong address or
+  /// model.
+  static Future<T> _ownTrouble<T>(Future<T> Function() ask) async {
+    try {
+      return await ask();
     } on SpeechException catch (error) {
-      // The server's own trouble is not a wrong address or model.
       if (error.failure == SpeechFailure.rejected &&
           ((error.status ?? 0) >= 500 || error.status == 408)) {
         throw SpeechException(
@@ -178,14 +211,6 @@ class SttApiClient {
       }
       rethrow;
     }
-    try {
-      if (jsonDecode(utf8.decode(answer)) case {'text': final String words}) {
-        return words.trim();
-      }
-    } on FormatException {
-      // An address that answers something else, as a web page.
-    }
-    throw const SpeechException(SpeechFailure.rejected, 'answer');
   }
 }
 
@@ -220,8 +245,8 @@ bool silentPcm(Uint8List pcm) {
   return true;
 }
 
-/// The header of a mono 16 kHz 16-bit WAV file with [bytes] of audio.
-Uint8List wavHeader(int bytes) {
+/// The header of a mono 16-bit WAV file with [bytes] of audio.
+Uint8List wavHeader(int bytes, {int sampleRate = 16000}) {
   final out = ByteData(44);
   void tag(int at, String value) {
     for (var i = 0; i < 4; i++) {
@@ -237,8 +262,8 @@ Uint8List wavHeader(int bytes) {
     ..setUint32(16, 16, Endian.little)
     ..setUint16(20, 1, Endian.little)
     ..setUint16(22, 1, Endian.little)
-    ..setUint32(24, 16000, Endian.little)
-    ..setUint32(28, 32000, Endian.little)
+    ..setUint32(24, sampleRate, Endian.little)
+    ..setUint32(28, sampleRate * 2, Endian.little)
     ..setUint16(32, 2, Endian.little)
     ..setUint16(34, 16, Endian.little);
   tag(36, 'data');

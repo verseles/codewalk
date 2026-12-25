@@ -3464,6 +3464,7 @@
   "voiceApiInfo": "Écrit quand vous arrêtez. Chaque enregistrement est envoyé au service choisi.",
   "voiceApiService": "Service",
   "voiceApiCustom": "Votre propre serveur (compatible OpenAI)",
+  "voiceModelsFailed": "Impossible de charger les modèles",
   "voiceApiPrivacy": "Ce que vous dictez est envoyé à {service}, selon ses conditions. La clé reste dans le stockage sécurisé de cet appareil.",
   "voiceApiKeyFirst": "Enregistrez une clé pour l’utiliser avec le micro.",
   "voiceApiAddressFirst": "Saisissez l’adresse du serveur pour l’utiliser avec le micro.",

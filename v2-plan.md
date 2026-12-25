@@ -1769,6 +1769,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | Notifications while the app is closed (#688, its recommended options 1A and 2A), ahead of the Host in D07. Add canonical `AttentionPush` (`AttentionPushNotice`, `AttentionPushClear`) and the capability `attention.push`: OpenCode 2.4.5 or later with its experimental route; the other harnesses notify only while the app runs and show no control. ADR-081. |
 | 2026-12-25 | The microphone's dictionary shared between the user's devices (#703, ADR-082), off by default, through the public store `kv.helio.me` with a random key. It is data of the app, not of a harness: no capability, and no harness data goes there. |
 | 2026-12-25 | NVIDIA with a key alone (#706): dictation picks among its hosted models, and Read aloud uses its hosted Magpie voices by default. Data of the app, not of a harness: no capability. |
+| 2026-12-25 | Google Gemini for dictation and Read aloud (#707), with a key alone and its own list of models. Data of the app, not of a harness: no capability. |
 
 ---
 

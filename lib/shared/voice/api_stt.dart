@@ -14,6 +14,13 @@ enum SttApiService {
     'parakeet-1_1b-rnnt-multilingual-asr',
   ),
 
+  /// Google's Gemini API (#707).
+  gemini(
+    'Google Gemini',
+    'https://generativelanguage.googleapis.com',
+    'gemini-transcribe-1',
+  ),
+
   /// Any server with the OpenAI `/v1/audio/transcriptions` route.
   custom(null, null, 'whisper-1');
 
@@ -29,11 +36,15 @@ enum SttApiService {
   final String model;
 
   /// Whether the user picks one of the service's own models.
-  bool get choosesModel => this == nvidia;
+  bool get choosesModel => this == nvidia || this == gemini;
 }
 
 /// A model that a service offers, by the name the service gives it.
 typedef SttApiModel = ({String id, String label});
+
+/// Asks a service, with the key saved for it, for its models.
+typedef SttModelLister =
+    Future<List<SttApiModel>> Function(SttApiSettings settings, String? key);
 
 /// NVIDIA's hosted models that take a whole recording, with the function each
 /// is called by and the language it is asked for (#706). NVIDIA has no list

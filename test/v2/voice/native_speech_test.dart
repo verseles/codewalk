@@ -311,6 +311,9 @@ void main() {
     testWidgets('settings show offline privacy, pitch and Android guidance', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await controller.update(
         controller.settings.copyWith(provider: SpeechProvider.system),
       );

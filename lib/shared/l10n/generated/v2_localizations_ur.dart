@@ -4960,6 +4960,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get voiceApiCustom => 'آپ کا اپنا سرور (OpenAI سے مطابقت رکھنے والا)';
 
   @override
+  String get voiceModelsFailed => 'ماڈل لوڈ نہیں ہو سکے';
+
+  @override
   String voiceApiPrivacy(String service) {
     return 'آپ جو بولتے ہیں وہ $service کو اس کی شرائط کے تحت بھیجا جاتا ہے۔ کلید اس ڈیوائس کے محفوظ اسٹوریج میں رہتی ہے۔';
   }

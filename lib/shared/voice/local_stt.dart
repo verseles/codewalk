@@ -69,9 +69,11 @@ final class LocalSttController extends ChangeNotifier {
     this.store, {
     V2MetadataStore? metadata,
     SpeechKeyStore? keys,
+    SttModelLister? listModels,
     List<Locale> Function()? deviceLocales,
   }) : _metadata = metadata,
        _keys = keys ?? MemorySpeechKeys(),
+       _listModels = listModels,
        _deviceLocales =
            deviceLocales ?? (() => PlatformDispatcher.instance.locales);
 
@@ -82,8 +84,11 @@ final class LocalSttController extends ChangeNotifier {
     if (!localSttPlatform) return null;
     final store = createSttModelStore();
     if (store == null) return null;
-    return _instance ??= LocalSttController(store, keys: createSpeechKeyStore())
-      ..refresh();
+    return _instance ??= LocalSttController(
+      store,
+      keys: createSpeechKeyStore(),
+      listModels: createSttModelLister(),
+    )..refresh();
   }
 
   static const settingsKey = 'cw2.settings.voiceInput';
@@ -91,6 +96,7 @@ final class LocalSttController extends ChangeNotifier {
   final SttModelStore store;
   V2MetadataStore? _metadata;
   final SpeechKeyStore _keys;
+  final SttModelLister? _listModels;
   final List<Locale> Function() _deviceLocales;
   Future<void>? _loading;
 
@@ -318,13 +324,14 @@ final class LocalSttController extends ChangeNotifier {
     await lookUpApiKey();
   }
 
-  /// The models of the service shown, to pick one from.
+  /// The models of the service shown, to pick one from; throws when the
+  /// service does not tell them.
   Future<List<SttApiModel>> apiModels() async => switch (api.service) {
     SttApiService.nvidia => [
       for (final (:id, :label, function: _, language: _) in nvidiaSttModels)
         (id: id, label: label),
     ],
-    _ => const [],
+    _ => await _listModels?.call(api, await readApiKey()) ?? const [],
   };
 
   /// The key saved for [api]'s service at its address, or null; a storage

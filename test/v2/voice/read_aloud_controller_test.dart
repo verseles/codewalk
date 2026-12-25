@@ -14,7 +14,14 @@ import '../storage/storage_fakes.dart';
 
 // #541: one reading at a time, cached, with no provider swap on failure.
 
-final class FakeSynth implements SpeechSynthesizer {
+final class FakeSynth implements SpeechSynthesizer, SpeechModelLister {
+  List<({String id, String label})>? listed;
+
+  @override
+  Future<List<({String id, String label})>> models(
+    SpeechRequest request,
+  ) async => listed ?? (throw const SpeechException(SpeechFailure.offline));
+
   final requests = <SpeechRequest>[];
   SpeechException? failure;
   Completer<void>? gate;

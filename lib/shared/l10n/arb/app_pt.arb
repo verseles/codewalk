@@ -3464,6 +3464,7 @@
   "voiceApiInfo": "Escreve quando você para. Cada gravação é enviada ao serviço que você escolher.",
   "voiceApiService": "Serviço",
   "voiceApiCustom": "Seu próprio servidor (compatível com OpenAI)",
+  "voiceModelsFailed": "Não foi possível carregar os modelos",
   "voiceApiPrivacy": "O que você dita é enviado para {service}, conforme os termos do serviço. A chave fica no armazenamento seguro deste aparelho.",
   "voiceApiKeyFirst": "Salve uma chave para usar com o microfone.",
   "voiceApiAddressFirst": "Informe o endereço do servidor para usar com o microfone.",

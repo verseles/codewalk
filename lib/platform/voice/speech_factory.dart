@@ -1,3 +1,4 @@
+import '../../shared/voice/api_stt.dart';
 import '../../shared/voice/read_aloud.dart';
 import 'speech_factory_stub.dart'
     if (dart.library.io) 'speech_factory_io.dart'
@@ -7,6 +8,9 @@ import 'speech_factory_stub.dart'
 /// run (the Web; the device's engine is [createNativeSpeechEngine]).
 SpeechSynthesizer? createSpeechSynthesizer(SpeechProvider provider) =>
     impl.createSpeechSynthesizer(provider);
+
+/// Asks a dictation service for its models; null where none is used.
+SttModelLister? createSttModelLister() => impl.createSttModelLister();
 
 /// Where read-aloud keys are kept on this platform.
 SpeechKeyStore createSpeechKeyStore() => impl.createSpeechKeyStore();

@@ -31,6 +31,9 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
   String? _keyScope;
   bool _keySaved = false;
   bool _loadingVoices = false;
+  bool _loadingModels = false;
+  // Which reading of the models counts: another service or key ends it.
+  int _modelsRead = 0;
   int _keyRead = 0;
   ReadAloudController? _controller;
 
@@ -115,6 +118,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     final settings = controller.settings;
     if (_shown != settings.provider) {
       _shown = settings.provider;
+      _modelsRead++;
+      _loadingModels = false;
       _model.text = settings.model ?? '';
       _baseUrl.text = settings.baseUrl ?? '';
       _phrase.text = settings.testPhrase ?? '';
@@ -149,6 +154,10 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     final l10n = context.v2L10n;
     // A key status read still under way is older than this write.
     _keyRead++;
+    setState(() {
+      _modelsRead++;
+      _loadingModels = false;
+    });
     try {
       await controller.keys.write(scope, value);
       if (scope == speechKeyScope(SpeechProvider.nim, null)) {
@@ -236,6 +245,45 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
           : now.copyWith(voice: chosen),
     );
     if (mounted) await _test(controller);
+  }
+
+  Future<void> _pickModel(ReadAloudController controller) async {
+    final l10n = context.v2L10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final provider = controller.settings.provider;
+    final read = ++_modelsRead;
+    setState(() => _loadingModels = true);
+    List<({String id, String label})>? models;
+    try {
+      models = await controller.models();
+    } on Object {
+      // Said below.
+    }
+    if (!mounted || read != _modelsRead) return;
+    setState(() => _loadingModels = false);
+    if (models == null) {
+      showAppSnackBar(messenger, l10n.voiceModelsFailed);
+      return;
+    }
+    final current = controller.settings.model ?? speechDefaultModel[provider];
+    final chosen = await showSearchablePicker<String>(
+      context,
+      title: l10n.readAloudModel,
+      options: {
+        for (final model in models) model.id: model.label,
+        if (current != null && !models.any((m) => m.id == current))
+          current: current,
+      },
+      selected: current,
+    );
+    if (chosen == null ||
+        !mounted ||
+        controller.settings.provider != provider) {
+      return;
+    }
+    // The field says it too, as the other services' does.
+    _model.text = chosen;
+    await _commit(controller);
   }
 
   Future<void> _test(ReadAloudController controller) async {
@@ -373,7 +421,23 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                     ? null
                     : () => unawaited(_pickVoice(controller)),
               ),
-              if (provider.cloud && provider != SpeechProvider.edge) ...[
+              if (provider.listsModels)
+                ListTile(
+                  key: const ValueKey('read_aloud_models'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.readAloudModel),
+                  subtitle: Text(
+                    settings.model ?? speechDefaultModel[provider] ?? '',
+                  ),
+                  trailing: _loadingModels
+                      ? const AppIndeterminateRing(size: 20)
+                      : const Icon(Icons.chevron_right),
+                  // The service lists them for a key.
+                  onTap: _loadingModels || !_keySaved
+                      ? null
+                      : () => unawaited(_pickModel(controller)),
+                )
+              else if (provider.keyed) ...[
                 const SizedBox(height: 8),
                 _committed(
                   controller,
@@ -461,7 +525,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                   ],
                 ),
               ],
-              if (provider != SpeechProvider.nim) ...[
+              if (provider != SpeechProvider.nim &&
+                  provider != SpeechProvider.gemini) ...[
                 const SizedBox(height: 8),
                 Text(l10n.readAloudSpeed, style: theme.textTheme.titleSmall),
                 Slider(

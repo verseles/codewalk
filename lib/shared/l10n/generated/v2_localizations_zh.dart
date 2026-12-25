@@ -4669,6 +4669,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceApiCustom => '自己的服务器（兼容 OpenAI）';
 
   @override
+  String get voiceModelsFailed => '无法加载模型';
+
+  @override
   String voiceApiPrivacy(String service) {
     return '您口述的内容会发送到 $service，并受其条款约束。密钥保存在此设备的安全存储中。';
   }

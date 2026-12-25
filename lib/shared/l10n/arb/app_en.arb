@@ -5868,6 +5868,10 @@
   "@voiceApiCustom": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
   },
+  "voiceModelsFailed": "Could not load the models",
+  "@voiceModelsFailed": {
+    "description": "Shown when a voice service's list of models could not be read"
+  },
   "voiceApiPrivacy": "What you dictate is sent to {service}, under its terms. The key stays in this device’s secure storage.",
   "@voiceApiPrivacy": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)",

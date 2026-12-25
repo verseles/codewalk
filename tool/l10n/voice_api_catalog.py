@@ -6,6 +6,7 @@ NEW_KEYS = (
     "voiceApiService",
     "voiceApiCustom",
     "voiceApiPrivacy",
+    "voiceModelsFailed",
     "voiceApiKeyFirst",
     "voiceApiAddressFirst",
     "voiceApiReady",

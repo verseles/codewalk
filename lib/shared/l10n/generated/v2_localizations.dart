@@ -8626,6 +8626,12 @@ abstract class V2Localizations {
   /// **'Your own server (OpenAI-compatible)'**
   String get voiceApiCustom;
 
+  /// Shown when a voice service's list of models could not be read
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the models'**
+  String get voiceModelsFailed;
+
   /// Settings > Voice input, dictation through a speech-to-text service (#639)
   ///
   /// In en, this message translates to:

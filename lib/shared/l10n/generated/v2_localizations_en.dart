@@ -4973,6 +4973,9 @@ class V2LocalizationsEn extends V2Localizations {
   String get voiceApiCustom => 'Your own server (OpenAI-compatible)';
 
   @override
+  String get voiceModelsFailed => 'Could not load the models';
+
+  @override
   String voiceApiPrivacy(String service) {
     return 'What you dictate is sent to $service, under its terms. The key stays in this device’s secure storage.';
   }

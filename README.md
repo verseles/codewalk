@@ -165,9 +165,9 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 - **Dictate with your system's speech recognition** on Android, macOS, and in browsers that support it.
 - **Or with a local model** on Android, macOS, Linux, and Windows: `tinyasr` writes while you speak, in 78 languages, from a download of about 35 MB; Parakeet v3 (466 MB) makes fewer mistakes and writes when you stop. Your voice never leaves the device.
 - **Teach it your words** with a dictionary, such as "comete" → "commit". Turn on sync to share it between your devices, through the public service kv.helio.me. This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
-- **Or with an online service**: OpenAI, Groq, NVIDIA, or your own OpenAI-compatible server, with your key kept in the device's secure storage.
+- **Or with an online service**: OpenAI, Groq, NVIDIA, Google Gemini, or your own OpenAI-compatible server, with your key kept in the device's secure storage.
 - **Car mode.** Talk to your agent and hear its answers while you drive, with one large button. Its options are in Settings > Car mode (Voice mode on a computer).
-- **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, or NVIDIA NIM service. Not available in the browser.
+- **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, NVIDIA NIM, or Google Gemini service. Not available in the browser.
 
 ### Conversations
 

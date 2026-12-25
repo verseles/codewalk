@@ -5045,6 +5045,9 @@ class V2LocalizationsFr extends V2Localizations {
   String get voiceApiCustom => 'Votre propre serveur (compatible OpenAI)';
 
   @override
+  String get voiceModelsFailed => 'Impossible de charger les modèles';
+
+  @override
   String voiceApiPrivacy(String service) {
     return 'Ce que vous dictez est envoyé à $service, selon ses conditions. La clé reste dans le stockage sécurisé de cet appareil.';
   }

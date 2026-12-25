@@ -142,15 +142,26 @@ class ReadAloudController extends ChangeNotifier {
     }
     final synth = synthesizer(settings.provider);
     if (synth == null) return const [];
-    return synth.voices(
+    return synth.voices(await _question(settings));
+  }
+
+  /// The chosen provider's models; empty where it lists none.
+  Future<List<({String id, String label})>> models() async {
+    final settings = _settings;
+    final synth = synthesizer(settings.provider);
+    return synth is SpeechModelLister
+        ? await (synth as SpeechModelLister).models(await _question(settings))
+        : const [];
+  }
+
+  /// A request that reads nothing, for what a service lists.
+  Future<SpeechRequest> _question(ReadAloudSettings settings) async =>
       SpeechRequest(
         text: '',
         settings: settings,
         locale: locale(),
         apiKey: await _key(settings),
-      ),
-    );
-  }
+      );
 
   Future<void> load() async {
     if (_disposed) return;

@@ -340,6 +340,48 @@ void main() {
     expect(await keys.read(SpeechProvider.nim.name), isNull);
   });
 
+  testWidgets('Gemini asks for the key alone and lists its models (#707)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(const ReadAloudSettingsPage()));
+    await tester.pumpAndSettle();
+    Finder by(String key) => find.byKey(ValueKey(key));
+    await tester.tap(by('read_aloud_provider_gemini'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The message text goes to Google Gemini.'),
+      findsOneWidget,
+    );
+    expect(by('read_aloud_base_url'), findsNothing);
+    expect(by('read_aloud_model'), findsNothing);
+    expect(by('read_aloud_speed'), findsNothing);
+    expect(tester.widget<ListTile>(by('read_aloud_models')).onTap, isNull);
+    expect(find.text('gemini-3.8-flash-lite-tts'), findsOneWidget);
+    await tester.enterText(by('read_aloud_api_key'), 'a-key');
+    await tester.tap(by('read_aloud_api_key_save'));
+    await tester.pumpAndSettle();
+    // A list that cannot be read is said, and nothing changes.
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load the models'), findsOneWidget);
+    synth.listed = [(id: 'gemini-x-tts', label: 'Gemini X TTS')];
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gemini X TTS'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.model, 'gemini-x-tts');
+    // Another choice of the page keeps it.
+    await tester.tap(by('read_aloud_test'));
+    await tester.pumpAndSettle();
+    expect(synth.requests.last.settings.model, 'gemini-x-tts');
+    expect(synth.requests.last.apiKey, 'a-key');
+    await controller.stop();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('leaving settings ends the voice test', (tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;

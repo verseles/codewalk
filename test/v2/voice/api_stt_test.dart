@@ -593,6 +593,74 @@ void main() {
     });
   });
 
+  testWidgets('Gemini lists its models once its key is saved (#707)', (
+    tester,
+  ) async {
+    final keys = MemorySpeechKeys();
+    final asked = <(SttApiService, String?)>[];
+    var fails = true;
+    Completer<void>? gate;
+    final c = LocalSttController(
+      _NoModels(),
+      keys: keys,
+      listModels: (settings, key) async {
+        asked.add((settings.service, key));
+        await gate?.future;
+        if (fails) throw const SpeechException(SpeechFailure.offline);
+        return const [(id: 'gemini-x', label: 'Gemini X')];
+      },
+    );
+    addTearDown(c.dispose);
+    await c.choose(SttChoice.api);
+    await c.chooseApi(const SttApiSettings(service: SttApiService.gemini));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: c,
+            builder: (_, _) =>
+                SingleChildScrollView(child: VoiceApiSection(controller: c)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Finder by(String key) => find.byKey(ValueKey(key));
+    expect(find.text('gemini-transcribe-1'), findsOneWidget);
+    expect(by('voice-api-address'), findsNothing);
+    expect(tester.widget<ListTile>(by('voice-api-models')).onTap, isNull);
+    await tester.enterText(by('voice-api-key'), 'a-key');
+    await tester.pump();
+    await tester.tap(by('voice-api-key-save'));
+    await tester.pumpAndSettle();
+    expect(asked, isEmpty);
+    await tester.tap(by('voice-api-models'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load the models'), findsOneWidget);
+    fails = false;
+    await tester.tap(by('voice-api-models'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gemini X'));
+    await tester.pumpAndSettle();
+    expect(c.api.modelId, 'gemini-x');
+    expect(asked.last, (SttApiService.gemini, 'a-key'));
+
+    // Another service meanwhile is not kept waiting, nor given that list.
+    final hold = gate = Completer<void>();
+    await tester.tap(by('voice-api-models'));
+    await tester.pump();
+    await tester.tap(by('voice-api-service'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('NVIDIA').last);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<ListTile>(by('voice-api-models')).onTap, isNotNull);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Gemini X'), findsNothing);
+  });
+
   testWidgets('the page sets up a service, then a server of one\'s own', (
     tester,
   ) async {

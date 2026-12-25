@@ -4746,6 +4746,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceApiCustom => '自分のサーバー（OpenAI 互換）';
 
   @override
+  String get voiceModelsFailed => 'モデルを読み込めませんでした';
+
+  @override
   String voiceApiPrivacy(String service) {
     return '音声は $service に送信され、そのサービスの規約が適用されます。キーはこのデバイスの安全な保管場所に残ります。';
   }

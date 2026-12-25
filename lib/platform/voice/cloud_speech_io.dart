@@ -5,16 +5,18 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../../shared/voice/read_aloud.dart';
+import 'gemini_voice_io.dart';
 
 /// The cloud providers' speech over HTTPS (#541): OpenAI-compatible
-/// servers, ElevenLabs and NVIDIA Speech NIM. Keys go only in the headers
+/// servers, ElevenLabs, NVIDIA Speech NIM and Gemini. Keys go only in the headers
 /// each provider expects; errors carry a status, never text or keys.
-final class CloudSpeech implements SpeechSynthesizer {
+final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
   CloudSpeech(this.provider, {HttpClient Function()? client})
     : _client = client ?? HttpClient.new;
 
   final SpeechProvider provider;
   final HttpClient Function() _client;
+  late final _gemini = GeminiVoice(http: _client);
 
   static const _connect = Duration(seconds: 10);
   static const _total = Duration(seconds: 45);
@@ -83,6 +85,8 @@ final class CloudSpeech implements SpeechSynthesizer {
     final settings = request.settings;
     _needKey(settings, key);
     switch (provider) {
+      case SpeechProvider.gemini:
+        return _gemini.synthesize(request, cancel);
       case SpeechProvider.openAi:
         final body = utf8.encode(
           jsonEncode({
@@ -206,6 +210,15 @@ final class CloudSpeech implements SpeechSynthesizer {
   }
 
   @override
+  Future<List<({String id, String label})>> models(
+    SpeechRequest request,
+  ) async {
+    if (provider != SpeechProvider.gemini) return const [];
+    _needKey(request.settings, request.apiKey);
+    return _gemini.models(request.apiKey!, speech: true);
+  }
+
+  @override
   Future<List<SpeechVoice>> voices(SpeechRequest request) async {
     final settings = request.settings;
     final key = request.apiKey;
@@ -256,6 +269,8 @@ final class CloudSpeech implements SpeechSynthesizer {
                       locale: entry.key as String?,
                     ),
         ];
+      case SpeechProvider.gemini:
+        return GeminiVoice.voices;
       case SpeechProvider.openAi:
         return [
           for (final voice in const [
@@ -293,7 +308,9 @@ final class CloudSpeech implements SpeechSynthesizer {
   );
 
   /// One bounded exchange with a voice service, on a [client] closed after
-  /// it: no redirect, one deadline, and failures without the service's text.
+  /// it: no redirect, one deadline, and failures without the service's text,
+  /// which only [refused] sees, for a bad request (400) alone, to tell what
+  /// that status does not.
   static Future<Uint8List> send(
     HttpClient client,
     String method,
@@ -302,6 +319,8 @@ final class CloudSpeech implements SpeechSynthesizer {
     List<int>? body,
     required SpeechCancel cancel,
     Duration total = _total,
+    int maxBytes = _maxAudio,
+    SpeechFailure? Function(String body)? refused,
   }) async {
     client.connectionTimeout = _connect;
     // A stop drops the connection at once.
@@ -315,6 +334,8 @@ final class CloudSpeech implements SpeechSynthesizer {
         headers: headers,
         body: body,
         cancel: cancel,
+        maxBytes: maxBytes,
+        refused: refused,
       ).timeout(total);
     } on SpeechException {
       rethrow;
@@ -332,6 +353,21 @@ final class CloudSpeech implements SpeechSynthesizer {
     }
   }
 
+  /// The start of a refusal's body, or what came of it: the status counts
+  /// even when the body does not arrive.
+  static Future<String> _refusal(HttpClientResponse response) async {
+    final body = BytesBuilder(copy: false);
+    try {
+      await for (final chunk in response.timeout(const Duration(seconds: 5))) {
+        body.add(chunk);
+        if (body.length > 64 * 1024) break;
+      }
+    } on Exception {
+      // Told by the status alone.
+    }
+    return utf8.decode(body.takeBytes(), allowMalformed: true);
+  }
+
   static Future<Uint8List> _exchange(
     HttpClient client,
     String method,
@@ -339,6 +375,8 @@ final class CloudSpeech implements SpeechSynthesizer {
     required Map<String, String> headers,
     List<int>? body,
     required SpeechCancel cancel,
+    required int maxBytes,
+    SpeechFailure? Function(String body)? refused,
   }) async {
     final request = await client.openUrl(method, uri);
     // A key is for this host only: never follow a redirect with it.
@@ -351,14 +389,19 @@ final class CloudSpeech implements SpeechSynthesizer {
     }
     final status = response.statusCode;
     if (status < 200 || status >= 300) {
-      // The connection closes with the client; its body is not read.
+      // The connection closes with the client; its body is read only where the
+      // service says there what its status does not.
+      final told = refused != null && status == 400
+          ? refused(await _refusal(response))
+          : null;
       throw SpeechException(
-        switch (status) {
-          401 || 403 => SpeechFailure.unauthorized,
-          429 => SpeechFailure.rateLimited,
-          413 => SpeechFailure.tooLong,
-          _ => SpeechFailure.rejected,
-        },
+        told ??
+            switch (status) {
+              401 || 403 => SpeechFailure.unauthorized,
+              429 => SpeechFailure.rateLimited,
+              413 => SpeechFailure.tooLong,
+              _ => SpeechFailure.rejected,
+            },
         'HTTP $status',
         status,
       );
@@ -369,7 +412,7 @@ final class CloudSpeech implements SpeechSynthesizer {
         throw const SpeechException(SpeechFailure.unavailable, 'cancelled');
       }
       out.add(chunk);
-      if (out.length > _maxAudio) {
+      if (out.length > maxBytes) {
         throw const SpeechException(SpeechFailure.tooLong, 'audio');
       }
     }

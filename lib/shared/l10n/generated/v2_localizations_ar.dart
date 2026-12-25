@@ -4924,6 +4924,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceApiCustom => 'خادمك الخاص (متوافق مع OpenAI)';
 
   @override
+  String get voiceModelsFailed => 'تعذّر تحميل النماذج';
+
+  @override
   String voiceApiPrivacy(String service) {
     return 'يُرسل ما تمليه إلى $service وفق شروطها. يبقى المفتاح في التخزين الآمن لهذا الجهاز.';
   }
