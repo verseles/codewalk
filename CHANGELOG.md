@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.68.0 - 2026-12-25
+
+> 📣 Give a conversation its own Git worktree, so its changes stay apart from your folder.
+
+### Conversations
+
+- **New worktree** (OpenCode): in a new chat, turn it on and pick the branch to start from. CodeWalk creates the worktree when you send the first message, so nothing is made if you change your mind.
+- **All in one project:** worktree conversations are listed inside their project, marked with the worktree's name, along with those started in other OpenCode apps.
+- **Safe to interrupt:** if the connection drops while a worktree is being made, CodeWalk looks for it on the server instead of making a second one.
+- **Worktrees** in the project's menu lists them and removes the ones you no longer need. It asks first, and asks again before discarding uncommitted changes. The conversations stay in the project.
+
 ## v2.67.0 - 2026-12-25
 
 > 📣 Move a conversation to another folder, even when its old one is gone.
