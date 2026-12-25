@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.88.0 - 2026-12-25
+
+> 📣 Answer the forms MCP servers open in Claude Code; before, they left the conversation waiting for ever.
+
+### Conversation
+
+- **Forms from MCP servers in Claude Code:** they show as a card to fill in, with the server's name. A request CodeWalk cannot show is refused at once, so the conversation goes on.
+- **Pages to visit in OpenCode forms:** Submit now tells OpenCode that you visited the page, so the form is accepted. The address shows before you open it.
+
 ## v2.87.0 - 2026-12-25
 
 > 📣 See what an update brings and install it right from its notice, already downloaded when you are on Wi-Fi.
