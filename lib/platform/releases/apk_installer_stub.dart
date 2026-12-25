@@ -1,5 +1,7 @@
 import '../../shared/releases/apk_update.dart';
 
+Future<bool> onUnmeteredWifi() async => false;
+
 ApkInstaller createApkInstaller() => const _UnsupportedInstaller();
 
 final class _UnsupportedInstaller implements ApkInstaller {

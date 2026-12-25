@@ -2632,6 +2632,7 @@
   "@updatesVerifying": {
     "description": "V2 update check"
   },
+  "updatesNews": "새로운 기능",
   "updatesInstall": "설치",
   "@updatesInstall": {
     "description": "V2 update check"

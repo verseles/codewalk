@@ -3199,6 +3199,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get updatesVerifying => 'Проверка обновления…';
 
   @override
+  String get updatesNews => 'Что нового';
+
+  @override
   String get updatesInstall => 'Установить';
 
   @override

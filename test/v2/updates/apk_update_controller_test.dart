@@ -61,6 +61,28 @@ class _EmptyTask implements ReleaseSourceTask {
   void cancel() {}
 }
 
+class _FoundSource extends EmptySource implements ReleaseSourceTask {
+  @override
+  ReleaseSourceTask start({String? until}) => this;
+  @override
+  void cancel() {}
+  @override
+  Future<ReleaseSourceResult> get result async => ReleaseSourceResult.success(
+    jsonEncode([
+      {
+        'tag_name': candidate.tag,
+        'draft': false,
+        'prerelease': true,
+        'published_at': '2026-11-04T12:00:00Z',
+        'body': 'Notes',
+        'assets': [
+          {'name': _asset, 'browser_download_url': '${candidate.assetUrl}'},
+        ],
+      },
+    ]),
+  );
+}
+
 class FakeStore implements ApkFileStore {
   final Map<String, String> files = {};
   final Map<String, ApkCachedRecord> sidecars = {};
@@ -269,6 +291,123 @@ void main() {
       expect(store.sidecars.values.single.versionCode, 2);
     },
   );
+
+  test(
+    'an early download shows nothing and leaves only the install (#721)',
+    () async {
+      foreground = true;
+      fetcher.downloadGate = Completer<void>();
+      final early = controller.start(candidate, silent: true);
+      await pumpEventQueue();
+      expect(controller.status, ApkUpdateStatus.idle);
+      expect(controller.blocksNotices, isFalse);
+      fetcher.downloadGate!.complete();
+      await early;
+      expect(installer.openedPath, isNull);
+      expect(controller.hasVerifiedCandidate(candidate), isTrue);
+      await controller.start(candidate);
+      expect(fetcher.downloads, 1);
+      expect(installer.openedPath, isNotNull);
+    },
+  );
+
+  test(
+    'asking for an update already on its way shows and installs it (#721)',
+    () async {
+      foreground = true;
+      fetcher.downloadGate = Completer<void>();
+      final early = controller.start(candidate, silent: true);
+      await pumpEventQueue();
+      await controller.start(candidate);
+      expect(controller.status, ApkUpdateStatus.downloading);
+      fetcher.downloadGate!.complete();
+      await early;
+      expect(fetcher.downloads, 1);
+      expect(installer.openedPath, isNotNull);
+    },
+  );
+
+  for (final allowed in [true, false]) {
+    test('an update found is downloaded early only where it may: $allowed '
+        '(#721)', () async {
+      controller.dispose();
+      checks.dispose();
+      checks = UpdateCheckController(
+        source: _FoundSource(),
+        store: V2MetadataStore(backend: FakeMetadataBackend()),
+        installedVersion: () async => '2.0.0-beta.1',
+        target: UpdateTarget.androidArm64,
+      );
+      controller = ApkUpdateController(
+        fetcher: fetcher,
+        installer: installer,
+        fileStore: store,
+        checks: checks,
+        installedBuildNumber: () async => '1',
+        packageName: () async => codewalkAndroidApplicationId,
+        isForeground: () => true,
+        mayPrefetch: () async => allowed,
+      );
+      await checks.setChannel(UpdateChannel.beta);
+      await checks.check();
+      await pumpEventQueue();
+      expect(checks.visibleCandidate?.tag, candidate.tag);
+      expect(fetcher.downloads, allowed ? 1 : 0);
+      expect(controller.hasVerifiedCandidate(candidate), allowed);
+      expect(installer.openedPath, isNull);
+      // Cancelled by the person, it does not come back by itself.
+      if (!allowed) return;
+      await controller.cancel();
+      await checks.check();
+      await pumpEventQueue();
+      expect(fetcher.downloads, 1);
+    });
+  }
+
+  test('a package that was ready outlives an early download (#721)', () async {
+    foreground = true;
+    await controller.start(candidate, silent: true);
+    final newer = UpdateCandidate(
+      tag: 'v2.0.0-beta.3',
+      version: AppVersion.tryParse('2.0.0-beta.3')!,
+      assetUrl: Uri.parse(
+        'https://github.com/verseles/codewalk/releases/download/v2.0.0-beta.3/$_asset',
+      ),
+    );
+    fetcher
+      ..manifestBody = manifest(
+        tag: 'v2.0.0-beta.3',
+        version: '2.0.0-beta.3',
+        versionCode: 3,
+      )
+      ..failure = const ApkDownloadException(ApkUpdateFailure.network);
+    await controller.start(newer, silent: true);
+    expect(controller.hasVerifiedCandidate(candidate), isTrue);
+    fetcher
+      ..failure = null
+      ..downloadGate = Completer<void>();
+    final early = controller.start(newer, silent: true);
+    await pumpEventQueue();
+    expect(fetcher.downloads, 2);
+    expect(controller.hasPendingCachedUpdate, isTrue);
+    expect(controller.candidate?.tag, candidate.tag);
+    final install = controller.start(candidate);
+    fetcher.downloadGate!.complete();
+    await early;
+    await install;
+    expect(fetcher.downloads, 2);
+    expect(installer.openedTag, candidate.tag);
+  });
+
+  test('an early download that fails tells nothing (#721)', () async {
+    fetcher.failure = const ApkDownloadException(ApkUpdateFailure.network);
+    await controller.start(candidate, silent: true);
+    expect(controller.status, ApkUpdateStatus.idle);
+    expect(controller.failure, isNull);
+    fetcher.failure = null;
+    await controller.start(candidate);
+    expect(controller.status, ApkUpdateStatus.ready);
+  });
 
   test('a release check cannot cancel an active APK download', () async {
     fetcher.downloadGate = Completer<void>();

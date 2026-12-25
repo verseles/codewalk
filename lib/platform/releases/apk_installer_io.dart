@@ -99,4 +99,16 @@ final class MethodChannelApkInstaller implements ApkInstaller {
   }
 }
 
+/// Whether Android is on Wi-Fi or a cable without a data limit; false when it
+/// cannot tell.
+Future<bool> onUnmeteredWifi({
+  MethodChannel channel = const MethodChannel(kApkInstallChannelName),
+}) async {
+  try {
+    return await channel.invokeMethod<bool>('unmeteredWifi') ?? false;
+  } on Object {
+    return false;
+  }
+}
+
 ApkInstaller createApkInstaller() => MethodChannelApkInstaller();

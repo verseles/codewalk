@@ -5662,6 +5662,12 @@ abstract class V2Localizations {
   /// **'Verifying update…'**
   String get updatesVerifying;
 
+  /// No description provided for @updatesNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'\'s new'**
+  String get updatesNews;
+
   /// V2 update check
   ///
   /// In en, this message translates to:

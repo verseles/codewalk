@@ -19,6 +19,7 @@ import 'linux_update_panel.dart';
 import 'release_history_section.dart';
 import 'update_check_controller.dart';
 import 'update_failure_text.dart';
+import 'update_news_dialog.dart';
 import 'update_scheduler.dart';
 
 /// Version and updates (#519): the installed version and native update
@@ -339,6 +340,12 @@ class UpdateCandidateCard extends StatelessWidget {
               TextButton(
                 onPressed: onDismiss,
                 child: Text(l.settingsAboutDismiss),
+              ),
+            if (checks != null && !activeAndroid && !activeLinux)
+              TextButton(
+                key: const ValueKey('updates_whats_new'),
+                onPressed: () => unawaited(showUpdateNews(context, displayed)),
+                child: Text(l.updatesNews),
               ),
             const SizedBox(height: 12),
             if (target == UpdateTarget.androidArm64)

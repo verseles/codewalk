@@ -3233,6 +3233,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get updatesVerifying => 'Verifica aggiornamento…';
 
   @override
+  String get updatesNews => 'Novità';
+
+  @override
   String get updatesInstall => 'Installa';
 
   @override

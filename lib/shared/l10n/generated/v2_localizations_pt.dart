@@ -3209,6 +3209,9 @@ class V2LocalizationsPt extends V2Localizations {
   String get updatesVerifying => 'Verificando atualização…';
 
   @override
+  String get updatesNews => 'Novidades';
+
+  @override
   String get updatesInstall => 'Instalar';
 
   @override

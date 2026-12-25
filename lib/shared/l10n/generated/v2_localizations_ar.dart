@@ -3146,6 +3146,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get updatesVerifying => 'جارٍ التحقق من التحديث…';
 
   @override
+  String get updatesNews => 'الجديد';
+
+  @override
   String get updatesInstall => 'تثبيت';
 
   @override

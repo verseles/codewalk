@@ -3175,6 +3175,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get updatesVerifying => 'اپڈیٹ کی تصدیق ہو رہی ہے…';
 
   @override
+  String get updatesNews => 'نیا کیا ہے';
+
+  @override
   String get updatesInstall => 'انسٹال کریں';
 
   @override

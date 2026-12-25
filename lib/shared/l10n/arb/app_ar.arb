@@ -2593,6 +2593,7 @@
   "@updatesVerifying": {
     "description": "V2 update check"
   },
+  "updatesNews": "الجديد",
   "updatesInstall": "تثبيت",
   "@updatesInstall": {
     "description": "V2 update check"

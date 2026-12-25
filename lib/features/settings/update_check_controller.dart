@@ -89,6 +89,17 @@ final class UpdateCheckController extends ChangeNotifier {
     }
   }
 
+  /// Whether the person dismissed the update [tag].
+  bool isDismissed(String tag) => tag == _dismissedTag;
+
+  /// Shows the notice of [tag] again: something else closed it unanswered.
+  void rearmUpdateNotice(String tag) {
+    if (_disposed || visibleCandidate?.tag != tag) return;
+    _presentedNotices.remove('update:$tag');
+    _automaticUpdate = tag;
+    notifyListeners();
+  }
+
   List<ReleaseCatalogEntry>? get catalog => _catalog;
   UpdateCandidate? get visibleCandidate =>
       _candidate?.tag == _dismissedTag ? null : _candidate;

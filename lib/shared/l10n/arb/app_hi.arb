@@ -2594,6 +2594,7 @@
   "@updatesVerifying": {
     "description": "V2 update check"
   },
+  "updatesNews": "नया क्या है",
   "updatesInstall": "इंस्टॉल करें",
   "@updatesInstall": {
     "description": "V2 update check"

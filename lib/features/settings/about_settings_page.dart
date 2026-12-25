@@ -93,9 +93,7 @@ class AboutSettingsPage extends StatelessWidget {
                   candidate: candidate,
                   install: install,
                   showInstalled: true,
-                  onDismiss:
-                      checks.visibleCandidate != null &&
-                          !(install?.hasPendingCachedUpdate ?? false)
+                  onDismiss: checks.visibleCandidate != null
                       ? () async {
                           final messenger = ScaffoldMessenger.maybeOf(context);
                           if (!await checks.dismissCandidate()) {

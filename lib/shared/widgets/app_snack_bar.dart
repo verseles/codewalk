@@ -1,6 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+/// Grows with each message shown, so that one that waits for an answer gives
+/// it the place instead of holding it back.
+final appMessages = ValueNotifier<int>(0);
+
 /// The one way the app shows an in-app message (#160, #161, #212). The app
 /// theme makes it float: a toast on compact windows, a bar of at most 420 dp
 /// beside the end edge with a close button on wide ones. A message without
@@ -12,6 +16,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? showAppSnackBar(
   SnackBarAction? action,
   Duration duration = const Duration(seconds: 4),
   int? maxLines,
+  List<Widget> actions = const [],
 }) {
   if (messenger == null || !messenger.mounted) return null;
   final text = Text(
@@ -19,12 +24,23 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? showAppSnackBar(
     maxLines: maxLines,
     overflow: maxLines == null ? null : TextOverflow.ellipsis,
   );
-  return messenger.showSnackBar(
+  final shown = messenger.showSnackBar(
     SnackBar(
       duration: duration,
       action: action,
-      padding: action == null ? EdgeInsets.zero : null,
-      content: action == null
+      persist: actions.isEmpty ? null : true,
+      padding: action == null && actions.isEmpty ? EdgeInsets.zero : null,
+      content: actions.isNotEmpty
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                text,
+                // Below the message, so long labels never squeeze it.
+                Wrap(alignment: WrapAlignment.end, children: actions),
+              ],
+            )
+          : action == null
           ? GestureDetector(
               key: const ValueKey('app-snack-bar-dismiss'),
               behavior: HitTestBehavior.opaque,
@@ -40,4 +56,6 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? showAppSnackBar(
           : text,
     ),
   );
+  if (actions.isEmpty) appMessages.value++;
+  return shown;
 }

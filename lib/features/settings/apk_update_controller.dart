@@ -9,6 +9,13 @@ import '../../shared/releases/app_version.dart';
 import '../../shared/releases/update_selector.dart';
 import 'update_check_controller.dart';
 
+typedef _Package = ({
+  UpdateCandidate? candidate,
+  String? path,
+  String? sha256,
+  int? versionCode,
+});
+
 /// Downloads and verifies the exact Android update, then commits it to a
 /// native `PackageInstaller` session (unattended on Android 12+ when the OS
 /// permits, or launching the native confirmation screen on
@@ -23,6 +30,7 @@ final class ApkUpdateController extends ChangeNotifier {
     required Future<String> Function() packageName,
     required bool Function() isForeground,
     (String title, String body, String channel) Function()? notificationCopy,
+    Future<bool> Function()? mayPrefetch,
   }) : _fetcher = fetcher,
        _installer = installer,
        _fileStore = fileStore,
@@ -31,6 +39,7 @@ final class ApkUpdateController extends ChangeNotifier {
        _packageName = packageName,
        _isForeground = isForeground,
        _notificationCopy = notificationCopy,
+       _mayPrefetch = mayPrefetch,
        _lastChannel = checks.channel {
     _checks.addListener(_onCheckChanged);
     _signalSubscription = _installer.signals.listen(_onInstallerSignal);
@@ -39,13 +48,94 @@ final class ApkUpdateController extends ChangeNotifier {
         : Future.value();
   }
 
+  /// Downloads what the last check found, when it may, so that Install only
+  /// has to install.
+  Future<void> _considerPrefetch() async {
+    final candidate = _checks.visibleCandidate;
+    final may = _mayPrefetch;
+    if (may == null ||
+        candidate == null ||
+        _asking ||
+        _busy ||
+        _checks.status != UpdateCheckStatus.available ||
+        DateTime.now().isBefore(_notBefore[candidate.tag] ?? DateTime(0))) {
+      return;
+    }
+    _asking = true;
+    try {
+      await _cleanupTask;
+      if (_disposed || hasVerifiedCandidate(candidate) || !await may()) return;
+      if (_disposed ||
+          _status != ApkUpdateStatus.idle ||
+          _notBefore.containsKey(candidate.tag) &&
+              DateTime.now().isBefore(_notBefore[candidate.tag]!) ||
+          _checks.visibleCandidate?.tag != candidate.tag) {
+        return;
+      }
+      await start(candidate, silent: true);
+    } on Object {
+      // The update is still downloaded when it is asked for.
+    } finally {
+      _asking = false;
+      // A newer one was found meanwhile.
+      if (!_disposed && _checks.visibleCandidate?.tag != candidate.tag) {
+        unawaited(_considerPrefetch());
+      }
+    }
+  }
+
+  /// Ends a download nobody asked for; the package that was ready still is.
+  Future<void> _dropSilent() =>
+      _dropping ??= _drop().whenComplete(() => _dropping = null);
+
+  Future<void> _drop() async {
+    final tag = _candidate?.tag;
+    _cancelled = true;
+    _generation++;
+    _fetcher.cancelActive();
+    _restoreKept();
+    try {
+      if (tag != null) {
+        await _fileStore.delete(await _fileStore.partPath(tag));
+      }
+    } on Object {
+      // What is left of it is cleaned up when the app opens again.
+    }
+    while (_busy && !_disposed) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    if (!_cancelInProgress) _cancelled = false;
+    _notify();
+  }
+
+  Future<void> _forget(String path) async {
+    try {
+      await _fileStore.delete(path);
+    } on Object {
+      // It is cleaned up when the app opens again.
+    }
+  }
+
+  void _restoreKept() {
+    final kept = _kept;
+    if (kept == null) return;
+    _kept = null;
+    _candidate = kept.candidate;
+    _verifiedPath = kept.path;
+    _expectedSha256 = kept.sha256;
+    _verifiedVersionCode = kept.versionCode;
+    _status = ApkUpdateStatus.idle;
+    _failure = null;
+    _progress = 0;
+  }
+
   bool get blocksNotices => const {
     ApkUpdateStatus.downloading,
     ApkUpdateStatus.verifying,
     ApkUpdateStatus.ready,
     ApkUpdateStatus.handingOff,
     ApkUpdateStatus.installing,
-  }.contains(_status);
+  }.contains(status);
 
   Future<void> _restoreAndCleanup() async {
     int? buildNumber;
@@ -108,6 +198,25 @@ final class ApkUpdateController extends ChangeNotifier {
   final bool Function() _isForeground;
   final (String title, String body, String channel) Function()?
   _notificationCopy;
+
+  /// Whether an update may be downloaded before it is asked for: on Wi-Fi
+  /// without a data limit (#721).
+  final Future<bool> Function()? _mayPrefetch;
+
+  /// The package that was ready, if any, while an update nobody asked for is
+  /// downloaded: until that is over nothing else is shown.
+  _Package? _kept;
+  bool get _silent => _kept != null;
+  bool _asking = false;
+
+  /// The end of a silent download, until its transfer is really over.
+  Future<void>? _dropping;
+
+  /// When each update may be downloaded early again: not at once after a
+  /// failure of the network, and never after a bad file or a cancel.
+  final Map<String, DateTime> _notBefore = {};
+  static final _never = DateTime(9999);
+
   late final Future<void> _cleanupTask;
   StreamSubscription<ApkInstallSignal>? _signalSubscription;
   UpdateChannel _lastChannel;
@@ -126,29 +235,43 @@ final class ApkUpdateController extends ChangeNotifier {
   bool _cancelled = false;
   bool _cancelInProgress = false;
 
-  ApkUpdateStatus get status => _status;
+  ApkUpdateStatus get status => _silent ? ApkUpdateStatus.idle : _status;
   ApkUpdateFailure? get failure => _failure;
   double get progress => _progress;
-  UpdateCandidate? get candidate => _candidate;
-  bool get hasVerifiedPackage => _verifiedPath != null;
+  UpdateCandidate? get candidate => _silent ? _kept?.candidate : _candidate;
+  bool get hasVerifiedPackage =>
+      (_silent ? _kept?.path : _verifiedPath) != null;
   bool hasVerifiedCandidate(UpdateCandidate candidate) =>
-      _verifiedPath != null && _candidate?.tag == candidate.tag;
+      hasVerifiedPackage && this.candidate?.tag == candidate.tag;
 
   /// Whether a verified downloaded APK is cached locally and ready to install.
   bool get hasPendingCachedUpdate =>
-      _verifiedPath != null &&
-      _candidate != null &&
+      hasVerifiedPackage &&
+      candidate != null &&
+      // Not once the person dismissed that version.
+      !_checks.isDismissed(candidate!.tag) &&
       !const {
         ApkUpdateStatus.downloading,
         ApkUpdateStatus.verifying,
         ApkUpdateStatus.handingOff,
         ApkUpdateStatus.installing,
-      }.contains(_status);
+      }.contains(status);
 
   /// Downloads, verifies and (when foregrounded) opens the installer for the
   /// exact [candidate] selected by [UpdateCheckController].
-  Future<void> start(UpdateCandidate candidate) async {
-    if (_disposed || _busy || _cancelInProgress) return;
+  Future<void> start(UpdateCandidate candidate, {bool silent = false}) async {
+    await _dropping;
+    if (_disposed || _cancelInProgress) return;
+    if (_silent && !silent) {
+      if (_candidate?.tag == candidate.tag) {
+        // Asked for while it was already coming: it goes on in sight.
+        _kept = null;
+        notifyListeners();
+        return;
+      }
+      await _dropSilent();
+    }
+    if (_disposed || _busy) return;
     if (_status == ApkUpdateStatus.downloading ||
         _status == ApkUpdateStatus.verifying ||
         _status == ApkUpdateStatus.handingOff ||
@@ -156,6 +279,7 @@ final class ApkUpdateController extends ChangeNotifier {
       return;
     }
     if (hasVerifiedCandidate(candidate)) {
+      if (silent) return;
       _busy = true;
       try {
         _status = ApkUpdateStatus.ready;
@@ -168,6 +292,14 @@ final class ApkUpdateController extends ChangeNotifier {
       return;
     }
     _busy = true;
+    _kept = silent
+        ? (
+            candidate: _candidate,
+            path: _verifiedPath,
+            sha256: _expectedSha256,
+            versionCode: _verifiedVersionCode,
+          )
+        : null;
     final generation = ++_generation;
     final previousVerifiedPath =
         _verifiedPath != null && _candidate?.tag != candidate.tag
@@ -279,9 +411,6 @@ final class ApkUpdateController extends ChangeNotifier {
         await _fileStore.delete(finalPath);
         return;
       }
-      if (previousVerifiedPath != null && previousVerifiedPath != finalPath) {
-        await _fileStore.delete(previousVerifiedPath);
-      }
       await _fileStore.writeSidecar(
         ApkCachedRecord(
           tag: tag,
@@ -300,8 +429,16 @@ final class ApkUpdateController extends ChangeNotifier {
       }
       _verifiedPath = finalPath;
       _verifiedVersionCode = manifest.asset.versionCode;
-      _status = ApkUpdateStatus.ready;
+      final early = _silent;
+      _kept = null;
+      // One got early waits, as one kept from an earlier run does.
+      _status = early ? ApkUpdateStatus.idle : ApkUpdateStatus.ready;
       notifyListeners();
+      // Only now: until here the one that was ready could still be needed.
+      if (previousVerifiedPath != null && previousVerifiedPath != finalPath) {
+        unawaited(_forget(previousVerifiedPath));
+      }
+      if (early || !_current(generation)) return;
       if (_isForeground()) await openInstaller();
     } on ApkDownloadException catch (error) {
       if (_current(generation) && error.failure != ApkUpdateFailure.cancelled) {
@@ -311,12 +448,27 @@ final class ApkUpdateController extends ChangeNotifier {
       if (_current(generation)) _fail(ApkUpdateFailure.network);
     } finally {
       _busy = false;
+      if (_silent && generation == _generation) {
+        // It failed: nobody asked, so nobody is told.
+        _notBefore[candidate.tag] =
+            const {
+              ApkUpdateFailure.network,
+              ApkUpdateFailure.timeout,
+              ApkUpdateFailure.http,
+            }.contains(_failure)
+            ? DateTime.now().add(const Duration(hours: 1))
+            : _never;
+        _restoreKept();
+        _notify();
+      }
     }
   }
 
   /// Opens or re-opens the verified file without downloading it again.
   Future<void> openInstaller() async {
+    await _dropping;
     if (_disposed) return;
+    if (_silent) await _dropSilent();
     if (_generation == 0) {
       await _cleanupTask;
       if (_disposed) return;
@@ -441,8 +593,16 @@ final class ApkUpdateController extends ChangeNotifier {
   }
 
   /// Aborts an active transfer and removes its partial or verified file.
-  Future<void> cancel() async {
+  Future<void> cancel() {
+    // The person's own choice: it is not downloaded early again.
+    if (candidate?.tag case final tag?) _notBefore[tag] = _never;
+    return _cancel();
+  }
+
+  Future<void> _cancel() async {
+    await _dropping;
     if (_disposed || _cancelInProgress) return;
+    if (_silent) await _dropSilent();
     if (_status == ApkUpdateStatus.idle && _verifiedPath == null) return;
     _cancelInProgress = true;
     try {
@@ -487,7 +647,7 @@ final class ApkUpdateController extends ChangeNotifier {
 
   /// Hides the current result; a verified APK stays for a later install.
   void dismiss() {
-    if (_disposed) return;
+    if (_disposed || _silent) return;
     _status = ApkUpdateStatus.idle;
     _failure = null;
     _progress = 0;
@@ -496,6 +656,14 @@ final class ApkUpdateController extends ChangeNotifier {
 
   void _onCheckChanged() {
     if (_disposed) return;
+    if (_silent) {
+      // Dismissed, of a channel left, or no longer the newest.
+      if (_checks.status != UpdateCheckStatus.checking &&
+          _checks.visibleCandidate?.tag != _candidate?.tag) {
+        unawaited(_dropSilent().then((_) => _onCheckChanged()));
+      }
+      return;
+    }
     final changed = _checks.channel != _lastChannel;
     _lastChannel = _checks.channel;
     final droppedBetaCandidate =
@@ -506,7 +674,7 @@ final class ApkUpdateController extends ChangeNotifier {
             _status == ApkUpdateStatus.ready ||
             _status == ApkUpdateStatus.failed);
     if (droppedBetaCandidate) {
-      unawaited(cancel());
+      unawaited(_cancel());
       return;
     }
     final supersededFailure =
@@ -516,8 +684,10 @@ final class ApkUpdateController extends ChangeNotifier {
     if ((changed || supersededFailure) &&
         _status != ApkUpdateStatus.idle &&
         _verifiedPath == null) {
-      unawaited(cancel());
+      unawaited(_cancel());
+      return;
     }
+    unawaited(_considerPrefetch());
   }
 
   bool _current(int generation) =>

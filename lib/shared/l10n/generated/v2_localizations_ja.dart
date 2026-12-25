@@ -3042,6 +3042,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get updatesVerifying => 'アップデートを確認中…';
 
   @override
+  String get updatesNews => '新機能';
+
+  @override
   String get updatesInstall => 'インストール';
 
   @override

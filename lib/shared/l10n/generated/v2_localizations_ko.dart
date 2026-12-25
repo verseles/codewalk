@@ -3045,6 +3045,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get updatesVerifying => '업데이트 확인 중…';
 
   @override
+  String get updatesNews => '새로운 기능';
+
+  @override
   String get updatesInstall => '설치';
 
   @override

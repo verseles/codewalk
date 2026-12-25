@@ -218,7 +218,7 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
       }
     }
     if (!(messenger?.mounted ?? false)) return;
-    messenger?.clearSnackBars();
+    messenger?.hideCurrentSnackBar();
     showAppSnackBar(
       messenger,
       l10n.sessionTabClosedMessage(title),
@@ -302,7 +302,7 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
                 : closed.single.tab.title,
           )
         : l10n.sessionTabsClosedMessage(closed.length);
-    messenger?.clearSnackBars();
+    messenger?.hideCurrentSnackBar();
     showAppSnackBar(
       messenger,
       message,

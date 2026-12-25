@@ -3812,6 +3812,7 @@
   "@updatesVerifying": {
     "description": "V2 update check"
   },
+  "updatesNews": "What''s new",
   "updatesInstall": "Install",
   "@updatesInstall": {
     "description": "V2 update check"

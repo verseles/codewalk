@@ -392,6 +392,7 @@ AppDependencies createAppDependencies({
     target: currentUpdateTarget(),
     installedBuild: () async => (await PackageInfo.fromPlatform()).buildNumber,
   );
+  final updateScheduler = UpdateScheduler(checks: updates, store: metadata);
   final l10nBridge = locator<L10nBridge>();
   final apkUpdates = currentUpdateTarget() == UpdateTarget.androidArm64
       ? ApkUpdateController(
@@ -413,6 +414,10 @@ AppDependencies createAppDependencies({
               l.updatesNotificationBody,
               l.settingsGroupVersionUpdates,
             );
+          },
+          mayPrefetch: () async {
+            await updateScheduler.start(); // The saved choice is known.
+            return updateScheduler.enabled && await onUnmeteredWifi();
           },
         )
       : null;
@@ -610,7 +615,7 @@ AppDependencies createAppDependencies({
     diagnostics: locator<DiagnosticsController>(),
     releaseHistory: locator<ReleaseHistoryController>(),
     updates: updates,
-    updateScheduler: UpdateScheduler(checks: updates, store: metadata),
+    updateScheduler: updateScheduler,
     releaseAnnouncements: ReleaseAnnouncementsController(
       store: metadata,
       checks: updates,

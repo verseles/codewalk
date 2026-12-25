@@ -3173,6 +3173,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get updatesVerifying => 'আপডেট যাচাই হচ্ছে…';
 
   @override
+  String get updatesNews => 'নতুন কী';
+
+  @override
   String get updatesInstall => 'ইনস্টল করুন';
 
   @override

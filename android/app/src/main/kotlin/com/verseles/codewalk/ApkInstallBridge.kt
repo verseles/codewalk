@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -196,9 +198,22 @@ object ApkInstallBridge : MethodChannel.MethodCallHandler {
                 SelfUpdateNotifier.clearMarker(context)
                 result.success(null)
             }
+            "unmeteredWifi" -> result.success(onUnmeteredWifi(context))
             "open" -> handleOpen(context, call, result)
             else -> result.notImplemented()
         }
+    }
+
+    /** Wi-Fi or a cable that Android does not count against a data limit. */
+    private fun onUnmeteredWifi(context: Context): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) &&
+            !network.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+            // A VPN may not tell what it runs over.
+            (network.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                network.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                network.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
     }
 
     private fun handleOpen(

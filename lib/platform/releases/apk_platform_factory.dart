@@ -14,3 +14,6 @@ ApkAssetFetcher createApkFetcher() => fetcher.createApkFetcher();
 ApkInstaller createApkInstaller() => installer.createApkInstaller();
 
 ApkFileStore createApkFileStore() => file_store.createApkFileStore();
+
+/// Whether the device is on Wi-Fi or a cable without a data limit.
+Future<bool> onUnmeteredWifi() => installer.onUnmeteredWifi();

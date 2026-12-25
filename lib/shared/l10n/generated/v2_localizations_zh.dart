@@ -2986,6 +2986,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get updatesVerifying => '正在校验更新…';
 
   @override
+  String get updatesNews => '新功能';
+
+  @override
   String get updatesInstall => '安装';
 
   @override

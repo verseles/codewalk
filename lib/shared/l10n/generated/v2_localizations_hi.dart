@@ -3180,6 +3180,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get updatesVerifying => 'अपडेट सत्यापित हो रहा है…';
 
   @override
+  String get updatesNews => 'नया क्या है';
+
+  @override
   String get updatesInstall => 'इंस्टॉल करें';
 
   @override

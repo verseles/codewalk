@@ -25,7 +25,7 @@ NEW_KEYS = (
     "updatesUpToDate", "updatesCheckFailed", "updatesDownload",
     "updatesLinuxInstallHint", "updatesCopyCommand", "updatesCommandCopied",
     "updatesUnsupported",
-    "updatesVerifying", "updatesInstall", "updatesInstallerOpened",
+    "updatesVerifying", "updatesInstall", "updatesNews", "updatesInstallerOpened",
     "updatesRetry", "updatesUpdateFailed",
 )
 
