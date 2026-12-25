@@ -1,0 +1,1 @@
+pega as issues abertas nos últimos 3 dias, decide a ordem e repete a mesma coisa

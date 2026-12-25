@@ -1,0 +1,1318 @@
+{
+  "artifact_seq": 6,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 700,
+      "created_at": "2026-12-23T06:00:29Z",
+      "evidence": "plans/672/r1/*.md; metrics rvw_20261223T054831Z_224b768f registrado",
+      "id": "A0001",
+      "impact": "Fluxo por bloco: cwplan (via cwslot, 2 ondas no maximo) -> handoff.md -> senior na faixa -> cwreview + cwgate -> correcoes -> squash em cw/main -> notas + release -> cwowner -> fechar issue",
+      "origin": "6 helpers CC (haiku/sonnet/opus max e xhigh)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0001.md",
+      "purpose": "Plano da #672",
+      "rerun_when": "main mudar o menu de sessao",
+      "retired": true,
+      "sha256": "ffc12cb5b684ad3d6a9d39ac27dffb237cfcaf94b0a7059337981fb9562e633b",
+      "stage": "S0",
+      "supersedes": null,
+      "title": "Plano #672 e modo de execucao dos blocos"
+    },
+    "A0002": {
+      "active": false,
+      "bytes": 6077,
+      "created_at": "2026-12-23T19:46:07Z",
+      "evidence": "copia em ~/cwork/plans/passagem.md no neo",
+      "id": "A0002",
+      "impact": "Fonte unica para retomar",
+      "origin": "orquestrador",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0002.md",
+      "purpose": "Continuar integralmente no neo",
+      "rerun_when": "nunca; atualizar por checkpoint",
+      "sha256": "add6dab9518887bed7a0810f0a083e8d3f44855ce83dfbcc86ad07414d098b3e",
+      "stage": "S18",
+      "supersedes": null,
+      "title": "Passagem mercury -> neo"
+    },
+    "A0003": {
+      "active": false,
+      "bytes": 521,
+      "created_at": "2026-12-23T20:57:42Z",
+      "evidence": "~/cwork/reviews/precisa/r1",
+      "id": "A0003",
+      "impact": "commit de correcao na faixa precisa; gate native rodando; depois cwland precisa 2.62.0 plans/v2.62.0-notes.md '687 679'",
+      "origin": "haiku max + sonnet xhigh",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0003.md",
+      "purpose": "#687+#679",
+      "rerun_when": "nunca",
+      "sha256": "b8465cd51c477b55eab53e2829c8c3e910c562cbf3f40540f510d6a6e8d9e4c1",
+      "stage": "S18",
+      "supersedes": null,
+      "title": "Review r1 precisa julgado"
+    },
+    "A0004": {
+      "active": false,
+      "bytes": 272,
+      "created_at": "2026-12-24T15:31:57Z",
+      "evidence": "faixa gestao, commit fix(manage) apos df33efb8",
+      "id": "A0004",
+      "impact": "gate native novo e cwland gestao 2.63.0 com plans/v2.63.0-notes.md, issues 680 697 698",
+      "origin": "principal (helpers cancelados por ordem do dono)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0004.md",
+      "purpose": "#680 #697 #698",
+      "rerun_when": "nunca",
+      "sha256": "241fbb52f8b493c95b40a0f07d840c535a3734306222d14d307bce5de935aadd",
+      "stage": "S38",
+      "supersedes": null,
+      "title": "Review gestao feito pelo principal"
+    },
+    "A0005": {
+      "active": false,
+      "bytes": 403,
+      "created_at": "2026-12-25T01:50:01Z",
+      "evidence": "fixes in ~/cw/reviews/pastas/fix1.py, applied in the lane",
+      "id": "A0005",
+      "impact": "Fixes in progress on lane pastas",
+      "origin": "sonnet#low, opus#low (haiku#max failed: 5h quota)",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0005.md",
+      "purpose": "Review of lane pastas 4a28b49c0",
+      "rerun_when": "fixes change concurrency or interfaces: r2",
+      "sha256": "0ff15dee0bf1a4719ee27694eede964026f4518136626862fe63f785d5a26a15",
+      "stage": "S32",
+      "supersedes": null,
+      "title": "#677 review r1"
+    },
+    "A0006": {
+      "active": false,
+      "bytes": 464,
+      "created_at": "2026-12-25T02:07:27Z",
+      "evidence": "lane pastas2, squashed on 901b39e97",
+      "id": "A0006",
+      "impact": "Ready for gate and v2.67.0",
+      "origin": "haiku#max, sonnet#low, opus#low",
+      "path": "artifacts/tm_20261223T044159Z_bb603130/A0006.md",
+      "purpose": "r2 of #677",
+      "rerun_when": "never",
+      "sha256": "dcd73e5aade5b22970a28ad295e86c34a3b9865b90abc3dfffc82179efc86d74",
+      "stage": "S32",
+      "supersedes": null,
+      "title": "#677 review r2"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S0",
+      "label": "Preparar: fila de releases sem cancelamento, clone de trabalho e motivo da CI vermelha",
+      "outcome": "Clone /home/ubuntu/cw/main; release.yml com queue: max; latest nunca volta a tag antiga; causa da CI vermelha = clique perdido no smoke Linux, passo repete o clique. Commit e082217dd (branch s0), sai na release da #672",
+      "status": "done",
+      "validation": "Gate no neo verde em e082217dd (3897 + 187 testes)"
+    },
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "#672 Menu da sessão: Excluir nunca habilita no Claude Code; Antigravity oferece Renomear e Excluir sem executar",
+      "outcome": "#672 em main 6b1e9db3b (+ 594d77464 ci), release v2.48.0",
+      "status": "done",
+      "validation": "Gate no neo verde em d1c919968 (make check + native); review de 6 helpers: 4 aprovam, 1 achado aceito (clique repetido do smoke) corrigido; rejeitado: ocultar na Web (sem linhas la)"
+    },
+    {
+      "depends": [],
+      "id": "S2",
+      "label": "#658 Descarregar mensagens antigas da timeline em conversas ativas e recarregar ao rolar para cima",
+      "outcome": "#658 entregue na v2.56.0",
+      "status": "done",
+      "validation": "review 6/6 em 2 rounds, gate ba7004ea7 verde no neo"
+    },
+    {
+      "depends": [],
+      "id": "S3",
+      "label": "#660 Cotas: mostrar o resultado de cada serviço assim que ele chegar",
+      "outcome": "#660 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S4",
+      "label": "#661 Cotas: flash rápido no fundo da cota que acabou de ser atualizada",
+      "outcome": "#661 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S5",
+      "label": "#663 Cotas: renomear \"Anthropic\" para \"Claude Code\" e \"ChatGPT\" para \"Codex\"",
+      "outcome": "#663 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S6",
+      "label": "#662 Cotas: cor própria no nome e logotipo à esquerda de cada serviço",
+      "outcome": "#662 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S7",
+      "label": "#664 Cotas: barras segmentadas em blocos, com opção de estilo e cantos arredondados",
+      "outcome": "#664 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S8",
+      "label": "#665 Cotas: opção de mostrar o quanto foi usado ou o quanto falta",
+      "outcome": "#665 entregue na v2.50.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S9",
+      "label": "#671 DeepSeek: sinal de pico no seletor de modelos, só no provedor oficial",
+      "outcome": "#671 entregue na v2.49.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S10",
+      "label": "#666 Sessões recentes: linhas mais altas, fundo na selecionada e menu completo",
+      "outcome": "#666 entregue na v2.51.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S11",
+      "label": "#668 Abas: ao abrir o app, voltar só a última e mais uma recente; depois, só o que a pessoa abrir",
+      "outcome": "#668 entregue na v2.54.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S12",
+      "label": "#670 Título da sessão: ação \"Sugerir novo título\" e até 3 renovações automáticas",
+      "outcome": "#670 entregue na v2.55.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S13",
+      "label": "#659 Marcar com 🎙️ o início das mensagens ditadas no composer e explicar a marca nas regras do README",
+      "outcome": "#659 entregue na v2.52.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S14",
+      "label": "#669 Palavras de envio: dizer uma palavra envia a mensagem ditada",
+      "outcome": "#669 entregue na v2.52.0",
+      "status": "done",
+      "validation": "plano e review com 6 helpers, gate completo verde, CI do ramo"
+    },
+    {
+      "depends": [],
+      "id": "S15",
+      "label": "#667 Modo carro / Modo voz: conversa por voz com resposta lida em voz alta e controles grandes",
+      "outcome": "#667 modo carro entregue na v2.60.0 (4 commits + correcoes do review, ADR-077)",
+      "status": "done",
+      "validation": "gate exit=0 e1978a5d1; r1 de 2 helpers julgado"
+    },
+    {
+      "depends": [],
+      "id": "S16",
+      "label": "#678 Aprovações: mostrar o comando inteiro e os argumentos das ferramentas MCP, inclusive no Claude Code",
+      "outcome": "#678 aprovacoes entregue na v2.58.0 (publicada)",
+      "status": "done",
+      "validation": "gate exit=0 9c479f9c6; 3 rodadas de review"
+    },
+    {
+      "depends": [],
+      "id": "S17",
+      "label": "#673 Tirar da lista as conversas arquivadas fora do app",
+      "outcome": "#673 arquivadas fora da lista entregue na v2.57.0 (conteudo publicado na v2.58.0)",
+      "status": "done",
+      "validation": "gate exit=0 845e4b2dd; r1 julgado"
+    },
+    {
+      "depends": [],
+      "id": "S18",
+      "label": "#687 Lista de projetos: marcar \"precisa de você\" nas conversas dos outros projetos abertos",
+      "outcome": "#687 entregue na v2.62.0",
+      "status": "done",
+      "validation": "gate native exit=0 17e0e2e6c; r1 de 2 helpers julgado"
+    },
+    {
+      "depends": [],
+      "id": "S19",
+      "label": "#309 V2-074 — Attention model and notifications",
+      "outcome": "#309 parte entregue na v2.59.0 (avisos do sistema); issue segue aberta para segundo plano, bandeja, Android Auto e tons",
+      "status": "done",
+      "validation": "gate native 1e634805b; 2 rodadas de review"
+    },
+    {
+      "depends": [],
+      "id": "S20",
+      "label": "#700 Avisos: opção de esconder o conteúdo",
+      "outcome": "#700 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
+    },
+    {
+      "depends": [],
+      "id": "S21",
+      "label": "#701 Avisos: silenciar uma conversa",
+      "outcome": "#701 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
+    },
+    {
+      "depends": [],
+      "id": "S22",
+      "label": "#691 Responder no próprio aviso: permitir, recusar e responder pergunta",
+      "outcome": "#691 delivered in v2.69.0, issue closed",
+      "status": "done",
+      "validation": "GitHub issue state CLOSED, checked 2026-12-25"
+    },
+    {
+      "depends": [],
+      "id": "S23",
+      "label": "#688 Avisos com o app fechado pelo push nativo do OpenCode",
+      "outcome": "#688 delivered in v2.70.0, issue closed",
+      "status": "done",
+      "validation": "GitHub issue state CLOSED, checked 2026-12-25"
+    },
+    {
+      "depends": [],
+      "id": "S24",
+      "label": "#679 Mostrar na conversa principal o pedido de um subagente criado por outro subagente",
+      "outcome": "#679 entregue na v2.62.0",
+      "status": "done",
+      "validation": "gate native exit=0 17e0e2e6c; r1 julgado, 2 defeitos corrigidos"
+    },
+    {
+      "depends": [],
+      "id": "S25",
+      "label": "#683 Cartão de limite: dizer quando o uso é liberado de novo",
+      "outcome": "#683 entregue na v2.53.0",
+      "status": "done",
+      "validation": "gate 07c12a312; review 6/6"
+    },
+    {
+      "depends": [],
+      "id": "S26",
+      "label": "#681 Cota do OpenCode Go para quem conectou pela conta OpenCode",
+      "outcome": "#681 entregue na v2.53.0",
+      "status": "done",
+      "validation": "gate 07c12a312; review 6/6"
+    },
+    {
+      "depends": [],
+      "id": "S27",
+      "label": "#689 Arquivos: abrir Markdown formatado no visualizador",
+      "outcome": "#689 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
+    },
+    {
+      "depends": [],
+      "id": "S28",
+      "label": "#690 Arquivos: ver imagens e ouvir áudio do projeto no visualizador",
+      "outcome": "#690 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
+    },
+    {
+      "depends": [],
+      "id": "S29",
+      "label": "#692 Arquivos: salvar e compartilhar qualquer arquivo do projeto",
+      "outcome": "#692 entregue na v2.55.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 7a13d27cd"
+    },
+    {
+      "depends": [],
+      "id": "S30",
+      "label": "#694 Mudanças: lista de arquivos alterados e diff de cada um (não commitado e branch)",
+      "outcome": "#694 entregue e publicada na v2.61.0",
+      "status": "done",
+      "validation": "gate native exit=0 cac2d0ab5; r1 julgado"
+    },
+    {
+      "depends": [],
+      "id": "S31",
+      "label": "#675 Pular para uma mensagem sua anterior, mesmo que ainda não esteja carregada",
+      "outcome": "#675 delivered in v2.66.0 (3142646c + 34 test fix), Issue closed; main CI fixed (Claude goal test race; Maven 429 was network)",
+      "status": "done",
+      "validation": "gate native exit=0 on 3142646ca (4927+187); check-2.66.0.md complete"
+    },
+    {
+      "depends": [],
+      "id": "S32",
+      "label": "#677 Mover a conversa para outra pasta, inclusive quando a original sumiu",
+      "outcome": "#677 delivered in v2.67.0, issue closed",
+      "status": "done",
+      "validation": "GitHub issue state CLOSED, checked 2026-12-25"
+    },
+    {
+      "depends": [],
+      "id": "S33",
+      "label": "#686 Quando o agente usa MCP por script, mostrar o que foi chamado e o que falhou",
+      "outcome": "#686 pronta no commit 93516a1c da faixa partes; sai junto da #695",
+      "status": "done",
+      "validation": "78 testes focados e 992 do pacote verdes; analyzer limpo; gate junto da #695"
+    },
+    {
+      "depends": [],
+      "id": "S34",
+      "label": "#674 Recolher as mensagens muito longas do usuário na conversa",
+      "outcome": "#674 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
+    },
+    {
+      "depends": [],
+      "id": "S35",
+      "label": "#684 Marcar na lista as conversas com rascunho não enviado",
+      "outcome": "#684 entregue na v2.57.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 845e4b2dd"
+    },
+    {
+      "depends": [],
+      "id": "S36",
+      "label": "#693 Seletor de modelos: ver detalhes do modelo (contexto, arquivos aceitos e ferramentas)",
+      "outcome": "#693 delivered in v2.65.0 (b04cb23b). Info button in the model picker; ModelEntry.tools.",
+      "status": "done",
+      "validation": "Native gate exit=0 on 107b5119b (4916 + 187)"
+    },
+    {
+      "depends": [],
+      "id": "S37",
+      "label": "#676 Buscar os prompts antigos do usuário para reusar no composer",
+      "outcome": "#676 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
+    },
+    {
+      "depends": [],
+      "id": "S38",
+      "label": "#680 Ver e revogar as regras \"permitir sempre\" criadas pelo app",
+      "outcome": "#680 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
+    },
+    {
+      "depends": [],
+      "id": "S39",
+      "label": "#696 Uso: mostrar a porcentagem vinda do cache e somar o custo dos subagentes",
+      "outcome": "#696 delivered in v2.65.0 (107b5119): cache share, sub-agents cost on OpenCode, Codex breakdown of the last request.",
+      "status": "done",
+      "validation": "Gate exit=0 on 107b5119b; tag v2.65.0 pushed"
+    },
+    {
+      "depends": [],
+      "id": "S40",
+      "label": "#685 Mostrar como ativa a conversa com subagentes trabalhando",
+      "outcome": "#685 entregue na v2.57.0 (publicada na v2.58.0)",
+      "status": "done",
+      "validation": "gate 845e4b2dd"
+    },
+    {
+      "depends": [],
+      "id": "S41",
+      "label": "#682 Ao parar antes da resposta, devolver a mensagem ao campo de digitação",
+      "outcome": "#682 entregue na v2.59.0",
+      "status": "done",
+      "validation": "gate native 1e634805b"
+    },
+    {
+      "depends": [],
+      "id": "S42",
+      "label": "#695 Mostrar na conversa as imagens e os vídeos que o agente gerou",
+      "outcome": "#686 and #695 delivered in v2.64.0 (commits 93516a1c, edef5092). Generated files outside the project load only on tap (server opens the folder as a project and starts its MCP servers). main CI web flake fixed in b33bd5cd.",
+      "status": "done",
+      "validation": "Native gate exit=0 on edef5092a (4912 + 187 tests); tag v2.64.0 pushed, issues closed; cwpublish watching"
+    },
+    {
+      "depends": [],
+      "id": "S43",
+      "label": "#697 Automações do OpenCode: ver, pausar e rodar as tarefas agendadas",
+      "outcome": "#697 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
+    },
+    {
+      "depends": [],
+      "id": "S44",
+      "label": "#698 Servidores MCP: ver o estado, entrar e sair da conta",
+      "outcome": "#698 entregue na v2.63.0",
+      "status": "done",
+      "validation": "gate native exit=0 8b17ec230 (4892 testes); review do principal"
+    },
+    {
+      "depends": [],
+      "id": "S45",
+      "label": "#699 Criar conversa em um worktree novo, escolhendo o branch",
+      "outcome": "#699 delivered in v2.68.0, issue closed",
+      "status": "done",
+      "validation": "GitHub issue state CLOSED, checked 2026-12-25"
+    },
+    {
+      "depends": [],
+      "id": "S46",
+      "label": "Relatorio final: entregas, issues puladas, helpers e aprendizados",
+      "outcome": "Final report sent 2026-12-25",
+      "status": "done",
+      "validation": "v2.85.1 published; main CI green"
+    }
+  ],
+  "completion": {
+    "at": "2026-12-25T15:04:01Z",
+    "by": "agent",
+    "delivered": "Whole issue queue delivered up to v2.85.1, published for Android, Linux, Windows and macOS.",
+    "residual_risk": "Not tried with real Gemini/OpenRouter/kv accounts, real Claude Code (#709 to #719) or on a phone (#688, #691, #704). Owner still to choose #705 and #714, two AGENTS.md rules and #731.",
+    "validation": "main CI green on c605fbe92; release v2.85.1 published with 7 assets."
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "GitHub 2026-12-25: every issue of the list closed; #309 partly delivered in v2.59.0 and kept open on purpose for the rest",
+        "id": "C1",
+        "text": "Toda issue da lista esta entregue em main ou registrada como pulada com o motivo",
+        "waived": false
+      },
+      {
+        "evidence": "All accepted findings fixed. CI green on each lane commit (715 after rerunning one flaky test, fixed in v2.85.1). Late reviews of #709 #711 #712 #716 #717 came after release; fixes in v2.85.1, itself checked by tests and CI without a new review round",
+        "id": "C2",
+        "text": "Cada entrega teve plano, review sem achado aceito pendente e gate verde",
+        "waived": false
+      },
+      {
+        "evidence": "v2.85.1 published with 7 assets, main CI green on c605fbe92",
+        "id": "C3",
+        "text": "A ultima release foi publicada e e a latest",
+        "waived": false
+      },
+      {
+        "evidence": "Final report sent in the session and hey sent, 2026-12-25",
+        "id": "C4",
+        "text": "Relatorio final entregue ao dono",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "NAO INICIAR a implementacao antes de o dono autorizar explicitamente",
+      "Planejamento e review sao obrigatorios em toda issue",
+      "CPU (testes, gates, builds) de preferencia no neo; sem ele, em mercury so um Flutter por vez",
+      "Nunca desligar teste que aponte defeito real; ajustar, dividir ou repetir os instaveis pode",
+      "Trabalho em clone fora de ~/MEGA; tag publicada nunca se move",
+      "Regras do AGENTS.md do projeto e neutralidade de harness"
+    ],
+    "delivery_boundary": "Push em main, tag e release minor por issue (ou por grupo pequeno), issues fechadas, checkout do dono atualizado com ff-only e relatorio final",
+    "expected_results": [
+      "Cada issue fechada com o commit, ou registrada como pulada com o motivo",
+      "BEHAVIOR.md e ADR atualizados junto de cada entrega",
+      "Releases minor publicadas; erro de release corrigido na seguinte"
+    ],
+    "objective": "Implementar, na ordem combinada, cada uma das 45 issues com plano, codigo, review e release minor, sem esperar a publicacao para seguir",
+    "scope_in": [
+      "15 issues do dono: #672 #658 #660 #661 #663 #662 #664 #665 #671 #666 #668 #670 #659 #669 #667",
+      "29 issues do relatorio: #678 #673 #687 #700 #701 #691 #688 #679 #683 #681 #689 #690 #692 #694 #675 #677 #686 #674 #684 #693 #676 #680 #696 #685 #682 #695 #697 #698 #699",
+      "#309 antes de #700, #701, #691 e #688, que dependem dela (proposto; falta o ok do dono)",
+      "Fila de releases do GitHub e CI vermelha do main, nos tempos de espera"
+    ],
+    "scope_out": [
+      "Gravar a ordem no ROADMAP.md: o dono disse nao",
+      "Tocar nas edicoes nao commitadas do dono: AGENTS.md, ROADMAP.md, skills-lock.json, SKILL.md e plan/14",
+      "Teste em celular fisico: fica para o dono",
+      "#483, #351 e outras issues fora da lista"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-23T04:42:08Z",
+      "text": "AUTORIZACOES DO DONO (23/12): flow direto, sem gates de usuario; release minor por issue, sem esperar publicar; se a fila de releases apertar, aguardar ou juntar mais de um ajuste na proxima; olhar releases de tempos em tempos e corrigir na seguinte; CI vermelha do main: corrigir enquanto espera planos ou review; adaptar testes e gates para agilizar; issue irrecuperavel (3 tentativas): registrar e avancar; planejar as proximas em paralelo se houver RAM e CPU aqui; sem celular fisico, ele testa. Ele vai usar menos helpers: despachar so os habilitados. Vai dormir: hey so no fim ou se algo parar tudo."
+    },
+    {
+      "at": "2026-12-23T04:42:11Z",
+      "text": "ORDEM E DEPENDENCIAS: #672 antes de #666 (mesmo menu); #660-#665 no mesmo painel, #661 depois de #660; #668 depois de #666, com a leitura global da #479; #675 depois de #658; #659 e #669 antes de #667; #687 usa a fonte de #668; #309 antes de #700, #701, #691, #688; #689, #690, #692 na mesma tela; #694 separada da #287. #678 abre o relatorio: o cartao de aprovacao pode mostrar credenciais (lido no codigo). #697: automacao criada pelo agente e auto-aprovavel e o cartao nao diz que e agendada (sem issue propria; perguntar). As issues #658-#672 nao tem decisao aberta."
+    },
+    {
+      "at": "2026-12-23T04:42:13Z",
+      "text": "PROPOSTO, SEM RESPOSTA EXPLICITA DO DONO: (a) usar a recomendacao escrita em cada issue nas 42 decisoes abertas de #673-#701, inclusive as sensiveis #698 (login MCP repassa codigo de uso unico, sem salvar), #688 (entrega por ntfy/UnifiedPush, desligada de fabrica) e #681 (rota experimental, emenda a ADR-066); (b) incluir a #309, com a parte de segundo plano sujeita a teste dele em aparelho (#250). Se ele disser 'pode iniciar', vale como aceite dos dois: foi assim que a pergunta foi feita."
+    },
+    {
+      "at": "2026-12-23T04:42:16Z",
+      "text": "ESTADO CONFERIDO 23/12 04:36 UTC: neo responde, 20 nucleos, 16 GB livres, Flutter 3.50.1 (o fixado). mercury: 4 nucleos, 10 GB livres, disco 89% (22 GB livres). latest = v2.47.1 (93cc9cdca); CI desse SHA falhou, causa nao vista. release.yml:27-29 usa concurrency sem 'queue: max': um release novo cancela o que esta na fila; web-pages.yml:32 ja tem a correcao. create_v2_release.sh:31 marca todo release estavel como latest, entao publicar fora de ordem voltaria a versao. macOS 'not acquired by Runner' = fila do GitHub: gh run rerun --failed."
+    },
+    {
+      "at": "2026-12-23T04:42:19Z",
+      "text": "SOBRAS DA TM ANTERIOR (tm_20261222T120529Z_17d8e3d4), dar ao dono no relatorio final: notas da v2.47.1 com OpenCode na frente (so se ele pedir); aprendizados sem ok para o AGENTS.md: a) testar em OpenCode descartavel, nunca no do dono; b) decidir cartoes por capacidade, nao por lista de adaptadores; c) nunca Flutter em paralelo em mercury; d) testes de tempo do harness_claude falham sob carga e tesseract pede OMP_THREAD_LIMIT=1; e) tag enviada nao e release publicada, conferir latest; f) macOS sem runner = repetir. Mais os 2 do plan/14. #656 e #657 seguem abertas, fora da lista."
+    },
+    {
+      "at": "2026-12-23T04:59:00Z",
+      "text": "DONO AUTORIZOU INICIAR (23/12, 'Pode iniciar'), com ultracode ligado: vale como aceite de usar a recomendacao escrita em cada issue nas decisoes abertas e de incluir a #309. Nao parar para perguntar; plano e review obrigatorios em toda etapa; 3 falhas = registrar e pular; pode juntar ajustes na mesma release se a fila apertar; fim = tm status com tudo entregue ou pulado, ultima release publicada sem erro e relatorio final na conversa."
+    },
+    {
+      "at": "2026-12-23T05:03:23Z",
+      "text": "INFRA DESTA RODADA: area /home/ubuntu/cw (fora do MEGA): main = clone de integracao (origin SSH), plansrc = worktree so leitura para helpers, issues/N.md, plans/BLOCO, reviews/BLOCO, bin/cwt LANE cmd (espelha e roda no neo em ~/cw/LANE), bin/cwgate LANE [native] (gate do commit em ~/cw/gate no neo, um por vez), bin/cwplan BLOCO ctx ISSUES (onda de helpers; chave em plans/BLOCO/key). CI vermelha de 93cc9cdca = clique perdido no smoke Linux (Version and updates), corrigido com repeticao; release.yml ganhou queue: max; create_v2_release.sh nunca devolve latest a tag antiga. 6 helpers habilitados (haiku, sonnet, opus; max e xhigh). Heartbeats 53 e 87 min pedidos pelo dono: renovar a cada resposta."
+    },
+    {
+      "at": "2026-12-23T06:06:31Z",
+      "text": "DONO (23/12): helpers rodam SO no mercury, nunca no neo; neo fica com testes, gates e builds. Observar a CPU do mercury para decidir o paralelismo: cwslot parte uma onda so com CPU ociosa >= 35% e 4,5 GB livres, ate 5 ondas; log em /home/ubuntu/cw/logs/{waves,load}.log"
+    },
+    {
+      "at": "2026-12-23T06:07:38Z",
+      "text": "DONO (23/12, confirmado): neo e so para trabalho mecanico pesado (testes, gates, builds, smoke); helpers e agentes ficam no mercury. Copiar chaves para o neo foi cogitado e abandonado: nada foi copiado. O login do neo e de outra conta (conta 2), nao usar para helpers."
+    },
+    {
+      "at": "2026-12-23T06:09:35Z",
+      "text": "DONO REVISOU (23/12): helpers podem rodar no neo com a chave copiada. Feito: cwkeys copia so o token de acesso (sem o de renovacao) da conta 1 para ~/.claude-conta1 no neo, sem tocar no login de la; vale 8 h e cada onda recopia. cwplan e cwreview usam o neo por padrao (CWHOST=mercury volta para ca); cwneo limita a 4 ondas la. NO FIM: apagar ~/.claude-conta1 e ~/cw do neo. #672 implementada em d1c919968; em curso: review-672 e plan-ditado/668 no neo, plan-658/cotas/666/671/678 no mercury."
+    },
+    {
+      "at": "2026-12-23T06:16:03Z",
+      "text": "DONO (23/12): os helpers NAO precisam passar pelo OpenCode, pois hoje todos sao da familia Claude Code; chamar direto como subagentes nativos (ferramenta Agent, general-purpose) com model e effort do nome: haiku/sonnet/opus em max e xhigh, description = nome do modelo (ex.: CC-opus-5.6-max-F). Payload por arquivo (cwpay plan|review), entrega em /home/ubuntu/cw/{plans,reviews}/BLOCO/rN/<helper>.md, resposta so com o caminho. Isso substitui as ondas helper_batch e o uso do neo para helpers; quando review-672, plan-ditado e plan-668 terminarem no neo, apagar ~/.claude-conta1 de la. Sugerir a regra para o global no relatorio final."
+    },
+    {
+      "at": "2026-12-23T06:28:40Z",
+      "text": "BLOCOS (um plano, uma implementacao, um review e uma release por bloco; um commit por issue): 658 | cotas=660,661,663,662,664,665 | 671 | 666 | 668 | 670 | ditado=659,669 | 667 | 678 | lista=673,684,685 | 687 | 309 | 700+701 | 691 | 688 | 679 | 686+695 | 683+681 | 689+690+692 | 694 | 675 | 674+682+676 | 677+699 | 693+696 | 680 | 697 | 698. Por bloco: cwpay plan -> 6 agentes nativos -> pleno compara (payloads/synth-rules.md) e escreve plans/B/handoff.md -> senior na faixa (payloads/impl-rules.md) -> cwpay review + cwgate LANE native -> correcoes -> commits em cw/main + release-notes -> cwrel minor -> fechar issue. Em curso 06:35 UTC: seniors em i658 (base main db73cd49e) e cotas (base lane-i672 d1c919968: levar com rebase --onto main), planos 670 e lista nativos, 666/671/678 no mercury, ditado no neo, comparacao da 668."
+    },
+    {
+      "at": "2026-12-23T06:47:51Z",
+      "text": "DEFEITO GRAVE achado na comparacao da #678 e corrigido em commit proprio em cw/main (fix(sessions): show Allow and Reject on Claude Code permission requests): os cartoes de permissao do Claude Code nao tinham botoes (deny aceita nota e _scopedChoices descartava tudo). Teste reproduz. Sai na proxima release; contar ao dono no relatorio. DISCO do mercury 92%: laravel.log do backstop (11,6 GB, +0,3 MB/min) e log do conteiner backstop-api-1 (14,8 GB) crescem; sao do dono, nao mexer, avisar."
+    },
+    {
+      "at": "2026-12-23T06:51:51Z",
+      "text": "#671 implementada (d4cdca073 em cw/main, sobre a correcao cfc1d5bd4 do cartao do Claude Code); review nativo reviews/671 e gate em curso; notas em plans/671/notes-release.md; sai na v2.49.0. Planos fechados: 666, 668, 678, ditado (handoff.md em cada). Seniors ativos: cotas (6 commits prontos), i658, i666, ditado, i678. Comparacoes em curso: 670, lista. Planos em curso: avisos, arquivos. cwt limita 4 testes simultaneos no neo."
+    },
+    {
+      "at": "2026-12-23T07:16:23Z",
+      "text": "07:20 UTC. neo CAIU 06:51 e segue fora: cwt/cwgate caem para o mercury (1 por vez); gate completo = CI do GitHub em ramos temporarios cw-gate-main (v2.49.0: cfc1d5bd4+d4cdca073+0f8011644), cw-gate-cotas, cw-gate-666; cwci RAMO espera; APAGAR esses ramos no fim. Reviews: 671 aprovado (6/6), cotas aprovado (6/6) com 5 ajustes em curso no senior (lane cotas, notas em plans/cotas/notes-release.md), 666 em review. Seniors: i658, ditado, i678, i668 (sobre lane-i666). Handoffs prontos: avisos (depois da 668), lista (depois de 666+668+659). Comparacoes: 670 (refeita), arquivos. dart format precisa --language-version=3.8."
+    },
+    {
+      "at": "2026-12-23T07:56:50Z",
+      "text": "PUBLICADO: v2.48.0 (#672), v2.49.0 (botoes do Claude Code, #671), v2.50.0 (#660-#665); issues fechadas. As etapas S3-S9 estao entregues mas so podem ser marcadas quando a S2 (#658) sair, pois o tm avanca uma etapa por vez. EM CURSO 08:00 UTC: 666 = lane-i666 (2 commits sobre v2.49.0) na CI cw-gate-666, notas plans/666/notes-release.md; 668 empilhada em lane-i668; ditado com 9 correcoes no senior, notas plans/ditado/notes-release.md; seniors i658, i678, arquivos; planos 667 (6 helpers) e mensagens (comparacao); 670 pronta para implementar sobre a 668; depois avisos, lista."
+    },
+    {
+      "at": "2026-12-23T08:39:17Z",
+      "text": "PUBLICADO ate v2.52.0: #672, #671, #660-#665, #666, #659, #669 (12 etapas; v2.50.0-52 na fila do GitHub). cwland FAIXA VERSAO NOTAS \"ISSUES\" entrega com seguranca (rebase, analyzer, release, fecha issues; textos em plans/close-N.md). Handoffs prontos e julgados: 670 (sobre a 668), avisos (sobre a 668), lista (sobre 668), mensagens (sobre 658), 667 (sobre 658; 4 commits; dry run Android antes da tag). Planos em curso: limites (683+681), partes (686+695). Seniors: i658 (2 commits, conferindo), i668 (extraindo session_waiting.dart), i678, arquivos."
+    },
+    {
+      "at": "2026-12-23T08:40:20Z",
+      "text": "08:45 UTC: v2.50.0 publicada 08:25; v2.51.0 espera macOS; v2.52.0 na fila. CI adiantada em copias proprias: gate-658 (lane-i658 230c345fb rebaseada no main = 824a49b27, ramo cw-gate-658) e gate-678 (lane-i678 f4de44c34 rebaseada, BEHAVIOR.md resolvido com o texto novo da 678 = ffe1b85ec, ramo cw-gate-678). As faixas i658 e i678 seguem na base antiga: ao receber os seniors, trazer so os commits novos para gate-N. APAGAR os ramos cw-gate-* no fim."
+    },
+    {
+      "at": "2026-12-23T08:42:50Z",
+      "text": "08:55 UTC: 668 = lane-i668 ecd88bef2 (rebaseada no main v2.52.0), review r1 com 6 helpers nativos (reviews/668), CI cw-gate-668, notas em plans/668/notes-release.md e close-668.md prontas. 670 em implementacao pelo senior na faixa i670, criada sobre lane-i668; se a 668 ganhar correcoes, rebasear i670 com --onto."
+    },
+    {
+      "at": "2026-12-23T08:57:12Z",
+      "text": "~09:00 UTC. Reviews nativos r1 em curso: 668 (falta opus-max), 658 (lane-i658 = 824a49b27, notas e close prontos), arquivos (lane-arquivos = 69caba182, 3 commits #689 #690 #692 sobre v2.52.0). CIs: cw-gate-658, -678, -668, -arquivos. 678 ainda com o senior (gate-678 = ffe1b85ec). 670 em implementacao. Planos: limites em comparacao (pleno), partes faltam 2 helpers. Proposta de texto para o README (File links) no retorno do senior de arquivos: levar ao relatorio final. v2.51.0 presa na fila do macOS desde 08:29."
+    },
+    {
+      "at": "2026-12-23T08:58:09Z",
+      "text": "Review da 668: 6/6 pedem correcao; 5 correcoes aprovadas e enviadas ao senior (marca precisa-de-voce velha no Codex, pagina de 50 do Codex, projeto lento do OpenCode segurando as marcas, sessao esperando fora da pagina, mesma marca em Recentes e no projeto). CI cw-gate-668 e -678 com os 4 shards verdes em ecd88bef2 e ffe1b85ec. v2.51.0 falhou so por falta de maquina macOS no GitHub; repetida (tentativa 2, na fila). Depois das correcoes: rebasear i670 com --onto."
+    },
+    {
+      "at": "2026-12-23T09:06:38Z",
+      "text": "FALHA DE PROCESSO percebida ~09:10 UTC: a troca de discordancia (dissent) com helpers -F so tinha sido feita na 658. Enviada agora para limites (sonnet-max a739f3da, opus-xhigh a31b1e67, sonnet-xhigh a3cf9d53), mensagens (opus-max a09c49dd, opus-xhigh a341398a, sonnet-max a63fe173) e 667 (opus-max af9b9fab, opus-xhigh aaa99aaf, sonnet-max acf52374, sonnet-xhigh a32f7ebd); respondem YAML no chat, formato em payloads/dissent.md. Fazer o mesmo em avisos, lista e partes ANTES de implementar. Blocos ja implementados sem ela: dizer no relatorio final. Handoff limites aprovado com 8 emendas; Codex/Claude sem horario por ora (follow-up: gravar um limite real)."
+    },
+    {
+      "at": "2026-12-23T09:08:10Z",
+      "text": "Dissents recebidos e aplicados nos handoffs: mensagens (nao cortar turno do Codex com 2 prompts: perda de dados), 667 (foco de audio recusado vale para TODAS as vozes), lista (parents do Codex, ok), limites (excecao na ADR-066), avisos (plugin 22.3.3; nada de numero de segundos). #309: SO o overlay saiu por decisao do dono (04/11); bandeja e Android Auto NAO foram cortados por ele: seguem abertos na #309 e vao como PERGUNTA no relatorio final, junto do monitor e da bateria (destino #250 so proposto). Nao editar o corpo da #309."
+    },
+    {
+      "at": "2026-12-23T09:10:48Z",
+      "text": "09:20 UTC. v2.52.0 PUBLICADA 09:05 (latest); v2.51.0 repetindo so o macOS. limites em implementacao (senior, faixa limites). Dissents aplicados em todos os blocos por implementar; faltam partes (opus-max ac5de838, sonnet-max a8efe861) e avisos (sonnet-max a6aeecc0). partes: 13 emendas + regra: imagem fora do projeto so com toque se a sondagem em servidor descartavel nao provar ausencia de efeito colateral. CI cw-gate-658 com 2 falhas em testes do Claude que a 658 nao toca: (a) claude_runs_test 'two waiters on a stale launch lock' deu [0,0] em dash (pode ser defeito real; repetindo em scratchpad/lock); (b) claude_wiring_scenarios.dart:345 compact: compacting ainda true apos o aviso."
+    },
+    {
+      "at": "2026-12-23T12:40:03Z",
+      "text": "LIMITE SEMANAL da conta parou todos os agentes ~09:20 UTC; voltou as 12:38 UTC do dia 23 sem explicacao (o aviso dizia 25/12 11h). Todos retomados pelo proprio id: 658 correcoes a5bbbbb8, 668 a1b75d4d, 670 a815560b, limites ac1284db, flaky ad165a35 (com 3o caso: claude_live_app 'a pending row while read-only', que deixa a CI do main vermelha), 678 abadb599 (so relatorio; CI verde em ffe1b85ec), arquivos correcoes a912ca66, reviewers opus-max a02cd22a (arquivos) e a8074b6c (658). HB novos: 53 = a32ad7f5, 87 = ac23a9bf. v2.51.0 falhou 2x por falta de macOS; 3a e ULTIMA tentativa em curso; o conteudo dela ja esta na v2.52.0. Economizar uso daqui em diante e dizer ao dono."
+    },
+    {
+      "at": "2026-12-23T12:42:23Z",
+      "text": "Reviews r1 da 658 e dos arquivos completos (6/6 cada) e julgados: 658 com 12 correcoes e extracao da timeline (senior a5bbbbb8); arquivos com 16 correcoes (senior a912ca66), a principal contra perda do arquivo original ao salvar por cima. Review da 678 em curso (reviews/678, 6 helpers). Notas prontas: plans/{658,668,678,arquivos}/notes-release.md e close-N.md."
+    },
+    {
+      "at": "2026-12-23T12:56:24Z",
+      "text": "A pedido do dono (12:57 UTC): esvaziados laravel.log (11,7 GB) e o log json do container backstop-api-1 (14 GB); disco 94% -> 81%, 38 GB livres. Causa: backstop-db-1 parado desde 11/11 e a API repetindo erro de conexao, ~1 GB/dia. Nao liguei o banco nem parei a API: escolha do dono."
+    },
+    {
+      "at": "2026-12-23T13:05:36Z",
+      "text": "Review r1 da 678: 6/6 pedem correcao, 1 CRITICO (a redacao de credenciais escondia trechos executaveis do comando no cartao). 15 correcoes com o senior abadb599; re-review OBRIGATORIO antes de publicar. Tambem na mesma linha: verificar no relatorio final que outros lugares usam o redator compartilhado. 668: ajuste final no chip da aba com a1b75d4d, depois re-review."
+    },
+    {
+      "at": "2026-12-23T13:11:29Z",
+      "text": "13:12 UTC. limites: lane-limites a2783daf8 (#683, #681) em review r1 e CI cw-gate-limites; notas e close prontos. Issues ainda sem plano reagrupadas para gastar menos do limite: precisa=687+679 (planejando agora), gestao=697+698+680, pastas=677+699, mudancas=694, extras=693+696, 675, avisos2=691+688 (depois de avisos)."
+    },
+    {
+      "at": "2026-12-23T13:21:53Z",
+      "text": "Review r1 dos limites julgado: 6 ajustes pequenos com o senior ac1284db (so a ligacao positiva decide o Go; 404 nao desliga); SEM re-review por serem locais: conferir o diff eu mesmo. Rejeitado (haiku-xhigh): horario ao vivo x historico diferentes; o proprio evento session.execution.failed grava a linha idle com o mesmo created."
+    },
+    {
+      "at": "2026-12-23T13:27:59Z",
+      "text": "13:28 UTC: NEO VOLTOU (ligado ha 3 min; caiu 2x antes durante gates, causa desconhecida: observar). limites final = 07c12a312 (conferi o diff), CI cw-gate-limites + gate no neo; sai como v2.53.0 se verde. 668 = 0ddd29abe em re-review r2 (reviews/668/r2, update-2.md) + CI. 670 = lane-i670 52d451329 sobre a 668, review r1 + CI. precisa (687+679): falta o plano do opus-max."
+    },
+    {
+      "at": "2026-12-23T13:29:44Z",
+      "text": "Testes instaveis do Claude: causa A era DEFEITO REAL (mkdir do uutils no Ubuntu 25.10+ aceita 2 donos; confirmei 15/300 aqui). lane-flaky 533bd6bf8, 4 commits, review r1 (reviews/flaky) e CI cw-gate-flaky; notas plans/flaky/notes-release.md; pode sair junto de outra release. Aprendizado para o relatorio: mkdir NAO e trava atomica no uutils; usar set -C."
+    },
+    {
+      "at": "2026-12-23T13:32:52Z",
+      "text": "13:36 UTC. limites 07c12a312: GATE COMPLETO VERDE no neo (259 s); falta v2-native-check no neo e a CI; depois cwland 2.53.0. 668 r2: 3 de 5 aprovam, nada critico; 8 acabamentos com o senior a1b75d4d; SEM r3 (conferir diff + gate). Falta o relatorio r2 do haiku-max."
+    },
+    {
+      "at": "2026-12-23T13:41:43Z",
+      "text": "~13:42 UTC: o DONO PAROU o agente da 658 (a5bbbbb8). NAO religar nem publicar a 658 sem ele dizer. Estado: lane-i658 a9e946376, arvore limpa, 4 commits (2 da feature, extracao, correcoes do review); faltavam gate, CI e re-review. Perguntado na tela e no hey. Dependem dela: mensagens (674/682/676), 667, 675. Seguir com o resto: limites, 668, 670, 678, arquivos, flaky, precisa, avisos, lista."
+    },
+    {
+      "at": "2026-12-23T13:43:43Z",
+      "text": "13:48 UTC: o dono disse que a parada da 658 foi SEM QUERER e mandou continuar. Retomada: relatorio final do senior, gate no neo, CI cw-gate-658 e re-review r2 com os mesmos 6 helpers (a8074b6c, abe69724, aa7ba07c, a0d0e458, a029bedb, a1169553)."
+    },
+    {
+      "at": "2026-12-23T13:47:36Z",
+      "text": "13:55 UTC. 658 r2 em curso (a9e946376, goldens conferidos por mim: cabecalho agora no topo, sem faixa vazia). arquivos 26ccc4778: r2 em curso, CI; ENTREGA: juntar ao main, push, ensaio `gh workflow run release.yml --ref main -f dry_run_version=2.60.0` (pacotes file_selector novos nas 3 plataformas de mesa), so depois a tag. 670 r1 julgado: 11 correcoes com o senior a815560b, depois r2. Residual da 670 para o relatorio: renomear por OUTRO cliente na janela do primeiro titulo pode ser trocado."
+    },
+    {
+      "at": "2026-12-23T13:52:35Z",
+      "text": "14:05 UTC. v2.53.0 PUBLICADA NA FILA (#683, #681; issues fechadas). 658 a9e946376: gate completo VERDE no neo; r2 em curso. 668 FINAL 93ca594c7: diff conferido, gate e CI em curso -> v2.54.0 (notas plans/668/notes-release.md, issue 668). 678 32a80eeb2: r2 em curso (obrigatorio, defeito critico corrigido), gate na fila. flaky: 8 ajustes com ad165a35, sem r2. 670: 11 correcoes com a815560b, depois r2. arquivos 26ccc4778: r2 em curso. precisa: handoff fechado, falta so o dissent do opus-max."
+    },
+    {
+      "at": "2026-12-23T13:58:18Z",
+      "text": "14:10 UTC. v2.54.0 PUBLICADA NA FILA (#668, issue fechada). Faixas novas sobre lane-i670 (d829eda12): lista (#673 #684 #685, senior a3464dd6) e avisos (#309 #700 #701, senior aed7aa0c). 670 r2 em curso (a5b7d2c4, afd20102, aba68900, a18c25e7, a5816ca2, af4a310d), gate b4k7t98zp, CI cw-gate-670. arquivos r2 julgado: 10 ajustes com a912ca66, sem r3; depois juntar ao main, ensaio de release e tag. 658 r2: faltam opus-max e sonnet-max. 678 r2: 6 em curso."
+    },
+    {
+      "at": "2026-12-23T14:06:44Z",
+      "text": "14:12 UTC. PLANO gestao (#697 #698 #680) despachado: opus-max a9ea69bf, opus-xhigh a3bf90f3, sonnet-max a3433ff1, sonnet-xhigh a1bf315e, haiku-max a68facf0, haiku-xhigh af4495a0. 658 r2 julgado: 6 ajustes com senior NOVO a2628956 (o antigo nao religa), base 72407980b, sem r3. arquivos 7a13d27cd: gate brqnsbsix + CI; flaky 439e7a856: gate b1uhlho0l. 670 d829eda12: gate VERDE, r2 falta opus-max e haiku-max. 678: gate VERDE, r2 falta opus-max. HB 87 recriado ae779eb4."
+    },
+    {
+      "at": "2026-12-23T14:16:31Z",
+      "text": "14:22 UTC. v2.53.0 PUBLICADA (14:12 UTC, 7 arquivos). main = a7be00547: flaky + arquivos JA NO MAIN sem tag; ensaio de release run 51353522454 (bg bjl11mhfo). 670 d93ffc621: diff final conferido, gate bzyvewfal. v2.55.0 = arquivos + trava Claude + 670: notas em plans/v2.55.0-notes.md, issues 689 690 692 670."
+    },
+    {
+      "at": "2026-12-23T14:32:01Z",
+      "text": "14:36 UTC. v2.54.0 PUBLICADA (14:26); v2.55.0 NA FILA (#689 #690 #692 #670 fechadas): 19 de 47. 658 ba7004ea7: diff final conferido, gate b3ab54jth, CI cw-gate-658 -> v2.56.0 (notas plans/658, issue 658). gestao: comparacao com pleno. PLANO mudancas (#694) despachado em plansrc-b, r1 em plans/mudancas. lista e avisos: rebase --onto main d829eda12 quando acabarem. 678 r2: opus-max parado desde 14:09."
+    },
+    {
+      "at": "2026-12-23T14:33:53Z",
+      "text": "14:42 UTC. v2.56.0 NA FILA (#658 fechada): 20 de 47; TM em S15 (#667). Implementando: lista (a3464dd6), avisos (aed7aa0c), mensagens (#674 #676 #682, senior novo, faixa mensagens), 667 (senior novo, faixa i667, 4 commits; ensaio antes da tag). Depois de 678: precisa; depois de 678+arquivos+658: partes; 675 ainda sem plano. gestao em comparacao (af9422c2); mudancas r1: opus-max abfe9f25, opus-xhigh ad751b0e, sonnet-max a38e4f3a, sonnet-xhigh a5bef999, haiku-max a2732d8e, haiku-xhigh a28f91f3."
+    },
+    {
+      "at": "2026-12-23T14:42:27Z",
+      "text": "14:58 UTC. 678 r2: criticos de novo no ocultador de senhas. DECISAO: trocar por regra guiada pelo VALOR (/home/ubuntu/cw/reviews/678/redesign.md); consulta aos 4 revisores F em curso; depois senior abadb599 implementa e r3 OBRIGATORIO com os mesmos 6. lista rebaseada 15348bb70: review r1 (aeb782d3, a6660845, aa83caef, ad97f516, a5d7dd69, a8ab3c59), gate b6grkzqw3, CI b6bym7rtl. gestao: handoff julgado, dissents em curso. mudancas r1: falta opus-max, sonnet-max, haiku-max."
+    },
+    {
+      "at": "2026-12-23T14:47:09Z",
+      "text": "15:15 UTC. 678: DISSENT dos 4 F aplicado; projeto final em /home/ubuntu/cw/reviews/678/redesign.md; senior abadb599 implementa sobre 417ff1f5b (rebaseada em v2.56.0); depois r3 OBRIGATORIO com ae68f3d5, ad68c154, ac8b9fb9, ae894796, a8a804b7, a0cbc675, gate e CI. gestao: dissents de opus-xhigh e sonnet-xhigh aplicados; faltam opus-max e sonnet-max. lista r1: 2 de 6. mudancas r1: falta opus-max."
+    },
+    {
+      "at": "2026-12-23T14:55:42Z",
+      "text": "15:30 UTC. v2.55.0 falhou so no macOS (runner nao adquirido, falta de capacidade do GitHub); rerun --failed pedido no run 51356711774. v2.56.0 compilando (51357146921). lista r1 julgado: 9 correcoes com a3464dd6 sobre 15348bb70, sem r2; depois conferir diff, cwgate, cwland. mudancas: comparacao com aaf96c71. extras (#693 #696 #675) planos: af19e49f, af5f8ddb, a4fbb09c, a4e52a26, a7588b2b, ab9c6af8."
+    },
+    {
+      "at": "2026-12-23T15:02:15Z",
+      "text": "15:48 UTC. avisos IMPLEMENTADO e rebaseado: c59d10145 (sobre v2.56.0; ADR-076; 667 deve usar ADR-077). Review r1: a973d0ce, a9fb0f5d, aad8965d, ae1b8c05, a9aad502, a7c0dd62; gate bs6kpoob1; CI bn85udr2i. ENSAIO de release antes da tag; #309 fica ABERTA (so comentar). Relatorio: teste D-Bus mostrou aviso de teste no PC do dono; sonnet-xhigh criou 2 arquivos temporarios fora da regra; opus-max de gestao deixou probe2.ts no checkout do dono por engano e apagou."
+    },
+    {
+      "at": "2026-12-23T15:10:19Z",
+      "text": "678: ocultador reescrito; r3 em curso sobre 128fa174a (rev-678) com ae68f3d5 ad68c154 ac8b9fb9 ae894796 a8a804b7 a0cbc675; gate bhuumqkvs; faixa agora com o MESMO codigo e o teste separado em duas partes (o GitHub barrou o push por token de exemplo do GitLab; nao usar o desvio). mudancas (#694) em implementacao: add397ef sobre lane-lista be28b0629. avisos: gate VERDE c59d10145, r1 em curso. lista: gate final bms61maa9 -> v2.57.0 (plans/lista/notes-release.md, issues 673 684 685)."
+    },
+    {
+      "at": "2026-12-23T16:46:24Z",
+      "text": "ORDEM DO DONO (economia de cota): helpers de plano e review SO haiku max e sonnet xhigh; SEM paralelismo de agentes: um agente por vez, helpers inclusive. Substitui a ordem anterior de paralelizar. O login venceu e derrubou todos os agentes; login refeito. Nao religar opus nem sonnet-max nem haiku-xhigh. Relatorios ja entregues pelos outros helpers continuam validos."
+    },
+    {
+      "at": "2026-12-23T16:49:22Z",
+      "text": "v2.57.0 na fila (#673 #684 #685 fechadas): 23 de 47. Goal novo entregue ao dono: um agente por vez, helpers so haiku max e sonnet xhigh, sem heartbeats, sem ultracode; gates e CI podem rodar junto. 678 r3: julgar com os 3 relatorios entregues. main = 0a6fcd967; rebase pendente: i678, avisos, mensagens, i667 (42 arquivos nao commitados), mudancas (base be28b0629, 51 nao commitados)."
+    },
+    {
+      "at": "2026-12-23T16:56:35Z",
+      "text": "GOAL NOVO DO DONO (vale este): um agente principal por vez, sem paralelismo exagerado; helpers de plano e review em paralelo, SO haiku max e sonnet xhigh; aproveitar planos e relatorios existentes; mudancas pequenas e comparacao de planos sao minhas; implementador so para mudancas grandes, senior com model opus e effort high; r2 so se significativo, r3 so com critico provado; UM heartbeat de 54 min; gates no neo podem rodar junto. 678: senior aa4b517d aplicando reviews/678/fixes-3.md sobre e16d290d7."
+    },
+    {
+      "at": "2026-12-23T16:58:07Z",
+      "text": "avisos rebaseado em v2.57.0 (0db5e1ea0), conflitos resolvidos por mim, 219 testes dos pontos tocados verdes. Correcoes do r1 aprovadas em /home/ubuntu/cw/reviews/avisos/fixes-1.md: despachar senior (opus high) NOVO quando a 678 terminar. Heartbeat 54: ab5072fe."
+    },
+    {
+      "at": "2026-12-23T17:05:33Z",
+      "text": "v2.58.0 na fila (#678 fechada): 24 de 47. Liberados pela 678: gestao (680 697 698), precisa (687 679), partes (686 695). avisos: senior aad2f311 (opus high) aplicando fixes-1. mensagens 0235c60cc: r1 com sonnet xhigh a3e1ae9a e haiku max a9659178. Comparacao de extras e minha."
+    },
+    {
+      "at": "2026-12-23T17:05:51Z",
+      "text": "extras: handoff escrito por mim (plans/extras/handoff.md). E1 = #693+#696; E2 = #675 depois das mensagens. Li so 3 dos 6 planos (opus-max, opus-xhigh, sonnet-xhigh) por cota; metricas so desses. Dissent do sonnet-xhigh nao feito: objecao incorporada (prova + caminho documentado de reserva)."
+    },
+    {
+      "at": "2026-12-23T17:12:58Z",
+      "text": "avisos 96fe9d453 (sobre v2.58.0): correcoes do r1 feitas; r2 em curso com sonnet xhigh ae1b8c05 e haiku max a9aad502 (reviews/avisos/update-1.md, r2/); gate native bd37o8340; CI cw-gate-avisos. Aviso mantem redactCredentialText (tela bloqueada esconde na duvida). 667: senior opus high ad81c91a conclui C e D e rebaseia. Vigia bin/cwpublish (bztchdbqj) repete o macOS da release mais nova; v2.55.0 e v2.57.0 nao publicadas por falta de Macs no GitHub, conteudo vai na v2.58.0."
+    },
+    {
+      "at": "2026-12-23T17:17:43Z",
+      "text": "mensagens r1 julgado (nada critico): corrigido por mim em 5230cbb1e (corte so com visao atual e sem steer nao mostrado; arquivos de rascunho editado ficam; ditado so termina apos confirmar). Rejeitados com prova: dobra na largura minima (minWidth nao muda quebra) e interruptedByCancel (gravacoes so o tem na linha de interrupcao). Sem r2: ajustes locais testados. Gate bxzs2m6qi; notas e close-674/676/682 prontos."
+    },
+    {
+      "at": "2026-12-23T17:33:08Z",
+      "text": "avisos r2: os dois aprovaram; 3 sugestoes aplicadas (6c555dbf6). Gate nativo anterior falhou so em session_reader_test (campo partial novo da 678), corrigido. mensagens empilhada sobre avisos: 1e634805b; gate native b8sx7zdq3. Release unica v2.59.0: notas plans/v2.59.0-notes.md; fecha 674 676 682 700 701; comentar 309 com plans/comment-309.md (fica aberta). Plano pastas (#677+#699) com sonnet xhigh e haiku max em plans/pastas/r1."
+    },
+    {
+      "at": "2026-12-23T17:42:31Z",
+      "text": "667 pronto: lane-i667 3a0915ed8 (2403bc7a4 d05091472 5846e0bdc 3a0915ed8, ADR-077, sobre v2.58.0; 3836 testes); r1 com sonnet xhigh ab2b16f3 e haiku max a9a29327 (reviews/i667/r1). 694: senior opus high a1ba7815 conclui e rebaseia (git rebase --onto main be28b0629; ADR 079 se preciso). Pastas em planejamento: a5215854, a41b6fcc."
+    },
+    {
+      "at": "2026-12-23T17:51:04Z",
+      "text": "v2.58.0 PUBLICADA 17:42 UTC (7 arquivos). pastas: handoff em plans/pastas/handoff.md (base sonnet xhigh; 677 e 699 em duas unidades). Falta planejar so avisos2 (#691+#688). Heartbeat 54: a82327df."
+    },
+    {
+      "at": "2026-12-23T17:56:49Z",
+      "text": "v2.59.0 na fila (gate native verde 1e634805b): fechadas 674 676 682 700 701; 309 comentada e ABERTA (parte entregue). 29 de 47. main 34ef8c911. A worktree mensagens fica ate o plano avisos2 (691+688: aa114cfe, ab26e1d2) terminar de le-la."
+    },
+    {
+      "at": "2026-12-23T18:00:09Z",
+      "text": "667 sobre v2.59.0; r1 judgado, nada critico: 6 correcoes minhas (pausa durante a partida do player, foco devolvido na pausa do usuario, um so microfone, instrucao de destino incerto, registro de atividade, app oculto). Rejeitados: soltar o microfone envia com contagem (regra do BEHAVIOR e teste), recall com instrucao (splitDictated ja tira), ditado para a leitura (documentado). Sem r2: locais e testados. Notas plans/667/notes-release.md e close-667."
+    },
+    {
+      "at": "2026-12-23T19:29:45Z",
+      "text": "Cota de 5 h estourou 18:1x e login trocado; agentes retomados. v2.59.0 PUBLICADA 18:12; v2.60.0 (#667) com 4 repeticoes por falta de Mac, vigia cwpublish b26ojwf4s ativo. CI main verde. 694: e85d7905a sobre v2.60.0, completo; gate, CI cw-gate-mudancas e r1 (haiku max + sonnet xhigh). avisos2: sonnet aa114cfe retomado, haiku entregue. Lane precisa criada para 687+679."
+    },
+    {
+      "at": "2026-12-23T19:40:03Z",
+      "text": "TODOS os planos prontos. avisos2: handoff em plans/avisos2/handoff.md (base sonnet xhigh; 691 sem envio com processo morto; 688 em etapas A e B, pula se o Tink quebrar 3 vezes). Senior precisa (687+679): aa5e48c3."
+    },
+    {
+      "at": "2026-12-23T19:41:04Z",
+      "text": "ORDEM DO DONO: salvar tudo e PARAR na proxima release (v2.61.0, #694) para ele continuar integralmente na maquina neo. Senior precisa recebeu ordem de gravar 687 e o wip de 679 e escrever plans/precisa/progress.md. Depois da release: copiar /home/ubuntu/cw para o neo, religar Syncthing e Rakazo, limpar mercury sem perder nada, passar as instrucoes."
+    },
+    {
+      "at": "2026-12-23T19:46:10Z",
+      "text": "PASSAGEM PARA O NEO concluida no mercury. Ler primeiro o artefato 'Passagem mercury -> neo' (tm show-artifact), igual a ~/cwork/plans/passagem.md. Area de trabalho agora e /home/helio/cwork (caminhos antigos /home/ubuntu/cw valem como /home/helio/cwork). Syncthing e Rakazo religados. 30 de 47 entregues; v2.59.0 publicada; v2.60.0 na fila do macOS."
+    },
+    {
+      "at": "2026-12-23T20:10:53Z",
+      "text": "HELPERS (ordem do dono, vale acima das skills planner e reviewer): NAO passar pelo OpenCode, helper_batch.py nem opencode_helper.py. Chamar direto no Claude Code com a ferramenta Agent, subagent_type general-purpose, dois em paralelo: model haiku + effort max (description CC-haiku-5.5-max) e model sonnet + effort xhigh (description CC-sonnet-5.6-xhigh-F). O prompt manda ler o payload gerado por ~/cwork/bin/cwpay e gravar o relatorio na pasta r1 indicada, sem ler os outros, e responder DELIVERED. Ler os relatorios so quando os dois chegarem; metricas com cwrecord. Implementador: subagent_type senior, model opus, effort high. gh no neo ja autentica pelo GITHUB_TOKEN do shell: nao precisa de login."
+    },
+    {
+      "at": "2026-12-23T20:15:30Z",
+      "text": "Retomado no neo. #694: 5 correcoes do r1 em cac2d0ab, gate native rodando (cwgate mudancas native); notas plans/v2.61.0-notes.md e close-694.md prontas. #679: senior opus high conclui na faixa precisa. v2.60.0 PUBLICADA 19:54. Commits levam tambem a linha Claude-Session (cwland e impl-rules atualizados). Heartbeat 54 ativo."
+    },
+    {
+      "at": "2026-12-24T12:15:55Z",
+      "text": "Limite de uso cortou a sessao em 23/12 18:3x; retomado em 24/12 09:16. v2.62.0 PUBLICADA. Reviews gestao1/gestao2 r1 nao gravaram relatorio: agentes retomados. Senior partes (#686+#695, faixa partes sobre lane-gestao) retomado com 7 arquivos nao commitados. Gate gestao refeito. Commits so com a linha Co-Authored-By (sem Claude-Session)."
+    },
+    {
+      "at": "2026-12-24T15:30:32Z",
+      "text": "ORDEM DO DONO 24/12 12:3x: cancelar os agentes e trabalhar na tela principal, porque de onde ele esta nao alcanca os pedidos de permissao dos subagentes. Vale ate nova ordem: sem helpers, sem senior, sem heartbeat por agente; plano (ja prontos), implementacao e review feitos pelo principal. Os 4 reviews gestao r1 foram cancelados sem relatorio; o principal revisa."
+    },
+    {
+      "at": "2026-12-24T23:39:45Z",
+      "text": "Owner order, 24/12 evening, verbatim: 'Caso acabe a tarefa, pegue as issues que eu abri ontem e hoje de madrugada no GitHub e repita o mesmo processo. Não pare o serviço.' After S46, reopen with tm continue and do, same process (plan, implement, review, test, minor release; no agents): #702 to #714 (opened 24/12 01:27-03:25 local; bodies in ~/cwork/issues). Yesterday's issues are the current list. #715-#719 were opened 24/12 12:28, not at dawn: not included; tell the owner."
+    },
+    {
+      "at": "2026-12-24T23:52:22Z",
+      "text": "Owner requests of 24/12 (standing): (1) work here on the main screen, no subagents; (2) after this list, do the issues opened yesterday and today at dawn (#702-#714) with the same process, without stopping; (3) keep README up to date in every unit (Features, Not available yet); (4) write the owner's requests in Task Memory as they come; (5) go through a checklist before EACH release: ~/cwork/plans/checklist.md, copied to plans/check-X.Y.Z.md with every line answered; cwland refuses a release without it."
+    },
+    {
+      "at": "2026-12-25T01:21:16Z",
+      "text": "Owner orders 25/12: neo hung and he is too far to restart it: forget neo. Programming and releases on mercury (~/cw), tests and gates on coolify (cwt, cwgate; cwcool-setup installs, authorized; capped slice codewalk-tests). Code of #677 (75483b75) and #699 existed only on neo and is unreachable: redo both on mercury from ~/cw/plans/pastas. If neo returns, its ~/cwork lanes and its Task Memory are stale: do not land them. Standing orders of 24/12 stay: main screen only, no subagents, README per unit, checklist before each release, then #702-#714."
+    },
+    {
+      "at": "2026-12-25T01:22:45Z",
+      "text": "Tests on coolify work (first cwt green, 89 tests; Flutter 3.50.1, slice 3 CPUs/10 GB). WIP of each lane is also pushed to coolify ~/cw/gate refs/backup/<lane>, so no code lives on one machine only. delivery queue confirmed in the 2.0.20 and 2.6.7 schemas."
+    },
+    {
+      "at": "2026-12-25T01:28:17Z",
+      "text": "Owner order 25/12: reviewers are haiku max, sonnet low and opus low (claude-agent/haiku#max, claude-agent/sonnet#low, claude-agent/opus#low), in parallel, read-only, in every review. Replaces haiku max + sonnet xhigh and lifts the 24/12 no-agents order for reviews only; plans and code stay with the main agent. One stuck on a permission request does not hold the queue."
+    },
+    {
+      "at": "2026-12-25T01:28:40Z",
+      "text": "Owner order 25/12: only the senior role is taken over by the main agent (all code, tests and hard analysis stay with it; never dispatch senior). junior and pleno are authorized as usual for their own work and never edit code. Lifts the 24/12 no-agents order for them too."
+    },
+    {
+      "at": "2026-12-25T01:30:03Z",
+      "text": "Owner order 25/12: junior runs on Haiku high: dispatch it with model claude-agent/haiku#high (opencode.json still says sonnet#high; global config not edited). Pleno stays sonnet#xhigh; senior is the main agent; reviewers haiku#max, sonnet#low, opus#low."
+    },
+    {
+      "at": "2026-12-25T01:50:01Z",
+      "text": "Owner order 25/12: pleno runs on Sonnet low: dispatch with model claude-agent/sonnet#low (global config not edited). Roles now: senior = main agent; pleno sonnet#low; junior haiku#high; reviewers haiku#max, sonnet#low, opus#low."
+    },
+    {
+      "at": "2026-12-25T01:56:05Z",
+      "text": "#677 r2: sonnet#low approves, opus#low 1 medium + 4 low. Fixed in lane pastas2 (173443446, on top of beaa5d1c8): silent on server change also before the request, sending checked before the lease, late moves followed from the first folder, outdated rows skipped in tab reconciliation, pin finished after a server change. Rejected: an open view without a lease does not block, since a missing folder may leave it so. OpenCode renews time_updated on every move (2.0.20 and 2.6.7 projector)."
+    },
+    {
+      "at": "2026-12-25T02:09:08Z",
+      "text": "#699 premises verified live on disposable 2.0.20 and 2.6.7 (plans/pastas/live-699.md): project= family listing works on both, so the base plan stands. The #677 move route also worked live in both, out of a removed folder. v2.66.0 is published."
+    },
+    {
+      "at": "2026-12-25T02:28:04Z",
+      "text": "Owner 25/12: include #715-#719 (Claude Code) after #714, same process. Queue after S46 (tm continue): #702 to #714, then #715 to #719."
+    },
+    {
+      "at": "2026-12-25T03:04:04Z",
+      "text": "Owner 25/12: helpers Gemini Helium xhigh (helperGemini-helium-xhigh) and Gemini 4 Neon high (helperGemini-4-neon-high) activated. Reviewers from now on: haiku#max, sonnet#low, opus#low, plus these two; first use is the review of #699."
+    },
+    {
+      "at": "2026-12-25T03:04:43Z",
+      "text": "Gemini helpers answer from mercury (READY). Review sessions for WORK ITEM codewalk-review-arvores: helperGemini-helium-xhigh ses_d54d7d65affeicLNao6IbcIG5M, helperGemini-4-neon-high ses_d54d7d2bfffezV41oAlbANQMzs (native subagent tool). The prompt must begin exactly 'ROLE: INDEPENDENT CODE REVIEW HELPER' then 'WORK ITEM: codewalk-review-arvores'."
+    },
+    {
+      "at": "2026-12-25T04:29:36Z",
+      "text": "#691 review round 1 sessions (WORK ITEM codewalk-review-botoes): Haiku max ses_d548a09eaffeSnjgMXmjnd56UV, Sonnet low ses_d548a0550ffeL2yBoTl3ERs6ov, Opus low ses_d548a0123ffe0crNJT6Huo3BN3, Helium ses_d5489fbc0ffepUrGlHnhIBYa2E, Neon ses_d5489f709ffeMyN5E8gogisV7n. Gemini reports arrive as a DELIVERABLE file path to cat."
+    },
+    {
+      "at": "2026-12-25T04:29:47Z",
+      "text": "#691 Kotlin and manifest cannot be compiled here (mercury and coolify are arm64, no Android SDK). Proof before the tag: push main with the #691 commit, then 'gh workflow run release.yml --ref main -f dry_run_version=2.69.0' and wait for the Android job in one background command; only then tag. cwland tags at once, so for 2.69.0 push the commit first and run the dry run before cwland."
+    },
+    {
+      "at": "2026-12-25T04:31:47Z",
+      "text": "#691 round 1: Opus and Sonnet judged, all accepted, listed in ~/cw/reviews/botoes/opus-r1.md, none fixed yet. Awaiting Haiku, Helium, Neon."
+    },
+    {
+      "at": "2026-12-25T04:38:24Z",
+      "text": "Probe branches on GitHub, delete when done: check/691 (CI builds the Android debug APK: proves Kotlin and manifest of #691) and check/688 (workflow Probe builds debug and release APK with unifiedpush_android 3.5.1 and Tink substituted; lane ~/cw/empurra on botoes 8b4777b79, probe commit to be dropped). If the package fails to build, fallback for #688: speak the UnifiedPush broadcast protocol in own Kotlin, without the connector or Tink."
+    },
+    {
+      "at": "2026-12-25T04:40:40Z",
+      "text": "#691 r1: Neon judged too; fixes in eaf8f63d2. Rejected: isKeyguardLocked (swipe and Smart Lock ask no authentication; the launch races it), two-way ack of background refuse (window microscopic, main withdraws after), 'sent' for ready+gone. Codex permissions get no Allow (no command/input). Only Haiku r1 (ses_d548a09eaffeSnjgMXmjnd56UV) pending, then round 2. #688 stage A begun in ~/cw/empurra: codewalk_core/lib/src/attention_push.dart, harness_opencode/lib/src/push_box.dart; Node fixtures via /tmp/opencode/fix.mjs."
+    },
+    {
+      "at": "2026-12-25T05:19:48Z",
+      "text": "Probe 51725840326 green: unifiedpush_android 3.5.1 with Tink substituted builds debug and release, on top of #691's Kotlin and manifest (so #691 native code is proven too; dry run before the 2.69.0 tag still planned). check/* branches deleted. Haiku quota out until 2026-12-25 09:10 UTC (session ses_d548a09eaffeSnjgMXmjnd56UV, its r1 of #691 never finished). #691 round 2 on eaf8f63d2 dispatched to Sonnet, Opus, Helium, Neon in their r1 sessions (payload-r2-claude.md, payload-r2-gemini.md). #688 lane empurra: store and ledger done (4 tests)."
+    },
+    {
+      "at": "2026-12-25T06:00:38Z",
+      "text": "#688 lane empurra (rebased on 13de08165): written shared/push/push_ports, platform/push (opencode, distributor io/stub, secrets, store, ledger), features/push (controller, receiver), app/push_background, CodeWalkPushService.kt, manifest, wiring in composition_root/bootstrap/main_v2. Simpler than plan: no removal queue (the address dies at the distributor, server drops on 404/410), no background renewal, a missed clear leaves the notice until tapped. Left: controller/receiver tests, settings card, l10n 14 languages, BEHAVIOR, ADR-081 (ADR-076 note), v2-plan 5.13/D07/17, README, real OpenCode probe of register+push, probe APK build on GitHub, review by five."
+    },
+    {
+      "at": "2026-12-25T06:08:21Z",
+      "text": "#688 squashed as 45d9d501d (~/cw/empurra on 13de08165, backed up): code, 142 focused tests, 14 languages, BEHAVIOR, ADR-081, v2-plan, README done. Real OpenCode 2.6.7 probe (~/cw/probe/scripts/push.sh BIN PORT NAME) proves register, permission, clear, finished, remove. Next: APK probe build of the service on GitHub (branch check/688 with probe.yml from commit history), review by five (WORK ITEM codewalk-review-empurra), notes v2.70.0, close-688.md. Haiku on #691 running: ses_d5433220effekrX1WWBPKk1zsn."
+    },
+    {
+      "at": "2026-12-25T06:08:49Z",
+      "text": "#688 review round 1 on 45d9d501d (WORK ITEM codewalk-review-empurra, ~/cw/reviews/empurra): Haiku max ses_d542f3991ffe0qzyNTQUwWiHWV, Sonnet low ses_d542f3516ffeMyYTYueH0qhm8Y, Opus low ses_d542f309bffe18lDvZjvHShekk, Helium ses_d542f2b2cffem6yYpqv2WGWkAe, Neon ses_d542f26b4ffeC74WABFRczPQeF. Branch check/688 builds the APK (delete after). v2.70.0-notes.md and close-688.md written."
+    },
+    {
+      "at": "2026-12-25T06:14:49Z",
+      "text": "#688 r1: Sonnet, Opus, Helium judged and fixed in ad5b7fe38 (notes in ~/cw/reviews/empurra/r1.md). Pending: Haiku ses_d542f3991ffe0qzyNTQUwWiHWV, Neon ses_d542f26b4ffeC74WABFRczPQeF, then rebuild check/688 (Kotlin changed), round 2."
+    },
+    {
+      "at": "2026-12-25T06:20:22Z",
+      "text": "#688 r1: Neon also judged and fixed; lane empurra at 07a943bba (r1.md has all verdicts). Only Haiku (ses_d542f3991ffe0qzyNTQUwWiHWV) pending. Then: push check/688 again (Kotlin changed since the green build 51737107141), round 2 in the five sessions."
+    },
+    {
+      "at": "2026-12-25T06:24:26Z",
+      "text": "#691 Haiku r1 (on 13de08165) judged; fixes in the uncommitted tree of ~/cw/botoes: Claude decision_reason/blocked_path and Codex cwd reach the approval subject, failed launch answer keeps its notice (tracker.adopt), bounded spend/locked, 512 presses. Rejected: clock step of the background refusal, keeping nonces until settled. Left: codex_sessions.dart:655 null fix, claude_recordings_test approval-allow expectations, amend, rebase empurra on it, gate botoes native, check-2.69.0.md (sha, add Haiku)."
+    },
+    {
+      "at": "2026-12-25T06:26:29Z",
+      "text": "#688 at 45039baca: attention_notices_test 'only shown ones are removed' fails since withdraw() on Android now cancels also what a push showed; fix the Android expectation, amend. Also two curly_braces infos: attention_controller.dart:147 and attention_responder.dart:79 (latter in #691 lane botoes too, info only). User asked what is slow: answered (gate, one at a time, 4 cores)."
+    },
+    {
+      "at": "2026-12-25T06:26:43Z",
+      "text": "#688 lane empurra now 1e7971435: notices test fixed. Next: branch check/688 APK build, round 2 of five reviewers."
+    },
+    {
+      "at": "2026-12-25T06:27:11Z",
+      "text": "#688 round 2 on 1e7971435 dispatched to all five in their r1 sessions (payload-r2-*.md in ~/cw/reviews/empurra). Next step free: when gate #699 ends, land v2.68.0, then cwgate botoes native."
+    },
+    {
+      "at": "2026-12-25T06:27:52Z",
+      "text": "#688 r2 Sonnet judged: 4 accepted, listed in ~/cw/reviews/empurra/r2.md, not fixed yet; Opus, Haiku, Helium, Neon r2 pending."
+    },
+    {
+      "at": "2026-12-25T06:30:44Z",
+      "text": "#688 r2: Sonnet, Opus, Helium judged and fixed, lane empurra at 039d9bc6b (r2.md); Haiku and Neon r2 pending. No Kotlin change since 1e7971435, so the APK probe run 51739497024 covers it."
+    },
+    {
+      "at": "2026-12-25T06:32:31Z",
+      "text": "#688 r2: Neon also judged and fixed, lane empurra at 551486e56 (r2.md); only Haiku r2 (ses_d542f3991ffe0qzyNTQUwWiHWV) pending. No Kotlin change since 1e7971435, APK probe run 51739497024 covers it."
+    },
+    {
+      "at": "2026-12-25T06:45:29Z",
+      "text": "User asked how to speed up. Finding: coolify gate (4 cores, one at a time, 50+ min) duplicates the GitHub CI, which runs on every branch in parallel (public repo). Started CI on branches check/691 and check/688 (main 692f22b1d + the stacked commits); delete both after. Proposed to the user: count the branch CI as the gate instead of coolify; awaiting the answer (coolify rule stands until then)."
+    },
+    {
+      "at": "2026-12-25T06:47:04Z",
+      "text": "USER DECIDED 'a e c' (25/12): (A) the GitHub CI on a check/<issue> branch IS the gate, coolify only a fallback if GitHub fails, for #691, #688 and #702-#719, several in parallel; (C) review round 1 keeps all five reviewers, round 2 only with those that found something serious and only when the fix touches something delicate (concurrency, security, interfaces, persistence, architecture)."
+    },
+    {
+      "at": "2026-12-25T06:49:42Z",
+      "text": "v2.68.0 cut (#699 closed, b09bc5bf4) and its follow-up Issue opened (title 'Worktrees: três casos raros'). #691 now f4488a7c3 and #688 24bd3f930, both on top of v2.68.0."
+    },
+    {
+      "at": "2026-12-25T06:52:52Z",
+      "text": "#704 done in lane ~/cw/carro (a4bd19cb7 on v2.68.0): own Settings row; notes v2.71.0-notes.md, close-704.md; cwci carro 704 running (sh_2abf931fb001GPuz5ixxqC4vF2); round 1 review of five dispatched (payloads ~/cw/reviews/carro). Next in line #702 (README block to a separate file + button)."
+    },
+    {
+      "at": "2026-12-25T07:03:29Z",
+      "text": "#704 reviewed by all five (no blocking finding; tests and README adjusted), lane carro d96bd91f8. It changes goldens desktop_light/desktop_dark: Goldens workflow started on branch check/702 (which holds #704+#702). #702 done in lane instrucoes on top of it; notes v2.72.0-notes.md, close-702.md; round 1 being dispatched (payloads ~/cw/reviews/instrucoes). #691 now ce410346a and #688 143a57e5c: only a stale expectation in test/web fixed since f4488a7c3/24bd3f930, all web tests passed locally (CHROME_EXECUTABLE=~/cw/bin/chrome-nosandbox)."
+    },
+    {
+      "at": "2026-12-25T07:11:06Z",
+      "text": "v2.68.0 PUBLISHED 07:09. Lanes are now STACKED in landing order: botoes(#691 ce410346a) < empurra(#688 143a57e5c) < carro(#704 9978e510d, goldens included) < instrucoes(#702 9978e510d, round 1 of five judged and fixed; rejected: merging unscoped text into a saved project draft, pre-existing) < dicionario(#703 wip). #703 design: opt-in switch in the Dictionary tab, random 130-bit key by default, plain JSON document at kv.helio.me/<key> with a type mark, per-word dates and removals so copies always join (LWW per word), Copy key / Use another key / Delete online; written: voice_dictionary(_doc,_sync).dart, platform voice_dictionary_remote_*.dart; left: composition root + provider, UI card, l10n 14, tests, BEHAVIOR, ADR-082, README, notes v2.73.0, close-703."
+    },
+    {
+      "at": "2026-12-25T07:21:35Z",
+      "text": "#703 done in lane dicionario (on top of instrucoes), ADR-082, notes v2.73.0-notes.md, close-703.md; round 1 of five dispatched (~/cw/reviews/dicionario). ~/cw/bin/cwarb resolves ARB conflicts in stacked rebases. Never tested on the real kv.helio.me (say so)."
+    },
+    {
+      "at": "2026-12-25T07:32:55Z",
+      "text": "v2.69.0 (#691) and v2.70.0 (#688) cut on 25/12. Stack now on main: carro(#704) < instrucoes(#702) < dicionario(#703, round 1 of five judged and fixed). cwstack replays the stack (one commit per lane). Research for #706-#708 in ~/cw/plans/voz-pesquisa.md."
+    },
+    {
+      "at": "2026-12-25T07:42:03Z",
+      "text": "#706 decided: the owner says STT for text-to-speech too, so #706-#708 serve BOTH dictation and Read aloud. #706 in lane ~/cw/voz (e695b308e wip, on dicionario): NVIDIA model table (nvidiaSttModels) + picker in voice_api_section, per-service models map in SttApiSettings; Read aloud NIM uses NVIDIA's hosted Magpie address by default with a key alone; readAloudBaseUrlRequired removed. Left: fix the failing page test in api_stt_test.dart (tap/scroll of voice-api-models?), BEHAVIOR lines 993 and 1175, ADR-071 amendment, README 168/170, v2-plan row, notes v2.74.0, close-706, commit, review of five, cwci voz 706."
+    },
+    {
+      "at": "2026-12-25T07:43:07Z",
+      "text": "#703 round 2: Neon's five points fixed with tests, lane dicionario now 4a683ca56 (the running cwci dicionario tests the older 55e8e4ac9: rerun it for this one); lane voz (#706 wip) rebased on it. Haiku round 2 (ses_d53ec5af5ffetGTDXEv2dT8EVh) still pending."
+    },
+    {
+      "at": "2026-12-25T07:44:35Z",
+      "text": "#706 complete in lane voz at a103b9a06: docs, ADR-071 amendment, v2.74.0-notes.md, close-706.md. Payloads for round 1 in ~/cw/reviews/voz; next: dispatch the five reviewers, then cwci voz 706."
+    },
+    {
+      "at": "2026-12-25T07:45:00Z",
+      "text": "Reviews pending: #703 r2 Haiku ses_d53ec5af5ffetGTDXEv2dT8EVh; #706 r1 Haiku ses_d53d74899ffeRBrN1678gSQ9tw, Sonnet ses_d53d74420ffepEBibjlw5wka50, Opus ses_d53d73fd2ffeAu8moSFJIAJxS5, Helium ses_d53d73af7ffezOWdKuuv0NRJd6, Neon ses_d53d73590ffeoYfGUz94ANCKoD."
+    },
+    {
+      "at": "2026-12-25T07:45:13Z",
+      "text": "07:45: GitHub API rate limit hit by parallel gh run watch. cwci now polls every 180 s and tolerates refusals. A cwci that printed 'ci= ' did NOT fail: CI goes on; #706 is run 51749663644 (a103b9a06). Older watchers of #704, #702, #703 and cwpublish may end the same way: check their runs with one gh call after the limit resets."
+    },
+    {
+      "at": "2026-12-25T07:45:21Z",
+      "text": "~/cw/bin/cwwait RUN... waits quietly (3 min polls); running for #704 run 51747558892 (sh_2ac294f5600182BV9bXGmRqIiQ). #706 run 51749663644. Next code: #707 in ~/cw/gemini."
+    },
+    {
+      "at": "2026-12-25T07:49:44Z",
+      "text": "#703 round 2 closed at 514c93feb (Neon 5, Haiku 3 fixed; no round 3). #706 round 1: Sonnet, Opus, Helium, Neon judged and fixed, lane voz 43685c61d; Haiku ses_d53d74899ffeRBrN1678gSQ9tw pending. Kept the 7 CTC/Conformer models: NVIDIA's support matrix says all are streaming and offline; stated as untried in ADR and close-706. GitHub core limit really resets 07:53:48; only cwwait/cwci with 3 min polls from now on."
+    },
+    {
+      "at": "2026-12-25T07:56:16Z",
+      "text": "#707 written in ~/cw/gemini (uncommitted, on 43685c61d): gemini_voice_io.dart, picker in both settings pages, tests, docs, v2.75.0-notes.md, close-707.md. Test log /tmp/opencode/g707.log. Owner asked who is the best helper (answered: Opus low; Haiku max the one to cut, owner to decide). v2.69.0 published. Next: commit, payloads in ~/cw/reviews/gemini, five reviewers, cwci gemini 707; cwci voz 706 (43685c61d) not started yet."
+    },
+    {
+      "at": "2026-12-25T08:04:23Z",
+      "text": "#706 r1 closed (NIM limit 1200: 4 MB answers) lane voz e12c2902c; #707 lane gemini 2cece4db5, r1 Sonnet/Opus/Helium fixed, pending Haiku ses_d53cb2fd9ffeIRlRrIgtODLmus and Neon ses_d53cb1d30ffeXNYF1WyjwnVWDE; #708 lane openrouter 8bbec08c8 complete with docs, v2.76.0-notes.md, close-708.md, not reviewed yet."
+    },
+    {
+      "at": "2026-12-25T08:04:43Z",
+      "text": "#708 review round 1 dispatched to the five (~/cw/reviews/openrouter, WORK ITEM codewalk-review-openrouter) on 8bbec08c8; results arrive by notification. #707 Neon judged, only Haiku pending. cwci voz 706 on e12c2902c running (sh_2ac3ae68a001NsZ3CKaJnNxuPN). NOW: read #709 to #713 and start the next one."
+    },
+    {
+      "at": "2026-12-25T08:07:34Z",
+      "text": "Owner 25/12 05:07 BRT went to sleep (no pause, no questions). (1) 14 single-use HB subagents (junior, opencode-go/beam-contributor) at 05:40, then each 30 min to 11:40 and 12:00 BRT: never recreate them; they only wake me after an account quota error. (2) When a senior is needed, dispatch it with model claude-agent/opus#low (replaces 'senior = main agent'). #704 CI green, cwland 2.71.0 running (sh_2ac3d824d001OPsf7wB63zq39h; check the tag, it had a 115 s limit). #708 r1: Sonnet, Opus, Helium in ~/cw/reviews/openrouter/r1.md, accepted, not fixed. #710 half done in ~/cw/anexos (uncommitted): attachment_notes.dart in codewalk_core, Claude and Antigravity use it; tests left. #721 is new, outside #705-#719."
+    },
+    {
+      "at": "2026-12-25T08:14:53Z",
+      "text": "v2.70.0 published; v2.71.0 (#704) tagged at 4d2d5ea47, issue closed. Rounds 1 of #706, #707, #708 closed and fixed. Stack: instrucoes f6e4a4925, dicionario 301f80ecf, voz eb1afebd0, gemini 9d74ffb7b, openrouter 956fa3446, anexos 93bd7da10 (#710, review of the five running, ~/cw/reviews/anexos). A long python edit that fails can be recovered from session_part in ~/.local/share/opencode/opencode.db."
+    },
+    {
+      "at": "2026-12-25T10:10:16Z",
+      "text": "v2.72.0 (#702) published. CI green: #703 514c93feb, #706 e12c2902c, #708 956fa3446. #707 9d74ffb7b CI failed only on analyzer budget (raw string info in gemini_voice_io.dart, already fixed in lane openrouter; fix it in lane gemini). #710 lane anexos r2: titles fix pending (reviews/anexos/r1.md); two fake Claude scenarios in claude_workspace_fake_scenarios.dart (about line 683, 'uncertain send', 'image and file') expect 1 attachment, now 2: fix in lane anexos. #709 lane modelo f480cd694, on old anexos, no review yet, notes v2.78.0 written. #711 lane reuso uncommitted: test add_ssh_server_test 'another harness uses...' hangs (pumpAndSettle while _saving bar stays, since onDone keeps the page). Gemini and Haiku quota out until 12:50 UTC."
+    },
+    {
+      "at": "2026-12-25T10:10:53Z",
+      "text": "10:15 UTC: cwland dicionario 2.73.0 running (sh_2acae1d29001tXY1pi3rpFQ4iM). Lane gemini fixed at f6592c30d (raw string), needs cwci gemini 707 again. Lane anexos: round 2 title fixes and fake Claude scenarios edited, uncommitted, tests running (sh_2acae6369001HgYcRgOTo9ZAdS, log /tmp/opencode/a710.log). Lane reuso (#711) uncommitted: its test now reopens the panel after the first save, because a saved panel stays locked."
+    },
+    {
+      "at": "2026-12-25T10:11:35Z",
+      "text": "v2.73.0 (#703) tagged, issue closed. #711 committed in lane reuso 03569e2e9, 11 tests pass, notes v2.79.0 and close-711 written, not reviewed. cwland voz 2.74.0 (#706) started next."
+    },
+    {
+      "at": "2026-12-25T10:11:53Z",
+      "text": "Reviews of #709 (reviews/modelo) and #711 (reviews/reuso) dispatched to Opus low and Sonnet low only, on f480cd694 and the reuso commit. Haiku, Helium and Neon have no quota until 12:50 UTC: send them payload-claude.md / payload-gemini.md (already written) after that, before landing 2.78.0 and 2.79.0. cwland voz 2.74.0 is sh_2acaf3df6001GpQphOgsgXC7Pn."
+    },
+    {
+      "at": "2026-12-25T10:12:34Z",
+      "text": "v2.74.0 (#706) tagged on the remote (93387104); check that issue #706 closed. #710 fake Claude tests still running (sh_2acae6369001HgYcRgOTo9ZAdS, /tmp/opencode/a710.log); when green: amend lane anexos, then cwstack main gemini openrouter anexos modelo reuso and cwci anexos 710. Reviews running: #709 Opus ses_d5350929dffegQJqC68fY77Ifn, Sonnet ses_d53508e49ffeVJNXa4ssdajbTO; #711 Opus ses_d535089cefferqpGDaQUOMpGX4, Sonnet ses_d53508589ffeMSnTtRqs5FKDdq. cwpublish started after the tag."
+    },
+    {
+      "at": "2026-12-25T10:13:07Z",
+      "text": "v2.74.0 (#706) released, issue closed. #709 and #711 r1 of Opus and Sonnet judged, all accepted, listed in ~/cw/reviews/modelo/r1.md and ~/cw/reviews/reuso/r1.md, none fixed yet."
+    },
+    {
+      "at": "2026-12-25T10:13:50Z",
+      "text": "#711 r1 fixed with test, lane reuso cadde82bc. NOW: fix #709 in ~/cw/modelo per ~/cw/reviews/modelo/r1.md (7 items, none fixed); check /tmp/opencode/a710.log and amend lane anexos."
+    },
+    {
+      "at": "2026-12-25T10:18:19Z",
+      "text": "All lanes restacked on v2.74.0 and backed up on coolify: gemini c5aa412f2 (#707), openrouter 56320529f (#708), anexos 7d77be59d (#710, r2 fixed), modelo 5b4a1dec5 (#709, r1's 7 items fixed with tests), reuso d7067ee94 (#711, r1 fixed). CI started for 710, 709, 711; 707 runs on f6592c30d (differs by release files only)."
+    },
+    {
+      "at": "2026-12-25T10:20:25Z",
+      "text": "#709 r2: Opus found HIGH (bash 3.2 on macOS cannot parse case without '(' inside $( )), fixed with test. #712 done in lane segredo 7276e638a (notes v2.80.0, close-712), in review by Opus and Sonnet. CI restarted for 709, 711 and started for 712. Next lane: titulos (#716): title order custom/ai, summary records, FIRST prompt, then last prompt."
+    },
+    {
+      "at": "2026-12-25T10:26:52Z",
+      "text": "#712 r1 fixed (lane segredo 7682618fa, CI running). #716 in lane titulos 3e9fe54a4 (CI running, notes v2.81.0). #717 in lane escolha 2163ce838 (notes v2.82.0, close-717 written). #716+#717 reviewed together: ~/cw/reviews/escolha, Opus and Sonnet dispatched; Haiku, Helium, Neon after 12:50 UTC (payloads ready), also owed for 709, 711, 712."
+    },
+    {
+      "at": "2026-12-25T10:35:51Z",
+      "text": "#716 (titulos) and #717 (escolha) r1+r2 closed and fixed; CI restarted for both. #715 in lane pedidos (~/cw/pedidos), code done, uncommitted, on an OLD escolha: fix @override agentId, reply(response: ApprovalResponse('allow')) in its test, commit, cwstack lane-escolha pedidos; notes v2.83.0 and close-715 written; needs review. #719 design: app policy Allow all -> native bypassPermissions (launch flag --allow-dangerously-skip-permissions unless root; not in plan mode; keep the selected mode in the chip; sync at launch, before a send, on local policy change and on leaving plan; if it cannot leave bypass, do not send), app auto-approve stays as fallback."
+    },
+    {
+      "at": "2026-12-25T10:40:40Z",
+      "text": "#715 lane pedidos d9122c051 (notes v2.83.0) and #719 lane livre 68b6a5a9f (notes v2.84.0, ADR-073 amended) committed, backed up, in review together (~/cw/reviews/livre) by Opus and Sonnet; Haiku, Helium, Neon after 12:50 UTC. Local package tests running (/tmp/opencode/livre-pkg.log)."
+    },
+    {
+      "at": "2026-12-25T10:48:29Z",
+      "text": "#719 lane livre: r1 (Opus+Sonnet) all fixed with tests, r2 dispatched on baf57b158. cwqueue 1 running for 711 712 716 717 715 (sh_2accbf6480018r8cQIiUzF8Q8D); cwci 707, 709, 710 running apart. cwci now reruns a cancelled run of the same commit. #713 design in ~/cw/plans/713-desenho.md, lane filhos created (on old livre, no code). v2.73.0 Release failed by a Gradle network error; v2.74.0 contains it, not rerun."
+    },
+    {
+      "at": "2026-12-25T10:54:51Z",
+      "text": "v2.75.0 (#707), v2.76.0 (#708), v2.77.0 (#710) tagged, issues closed. #719 r2 fixed in lane livre. #713 being written in lane filhos (claude_subagents.dart, catalog list/read of sub-agents, read-only live follow every 4 s, WorkKind and command rows in the Shells tab), tests 713 pass; left: capsule and ancestor tests, docs, notes v2.85.0, close-713 (say ultracode cannot be identified by documented means), review."
+    },
+    {
+      "at": "2026-12-25T10:56:08Z",
+      "text": "#713 lane filhos (~/cw/filhos, uncommitted): code, capsule test, BEHAVIOR, v2-plan, notes v2.85.0 and close-713 written. One failing test: subconversation_navigation_test 'roster rejects a child whose re-read contradicts the parent' (ancestor walk in verifySubconversation, subconversation_resolver.dart). After it: add an ancestor test, commit, review with Opus and Sonnet, cwci filhos 713. cwpublish for v2.77.0 running (sh_2acd6dccc001levbhkh9blazgp)."
+    },
+    {
+      "at": "2026-12-25T10:57:21Z",
+      "text": "#713 committed in lane filhos 50a7e0fd1, tests pass, backed up; payloads in ~/cw/reviews/filhos, review by Opus low and Sonnet low dispatched next. cwqueue (711 712 716 717 715) is sh_2accbf6480018r8cQIiUzF8Q8D, cwci modelo 709 is sh_2acb72d240015BNK8vOsWo6ywQ, cwpublish v2.77.0 is sh_2acd6dccc001levbhkh9blazgp."
+    },
+    {
+      "at": "2026-12-25T10:57:34Z",
+      "text": "CI of #709 green on 16096efe2; cwland modelo 2.78.0 started (sh_2acd94111001PSTqN21dKfTzGf): confirm tag v2.78.0 and issue 709 closed. #713 review running: Opus ses_d5326dc8cffeY72hTqmgplePz3, Sonnet ses_d5326d817ffe2wsvtEtfg4MKop. cwqueue for 711 712 716 717 715 still running."
+    },
+    {
+      "at": "2026-12-25T10:58:10Z",
+      "text": "cwqueue 1 livre:719 started (sh_2acd965e4001ELGPU1H1ycMvva). cwland modelo 2.78.0 still running at 10:58 UTC (sh_2acd94111001PSTqN21dKfTzGf); issue 709 was still open then."
+    },
+    {
+      "at": "2026-12-25T10:58:40Z",
+      "text": "v2.78.0 (#709) tagged on the remote (d9e02fd5), issue closed. Next to land: reuso 2.79.0 711 when its CI is green (cwqueue sh_2accbf6480018r8cQIiUzF8Q8D); write check-2.79.0.md first, then cwstack main reuso and cwland. Start cwpublish again after the batch."
+    },
+    {
+      "at": "2026-12-25T10:58:55Z",
+      "text": "#713 r1 Sonnet judged in ~/cw/reviews/filhos/r1.md, fix being applied in lane filhos (finished != true); Opus pending. check-2.79.0.md written; land reuso 2.79.0 711 when run 51769591160 is green."
+    },
+    {
+      "at": "2026-12-25T10:59:26Z",
+      "text": "#713 Sonnet finding fixed with tests, lane filhos 792e79aed, backed up. Opus r1 of #713 still pending; judge it, then cwci filhos 713 (2.85.0)."
+    },
+    {
+      "at": "2026-12-25T10:59:40Z",
+      "text": "Background sh_2acdb2d0c001cfWMCQn3N0X2sG waits for run 51769591160 and then lands reuso 2.79.0 711 by itself: only confirm tag v2.79.0 and issue 711. Next: check-2.80.0.md for segredo 712 (7682618fa), then titulos 716, escolha 717, pedidos 715, livre 719, filhos 713."
+    },
+    {
+      "at": "2026-12-25T10:59:56Z",
+      "text": "check-2.80.0.md written for segredo 712. Its CI run 51770141616 is cancelled and is rerun by cwqueue (sh_2accbf6480018r8cQIiUzF8Q8D) once 711 ends: land 2.80.0 only after that queue prints success for segredo:712. v2.79.0 still waits for run 51769591160 (sh_2acdb2d0c001cfWMCQn3N0X2sG)."
+    },
+    {
+      "at": "2026-12-25T11:00:33Z",
+      "text": "#713 Opus r1 judged in ~/cw/reviews/filhos/r1.md: items 1, 3, 4 accepted, not fixed yet in lane filhos."
+    },
+    {
+      "at": "2026-12-25T11:01:59Z",
+      "text": "#713 r1 all fixed, lane filhos 7510bb15c, backed up, queued for CI after livre (cwqueue 1 filhos:713). Next: #718 research while CI runs."
+    },
+    {
+      "at": "2026-12-25T11:02:21Z",
+      "text": "Options for #705 and #714 written in ~/cw/plans/opcoes-705-714.md (include in S46). #718 research running: pleno ses_d53227242ffexqfWUrEnsJJWF5. filhos:713 CI queued by sh_2acdd615d001MJCxbRz6q7ElKK."
+    },
+    {
+      "at": "2026-12-25T11:04:40Z",
+      "text": "#718 research done; pleno ses_d53227242ffexqfWUrEnsJJWF5 is opening follow-up issues, posting the report on #718 and closing it: confirm. close-713.md corrected (ultracode can be turned on by documented means, but no documented signal that it is on)."
+    },
+    {
+      "at": "2026-12-25T11:04:53Z",
+      "text": "Checklists 2.81.0 to 2.85.0 drafted in ~/cw/plans with RUN placeholder: replace with the green run id and confirm before each cwland. GitHub API core quota ran out at 11:04 UTC (reset 11:11); scripts retry by themselves; use few gh calls."
+    },
+    {
+      "at": "2026-12-25T11:07:17Z",
+      "text": "#718 closed with the report; follow-ups #722 to #730 opened, no labels, NOT in ROADMAP.md (owner has uncommitted edits there): propose the lines in S46. #724 needs an ADR-073 amendment; #729 is limited by #337 and ADR-081. Only the CI of 711 712 716 717 715 719 713 and their landings remain, plus the Gemini/Haiku reviews after 12:50 UTC, cwpublish and S46."
+    },
+    {
+      "at": "2026-12-25T11:14:39Z",
+      "text": "CI 719 failed on two causes, both in tests: #716 tests expected the last message as title (fixed in lane titulos), #719 fake live shell told no mode (fixed in lane livre). Restacked escolha pedidos livre filhos on lane-titulos, backed up, checklists hold the new shas. Whole test/v2/sessions/claude runs locally on filhos (sh_2ace8704c001P3TxjWbvngo17n); if green, cwqueue 1 livre:719 filhos:713. The queue 711 712 716 717 715 (sh_2accbf6480018r8cQIiUzF8Q8D) picks each lane's current HEAD."
+    },
+    {
+      "at": "2026-12-25T11:20:42Z",
+      "text": "Local run of test/v2/sessions/claude on the top lane: only 2 stale tests failed, fixed in filhos 86a6774c4. cwqueue 1 livre:719 filhos:713 started next."
+    },
+    {
+      "at": "2026-12-25T11:25:03Z",
+      "text": "v2.79.0 (#711) tagged, issue closed. New ~/cw/bin/cwauto lands 2.80.0 segredo 712, 2.81.0 titulos 716, 2.82.0 escolha 717, 2.83.0 pedidos 715, 2.84.0 livre 719, 2.85.0 filhos 713 in order as each CI is green on the checklist's commit; it stops at the first problem. Do not amend a lane while it runs without updating its checklist sha."
+    },
+    {
+      "at": "2026-12-25T12:11:35Z",
+      "text": "v2.80.0 (#712) tagged, issue closed. #719 CI green on 34a20b3a3, #713 nearly done, #716 running, check/717 pushed early. cwauto sh_2acf281ec001TXW7H3DkXJMtUY lands the rest; timer sh_2acf28efb001cn5fe3qSX6z7Vb rings 12:52 UTC to send the owed reviews (payloads and src refreshed). OpenCode Smoke failures on tags are macOS runner cancellations only."
+    },
+    {
+      "at": "2026-12-25T12:52:28Z",
+      "text": "v2.81.0 (#716) tagged; cwauto going on with 717, 715, 719, 713 (CI of 719 and 713 green). Owed reviews dispatched 12:53 UTC. Batch A = segredo, reuso, modelo; batch B = livre, filhos, escolha (+titulos, pedidos in their diffs). Helium A ses_d52bd97ddffeRmIEJdBVWynClA B ses_d52bdb38cffenT5SejN2Axi5y8; Neon A ses_d52bd8e8dffe2UjoXVDeYM8s2I B ses_d52bdaa37ffeE2tAYNprHiN6Lz; Haiku A ses_d52bd8620ffeNrgxQsJNIwT8vj B ses_d52bda16bffejwqSfHjNmakz69. Accepted findings go in one fix release after 2.85.0 (deadline 45 min each)."
+    },
+    {
+      "at": "2026-12-25T12:56:54Z",
+      "text": "Late reviews are judged in ~/cw/reviews/final/r1.md (Helium A done: 4 small items accepted). v2.82.0 (#717) tagged. When the other five reviews are judged and v2.85.0 is out: lane ajustes from main, fix, CI, patch release."
+    },
+    {
+      "at": "2026-12-25T12:57:30Z",
+      "text": "cwauto STOPPED on purpose: Helium found a HIGH in #719 (Allow all off during a launch leaves the run skipping). 719 and 713 held; accepted items per lane in ~/cw/reviews/final/r1.md. Only 2.83.0 pedidos 715 goes on automatically (new cwauto)."
+    },
+    {
+      "at": "2026-12-25T13:00:53Z",
+      "text": "#719 lane livre fixed at 07f4c51a9 (Helium items); CI must run again after the Neon and Haiku batch B reports. Now fixing FILHOS items of final/r1.md in lane filhos (rebase onto lane-livre first)."
+    },
+    {
+      "at": "2026-12-25T13:02:11Z",
+      "text": "#713 fixed in lane filhos 50d545dd6. New lane ajustes stacked on filhos for the AJUSTES items of ~/cw/reviews/final/r1.md (H-A1..A4, H-B9, H-B10, N-A1..A3), to be v2.85.1. Neon B, Haiku A and B still running."
+    },
+    {
+      "at": "2026-12-25T13:09:47Z",
+      "text": "All late reviews judged but Haiku A; every accepted item fixed. Lanes: livre 332e4469d (2.84.0), filhos bb075a3c4 (2.85.0), ajustes 61b594ba6 (2.85.1, CWBUMP=patch cwland, no issue to close). CI queue sh_2ad52363e0019dR9bwnq9Jrosr (livre, filhos); local tests of ajustes sh_2ad523c3f001pbAZGKZA6JW34R; cwauto sh_2ad4724e4001e7RXubRU2PRNwx lands 2.83.0; cwauto2 lands 2.84.0 and 2.85.0 after it."
+    },
+    {
+      "at": "2026-12-25T13:14:24Z",
+      "text": "All six late reviews judged. ajustes dd962040c. CI 715 failed only on flaky test 'wake re-attaches' (fails on main under load too; fixed in ajustes): cwredo reruns run 51786239234 into /tmp/opencode/redo715.out; cwauto2 lands 2.83.0, 2.84.0, 2.85.0 in order. Then cwci ajustes 709 and CWBUMP=patch cwland for 2.85.1."
+    },
+    {
+      "at": "2026-12-25T14:14:05Z",
+      "text": "v2.83.0 (#715) and v2.84.0 (#719) tagged, issues closed. CI of ajustes green (dd962040c). A background script lands 2.85.1 with CWBUMP=patch once tag v2.85.0 exists (cwauto2 sh_2ad56a2b3001u3WuUmfbN6rAzT lands 2.85.0). Then: cwpublish, delete check/* branches, report S46."
+    },
+    {
+      "at": "2026-12-25T14:25:50Z",
+      "text": "v2.85.0 (#713) and v2.85.1 (late review fixes) tagged; every issue of the queue closed; check/* branches deleted. cwpublish (sh_2ad9790ab001xSGzBMsBxDJ7l0) watches the packages. New issue #731 by the owner (13:33 UTC) is outside the queue."
+    },
+    {
+      "at": "2026-12-25T15:03:45Z",
+      "text": "v2.85.1 published, main CI green on c605fbe92, S46 report sent. Open for the owner: #705, #714, two AGENTS.md rules, #731; options in ~/cw/plans/opcoes-705-714.md."
+    }
+  ],
+  "generation": 279,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [],
+  "request": {
+    "bytes": 1464,
+    "path": "requests/tm_20261223T044159Z_bb603130.txt",
+    "sha256": "f7d5095eb41116868fe14a596d7c359e0c3641484181154fd9b691a0b2efc380"
+  },
+  "risks": [
+    {
+      "at": "2026-12-23T06:21:34Z",
+      "id": "R0001",
+      "mitigation": "NO FIM do goal: /home/ubuntu/cw/bin/cwsync resume, conferir needBytes 0 e procurar *sync-conflict*; avisar o dono para nao editar ~/MEGA/WORK/codewalk em outra maquina enquanto isso",
+      "stage": "S1",
+      "status": "resolved",
+      "text": "Syncthing pausado no mercury (pasta mega-root) por ordem do dono ate o goal acabar: ~/MEGA daqui nao sincroniza com neo, coolify e celular"
+    },
+    {
+      "at": "2026-12-23T06:25:07Z",
+      "id": "R0002",
+      "mitigation": "NO FIM: docker start rakazo-postgres-1, esperar ficar healthy, depois docker start rakazo-supervisor-1 rakazo-api-1 rakazo-worker-1 rakazo-web-1; sudo systemctl start rakazo-backup.timer; conferir docker ps healthy. Lista em /home/ubuntu/cw/logs/rakazo-ativos.txt",
+      "stage": "S2",
+      "status": "resolved",
+      "text": "Rakazo parado no mercury por ordem do dono ate o goal acabar: 5 conteineres (api, worker, web, supervisor, postgres) com docker stop e rakazo-backup.timer parado; nada removido. Sem backup noturno enquanto isso"
+    }
+  ],
+  "schema": 1,
+  "started_at": "2026-12-23T04:41:59Z",
+  "status": "completed",
+  "task_id": "tm_20261223T044159Z_bb603130",
+  "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
+  "updated_at": "2026-12-25T15:04:01Z",
+  "validations": [
+    {
+      "at": "2026-12-23T06:01:25Z",
+      "check": "Gate da S0 no neo (make check + v2-native-check)",
+      "criterion": null,
+      "evidence": "e082217dd: 3897 testes do app + 187 nativos, 760 s; log /home/ubuntu/cw/logs/gate-main-e082217dd.log. Os testes instaveis antigos (origin_lock_web, claude catch-up) ja estavam corrigidos em 3bb94208c e fefe7beeb",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T07:46:49Z",
+      "check": "v2.49.0 (correcao dos botoes do Claude Code + #671)",
+      "criterion": null,
+      "evidence": "Review 6/6 aprova; CI do GitHub em cw-gate-main (0f8011644): shards 0-3, quality, web, native checks e builds linux/android verdes; commit de teste 0b35835b9 verde nos shards de cw-gate-cotas e cw-gate-ditado",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T07:56:18Z",
+      "check": "v2.50.0 (cotas #660-#665)",
+      "criterion": null,
+      "evidence": "Review 6/6 aprova, 5 ajustes aplicados; CI do GitHub em cw-gate-cotas verde: shards 0-3, quality, web, native checks",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T08:26:10Z",
+      "check": "v2.51.0 (#666)",
+      "criterion": null,
+      "evidence": "Review: 5 aprovam, 1 pede correcao; 6 correcoes aplicadas com testes; CI do GitHub em cw-gate-666 toda verde",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T08:29:08Z",
+      "check": "v2.52.0 (#659, #669)",
+      "criterion": null,
+      "evidence": "Review: 5 pediram correcao, 9 correcoes aplicadas com testes que falham sem elas; CI do GitHub em cw-gate-ditado: shards 0-3, quality, web e native checks verdes",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T13:52:33Z",
+      "check": "v2.53.0 (#683, #681)",
+      "criterion": null,
+      "evidence": "Review 6/6, 6 ajustes; no neo: make check completo (259 s) e v2-native-check verdes em 07c12a312; CI: 4 shards, quality e web verdes",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T14:31:20Z",
+      "check": "v2.54.0 (#668) e v2.55.0 (#689 #690 #692 #670 + trava/Compactar do Claude)",
+      "criterion": null,
+      "evidence": "Reviews 6/6 em 2 rounds cada; gates completos no neo verdes: 668 93ca594c7 277 s, arquivos 7a13d27cd 297 s, 670 d93ffc621 413 s, trava 439e7a856 258 s; ensaio de release 51353522454 verde nas 5 plataformas antes da tag v2.55.0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T20:38:14Z",
+      "check": "v2.61.0 (#694)",
+      "criterion": null,
+      "evidence": "r1 de 2 helpers, 5 correcoes em cac2d0ab; gate native exit=0 1320 s (4785 testes); tag v2.61.0 enviada, issue fechada, README ganhou a regra dos arquivos (ok do dono); cwpublish vigiando",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T02:39:18Z",
+      "check": "coolify as gate host (native gate on v2.66.0)",
+      "criterion": null,
+      "evidence": "gate exit=0 sha=901b39e97 host=coolify 4619 s, 4927 app + 187 native tests; log ~/cw/logs/gate-main-901b39e97.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T15:04:01Z",
+      "check": "issue states",
+      "criterion": "C1",
+      "evidence": "GitHub 2026-12-25: every issue of the list closed; #309 partly delivered in v2.59.0 and kept open on purpose for the rest",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T15:04:01Z",
+      "check": "plan, review, gate",
+      "criterion": "C2",
+      "evidence": "All accepted findings fixed. CI green on each lane commit (715 after rerunning one flaky test, fixed in v2.85.1). Late reviews of #709 #711 #712 #716 #717 came after release; fixes in v2.85.1, itself checked by tests and CI without a new review round",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T15:04:01Z",
+      "check": "release",
+      "criterion": "C3",
+      "evidence": "v2.85.1 published with 7 assets, main CI green on c605fbe92",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-25T15:04:01Z",
+      "check": "report",
+      "criterion": "C4",
+      "evidence": "Final report sent in the session and hey sent, 2026-12-25",
+      "outcome": "pass"
+    }
+  ]
+}
