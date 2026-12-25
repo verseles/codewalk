@@ -597,7 +597,11 @@ final class ClaudeSlot {
         (choice.model == null || _answers(ref, choice.model!, last));
     final next = choice.copyWith(
       seen: own ? last : null,
-      pending: choice.pending && sessions.relaunchPending(ref),
+      pending:
+          choice.pending &&
+          (sessions.relaunchPending(ref) ||
+              // Still on its way to the run (#727).
+              _selections[ref]?.phase == SessionSelectionPhase.pending),
     );
     if (next.seen != choice.seen || next.pending != choice.pending) {
       unawaited(data.choices.put(id, next));
@@ -888,10 +892,28 @@ final class ClaudeSlot {
 
   Future<void> changeSelection(
     SessionRef ref,
-    Future<CommandReceipt> Function() change,
-  ) async {
+    Future<CommandReceipt> Function() change, {
+    ({String model, String? effort})? picked,
+  }) async {
     if (!canChangeSelection(ref)) return;
     final before = sessions.selection(ref);
+    final id = ref.nativeId;
+    final kept = data.choices[id];
+    if (picked != null) {
+      // Kept at once: the conversation may be left before the answer (#727).
+      unawaited(
+        data.choices.put(
+          id,
+          ClaudeChoice(
+            model: picked.model != before.modelId ? picked.model : kept?.model,
+            effort: picked.effort,
+            agent: before.agentId,
+            seen: _answeringModel(ref),
+            pending: true,
+          ),
+        ),
+      );
+    }
     _selections[ref] = const SessionSelectionState(
       phase: SessionSelectionPhase.pending,
     );
@@ -914,13 +936,13 @@ final class ClaudeSlot {
           ref,
           Selection(
             // The one a run reported was not picked here.
-            modelId: now.modelId != before.modelId
-                ? now.modelId
-                : data.choices[ref.nativeId]?.model,
+            modelId: now.modelId != before.modelId ? now.modelId : kept?.model,
             effort: now.effort,
             agentId: now.agentId,
           ),
         );
+      } else if (picked != null) {
+        unawaited(data.choices.put(id, kept));
       }
     }
     final refused =

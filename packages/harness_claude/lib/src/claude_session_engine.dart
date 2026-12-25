@@ -635,6 +635,7 @@ mixin ClaudeSessionEngine {
       ..resendInterruptAfterInit = false
       ..resendInterruptUsed = false
       ..relaunchPending = false
+      ..effortOwed = false
       ..diedNeedsResync = true
       ..refusals.clear()
       ..requests.clear()
@@ -891,7 +892,7 @@ mixin ClaudeSessionEngine {
           }
           return existing;
         }
-        if (relaunchIfNeeded && watch.relaunchPending) {
+        if (relaunchIfNeeded && (watch.relaunchPending || watch.effortOwed)) {
           final idleInSize = await idleRunInSize(existing, status.state!);
           if (idleInSize != null) {
             final stopped = await stopForRelaunch(
@@ -1062,6 +1063,11 @@ mixin ClaudeSessionEngine {
       }
       if (other == null) {
         _placeRun(ref, watch, launched);
+        // Chosen while it started, too late for this launch.
+        final now = watch.selection;
+        watch
+          ..effortOwed = now.effort != chosen.effort
+          ..relaunchPending = now.agentId != chosen.agentId;
         noteLaunch(ref, watch, launched, chosen.permissionMode, skip: skips);
       } else if (other.runId != launched.runId) {
         await _stopDiscardedRun(ref, launched);
@@ -1096,6 +1102,7 @@ mixin ClaudeSessionEngine {
       ..run = run
       ..runPid = run.pid
       ..relaunchPending = false
+      ..effortOwed = false
       ..keptRelaunch = false
       ..stopRequested = false
       ..resendInterruptAfterInit = false

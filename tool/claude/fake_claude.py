@@ -21,6 +21,7 @@ import uuid
 
 
 DEFAULT_VERSION = "2.1.350"
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 MODELS = [
     ("default", "claude-opus-5-5", "Default (recommended)"),
@@ -262,7 +263,8 @@ class FakeSession:
         self.permission_mode = opts.get("permission_mode") or "default"
         if self.skips_permissions() and os.environ.get("FAKE_CLAUDE_NO_BYPASS"):
             self.permission_mode = "default"
-        self.effort = opts.get("effort")
+        self.ultracode = opts.get("effort") == "ultracode"
+        self.effort = "xhigh" if self.ultracode else opts.get("effort")
         self.agent = opts.get("agent")
         self.cwd = os.getcwd()
         config = os.environ.get("CLAUDE_CONFIG_DIR")
@@ -847,6 +849,38 @@ class FakeSession:
                         "response": {
                             "model": model if isinstance(model, str) else None
                         },
+                    },
+                }
+            )
+            return
+        if subtype in ("apply_flag_settings", "get_settings") and not os.environ.get(
+            "FAKE_CLAUDE_NO_LIVE_EFFORT"
+        ):
+            body: dict = {}
+            if subtype == "apply_flag_settings":
+                # The real one answers success to any value (2.1.358).
+                settings = request.get("settings") or {}
+                if settings.get("effortLevel") in EFFORTS:
+                    self.effort = settings["effortLevel"]
+                    self.ultracode = False
+                if "ultracode" in settings:
+                    self.ultracode = settings["ultracode"] is True
+            else:
+                body = {
+                    "effective": {},
+                    "applied": {
+                        "model": self.model,
+                        "effort": self.effort,
+                        "ultracode": self.ultracode,
+                    },
+                }
+            self.emit_control(
+                {
+                    "type": "control_response",
+                    "response": {
+                        "subtype": "success",
+                        "request_id": request_id,
+                        "response": body,
                     },
                 }
             )

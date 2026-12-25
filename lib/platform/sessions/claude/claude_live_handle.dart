@@ -233,7 +233,7 @@ final class ClaudeLiveHandle
       final receipt = await _slot.sessions.setModel(session, modelId, id);
       if (receipt.state.known != ReceiptState.accepted) return receipt;
       return _slot.sessions.setEffort(session, variant, id);
-    });
+    }, picked: (model: modelId, effort: variant));
   }
 
   @override

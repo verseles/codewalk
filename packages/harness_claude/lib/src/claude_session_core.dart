@@ -13,6 +13,7 @@ import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
+import 'claude_session_effort.dart';
 import 'claude_session_engine.dart';
 import 'claude_session_owners.dart';
 import 'claude_session_observed.dart';
@@ -1077,8 +1078,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     return receipt;
   }
 
-  /// Sets the effort for the next launch; an idle live run relaunches on the
-  /// next send.
+  /// Sets the effort: on the live run when it can take it, else for the next
+  /// launch, and an idle live run relaunches on the next send.
   Future<CommandReceipt> setEffort(
     SessionRef ref,
     String? effort,
@@ -1107,7 +1108,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     }
     if (effort != watch.selection.effort) {
       updateSelection(ref, watch, effort: effort, clearEffort: effort == null);
-      _markRelaunch(watch);
+      await settleEffort(ref, watch, effort);
     }
     return claudeAccepted(id, ref);
   }
@@ -1436,6 +1437,12 @@ final class ClaudeWatch {
   int emissionsSinceStop = 0;
   int systemInitsSinceStop = 0;
   bool relaunchPending = false;
+
+  /// The live run may not work with the chosen effort: a relaunch gives it.
+  bool effortOwed = false;
+
+  /// The last change of effort still being applied.
+  Future<void> effortTurn = Future.value();
   bool keptRelaunch = false;
   final native = ClaudeNativeMode();
 

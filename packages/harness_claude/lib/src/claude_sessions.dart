@@ -132,7 +132,8 @@ final class ClaudeSessions {
 
   /// Whether the choices of [ref] still wait for its next launch.
   bool relaunchPending(SessionRef ref) => switch (_core.watches[ref]) {
-    final watch? => watch.relaunchPending || watch.keptRelaunch,
+    final watch? =>
+      watch.relaunchPending || watch.keptRelaunch || watch.effortOwed,
     null => false,
   };
 

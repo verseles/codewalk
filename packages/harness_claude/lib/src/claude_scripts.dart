@@ -12,7 +12,14 @@ const claudeMinimumVersion = '2.1.322';
 /// Launch selections accept safe CLI tokens; the live catalog names models
 /// and agents, and the CLI accepts custom names. Efforts and permission modes
 /// stay fixed sets.
-const claudeLaunchEfforts = {'low', 'medium', 'high', 'xhigh', 'max'};
+const claudeLaunchEfforts = {
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'ultracode',
+};
 
 /// Native permission modes the user picks from. `bypassPermissions` is not one:
 /// it follows Allow all (`claude_session_unattended.dart`).
@@ -245,7 +252,7 @@ case "$model" in
   *) is_token "$model" || { echo 'invalid model' >&2; exit 64; } ;;
 esac
 case "$effort" in
-  ''|low|medium|high|xhigh|max) ;;
+  ''|low|medium|high|xhigh|max|ultracode) ;;
   *) echo 'invalid effort' >&2; exit 64 ;;
 esac
 case "$agent" in

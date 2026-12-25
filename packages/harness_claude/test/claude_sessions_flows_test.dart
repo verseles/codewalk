@@ -1154,17 +1154,19 @@ void main() {
             reason: 'first turn idle',
           );
           final run = sessions.liveRun(ref)!;
+          var stops = 0;
           tracking.beforeStop = (args) {
+            stops++;
             File('${args[0]}/in.jsonl').writeAsStringSync(
               '{"type":"user","uuid":"other-client"}\n',
               mode: FileMode.append,
             );
           };
           expect(
-            (await sessions.setEffort(
+            (await sessions.setAgent(
               ref,
-              'high',
-              const CommandId('effort'),
+              'Explore',
+              const CommandId('agent'),
             )).state.known,
             ReceiptState.accepted,
           );
@@ -1174,6 +1176,7 @@ void main() {
             text: 'SCRIPT:text',
           );
           expect(second.state.known, ReceiptState.accepted);
+          expect(stops, isPositive);
           expect(sessions.liveRun(ref)?.runId, run.runId);
           final uuid = claudeMessageUuid(const CommandId('second'));
           expect(

@@ -423,13 +423,15 @@ void defineFakeClaudeScenarios() {
         await send(handle, 'SCRIPT:text');
         await waitAnswer(handle);
         final first = target.runPids.toSet();
-        await handle.selectModel(
-          modelId: 'sonnet',
-          providerId: 'anthropic',
-          variant: 'high',
-          id: mintCommandId(),
+        // The app closes before Claude Code answers (#727).
+        unawaited(
+          handle.selectModel(
+            modelId: 'sonnet',
+            providerId: 'anthropic',
+            variant: 'high',
+            id: mintCommandId(),
+          ),
         );
-        expect(handle.selectionState.selection?.modelVariant, 'high');
         await h.directory.close();
 
         final again = await open(await env(kept: kept), ref);

@@ -12,6 +12,6 @@ IconData? sessionVariantIcon(String variant) =>
       'high' => Symbols.clock_loader_60,
       'xhigh' => Symbols.clock_loader_80,
       'max' => Symbols.psychology_alt,
-      'ultra' => Symbols.person_celebrate,
+      'ultra' || 'ultracode' => Symbols.person_celebrate,
       _ => null,
     };

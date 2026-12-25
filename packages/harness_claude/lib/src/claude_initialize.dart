@@ -79,7 +79,7 @@ final class ClaudeModel {
             nonempty(json['description']),
           ),
       supportsEffort = _boolean(json['supportsEffort']),
-      supportedEffortLevels = strings(json['supportedEffortLevels']),
+      supportedEffortLevels = _efforts(strings(json['supportedEffortLevels'])),
       supportsAutoMode = _boolean(json['supportsAutoMode']),
       supportsFastMode = _boolean(json['supportsFastMode']);
 
@@ -120,6 +120,13 @@ String? _versionName(String? name, String? description) {
       ? full
       : null;
 }
+
+/// Claude Code takes `ultracode` where a model has `xhigh`, but never lists it
+/// (#727).
+List<String> _efforts(List<String> levels) =>
+    levels.contains('xhigh') && !levels.contains('ultracode')
+    ? List.unmodifiable([...levels, 'ultracode'])
+    : levels;
 
 bool? _boolean(Object? value) => value is bool ? value : null;
 

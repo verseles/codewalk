@@ -177,6 +177,7 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     watch
       ..keptRelaunch = false
       ..relaunchPending = false
+      ..effortOwed = false
       ..selection = Selection(
         permissionMode: watch.selection.permissionMode,
         modelId: reported,
