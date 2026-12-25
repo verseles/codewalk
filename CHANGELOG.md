@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.75.0 - 2026-12-25
+
+> 📣 Google Gemini can now read messages aloud and write what you dictate.
+
+### Voice
+
+- **Dictate with Gemini:** in Settings > Voice input, choose Google Gemini and save your key. Pick another of its models if you like.
+- **Read aloud with Gemini:** the same in Settings > Read aloud, with 30 voices.
+- On Gemini's free plan, Google may use what you send to improve its products, and people may read it.
+
 ## v2.74.0 - 2026-12-25
 
 > 📣 NVIDIA voices and speech models now need only your key.
