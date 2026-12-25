@@ -937,10 +937,30 @@
     {
       "at": "2026-12-25T06:47:04Z",
       "text": "USER DECIDED 'a e c' (25/12): (A) the GitHub CI on a check/<issue> branch IS the gate, coolify only a fallback if GitHub fails, for #691, #688 and #702-#719, several in parallel; (C) review round 1 keeps all five reviewers, round 2 only with those that found something serious and only when the fix touches something delicate (concurrency, security, interfaces, persistence, architecture)."
+    },
+    {
+      "at": "2026-12-25T06:49:42Z",
+      "text": "v2.68.0 cut (#699 closed, b09bc5bf4) and its follow-up Issue opened (title 'Worktrees: três casos raros'). #691 now f4488a7c3 and #688 24bd3f930, both on top of v2.68.0."
+    },
+    {
+      "at": "2026-12-25T06:52:52Z",
+      "text": "#704 done in lane ~/cw/carro (a4bd19cb7 on v2.68.0): own Settings row; notes v2.71.0-notes.md, close-704.md; cwci carro 704 running (sh_2abf931fb001GPuz5ixxqC4vF2); round 1 review of five dispatched (payloads ~/cw/reviews/carro). Next in line #702 (README block to a separate file + button)."
+    },
+    {
+      "at": "2026-12-25T07:03:29Z",
+      "text": "#704 reviewed by all five (no blocking finding; tests and README adjusted), lane carro d96bd91f8. It changes goldens desktop_light/desktop_dark: Goldens workflow started on branch check/702 (which holds #704+#702). #702 done in lane instrucoes on top of it; notes v2.72.0-notes.md, close-702.md; round 1 being dispatched (payloads ~/cw/reviews/instrucoes). #691 now ce410346a and #688 143a57e5c: only a stale expectation in test/web fixed since f4488a7c3/24bd3f930, all web tests passed locally (CHROME_EXECUTABLE=~/cw/bin/chrome-nosandbox)."
+    },
+    {
+      "at": "2026-12-25T07:11:06Z",
+      "text": "v2.68.0 PUBLISHED 07:09. Lanes are now STACKED in landing order: botoes(#691 ce410346a) < empurra(#688 143a57e5c) < carro(#704 9978e510d, goldens included) < instrucoes(#702 9978e510d, round 1 of five judged and fixed; rejected: merging unscoped text into a saved project draft, pre-existing) < dicionario(#703 wip). #703 design: opt-in switch in the Dictionary tab, random 130-bit key by default, plain JSON document at kv.helio.me/<key> with a type mark, per-word dates and removals so copies always join (LWW per word), Copy key / Use another key / Delete online; written: voice_dictionary(_doc,_sync).dart, platform voice_dictionary_remote_*.dart; left: composition root + provider, UI card, l10n 14, tests, BEHAVIOR, ADR-082, README, notes v2.73.0, close-703."
+    },
+    {
+      "at": "2026-12-25T07:21:35Z",
+      "text": "#703 done in lane dicionario (on top of instrucoes), ADR-082, notes v2.73.0-notes.md, close-703.md; round 1 of five dispatched (~/cw/reviews/dicionario). ~/cw/bin/cwarb resolves ARB conflicts in stacked rebases. Never tested on the real kv.helio.me (say so)."
     }
   ],
-  "generation": 207,
-  "next_action": "RUNNING: gate #699 2b1a64a19 (shell sh_2abc3620a001atQgU07moqGsdg, last on coolify), CI of main 692f22b1d (sh_2abebaf50001zRWGznBf43lZmV), CI of check/691 46a130b59 = main+#699+#691 and check/688 9e165d7eb = +#688 (sh_2abf2314d001ZQ4MDHg4Vl0A5z). #699 gate + main CI green -> fill 2 PENDENTE in check-2.68.0.md, cwland arvores 2.68.0 ~/cw/plans/v2.68.0-notes.md 699, cwpublish; Issue with passagem.md follow-ups. check/691 green -> rebase botoes --onto main 2b1a64a19, tree must equal the tested one apart from release files, fill check-2.69.0.md, cwland botoes 2.69.0 ... 691. Same for #688/2.70.0 with check/688 (rebase --onto main 3016dbe4c). No dry run: the release APK was built by Probe 51739497024. Next units: ~/cw/bin/cwci LANE ISSUE is the gate. Delete check/* after landing. Then final report S46, #702-#719.",
+  "generation": 212,
+  "next_action": "RUNNING: cwpublish v2.68.0; CI 51742483543 of check/691 (f4488a7c3: counts as #691's gate if every job but v2_web_checks passes) and check/688 run (24bd3f930, same rule). Then land #691 (fill check-2.69.0.md; cwland botoes 2.69.0 ~/cw/plans/v2.69.0-notes.md 691), then #688 (rebase --onto main ce410346a; check-2.70.0.md; cwland empurra 2.70.0 ...), then #704 (goldens from the Goldens run on check/702: commit only PNGs whose RGB pixels differ; cwci carro 704; v2.71.0), then #702 (v2.72.0). Delete origin check/* after. Then #703 on. Report S46 owed: propose AGENTS.md updates (CI as gate, instructions file moved to docs/agent-instructions.md).",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -971,7 +991,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T06:47:21Z",
+  "updated_at": "2026-12-25T07:21:35Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
