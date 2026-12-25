@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Insegna CodeWalk al tuo agente",
   "agentInstructionsDescription": "Il suo file di istruzioni dirà come usare diagrammi, link ai file, pulsanti di risposta e altro. Invia di nuovo la richiesta più avanti per aggiornarlo.",
   "agentInstructionsWrite": "Scrivi richiesta",
-  "agentInstructionsCopy": "Copia richiesta"
+  "agentInstructionsCopy": "Copia richiesta",
+  "voiceDictionarySyncTitle": "Sincronizza con i miei dispositivi",
+  "voiceDictionarySyncDescription": "Conserva le tue parole su kv.helio.me, un servizio pubblico. Chi ha la chiave può leggerle e modificarle.",
+  "voiceDictionarySyncKey": "Chiave",
+  "voiceDictionarySyncHelp": "Sull''altro dispositivo scegli Usa un''altra chiave e incolla questa.",
+  "voiceDictionarySyncUseKey": "Usa un''altra chiave",
+  "voiceDictionarySyncHint": "Lascia vuoto per una nuova chiave casuale",
+  "voiceDictionarySyncInvalid": "Usa da 1 a 100 lettere, numeri, trattini o trattini bassi.",
+  "voiceDictionarySyncNow": "Sincronizza ora",
+  "voiceDictionarySyncWorking": "Sincronizzazione…",
+  "voiceDictionarySyncDone": "Sincronizzato alle {time}",
+  "voiceDictionarySyncFailed": "Sincronizzazione non riuscita. CodeWalk riprova all''apertura o quando cambia una parola.",
+  "voiceDictionarySyncForeign": "Questa chiave contiene qualcosa che non è un dizionario CodeWalk. Usa un''altra chiave.",
+  "voiceDictionarySyncFull": "Insieme, i tuoi dispositivi hanno più di {count} parole. Rimuovine alcune e sincronizza di nuovo.",
+  "voiceDictionarySyncDelete": "Elimina copia online",
+  "voiceDictionarySyncDeleteBody": "Questo disattiva anche la sincronizzazione qui. Le parole su questo dispositivo restano. Un altro dispositivo che usa ancora questa chiave ricarica la sua copia.",
+  "voiceDictionarySyncDeleteFailed": "Impossibile eliminare la copia online.",
+  "voiceDictionarySyncJoins": "Le tue parole si uniscono a quelle già conservate con quella chiave. La copia online della chiave attuale resta finché non la elimini."
 }

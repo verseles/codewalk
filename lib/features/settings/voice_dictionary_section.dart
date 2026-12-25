@@ -1,17 +1,28 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/voice_dictionary.dart';
+import '../../shared/voice/voice_dictionary_sync.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import 'voice_dictionary_sync_tile.dart';
 
 /// The Dictionary tab of Settings > Voice input (#640): what the mic writes
 /// in place of what it hears.
 class VoiceDictionarySection extends StatefulWidget {
-  const VoiceDictionarySection({super.key, required this.dictionary});
+  const VoiceDictionarySection({
+    super.key,
+    required this.dictionary,
+    this.sync,
+  });
 
   final VoiceDictionary dictionary;
+
+  /// Null where it cannot be kept in step with other devices.
+  final VoiceDictionarySync? sync;
 
   @override
   State<VoiceDictionarySection> createState() => _VoiceDictionarySectionState();
@@ -27,6 +38,15 @@ class _VoiceDictionarySectionState extends State<VoiceDictionarySection>
   final _heard = TextEditingController();
   final _written = TextEditingController();
   final _heardFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Who looks at the words sees the latest ones.
+    if (widget.sync case final sync? when sync.enabled) {
+      unawaited(Future.microtask(sync.sync));
+    }
+  }
 
   @override
   void dispose() {
@@ -138,6 +158,7 @@ class _VoiceDictionarySectionState extends State<VoiceDictionarySection>
               ],
             ),
           ),
+          if (widget.sync case final sync?) VoiceDictionarySyncTile(sync: sync),
           for (final (:heard, :written) in widget.dictionary.entries)
             ListTile(
               key: ValueKey('voice-dictionary-entry-$heard'),

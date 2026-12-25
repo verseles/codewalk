@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "エージェントに CodeWalk を教える",
   "agentInstructionsDescription": "エージェントの指示ファイルに、図、ファイルリンク、返信ボタンなどの使い方が書き込まれます。後でもう一度依頼を送ると更新できます。",
   "agentInstructionsWrite": "依頼を書く",
-  "agentInstructionsCopy": "依頼をコピー"
+  "agentInstructionsCopy": "依頼をコピー",
+  "voiceDictionarySyncTitle": "自分のデバイスと同期",
+  "voiceDictionarySyncDescription": "単語を公開サービス kv.helio.me に保存します。キーを知っている人は誰でも読み取りや変更ができます。",
+  "voiceDictionarySyncKey": "キー",
+  "voiceDictionarySyncHelp": "もう一方のデバイスで「別のキーを使う」を選び、このキーを貼り付けます。",
+  "voiceDictionarySyncUseKey": "別のキーを使う",
+  "voiceDictionarySyncHint": "空のままにすると新しいランダムなキーになります",
+  "voiceDictionarySyncInvalid": "1〜100 文字の英数字、ハイフン、アンダースコアを使ってください。",
+  "voiceDictionarySyncNow": "今すぐ同期",
+  "voiceDictionarySyncWorking": "同期中…",
+  "voiceDictionarySyncDone": "{time} に同期しました",
+  "voiceDictionarySyncFailed": "同期できませんでした。CodeWalk は起動時または単語の変更時に再試行します。",
+  "voiceDictionarySyncForeign": "このキーには CodeWalk の辞書ではないものが保存されています。別のキーを使ってください。",
+  "voiceDictionarySyncFull": "デバイスを合わせると {count} 語を超えています。いくつか削除してから同期してください。",
+  "voiceDictionarySyncDelete": "オンラインのコピーを削除",
+  "voiceDictionarySyncDeleteBody": "このデバイスの同期もオフになります。このデバイスの単語は残ります。このキーを使い続けている別のデバイスは、自分のコピーを再び保存します。",
+  "voiceDictionarySyncDeleteFailed": "オンラインのコピーを削除できませんでした。",
+  "voiceDictionarySyncJoins": "あなたの単語は、そのキーにすでにある単語に加わります。現在のキーのオンラインのコピーは、削除するまで残ります。"
 }

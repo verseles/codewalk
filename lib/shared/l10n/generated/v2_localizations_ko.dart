@@ -5438,4 +5438,64 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => '요청 복사';
+
+  @override
+  String get voiceDictionarySyncTitle => '내 기기와 동기화';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      '단어를 공개 서비스 kv.helio.me에 보관합니다. 키가 있는 사람은 누구나 읽고 바꿀 수 있습니다.';
+
+  @override
+  String get voiceDictionarySyncKey => '키';
+
+  @override
+  String get voiceDictionarySyncHelp => '다른 기기에서 다른 키 사용을 선택하고 이 키를 붙여넣으세요.';
+
+  @override
+  String get voiceDictionarySyncUseKey => '다른 키 사용';
+
+  @override
+  String get voiceDictionarySyncHint => '비워 두면 새 임의 키를 만듭니다';
+
+  @override
+  String get voiceDictionarySyncInvalid => '문자, 숫자, 하이픈 또는 밑줄을 1~100자로 입력하세요.';
+
+  @override
+  String get voiceDictionarySyncNow => '지금 동기화';
+
+  @override
+  String get voiceDictionarySyncWorking => '동기화 중…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '$time에 동기화됨';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      '동기화할 수 없습니다. CodeWalk를 열거나 단어가 바뀌면 다시 시도합니다.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      '이 키에는 CodeWalk 사전이 아닌 것이 들어 있습니다. 다른 키를 사용하세요.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return '기기들의 단어를 합치면 $count개가 넘습니다. 일부를 삭제하고 다시 동기화하세요.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => '온라인 사본 삭제';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      '여기서 동기화도 꺼집니다. 이 기기의 단어는 그대로 남습니다. 이 키를 계속 쓰는 다른 기기는 자신의 사본을 다시 올립니다.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => '온라인 사본을 삭제할 수 없습니다.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      '내 단어가 그 키에 이미 있는 단어와 합쳐집니다. 현재 키의 온라인 사본은 삭제할 때까지 남습니다.';
 }

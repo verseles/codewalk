@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "让你的智能体了解 CodeWalk",
   "agentInstructionsDescription": "它的指令文件会说明如何使用图表、文件链接、回复按钮等。以后再次发送该请求即可更新。",
   "agentInstructionsWrite": "撰写请求",
-  "agentInstructionsCopy": "复制请求"
+  "agentInstructionsCopy": "复制请求",
+  "voiceDictionarySyncTitle": "与我的设备同步",
+  "voiceDictionarySyncDescription": "将你的词语保存在公共服务 kv.helio.me 上。任何拥有密钥的人都可以读取和更改。",
+  "voiceDictionarySyncKey": "密钥",
+  "voiceDictionarySyncHelp": "在另一台设备上选择“使用其他密钥”，然后粘贴此密钥。",
+  "voiceDictionarySyncUseKey": "使用其他密钥",
+  "voiceDictionarySyncHint": "留空则生成新的随机密钥",
+  "voiceDictionarySyncInvalid": "请使用 1 到 100 个字母、数字、连字符或下划线。",
+  "voiceDictionarySyncNow": "立即同步",
+  "voiceDictionarySyncWorking": "正在同步…",
+  "voiceDictionarySyncDone": "已于 {time} 同步",
+  "voiceDictionarySyncFailed": "无法同步。CodeWalk 会在打开时或词语更改时重试。",
+  "voiceDictionarySyncForeign": "此密钥保存的不是 CodeWalk 词典。请使用其他密钥。",
+  "voiceDictionarySyncFull": "你的设备合计超过 {count} 个词语。请删除一些后再同步。",
+  "voiceDictionarySyncDelete": "删除在线副本",
+  "voiceDictionarySyncDeleteBody": "这也会关闭此处的同步。此设备上的词语会保留。仍在使用此密钥的其他设备会重新上传其副本。",
+  "voiceDictionarySyncDeleteFailed": "无法删除在线副本。",
+  "voiceDictionarySyncJoins": "你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。"
 }

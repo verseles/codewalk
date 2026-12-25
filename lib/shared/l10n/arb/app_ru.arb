@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Расскажите агенту о CodeWalk",
   "agentInstructionsDescription": "В его файле инструкций появится, как использовать диаграммы, ссылки на файлы, кнопки ответа и другое. Чтобы обновить его, отправьте запрос ещё раз позже.",
   "agentInstructionsWrite": "Написать запрос",
-  "agentInstructionsCopy": "Копировать запрос"
+  "agentInstructionsCopy": "Копировать запрос",
+  "voiceDictionarySyncTitle": "Синхронизировать с моими устройствами",
+  "voiceDictionarySyncDescription": "Хранит ваши слова на kv.helio.me, общедоступном сервисе. Любой, у кого есть ключ, может читать и менять их.",
+  "voiceDictionarySyncKey": "Ключ",
+  "voiceDictionarySyncHelp": "На другом устройстве выберите «Использовать другой ключ» и вставьте этот.",
+  "voiceDictionarySyncUseKey": "Использовать другой ключ",
+  "voiceDictionarySyncHint": "Оставьте пустым для нового случайного ключа",
+  "voiceDictionarySyncInvalid": "Используйте от 1 до 100 латинских букв, цифр, дефисов или подчёркиваний.",
+  "voiceDictionarySyncNow": "Синхронизировать сейчас",
+  "voiceDictionarySyncWorking": "Синхронизация…",
+  "voiceDictionarySyncDone": "Синхронизировано в {time}",
+  "voiceDictionarySyncFailed": "Не удалось синхронизировать. CodeWalk повторит попытку при открытии или изменении слова.",
+  "voiceDictionarySyncForeign": "По этому ключу хранится не словарь CodeWalk. Используйте другой ключ.",
+  "voiceDictionarySyncFull": "Вместе на ваших устройствах больше {count} слов. Удалите часть и повторите синхронизацию.",
+  "voiceDictionarySyncDelete": "Удалить копию в сети",
+  "voiceDictionarySyncDeleteBody": "Синхронизация здесь тоже отключится. Слова на этом устройстве останутся. Другое устройство с этим ключом снова загрузит свою копию.",
+  "voiceDictionarySyncDeleteFailed": "Не удалось удалить копию в сети.",
+  "voiceDictionarySyncJoins": "Ваши слова добавятся к тем, что уже хранятся по этому ключу. Копия текущего ключа останется в сети, пока вы её не удалите."
 }

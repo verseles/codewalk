@@ -5798,4 +5798,68 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'Anfrage kopieren';
+
+  @override
+  String get voiceDictionarySyncTitle => 'Mit meinen Geräten synchronisieren';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'Speichert deine Wörter bei kv.helio.me, einem öffentlichen Dienst. Wer den Schlüssel hat, kann sie lesen und ändern.';
+
+  @override
+  String get voiceDictionarySyncKey => 'Schlüssel';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'Wähle auf dem anderen Gerät „Anderen Schlüssel verwenden“ und füge diesen ein.';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'Anderen Schlüssel verwenden';
+
+  @override
+  String get voiceDictionarySyncHint =>
+      'Leer lassen für einen neuen zufälligen Schlüssel';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      'Verwende 1 bis 100 Buchstaben, Ziffern, Bindestriche oder Unterstriche.';
+
+  @override
+  String get voiceDictionarySyncNow => 'Jetzt synchronisieren';
+
+  @override
+  String get voiceDictionarySyncWorking => 'Wird synchronisiert…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return 'Synchronisiert um $time';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'Synchronisierung fehlgeschlagen. CodeWalk versucht es beim Öffnen oder bei einer Wortänderung erneut.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'Unter diesem Schlüssel liegt kein CodeWalk-Wörterbuch. Verwende einen anderen Schlüssel.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'Zusammen haben deine Geräte mehr als $count Wörter. Entferne einige und synchronisiere erneut.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'Online-Kopie löschen';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'Das schaltet auch hier die Synchronisierung aus. Die Wörter auf diesem Gerät bleiben. Ein anderes Gerät mit diesem Schlüssel lädt seine Kopie wieder hoch.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed =>
+      'Die Online-Kopie konnte nicht gelöscht werden.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst.';
 }

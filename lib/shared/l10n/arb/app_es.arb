@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Enseña CodeWalk a tu agente",
   "agentInstructionsDescription": "Su archivo de instrucciones dirá cómo usar diagramas, enlaces a archivos, botones de respuesta y más. Envía la petición de nuevo más adelante para actualizarlo.",
   "agentInstructionsWrite": "Escribir petición",
-  "agentInstructionsCopy": "Copiar petición"
+  "agentInstructionsCopy": "Copiar petición",
+  "voiceDictionarySyncTitle": "Sincronizar con mis dispositivos",
+  "voiceDictionarySyncDescription": "Guarda tus palabras en kv.helio.me, un servicio público. Quien tenga la clave puede leerlas y cambiarlas.",
+  "voiceDictionarySyncKey": "Clave",
+  "voiceDictionarySyncHelp": "En tu otro dispositivo, elige Usar otra clave y pega esta.",
+  "voiceDictionarySyncUseKey": "Usar otra clave",
+  "voiceDictionarySyncHint": "Déjalo vacío para una nueva clave aleatoria",
+  "voiceDictionarySyncInvalid": "Usa de 1 a 100 letras, números, guiones o guiones bajos.",
+  "voiceDictionarySyncNow": "Sincronizar ahora",
+  "voiceDictionarySyncWorking": "Sincronizando…",
+  "voiceDictionarySyncDone": "Sincronizado a las {time}",
+  "voiceDictionarySyncFailed": "No se pudo sincronizar. CodeWalk lo intenta de nuevo al abrirse o cuando cambia una palabra.",
+  "voiceDictionarySyncForeign": "Esta clave guarda algo que no es un diccionario de CodeWalk. Usa otra clave.",
+  "voiceDictionarySyncFull": "Juntos, tus dispositivos tienen más de {count} palabras. Quita algunas y sincroniza de nuevo.",
+  "voiceDictionarySyncDelete": "Eliminar copia en línea",
+  "voiceDictionarySyncDeleteBody": "Esto también desactiva la sincronización aquí. Las palabras de este dispositivo se quedan. Otro dispositivo que aún use esta clave vuelve a subir su copia.",
+  "voiceDictionarySyncDeleteFailed": "No se pudo eliminar la copia en línea.",
+  "voiceDictionarySyncJoins": "Tus palabras se unen a las que ya hay con esa clave. La copia en línea de la clave actual sigue allí hasta que la elimines."
 }

@@ -11,6 +11,7 @@ import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/stt_model_catalog.dart';
 import '../../shared/voice/tinyasr_catalog.dart';
 import '../../shared/voice/voice_dictionary.dart';
+import '../../shared/voice/voice_dictionary_sync.dart';
 import '../../shared/voice/voice_send_words.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'voice_api_section.dart';
@@ -47,7 +48,10 @@ class VoiceInputSettingsPage extends StatelessWidget {
         (
           'dictionary',
           l10n.voiceDictionaryTitle,
-          VoiceDictionarySection(dictionary: dictionary),
+          VoiceDictionarySection(
+            dictionary: dictionary,
+            sync: context.read<VoiceDictionarySync?>(),
+          ),
         ),
       if (sendWords != null)
         (

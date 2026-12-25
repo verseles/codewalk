@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Ensine o CodeWalk ao seu agente",
   "agentInstructionsDescription": "O arquivo de instruções dele passa a dizer como usar diagramas, links de arquivos, botões de resposta e mais. Envie o pedido de novo depois para atualizar.",
   "agentInstructionsWrite": "Escrever pedido",
-  "agentInstructionsCopy": "Copiar pedido"
+  "agentInstructionsCopy": "Copiar pedido",
+  "voiceDictionarySyncTitle": "Sincronizar com meus aparelhos",
+  "voiceDictionarySyncDescription": "Guarda suas palavras no kv.helio.me, um serviço público. Quem tiver a chave pode ler e mudar essas palavras.",
+  "voiceDictionarySyncKey": "Chave",
+  "voiceDictionarySyncHelp": "No outro aparelho, escolha Usar outra chave e cole esta.",
+  "voiceDictionarySyncUseKey": "Usar outra chave",
+  "voiceDictionarySyncHint": "Deixe vazio para uma nova chave aleatória",
+  "voiceDictionarySyncInvalid": "Use de 1 a 100 letras, números, hífens ou sublinhados.",
+  "voiceDictionarySyncNow": "Sincronizar agora",
+  "voiceDictionarySyncWorking": "Sincronizando…",
+  "voiceDictionarySyncDone": "Sincronizado às {time}",
+  "voiceDictionarySyncFailed": "Não foi possível sincronizar. O CodeWalk tenta de novo ao abrir ou quando uma palavra mudar.",
+  "voiceDictionarySyncForeign": "Esta chave guarda algo que não é um dicionário do CodeWalk. Use outra chave.",
+  "voiceDictionarySyncFull": "Juntos, seus aparelhos têm mais de {count} palavras. Remova algumas e sincronize de novo.",
+  "voiceDictionarySyncDelete": "Apagar cópia online",
+  "voiceDictionarySyncDeleteBody": "Isto também desliga a sincronização aqui. As palavras deste aparelho ficam. Outro aparelho que ainda use esta chave coloca a cópia dele de volta.",
+  "voiceDictionarySyncDeleteFailed": "Não foi possível apagar a cópia online.",
+  "voiceDictionarySyncJoins": "Suas palavras se juntam às que já estão nessa chave. A cópia online da chave atual fica lá até você apagar."
 }

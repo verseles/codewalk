@@ -5347,4 +5347,62 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => '复制请求';
+
+  @override
+  String get voiceDictionarySyncTitle => '与我的设备同步';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      '将你的词语保存在公共服务 kv.helio.me 上。任何拥有密钥的人都可以读取和更改。';
+
+  @override
+  String get voiceDictionarySyncKey => '密钥';
+
+  @override
+  String get voiceDictionarySyncHelp => '在另一台设备上选择“使用其他密钥”，然后粘贴此密钥。';
+
+  @override
+  String get voiceDictionarySyncUseKey => '使用其他密钥';
+
+  @override
+  String get voiceDictionarySyncHint => '留空则生成新的随机密钥';
+
+  @override
+  String get voiceDictionarySyncInvalid => '请使用 1 到 100 个字母、数字、连字符或下划线。';
+
+  @override
+  String get voiceDictionarySyncNow => '立即同步';
+
+  @override
+  String get voiceDictionarySyncWorking => '正在同步…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '已于 $time 同步';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed => '无法同步。CodeWalk 会在打开时或词语更改时重试。';
+
+  @override
+  String get voiceDictionarySyncForeign => '此密钥保存的不是 CodeWalk 词典。请使用其他密钥。';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return '你的设备合计超过 $count 个词语。请删除一些后再同步。';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => '删除在线副本';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      '这也会关闭此处的同步。此设备上的词语会保留。仍在使用此密钥的其他设备会重新上传其副本。';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => '无法删除在线副本。';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      '你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。';
 }

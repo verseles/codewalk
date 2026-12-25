@@ -5778,4 +5778,68 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'Copia richiesta';
+
+  @override
+  String get voiceDictionarySyncTitle => 'Sincronizza con i miei dispositivi';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'Conserva le tue parole su kv.helio.me, un servizio pubblico. Chi ha la chiave può leggerle e modificarle.';
+
+  @override
+  String get voiceDictionarySyncKey => 'Chiave';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'Sull\'altro dispositivo scegli Usa un\'altra chiave e incolla questa.';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'Usa un\'altra chiave';
+
+  @override
+  String get voiceDictionarySyncHint =>
+      'Lascia vuoto per una nuova chiave casuale';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      'Usa da 1 a 100 lettere, numeri, trattini o trattini bassi.';
+
+  @override
+  String get voiceDictionarySyncNow => 'Sincronizza ora';
+
+  @override
+  String get voiceDictionarySyncWorking => 'Sincronizzazione…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return 'Sincronizzato alle $time';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'Sincronizzazione non riuscita. CodeWalk riprova all\'apertura o quando cambia una parola.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'Questa chiave contiene qualcosa che non è un dizionario CodeWalk. Usa un\'altra chiave.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'Insieme, i tuoi dispositivi hanno più di $count parole. Rimuovine alcune e sincronizza di nuovo.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'Elimina copia online';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'Questo disattiva anche la sincronizzazione qui. Le parole su questo dispositivo restano. Un altro dispositivo che usa ancora questa chiave ricarica la sua copia.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed =>
+      'Impossibile eliminare la copia online.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'Le tue parole si uniscono a quelle già conservate con quella chiave. La copia online della chiave attuale resta finché non la elimini.';
 }

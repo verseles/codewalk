@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Bring deinem Agenten CodeWalk bei",
   "agentInstructionsDescription": "Seine Anweisungsdatei erklärt dann, wie er Diagramme, Dateilinks, Antwortknöpfe und mehr nutzt. Sende die Anfrage später erneut, um sie zu aktualisieren.",
   "agentInstructionsWrite": "Anfrage schreiben",
-  "agentInstructionsCopy": "Anfrage kopieren"
+  "agentInstructionsCopy": "Anfrage kopieren",
+  "voiceDictionarySyncTitle": "Mit meinen Geräten synchronisieren",
+  "voiceDictionarySyncDescription": "Speichert deine Wörter bei kv.helio.me, einem öffentlichen Dienst. Wer den Schlüssel hat, kann sie lesen und ändern.",
+  "voiceDictionarySyncKey": "Schlüssel",
+  "voiceDictionarySyncHelp": "Wähle auf dem anderen Gerät „Anderen Schlüssel verwenden“ und füge diesen ein.",
+  "voiceDictionarySyncUseKey": "Anderen Schlüssel verwenden",
+  "voiceDictionarySyncHint": "Leer lassen für einen neuen zufälligen Schlüssel",
+  "voiceDictionarySyncInvalid": "Verwende 1 bis 100 Buchstaben, Ziffern, Bindestriche oder Unterstriche.",
+  "voiceDictionarySyncNow": "Jetzt synchronisieren",
+  "voiceDictionarySyncWorking": "Wird synchronisiert…",
+  "voiceDictionarySyncDone": "Synchronisiert um {time}",
+  "voiceDictionarySyncFailed": "Synchronisierung fehlgeschlagen. CodeWalk versucht es beim Öffnen oder bei einer Wortänderung erneut.",
+  "voiceDictionarySyncForeign": "Unter diesem Schlüssel liegt kein CodeWalk-Wörterbuch. Verwende einen anderen Schlüssel.",
+  "voiceDictionarySyncFull": "Zusammen haben deine Geräte mehr als {count} Wörter. Entferne einige und synchronisiere erneut.",
+  "voiceDictionarySyncDelete": "Online-Kopie löschen",
+  "voiceDictionarySyncDeleteBody": "Das schaltet auch hier die Synchronisierung aus. Die Wörter auf diesem Gerät bleiben. Ein anderes Gerät mit diesem Schlüssel lädt seine Kopie wieder hoch.",
+  "voiceDictionarySyncDeleteFailed": "Die Online-Kopie konnte nicht gelöscht werden.",
+  "voiceDictionarySyncJoins": "Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst."
 }

@@ -5728,4 +5728,69 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'Копировать запрос';
+
+  @override
+  String get voiceDictionarySyncTitle =>
+      'Синхронизировать с моими устройствами';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'Хранит ваши слова на kv.helio.me, общедоступном сервисе. Любой, у кого есть ключ, может читать и менять их.';
+
+  @override
+  String get voiceDictionarySyncKey => 'Ключ';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'На другом устройстве выберите «Использовать другой ключ» и вставьте этот.';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'Использовать другой ключ';
+
+  @override
+  String get voiceDictionarySyncHint =>
+      'Оставьте пустым для нового случайного ключа';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      'Используйте от 1 до 100 латинских букв, цифр, дефисов или подчёркиваний.';
+
+  @override
+  String get voiceDictionarySyncNow => 'Синхронизировать сейчас';
+
+  @override
+  String get voiceDictionarySyncWorking => 'Синхронизация…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return 'Синхронизировано в $time';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'Не удалось синхронизировать. CodeWalk повторит попытку при открытии или изменении слова.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'По этому ключу хранится не словарь CodeWalk. Используйте другой ключ.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'Вместе на ваших устройствах больше $count слов. Удалите часть и повторите синхронизацию.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'Удалить копию в сети';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'Синхронизация здесь тоже отключится. Слова на этом устройстве останутся. Другое устройство с этим ключом снова загрузит свою копию.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed =>
+      'Не удалось удалить копию в сети.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'Ваши слова добавятся к тем, что уже хранятся по этому ключу. Копия текущего ключа останется в сети, пока вы её не удалите.';
 }

@@ -9807,6 +9807,108 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Copy request'**
   String get agentInstructionsCopy;
+
+  /// Dictionary sync between the user's devices: Title
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with my devices'**
+  String get voiceDictionarySyncTitle;
+
+  /// Dictionary sync between the user's devices: Description
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps your words at kv.helio.me, a public service. Anyone with the key can read and change them.'**
+  String get voiceDictionarySyncDescription;
+
+  /// Dictionary sync between the user's devices: Key
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get voiceDictionarySyncKey;
+
+  /// Dictionary sync between the user's devices: Help
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, choose Use another key and paste this one.'**
+  String get voiceDictionarySyncHelp;
+
+  /// Dictionary sync between the user's devices: UseKey
+  ///
+  /// In en, this message translates to:
+  /// **'Use another key'**
+  String get voiceDictionarySyncUseKey;
+
+  /// Dictionary sync between the user's devices: Hint
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty for a new random key'**
+  String get voiceDictionarySyncHint;
+
+  /// Dictionary sync between the user's devices: Invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Use 1 to 100 letters, numbers, hyphens or underscores.'**
+  String get voiceDictionarySyncInvalid;
+
+  /// Dictionary sync between the user's devices: Now
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get voiceDictionarySyncNow;
+
+  /// Dictionary sync between the user's devices: Working
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get voiceDictionarySyncWorking;
+
+  /// Dictionary sync between the user's devices: Done
+  ///
+  /// In en, this message translates to:
+  /// **'Synced at {time}'**
+  String voiceDictionarySyncDone(String time);
+
+  /// Dictionary sync between the user's devices: Failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t sync. CodeWalk tries again when it opens or a word changes.'**
+  String get voiceDictionarySyncFailed;
+
+  /// Dictionary sync between the user's devices: Foreign
+  ///
+  /// In en, this message translates to:
+  /// **'This key holds something that isn\'\'t a CodeWalk dictionary. Use another key.'**
+  String get voiceDictionarySyncForeign;
+
+  /// Dictionary sync between the user's devices: Full
+  ///
+  /// In en, this message translates to:
+  /// **'Together, your devices have more than {count} words. Remove some and sync again.'**
+  String voiceDictionarySyncFull(int count);
+
+  /// Dictionary sync between the user's devices: Delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete online copy'**
+  String get voiceDictionarySyncDelete;
+
+  /// Dictionary sync between the user's devices: DeleteBody
+  ///
+  /// In en, this message translates to:
+  /// **'This also turns sync off here. The words on this device stay. Another device that still uses this key puts its copy back.'**
+  String get voiceDictionarySyncDeleteBody;
+
+  /// Dictionary sync between the user's devices: DeleteFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t delete the online copy.'**
+  String get voiceDictionarySyncDeleteFailed;
+
+  /// Dictionary sync: what choosing another key does
+  ///
+  /// In en, this message translates to:
+  /// **'Your words join the ones already kept with that key. The online copy of the current key stays until you delete it.'**
+  String get voiceDictionarySyncJoins;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

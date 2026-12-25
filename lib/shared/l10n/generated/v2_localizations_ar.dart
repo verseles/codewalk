@@ -5641,4 +5641,66 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'نسخ الطلب';
+
+  @override
+  String get voiceDictionarySyncTitle => 'المزامنة مع أجهزتي';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'يحفظ كلماتك على kv.helio.me، وهي خدمة عامة. يمكن لأي شخص لديه المفتاح قراءتها وتغييرها.';
+
+  @override
+  String get voiceDictionarySyncKey => 'المفتاح';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'على جهازك الآخر، اختر استخدام مفتاح آخر والصق هذا المفتاح.';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'استخدام مفتاح آخر';
+
+  @override
+  String get voiceDictionarySyncHint => 'اتركه فارغًا لمفتاح عشوائي جديد';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      'استخدم من 1 إلى 100 من الأحرف أو الأرقام أو الشرطات أو الشرطات السفلية.';
+
+  @override
+  String get voiceDictionarySyncNow => 'المزامنة الآن';
+
+  @override
+  String get voiceDictionarySyncWorking => 'تجري المزامنة…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return 'تمت المزامنة في $time';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'تعذرت المزامنة. يحاول CodeWalk مرة أخرى عند فتحه أو عند تغيير كلمة.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'يحتوي هذا المفتاح على شيء ليس قاموس CodeWalk. استخدم مفتاحًا آخر.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'تحتوي أجهزتك معًا على أكثر من $count كلمة. أزل بعضها ثم أعد المزامنة.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'حذف النسخة على الإنترنت';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'يؤدي هذا أيضًا إلى إيقاف المزامنة هنا. تبقى الكلمات على هذا الجهاز. أي جهاز آخر لا يزال يستخدم هذا المفتاح يعيد رفع نسخته.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => 'تعذر حذف النسخة على الإنترنت.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'تنضم كلماتك إلى الكلمات المحفوظة بذلك المفتاح. تبقى النسخة على الإنترنت للمفتاح الحالي حتى تحذفها.';
 }

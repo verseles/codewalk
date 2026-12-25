@@ -5696,4 +5696,67 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'Copy request';
+
+  @override
+  String get voiceDictionarySyncTitle => 'Sync with my devices';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'Keeps your words at kv.helio.me, a public service. Anyone with the key can read and change them.';
+
+  @override
+  String get voiceDictionarySyncKey => 'Key';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'On your other device, choose Use another key and paste this one.';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'Use another key';
+
+  @override
+  String get voiceDictionarySyncHint => 'Leave it empty for a new random key';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      'Use 1 to 100 letters, numbers, hyphens or underscores.';
+
+  @override
+  String get voiceDictionarySyncNow => 'Sync now';
+
+  @override
+  String get voiceDictionarySyncWorking => 'Syncing…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return 'Synced at $time';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'Couldn\'t sync. CodeWalk tries again when it opens or a word changes.';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'This key holds something that isn\'t a CodeWalk dictionary. Use another key.';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'Together, your devices have more than $count words. Remove some and sync again.';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'Delete online copy';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'This also turns sync off here. The words on this device stay. Another device that still uses this key puts its copy back.';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed =>
+      'Couldn\'t delete the online copy.';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'Your words join the ones already kept with that key. The online copy of the current key stays until you delete it.';
 }

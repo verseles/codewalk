@@ -3851,5 +3851,22 @@
   "agentInstructionsTitle": "에이전트에게 CodeWalk 알려주기",
   "agentInstructionsDescription": "에이전트의 지침 파일에 다이어그램, 파일 링크, 답장 버튼 등의 사용법이 추가됩니다. 나중에 요청을 다시 보내면 업데이트됩니다.",
   "agentInstructionsWrite": "요청 작성",
-  "agentInstructionsCopy": "요청 복사"
+  "agentInstructionsCopy": "요청 복사",
+  "voiceDictionarySyncTitle": "내 기기와 동기화",
+  "voiceDictionarySyncDescription": "단어를 공개 서비스 kv.helio.me에 보관합니다. 키가 있는 사람은 누구나 읽고 바꿀 수 있습니다.",
+  "voiceDictionarySyncKey": "키",
+  "voiceDictionarySyncHelp": "다른 기기에서 다른 키 사용을 선택하고 이 키를 붙여넣으세요.",
+  "voiceDictionarySyncUseKey": "다른 키 사용",
+  "voiceDictionarySyncHint": "비워 두면 새 임의 키를 만듭니다",
+  "voiceDictionarySyncInvalid": "문자, 숫자, 하이픈 또는 밑줄을 1~100자로 입력하세요.",
+  "voiceDictionarySyncNow": "지금 동기화",
+  "voiceDictionarySyncWorking": "동기화 중…",
+  "voiceDictionarySyncDone": "{time}에 동기화됨",
+  "voiceDictionarySyncFailed": "동기화할 수 없습니다. CodeWalk를 열거나 단어가 바뀌면 다시 시도합니다.",
+  "voiceDictionarySyncForeign": "이 키에는 CodeWalk 사전이 아닌 것이 들어 있습니다. 다른 키를 사용하세요.",
+  "voiceDictionarySyncFull": "기기들의 단어를 합치면 {count}개가 넘습니다. 일부를 삭제하고 다시 동기화하세요.",
+  "voiceDictionarySyncDelete": "온라인 사본 삭제",
+  "voiceDictionarySyncDeleteBody": "여기서 동기화도 꺼집니다. 이 기기의 단어는 그대로 남습니다. 이 키를 계속 쓰는 다른 기기는 자신의 사본을 다시 올립니다.",
+  "voiceDictionarySyncDeleteFailed": "온라인 사본을 삭제할 수 없습니다.",
+  "voiceDictionarySyncJoins": "내 단어가 그 키에 이미 있는 단어와 합쳐집니다. 현재 키의 온라인 사본은 삭제할 때까지 남습니다."
 }

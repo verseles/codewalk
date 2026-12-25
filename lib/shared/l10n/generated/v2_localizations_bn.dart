@@ -5675,4 +5675,66 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'অনুরোধ কপি করুন';
+
+  @override
+  String get voiceDictionarySyncTitle => 'আমার ডিভাইসগুলোর সাথে সিঙ্ক করুন';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'আপনার শব্দগুলো kv.helio.me-তে রাখে, এটি একটি সর্বজনীন পরিষেবা। যার কাছে কী আছে, সে এগুলো পড়তে ও বদলাতে পারে।';
+
+  @override
+  String get voiceDictionarySyncKey => 'কী';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'অন্য ডিভাইসে অন্য কী ব্যবহার করুন বেছে নিয়ে এই কী পেস্ট করুন।';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'অন্য কী ব্যবহার করুন';
+
+  @override
+  String get voiceDictionarySyncHint => 'নতুন এলোমেলো কী-র জন্য খালি রাখুন';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      '১ থেকে ১০০টি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন।';
+
+  @override
+  String get voiceDictionarySyncNow => 'এখনই সিঙ্ক করুন';
+
+  @override
+  String get voiceDictionarySyncWorking => 'সিঙ্ক হচ্ছে…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '$time-এ সিঙ্ক হয়েছে';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'সিঙ্ক করা যায়নি। CodeWalk খোলার সময় বা কোনো শব্দ বদলালে আবার চেষ্টা করে।';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'এই কী-তে CodeWalk অভিধান নয়, অন্য কিছু আছে। অন্য কী ব্যবহার করুন।';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'আপনার ডিভাইসগুলোতে মোট $countটির বেশি শব্দ আছে। কিছু মুছে আবার সিঙ্ক করুন।';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'অনলাইন কপি মুছুন';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'এতে এখানে সিঙ্কও বন্ধ হয়। এই ডিভাইসের শব্দগুলো থাকে। এই কী ব্যবহার করা অন্য ডিভাইস তার কপি আবার রাখে।';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => 'অনলাইন কপি মোছা যায়নি।';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'আপনার শব্দগুলো ওই কী-তে থাকা শব্দের সাথে যুক্ত হয়। বর্তমান কী-র অনলাইন কপি আপনি না মোছা পর্যন্ত থাকে।';
 }

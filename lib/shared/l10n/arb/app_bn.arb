@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "আপনার এজেন্টকে CodeWalk শেখান",
   "agentInstructionsDescription": "তার নির্দেশনা ফাইলে লেখা থাকবে ডায়াগ্রাম, ফাইল লিংক, উত্তর বোতাম ইত্যাদি কীভাবে ব্যবহার করতে হয়। আপডেট করতে পরে অনুরোধটি আবার পাঠান।",
   "agentInstructionsWrite": "অনুরোধ লিখুন",
-  "agentInstructionsCopy": "অনুরোধ কপি করুন"
+  "agentInstructionsCopy": "অনুরোধ কপি করুন",
+  "voiceDictionarySyncTitle": "আমার ডিভাইসগুলোর সাথে সিঙ্ক করুন",
+  "voiceDictionarySyncDescription": "আপনার শব্দগুলো kv.helio.me-তে রাখে, এটি একটি সর্বজনীন পরিষেবা। যার কাছে কী আছে, সে এগুলো পড়তে ও বদলাতে পারে।",
+  "voiceDictionarySyncKey": "কী",
+  "voiceDictionarySyncHelp": "অন্য ডিভাইসে অন্য কী ব্যবহার করুন বেছে নিয়ে এই কী পেস্ট করুন।",
+  "voiceDictionarySyncUseKey": "অন্য কী ব্যবহার করুন",
+  "voiceDictionarySyncHint": "নতুন এলোমেলো কী-র জন্য খালি রাখুন",
+  "voiceDictionarySyncInvalid": "১ থেকে ১০০টি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন।",
+  "voiceDictionarySyncNow": "এখনই সিঙ্ক করুন",
+  "voiceDictionarySyncWorking": "সিঙ্ক হচ্ছে…",
+  "voiceDictionarySyncDone": "{time}-এ সিঙ্ক হয়েছে",
+  "voiceDictionarySyncFailed": "সিঙ্ক করা যায়নি। CodeWalk খোলার সময় বা কোনো শব্দ বদলালে আবার চেষ্টা করে।",
+  "voiceDictionarySyncForeign": "এই কী-তে CodeWalk অভিধান নয়, অন্য কিছু আছে। অন্য কী ব্যবহার করুন।",
+  "voiceDictionarySyncFull": "আপনার ডিভাইসগুলোতে মোট {count}টির বেশি শব্দ আছে। কিছু মুছে আবার সিঙ্ক করুন।",
+  "voiceDictionarySyncDelete": "অনলাইন কপি মুছুন",
+  "voiceDictionarySyncDeleteBody": "এতে এখানে সিঙ্কও বন্ধ হয়। এই ডিভাইসের শব্দগুলো থাকে। এই কী ব্যবহার করা অন্য ডিভাইস তার কপি আবার রাখে।",
+  "voiceDictionarySyncDeleteFailed": "অনলাইন কপি মোছা যায়নি।",
+  "voiceDictionarySyncJoins": "আপনার শব্দগুলো ওই কী-তে থাকা শব্দের সাথে যুক্ত হয়। বর্তমান কী-র অনলাইন কপি আপনি না মোছা পর্যন্ত থাকে।"
 }

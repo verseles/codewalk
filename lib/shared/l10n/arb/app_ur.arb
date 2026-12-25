@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "اپنے ایجنٹ کو CodeWalk سکھائیں",
   "agentInstructionsDescription": "اس کی ہدایات کی فائل بتائے گی کہ خاکے، فائل لنکس، جواب کے بٹن وغیرہ کیسے استعمال کریں۔ اپ ڈیٹ کرنے کے لیے بعد میں درخواست دوبارہ بھیجیں۔",
   "agentInstructionsWrite": "درخواست لکھیں",
-  "agentInstructionsCopy": "درخواست کاپی کریں"
+  "agentInstructionsCopy": "درخواست کاپی کریں",
+  "voiceDictionarySyncTitle": "میرے آلات کے ساتھ ہم آہنگ کریں",
+  "voiceDictionarySyncDescription": "آپ کے الفاظ kv.helio.me پر رکھتا ہے، جو ایک عوامی سروس ہے۔ جس کے پاس کلید ہو وہ انہیں پڑھ اور بدل سکتا ہے۔",
+  "voiceDictionarySyncKey": "کلید",
+  "voiceDictionarySyncHelp": "اپنے دوسرے آلے پر دوسری کلید استعمال کریں کا انتخاب کریں اور یہ کلید چسپاں کریں۔",
+  "voiceDictionarySyncUseKey": "دوسری کلید استعمال کریں",
+  "voiceDictionarySyncHint": "نئی بے ترتیب کلید کے لیے خالی چھوڑیں",
+  "voiceDictionarySyncInvalid": "1 سے 100 حروف، ہندسے، ہائفن یا انڈر اسکور استعمال کریں۔",
+  "voiceDictionarySyncNow": "ابھی ہم آہنگ کریں",
+  "voiceDictionarySyncWorking": "ہم آہنگ ہو رہا ہے…",
+  "voiceDictionarySyncDone": "{time} پر ہم آہنگ ہوا",
+  "voiceDictionarySyncFailed": "ہم آہنگ نہیں ہو سکا۔ CodeWalk کھلنے پر یا کوئی لفظ بدلنے پر دوبارہ کوشش کرتا ہے۔",
+  "voiceDictionarySyncForeign": "اس کلید میں CodeWalk لغت نہیں، کچھ اور ہے۔ دوسری کلید استعمال کریں۔",
+  "voiceDictionarySyncFull": "آپ کے آلات میں مل کر {count} سے زیادہ الفاظ ہیں۔ کچھ ہٹائیں اور دوبارہ ہم آہنگ کریں۔",
+  "voiceDictionarySyncDelete": "آن لائن نقل حذف کریں",
+  "voiceDictionarySyncDeleteBody": "اس سے یہاں ہم آہنگی بھی بند ہو جاتی ہے۔ اس آلے کے الفاظ رہتے ہیں۔ یہی کلید استعمال کرنے والا دوسرا آلہ اپنی نقل دوبارہ رکھ دیتا ہے۔",
+  "voiceDictionarySyncDeleteFailed": "آن لائن نقل حذف نہیں ہو سکی۔",
+  "voiceDictionarySyncJoins": "آپ کے الفاظ اس کلید میں پہلے سے موجود الفاظ میں شامل ہو جاتے ہیں۔ موجودہ کلید کی آن لائن نقل اس وقت تک رہتی ہے جب تک آپ اسے حذف نہ کریں۔"
 }

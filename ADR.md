@@ -79,6 +79,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-079: Reading Around an Old Prompt with a Typed Cursor
 - ADR-080: Worktree Conversations inside the Project They Came From
 - ADR-081: Notifications while the App Is Closed, through OpenCode's Push and UnifiedPush
+- ADR-082: The Microphone's Dictionary Shared between Devices through a Public Store
 
 ---
 
@@ -4951,3 +4952,34 @@ Android pauses the app soon after the user leaves, so ADR-076's notifications st
 - ⚠️ `tink` of the connector is replaced by `tink-android` 1.24.0, which secure storage also uses: an update has to keep saved sign-ins readable. Not yet verified on a device, nor are the delivery with the app killed and each receiving app.
 - ⚠️ A phone that is not opened for 30 days stops being notified.
 - **Rollback:** pass no distributor in `main_v2.dart`; without it nothing registers and no control shows.
+
+## ADR-082: The Microphone's Dictionary Shared between Devices through a Public Store (2026-12-25)
+
+**Status**: Accepted (product owner request in #703)
+
+**Related**: #703, #640; ADR-069 (local dictation). Files: `lib/shared/voice/voice_dictionary_doc.dart`, `lib/shared/voice/voice_dictionary_sync.dart`, `lib/platform/voice/voice_dictionary_remote_io.dart`, `lib/features/settings/voice_dictionary_sync_tile.dart`.
+
+### Context
+
+The dictionary (#640) lived on one device, so every phone and computer had to be taught the same words. CodeWalk has no account and no server of its own. The owner asked for `kv.helio.me`, a public JSON store without sign-in: whoever knows a key can read, replace and delete its document, the last write wins, and it keeps no history.
+
+### Decision
+
+1. **Off until the user turns it on**, with the public store named beside the switch.
+2. **The key is random by default**: 26 letters and digits from the system's secure source (130 bits), since it is the only thing that guards the document. A user may type any key the service takes, which is how a second device joins.
+3. **Every word carries the date of its change, and removals are kept with theirs.** Two copies join word by word, the latest change winning, so any order of reads and writes ends in the same dictionary, and one device writing over another loses nothing: each looks once more a minute after it wrote, and puts back what is missing. A change is always dated after the one it replaces, whatever the clocks say.
+4. **The document says what it is.** Anything else under the key, or a document that is not whole, is never written over.
+5. **It syncs when the app opens or comes back (at most every 10 minutes), when the Dictionary tab opens, 2 seconds after a change, and on request.** There is no polling.
+
+### Rationale
+
+- Rejected: a ULID as the key (its first part is the date, and only 80 bits are chance); encrypting the words with the key (more to maintain for words with little to hide, and the screen says that the service is public); comparing with the last synced copy instead of dates (a write lost to a race would look like a removal).
+
+### Consequences
+
+- ✅ Devices agree with no account and no server to run.
+- ⚠️ Who has the key can read and change the words, and there is no copy to go back to. Deleting the online copy ends it; a new key alone leaves the old document there. A removed word stays only as a short hash with its date.
+- ⚠️ A device away while more than 1,000 other words were removed may bring an old one back.
+- ⚠️ Of two changes to one word made before either device saw the other's, the later by each device's own clock wins.
+- ⚠️ A device that goes back to an earlier version and then forward again has undated words, which lose to the ones online.
+- **Rollback:** `createVoiceDictionaryRemote` returns null; the words stay on each device, in the record that earlier versions read.

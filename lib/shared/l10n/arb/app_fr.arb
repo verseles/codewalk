@@ -3813,5 +3813,22 @@
   "agentInstructionsTitle": "Apprenez CodeWalk à votre agent",
   "agentInstructionsDescription": "Son fichier d''instructions indique alors comment utiliser les diagrammes, les liens de fichiers, les boutons de réponse et plus encore. Renvoyez la demande plus tard pour le mettre à jour.",
   "agentInstructionsWrite": "Écrire la demande",
-  "agentInstructionsCopy": "Copier la demande"
+  "agentInstructionsCopy": "Copier la demande",
+  "voiceDictionarySyncTitle": "Synchroniser avec mes appareils",
+  "voiceDictionarySyncDescription": "Conserve vos mots sur kv.helio.me, un service public. Toute personne ayant la clé peut les lire et les modifier.",
+  "voiceDictionarySyncKey": "Clé",
+  "voiceDictionarySyncHelp": "Sur votre autre appareil, choisissez Utiliser une autre clé et collez celle-ci.",
+  "voiceDictionarySyncUseKey": "Utiliser une autre clé",
+  "voiceDictionarySyncHint": "Laissez vide pour une nouvelle clé aléatoire",
+  "voiceDictionarySyncInvalid": "Utilisez de 1 à 100 lettres, chiffres, tirets ou traits de soulignement.",
+  "voiceDictionarySyncNow": "Synchroniser maintenant",
+  "voiceDictionarySyncWorking": "Synchronisation…",
+  "voiceDictionarySyncDone": "Synchronisé à {time}",
+  "voiceDictionarySyncFailed": "Échec de la synchronisation. CodeWalk réessaie à l''ouverture ou quand un mot change.",
+  "voiceDictionarySyncForeign": "Cette clé contient autre chose qu''un dictionnaire CodeWalk. Utilisez une autre clé.",
+  "voiceDictionarySyncFull": "Ensemble, vos appareils ont plus de {count} mots. Retirez-en quelques-uns et synchronisez à nouveau.",
+  "voiceDictionarySyncDelete": "Supprimer la copie en ligne",
+  "voiceDictionarySyncDeleteBody": "Cela désactive aussi la synchronisation ici. Les mots de cet appareil restent. Un autre appareil qui utilise encore cette clé remet sa copie en ligne.",
+  "voiceDictionarySyncDeleteFailed": "Impossible de supprimer la copie en ligne.",
+  "voiceDictionarySyncJoins": "Vos mots s''ajoutent à ceux déjà conservés avec cette clé. La copie en ligne de la clé actuelle reste jusqu''à ce que vous la supprimiez."
 }

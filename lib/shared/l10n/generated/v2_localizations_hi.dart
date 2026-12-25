@@ -5687,4 +5687,66 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'अनुरोध कॉपी करें';
+
+  @override
+  String get voiceDictionarySyncTitle => 'मेरे डिवाइस के साथ सिंक करें';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'आपके शब्द kv.helio.me पर रखता है, जो एक सार्वजनिक सेवा है। जिसके पास कुंजी है, वह उन्हें पढ़ और बदल सकता है।';
+
+  @override
+  String get voiceDictionarySyncKey => 'कुंजी';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'अपने दूसरे डिवाइस पर दूसरी कुंजी इस्तेमाल करें चुनें और यह कुंजी चिपकाएँ।';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'दूसरी कुंजी इस्तेमाल करें';
+
+  @override
+  String get voiceDictionarySyncHint => 'नई यादृच्छिक कुंजी के लिए खाली छोड़ें';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      '1 से 100 अक्षर, अंक, हाइफ़न या अंडरस्कोर इस्तेमाल करें।';
+
+  @override
+  String get voiceDictionarySyncNow => 'अभी सिंक करें';
+
+  @override
+  String get voiceDictionarySyncWorking => 'सिंक हो रहा है…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '$time पर सिंक हुआ';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'सिंक नहीं हो सका। CodeWalk खुलने पर या कोई शब्द बदलने पर फिर कोशिश करता है।';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'इस कुंजी में CodeWalk शब्दकोश नहीं, कुछ और है। दूसरी कुंजी इस्तेमाल करें।';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'आपके डिवाइस में कुल मिलाकर $count से ज़्यादा शब्द हैं। कुछ हटाएँ और फिर सिंक करें।';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'ऑनलाइन कॉपी हटाएँ';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'इससे यहाँ सिंक भी बंद हो जाता है। इस डिवाइस के शब्द बने रहते हैं। यही कुंजी इस्तेमाल कर रहा दूसरा डिवाइस अपनी कॉपी फिर से डाल देता है।';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => 'ऑनलाइन कॉपी हटाई नहीं जा सकी।';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'आपके शब्द उस कुंजी में पहले से मौजूद शब्दों से जुड़ जाते हैं। मौजूदा कुंजी की ऑनलाइन कॉपी तब तक रहती है जब तक आप उसे हटा न दें।';
 }

@@ -5681,4 +5681,66 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => 'درخواست کاپی کریں';
+
+  @override
+  String get voiceDictionarySyncTitle => 'میرے آلات کے ساتھ ہم آہنگ کریں';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      'آپ کے الفاظ kv.helio.me پر رکھتا ہے، جو ایک عوامی سروس ہے۔ جس کے پاس کلید ہو وہ انہیں پڑھ اور بدل سکتا ہے۔';
+
+  @override
+  String get voiceDictionarySyncKey => 'کلید';
+
+  @override
+  String get voiceDictionarySyncHelp =>
+      'اپنے دوسرے آلے پر دوسری کلید استعمال کریں کا انتخاب کریں اور یہ کلید چسپاں کریں۔';
+
+  @override
+  String get voiceDictionarySyncUseKey => 'دوسری کلید استعمال کریں';
+
+  @override
+  String get voiceDictionarySyncHint => 'نئی بے ترتیب کلید کے لیے خالی چھوڑیں';
+
+  @override
+  String get voiceDictionarySyncInvalid =>
+      '1 سے 100 حروف، ہندسے، ہائفن یا انڈر اسکور استعمال کریں۔';
+
+  @override
+  String get voiceDictionarySyncNow => 'ابھی ہم آہنگ کریں';
+
+  @override
+  String get voiceDictionarySyncWorking => 'ہم آہنگ ہو رہا ہے…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '$time پر ہم آہنگ ہوا';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      'ہم آہنگ نہیں ہو سکا۔ CodeWalk کھلنے پر یا کوئی لفظ بدلنے پر دوبارہ کوشش کرتا ہے۔';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'اس کلید میں CodeWalk لغت نہیں، کچھ اور ہے۔ دوسری کلید استعمال کریں۔';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'آپ کے آلات میں مل کر $count سے زیادہ الفاظ ہیں۔ کچھ ہٹائیں اور دوبارہ ہم آہنگ کریں۔';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'آن لائن نقل حذف کریں';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'اس سے یہاں ہم آہنگی بھی بند ہو جاتی ہے۔ اس آلے کے الفاظ رہتے ہیں۔ یہی کلید استعمال کرنے والا دوسرا آلہ اپنی نقل دوبارہ رکھ دیتا ہے۔';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => 'آن لائن نقل حذف نہیں ہو سکی۔';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'آپ کے الفاظ اس کلید میں پہلے سے موجود الفاظ میں شامل ہو جاتے ہیں۔ موجودہ کلید کی آن لائن نقل اس وقت تک رہتی ہے جب تک آپ اسے حذف نہ کریں۔';
 }

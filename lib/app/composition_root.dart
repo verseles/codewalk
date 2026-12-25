@@ -82,6 +82,7 @@ import '../platform/voice/driving_sensors_factory.dart';
 import '../platform/voice/local_speech_dictation.dart';
 import '../platform/voice/speech_factory.dart';
 import '../platform/voice/speech_focus_factory.dart';
+import '../platform/voice/voice_dictionary_remote_factory.dart';
 import '../platform/voice/voice_mode_device_factory.dart';
 import '../platform/window/desktop_window_port.dart';
 import '../shared/attention/attention.dart';
@@ -109,6 +110,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
+import '../shared/voice/voice_dictionary_sync.dart';
 import '../shared/voice/voice_send_words.dart';
 import '../shared/widgets/app_snack_bar.dart';
 import 'app_dependencies.dart';
@@ -446,6 +448,7 @@ AppDependencies createAppDependencies({
     cues: CuePlayer(playback, reading: () => readAloud.active != null),
   );
   final voiceDictionary = VoiceDictionary(metadata: metadata);
+  final dictionaryRemote = createVoiceDictionaryRemote();
   final mutes = SessionMuteStore(store: metadata);
   final ledger = PushLedger(store: metadata);
   final attention = attentionNotices == null
@@ -573,6 +576,13 @@ AppDependencies createAppDependencies({
           voiceDictionary,
         ),
     voiceDictionary: voiceDictionary,
+    voiceDictionarySync: dictionaryRemote == null
+        ? null
+        : VoiceDictionarySync(
+            dictionary: voiceDictionary,
+            remote: dictionaryRemote,
+            metadata: metadata,
+          ),
     voiceSendWords: VoiceSendWords(metadata: metadata),
     localStt: speechDictation == null ? LocalSttController.instance : null,
     attachmentBlobs: blobs,
@@ -659,6 +669,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.goalsSeen?.initialize();
   await dependencies.sessionDrafts?.initialize();
   await dependencies.voiceDictionary?.load();
+  await dependencies.voiceDictionarySync?.load();
   await dependencies.voiceSendWords?.load();
   await dependencies.readAloud?.load();
   await dependencies.voiceMode?.load();

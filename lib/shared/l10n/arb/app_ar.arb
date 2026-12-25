@@ -3812,5 +3812,22 @@
   "agentInstructionsTitle": "عرّف وكيلك على CodeWalk",
   "agentInstructionsDescription": "سيوضح ملف تعليماته كيفية استخدام المخططات وروابط الملفات وأزرار الرد وغيرها. أرسل الطلب مرة أخرى لاحقًا لتحديثه.",
   "agentInstructionsWrite": "كتابة الطلب",
-  "agentInstructionsCopy": "نسخ الطلب"
+  "agentInstructionsCopy": "نسخ الطلب",
+  "voiceDictionarySyncTitle": "المزامنة مع أجهزتي",
+  "voiceDictionarySyncDescription": "يحفظ كلماتك على kv.helio.me، وهي خدمة عامة. يمكن لأي شخص لديه المفتاح قراءتها وتغييرها.",
+  "voiceDictionarySyncKey": "المفتاح",
+  "voiceDictionarySyncHelp": "على جهازك الآخر، اختر استخدام مفتاح آخر والصق هذا المفتاح.",
+  "voiceDictionarySyncUseKey": "استخدام مفتاح آخر",
+  "voiceDictionarySyncHint": "اتركه فارغًا لمفتاح عشوائي جديد",
+  "voiceDictionarySyncInvalid": "استخدم من 1 إلى 100 من الأحرف أو الأرقام أو الشرطات أو الشرطات السفلية.",
+  "voiceDictionarySyncNow": "المزامنة الآن",
+  "voiceDictionarySyncWorking": "تجري المزامنة…",
+  "voiceDictionarySyncDone": "تمت المزامنة في {time}",
+  "voiceDictionarySyncFailed": "تعذرت المزامنة. يحاول CodeWalk مرة أخرى عند فتحه أو عند تغيير كلمة.",
+  "voiceDictionarySyncForeign": "يحتوي هذا المفتاح على شيء ليس قاموس CodeWalk. استخدم مفتاحًا آخر.",
+  "voiceDictionarySyncFull": "تحتوي أجهزتك معًا على أكثر من {count} كلمة. أزل بعضها ثم أعد المزامنة.",
+  "voiceDictionarySyncDelete": "حذف النسخة على الإنترنت",
+  "voiceDictionarySyncDeleteBody": "يؤدي هذا أيضًا إلى إيقاف المزامنة هنا. تبقى الكلمات على هذا الجهاز. أي جهاز آخر لا يزال يستخدم هذا المفتاح يعيد رفع نسخته.",
+  "voiceDictionarySyncDeleteFailed": "تعذر حذف النسخة على الإنترنت.",
+  "voiceDictionarySyncJoins": "تنضم كلماتك إلى الكلمات المحفوظة بذلك المفتاح. تبقى النسخة على الإنترنت للمفتاح الحالي حتى تحذفها."
 }

@@ -43,6 +43,23 @@ NEW_KEYS = (
     "voiceDictionaryWritten",
     "voiceDictionaryAdd",
     "voiceDictionaryNotSaved",
+    "voiceDictionarySyncTitle",
+    "voiceDictionarySyncDescription",
+    "voiceDictionarySyncKey",
+    "voiceDictionarySyncHelp",
+    "voiceDictionarySyncUseKey",
+    "voiceDictionarySyncHint",
+    "voiceDictionarySyncJoins",
+    "voiceDictionarySyncInvalid",
+    "voiceDictionarySyncNow",
+    "voiceDictionarySyncWorking",
+    "voiceDictionarySyncDone",
+    "voiceDictionarySyncFailed",
+    "voiceDictionarySyncForeign",
+    "voiceDictionarySyncFull",
+    "voiceDictionarySyncDelete",
+    "voiceDictionarySyncDeleteBody",
+    "voiceDictionarySyncDeleteFailed",
 )
 
 COPY = {

@@ -5436,4 +5436,64 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get agentInstructionsCopy => '依頼をコピー';
+
+  @override
+  String get voiceDictionarySyncTitle => '自分のデバイスと同期';
+
+  @override
+  String get voiceDictionarySyncDescription =>
+      '単語を公開サービス kv.helio.me に保存します。キーを知っている人は誰でも読み取りや変更ができます。';
+
+  @override
+  String get voiceDictionarySyncKey => 'キー';
+
+  @override
+  String get voiceDictionarySyncHelp => 'もう一方のデバイスで「別のキーを使う」を選び、このキーを貼り付けます。';
+
+  @override
+  String get voiceDictionarySyncUseKey => '別のキーを使う';
+
+  @override
+  String get voiceDictionarySyncHint => '空のままにすると新しいランダムなキーになります';
+
+  @override
+  String get voiceDictionarySyncInvalid => '1〜100 文字の英数字、ハイフン、アンダースコアを使ってください。';
+
+  @override
+  String get voiceDictionarySyncNow => '今すぐ同期';
+
+  @override
+  String get voiceDictionarySyncWorking => '同期中…';
+
+  @override
+  String voiceDictionarySyncDone(String time) {
+    return '$time に同期しました';
+  }
+
+  @override
+  String get voiceDictionarySyncFailed =>
+      '同期できませんでした。CodeWalk は起動時または単語の変更時に再試行します。';
+
+  @override
+  String get voiceDictionarySyncForeign =>
+      'このキーには CodeWalk の辞書ではないものが保存されています。別のキーを使ってください。';
+
+  @override
+  String voiceDictionarySyncFull(int count) {
+    return 'デバイスを合わせると $count 語を超えています。いくつか削除してから同期してください。';
+  }
+
+  @override
+  String get voiceDictionarySyncDelete => 'オンラインのコピーを削除';
+
+  @override
+  String get voiceDictionarySyncDeleteBody =>
+      'このデバイスの同期もオフになります。このデバイスの単語は残ります。このキーを使い続けている別のデバイスは、自分のコピーを再び保存します。';
+
+  @override
+  String get voiceDictionarySyncDeleteFailed => 'オンラインのコピーを削除できませんでした。';
+
+  @override
+  String get voiceDictionarySyncJoins =>
+      'あなたの単語は、そのキーにすでにある単語に加わります。現在のキーのオンラインのコピーは、削除するまで残ります。';
 }
