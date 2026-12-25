@@ -342,10 +342,70 @@
     {
       "at": "2026-12-25T19:11:00Z",
       "text": "v2.91.0 released, #723 and #657 closed. s727 CI green (51829931165), landing v2.92.0 (log /tmp/opencode/land-2.92.0.log). #725 Opus and Sonnet fixes committed in lane s725 084d38326; Neon pending. CI of s726 s728 s730 s725 queued, output /tmp/opencode/redo-q5.out. #724 fully designed (~/cw/plans/724-desenho.md), lane s724 reset to lane-s725, code not started."
+    },
+    {
+      "at": "2026-12-25T19:32:17Z",
+      "text": "v2.92.0 released, #727 closed. #725 r1 closed (Opus, Sonnet, Neon), lane s725 32a0dfe3a. #724 written, proven end to end with the real CLI (haiku), committed in lane s724; notes, close-724, check-2.97.0, payload ready; r1 dispatched to Opus, Sonnet, Neon (Haiku and Helium after 20:20 UTC)."
+    },
+    {
+      "at": "2026-12-25T19:42:06Z",
+      "text": "#724 r1: Opus and Sonnet fixed with tests, committed in lane s724 (notes in ~/cw/reviews/s724/r1.md); Neon ses_d514f6768ffe1NDtqpT43QGQ2K pending; round 2 Opus to dispatch. #729 designed (~/cw/plans/729-desenho.md), lane s729 empty on lane-s724."
+    },
+    {
+      "at": "2026-12-25T19:49:55Z",
+      "text": "CI of s726 and s728 failed only in the Linux smoke, a race in the script (update notice looked for once); fixed in lane s726, all lanes restacked on main v2.92.0: s726 7cb01c179, s728 74f4c6abb, s730 fd0c01b3f, s725 0cdd5b5b4, s724 693a3dd20. New queue output /tmp/opencode/redo-q6.out. #724 r1 all fixed, including the message order bug after a restart found by Neon."
+    },
+    {
+      "at": "2026-12-25T19:53:31Z",
+      "text": "#724 round 2 (Opus) fixed and committed in lane s724; CI left. #729 code and package tests committed in lane s729; left: catalog and attention tests, BEHAVIOR, v2-plan 6.14 and §17, notes v2.98.0, review."
+    },
+    {
+      "at": "2026-12-25T19:58:05Z",
+      "text": "#729 complete in lane s729 (tests green, docs, notes 2.98.0, close-729, check-2.98.0, payload); r1 dispatched to Opus, Sonnet, Neon, and Haiku if its limit is back. Next #646 (ADR-074 amendment first) in lane s646 on lane-s729."
+    },
+    {
+      "at": "2026-12-25T19:58:25Z",
+      "text": "#729 r1 running: Opus ses_d5137cd54ffeWsk9nei7jEJYnu, Sonnet ses_d5137c915ffeZfAw3pCPFKJLKb, Neon ses_d5137c4caffejEmh61WwKO7x7m; lane s729 28ddc7094. #646: lane s646 opened on lane-s729, plan in ~/cw/plans/646-desenho.md, nothing run yet; agy 1.6.4 on mercury, server inactive."
+    },
+    {
+      "at": "2026-12-25T19:58:42Z",
+      "text": "#646 first probe ran on mercury with agy 1.6.4: start, model list and stop work; StartCascade needs the right source enum. Results in ~/cw/plans/646-desenho.md and 646-gravacao.txt; script /tmp/opencode/perm/agy_probe.py."
+    },
+    {
+      "at": "2026-12-25T19:58:54Z",
+      "text": "#646 probe 2: StartCascade (source CORTEX_TRAJECTORY_SOURCE_CLI) and DeleteCascadeTrajectory work on agy 1.6.4; the server started by the probe was stopped. Next: message, stream, permission, cancel (~/cw/plans/646-desenho.md)."
+    },
+    {
+      "at": "2026-12-25T19:59:00Z",
+      "text": "#646: next probe step (message and stream) described in ~/cw/plans/646-desenho.md; the probe's server is stopped."
+    },
+    {
+      "at": "2026-12-25T19:59:37Z",
+      "text": "#729 Sonnet judged: 6 findings accepted, none applied yet (~/cw/reviews/s729/r1.md); Opus and Neon pending. #646 probe 3: message accepted and stream works, but the run ended in 10 ms without a proven answer; next print the full frame to find the error (~/cw/plans/646-desenho.md)."
+    },
+    {
+      "at": "2026-12-25T19:59:56Z",
+      "text": "#729: Sonnet findings 1 and 5 committed in lane s729; 2, 3, 4, 6 left (~/cw/reviews/s729/r1.md)."
+    },
+    {
+      "at": "2026-12-25T20:03:55Z",
+      "text": "#729: all Sonnet and Opus r1 findings applied and committed in lane s729, tests green; Opus round 2 sent (same session). Next: #646 message probe."
+    },
+    {
+      "at": "2026-12-25T20:13:44Z",
+      "text": "#729: Opus r2 and Neon findings applied, committed in s729; CI queued after s724 (/tmp/opencode/q7.out). #646 probes 5-7 done: message, stream, permission, cancel, reconnect work on agy server; presets refused; ACP+server on one conversation loses messages; restart kills turns. v2.90.0 and v2.87.0 Releases failed to publish (superseded by later ones); report it."
+    },
+    {
+      "at": "2026-12-25T20:15:31Z",
+      "text": "#646 done in lane s646 (docs + probe script, no release): NO-GO for agy server, ADR-074 amended; close text ~/cw/plans/close-646.md. Push it to main after 2.98.0 lands, then close the Issue. The slow picker was already fixed by #647."
+    },
+    {
+      "at": "2026-12-25T20:15:53Z",
+      "text": "~/cw/bin/cwchain runs in background: lands s726..s729 (2.93.0 to 2.98.0) in order, each only after CI is green on its exact commit, stops at the first failure; log /tmp/opencode/chain.out."
     }
   ],
-  "generation": 44,
-  "next_action": "When /tmp/opencode/redo-q5.out tells a lane is green: fill its check-2.9X.0.md and land (2.93.0 '726', 2.94.0 '728', 2.95.0 '730', 2.96.0 '725'), in order; do not touch these lanes meanwhile. Judge Neon #725. Write #724 per its plan file; then #729, #646, #705+#714 (owner), report. Run cwpublish and delete check/* branches at the end.",
+  "generation": 59,
+  "next_action": "When cwchain ends or stops (/tmp/opencode/chain.out): on failure fix that lane, requeue its CI (cwqueue) and restart cwchain from it. When all landed: cherry-pick lane s646's commit on main, push, close #646 with close-646.md, git pull --ff-only in the owner's checkout if safe, delete check/* branches. Then #705+#714 (owner's choice) and the final report.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -359,6 +419,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T19:11:00Z",
+  "updated_at": "2026-12-25T20:15:53Z",
   "validations": []
 }
