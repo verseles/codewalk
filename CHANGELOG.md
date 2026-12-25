@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.85.1 - 2026-12-25
+
+> 📣 Small fixes for adding servers over SSH and for the model shown in new Claude Code conversations.
+
+### Fixes
+
+- **Add server:** when the saved server you picked is changed or removed while the form is open, the form follows it and clears the old error.
+- **Claude Code, new conversation:** a slow server no longer holds the draft while its default model is read, and Auto is offered again when the server's settings name a model by its full name.
+- **Claude Code, saved choices:** a model or effort you dropped no longer comes back after a restart, and a model picked on another device is noticed also while the conversation is still loading.
+- **OpenCode:** a draft no longer shows the default agent's model after you switch to another agent.
+
 ## v2.85.0 - 2026-12-25
 
 > 📣 You can now open the conversation of a Claude Code sub-agent and follow what it does.
