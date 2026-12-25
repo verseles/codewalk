@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.73.0 - 2026-12-25
+
+> 📣 Teach the microphone a word once: the dictionary can now sync between your devices.
+
+### Voice
+
+- **Sync with my devices**, in Settings > Voice input > Dictionary: turn it on, copy the key, and choose **Use another key** on your other device. Words you add, change, or remove on one reach the other.
+- It is off until you turn it on. The words are kept at kv.helio.me, a public service: anyone who has your key can read and change them. The key is random unless you type your own.
+- **Delete online copy** removes them from the service. The words stay on your device.
+
 ## v2.72.0 - 2026-12-25
 
 > 📣 One tap writes the request that teaches your agent how CodeWalk shows its replies.
