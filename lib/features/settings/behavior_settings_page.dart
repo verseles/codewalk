@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
@@ -10,18 +9,13 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/searchable_picker.dart';
 import '../sessions/session_timeline_width.dart';
-import '../voice/voice_mode_button.dart';
-import '../voice/voice_mode_controller.dart';
 
 /// How the chat behaves, like the retained reference's Behavior section:
 /// whether assistant responses render live or each block once finished, and
 /// whether the composer spell checks. On a desktop window it also holds the
 /// integrated title bar and what closing the window does.
 class BehaviorSettingsPage extends StatelessWidget {
-  const BehaviorSettingsPage({super.key, this.onVoiceMode});
-
-  /// Opens the car and voice mode's own page (#667).
-  final VoidCallback? onVoiceMode;
+  const BehaviorSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -135,20 +129,6 @@ class BehaviorSettingsPage extends StatelessWidget {
                 onChanged: p.setComposerSpellCheck,
               ),
             ),
-            if (context.watch<VoiceModeController?>()?.available ?? false) ...[
-              const SizedBox(height: 12),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  key: const ValueKey('settings_voice_mode'),
-                  leading: Icon(voiceModeIcon),
-                  title: Text(voiceModeName(l)),
-                  subtitle: Text(l.voiceModeDescription),
-                  trailing: const Icon(Symbols.chevron_right),
-                  onTap: onVoiceMode,
-                ),
-              ),
-            ],
             if (isDesktopTimelinePlatform()) ...[
               const SizedBox(height: 12),
               Card(

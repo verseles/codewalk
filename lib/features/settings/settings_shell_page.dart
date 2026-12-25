@@ -56,7 +56,7 @@ enum SettingsSection {
   experimental,
   notifications,
 
-  /// Opened from Behavior, which it is part of (#667).
+  /// Car mode, or Voice mode on a computer (#667).
   voiceMode,
 }
 
@@ -184,10 +184,6 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
 
   void _back() {
     final previous = _selected;
-    // It has no row of its own: Behavior is where it was opened.
-    if (previous == SettingsSection.voiceMode) {
-      return _select(SettingsSection.behavior);
-    }
     setState(() => _selected = null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -215,9 +211,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       key: _detailKey,
       child: switch (section) {
         SettingsSection.providerQuotas => const ProviderQuotaSettingsPage(),
-        SettingsSection.behavior => BehaviorSettingsPage(
-          onVoiceMode: () => _select(SettingsSection.voiceMode),
-        ),
+        SettingsSection.behavior => const BehaviorSettingsPage(),
         SettingsSection.voiceMode => const VoiceModeSettingsPage(),
         SettingsSection.readAloud => const ReadAloudSettingsPage(),
         SettingsSection.shortcuts => const ShortcutsSettingsPage(),
@@ -367,7 +361,6 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.settingsBehaviorChatRenderModeBlock} '
       '${l.settingsBehaviorComposerSpellCheck} '
       '${l.settingsBehaviorComposerSpellCheckDescription}'
-      '${_voiceModeOffered ? ' ${voiceModeName(l)} ${l.voiceModeDescription}' : ''}'
       '${isDesktopTimelinePlatform() ? ' ${l.settingsBehaviorTimelineWidth} ${l.settingsBehaviorTimelineWidthDescription}' : ''}'
       '${window ? ' ${l.settingsBehaviorWindowChrome} ${l.settingsBehaviorWindowChromeDescription} ${l.settingsBehaviorWindowClose} ${l.settingsBehaviorWindowCloseDescription}' : ''}',
       l.settingsNavigationGroupExperience,
@@ -391,6 +384,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           '${l.readAloudVoice} ${l.readAloudProviderEdge} '
           '${l.readAloudProviderOpenAi} ${l.readAloudProviderElevenLabs} '
           '${l.readAloudProviderNim}',
+          l.settingsNavigationGroupExperience,
+        );
+    final voiceMode =
+        _voiceModeOffered &&
+        matches(
+          voiceModeName(l),
+          l.voiceModeDescription,
           l.settingsNavigationGroupExperience,
         );
     final voiceInputDescription = localSttPlatform
@@ -476,6 +476,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             !behavior &&
             !notifications &&
             !readAloud &&
+            !voiceMode &&
             !voiceInput &&
             !shortcuts &&
             !logs &&
@@ -508,7 +509,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             Symbols.data_usage,
           ),
         ],
-        if (appearance || behavior || notifications || readAloud)
+        if (appearance || behavior || notifications || readAloud || voiceMode)
           _group(context, l.settingsNavigationGroupExperience),
         if (appearance)
           _destination(
@@ -537,6 +538,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.readAloudTitle,
             l.readAloudEnableDescription,
             Symbols.record_voice_over,
+          ),
+        if (voiceMode)
+          _destination(
+            SettingsSection.voiceMode,
+            voiceModeName(l),
+            l.voiceModeDescription,
+            voiceModeIcon,
           ),
         if (shortcuts || voiceInput)
           _group(context, l.settingsNavigationGroupInput),
@@ -608,10 +616,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     leading: Icon(icon),
     title: Text(title),
     subtitle: Text(description, maxLines: 2, overflow: TextOverflow.ellipsis),
-    selected:
-        _selected == section ||
-        (section == SettingsSection.behavior &&
-            _selected == SettingsSection.voiceMode),
+    selected: _selected == section,
     onTap: () => _select(section),
   );
 }

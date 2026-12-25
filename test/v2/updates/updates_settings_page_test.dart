@@ -447,6 +447,9 @@ void main() {
           )
           .first,
     );
+    // Whole, or a row cut by the bottom edge takes no tap.
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings_updates_page')), findsOneWidget);

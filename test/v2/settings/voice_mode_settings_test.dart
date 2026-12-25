@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../storage/storage_fakes.dart';
 
-// #667: the car and voice mode's own page, opened from Behavior.
+// #667: the car and voice mode's own page, with a row in Settings (#704).
 void main() {
   late AppDependencies app;
 
   Future<void> open(
     WidgetTester tester, {
-    String route = '/settings?section=behavior',
+    required String route,
     double width = 390,
   }) async {
     tester.view.physicalSize = Size(width, 1600);
@@ -46,19 +46,23 @@ void main() {
 
   Finder key(String name) => find.byKey(ValueKey(name));
 
-  settingsTest('a card in Behavior opens it, and Back returns there', (
+  settingsTest('its row in Settings opens it, and Back returns there', (
     tester,
   ) async {
-    await open(tester);
-    await tester.scrollUntilVisible(key('settings_voice_mode'), 200);
-    expect(find.text('Car mode'), findsOneWidget);
-    await tester.tap(key('settings_voice_mode'));
+    await open(tester, route: '/settings');
+    final row = key('settings_destination_voiceMode');
+    await tester.ensureVisible(row);
+    await tester.tap(row);
     await tester.pumpAndSettle();
     expect(key('voice-mode-settings'), findsOneWidget);
     expect(find.text('Car mode'), findsOneWidget);
     await tester.tap(key('settings_detail_back'));
     await tester.pumpAndSettle();
-    expect(key('behavior_settings_list'), findsOneWidget);
+    expect(key('settings_destinations'), findsOneWidget);
+    expect(tester.widget<ListTile>(row).focusNode!.hasFocus, isTrue);
+    await tester.tap(key('settings_destination_behavior'));
+    await tester.pumpAndSettle();
+    expect(find.text('Car mode'), findsNothing);
   });
 
   settingsTest('a computer calls it Voice mode, and the search finds it', (
@@ -67,7 +71,10 @@ void main() {
     await open(tester, route: '/settings');
     await tester.enterText(key('settings_navigation_search'), 'voice mode');
     await tester.pumpAndSettle();
-    expect(key('settings_destination_behavior'), findsOneWidget);
+    expect(key('settings_destination_voiceMode'), findsOneWidget);
+    expect(key('settings_destination_behavior'), findsNothing);
+    expect(find.text('Experience'), findsOneWidget);
+    expect(find.text('No settings found'), findsNothing);
     expect(key('settings_destination_appearance'), findsNothing);
     app.router.go('/sessions');
     await tester.pumpAndSettle();
@@ -78,6 +85,14 @@ void main() {
       tester.widget<SwitchListTile>(key('voice-mode-always-show')).value,
       isFalse,
     );
+  }, TargetPlatform.linux);
+
+  settingsTest('a wide window marks its row alone', (tester) async {
+    await open(tester, route: '/settings?section=voiceMode', width: 1200);
+    bool selected(String name) =>
+        tester.widget<ListTile>(key('settings_destination_$name')).selected;
+    expect(selected('voiceMode'), isTrue);
+    expect(selected('behavior'), isFalse);
   }, TargetPlatform.linux);
 
   settingsTest('each choice is kept, and the text grows while it is on', (
