@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.95.0 - 2026-12-25
+
+> 📣 Claude Code: tap a command running in the background to see what it prints.
+
+### Claude Code
+
+- **Background command output:** in the activity list, tap a command the agent left running to read its output, refresh it, or stop it. The window stays readable after the command ends.
+
 ## v2.94.0 - 2026-12-25
 
 > 📣 Claude Code: ask quick side questions with /btw, answered apart from the conversation, even while the agent works.
