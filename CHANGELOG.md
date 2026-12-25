@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.93.0 - 2026-12-25
+
+> 📣 Claude Code: your plan's usage meters now move as the agent works, and a turn stopped by a limit tells when it renews.
+
+### Claude Code
+
+- **Live usage:** once the meters are open, the five hours and the week follow your conversations as they work, without waiting for the next read.
+- **Stopped by a limit:** the turn now shows "Usage limit reached" with the time it renews, when Claude Code tells it.
+
 ## v2.92.0 - 2026-12-25
 
 > 📣 Claude Code: ultracode is now one of the effort levels, and changing the effort takes effect right away.
