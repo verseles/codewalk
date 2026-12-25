@@ -123,6 +123,40 @@ void main() {
     });
   });
 
+  test('sending the form tells that its page was visited (#656)', () async {
+    late TransportRequest sent;
+    final asked = _formRequest();
+    final attempt =
+        await _client(
+          _Transport((request, _) {
+            sent = request;
+            return _response(204);
+          }),
+        ).reply(
+          request: InteractionRequest(
+            id: asked.id,
+            owner: asked.owner,
+            kind: asked.kind,
+            title: asked.title,
+            form: FormSpec(
+              fields: [
+                FormField(
+                  key: 'elicitation',
+                  kind: const OpenValue.known(FormFieldKind.externalLink),
+                  externalUrl: 'https://example.com/auth',
+                ),
+              ],
+            ),
+          ),
+          response: FormResponse(FormAnswers(const {})),
+          id: _id,
+        );
+    expect(attempt.receipt.state.known, ReceiptState.accepted);
+    expect(jsonDecode(utf8.decode(sent.body!)), {
+      'answer': {'elicitation': true},
+    });
+  });
+
   test('reply sends POST with answer body and accepts on 204', () async {
     late TransportRequest sent;
     final transport = _Transport((request, _) {

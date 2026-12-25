@@ -14,6 +14,7 @@ import 'claude_runs.dart';
 import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_unattended.dart';
+import 'claude_scripts.dart' show isClaudeToken;
 import 'claude_session_core.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_owners.dart';
@@ -247,6 +248,7 @@ mixin ClaudeSessionEngine {
       if (!runChanged) {
         watch
           ..catalog = null
+          ..refusals.clear()
           ..requests.clear()
           ..resolved.clear()
           ..cursor = null
@@ -538,6 +540,7 @@ mixin ClaudeSessionEngine {
       await detach(ref, watch);
       if (!isCurrentWatch(ref, watch)) return;
       watch
+        ..refusals.clear()
         ..requests.clear()
         ..resolved.clear()
         ..run = null
@@ -631,6 +634,7 @@ mixin ClaudeSessionEngine {
       ..resendInterruptUsed = false
       ..relaunchPending = false
       ..diedNeedsResync = true
+      ..refusals.clear()
       ..requests.clear()
       ..resolved.clear();
     cancelStop(watch);
@@ -693,6 +697,7 @@ mixin ClaudeSessionEngine {
       }
     }
     if (frame is ControlAnswer) {
+      watch.refusals.remove(frame.requestId);
       final waiter = watch.pendingControls.remove(frame.requestId);
       if (waiter != null && !waiter.isCompleted) waiter.complete(frame);
     }
@@ -724,6 +729,9 @@ mixin ClaudeSessionEngine {
     if (events.isNotEmpty) {
       for (final event in events) {
         reduceEvent(ref, event);
+        if (event is InteractionResolved) {
+          watch.requests.remove(event.resolution.id.value);
+        }
       }
       mark(ref);
     }
@@ -732,15 +740,21 @@ mixin ClaudeSessionEngine {
       watch.requests[frame.requestId] = frame;
       watch.resolved.remove(frame.requestId);
     } else if (frame is ControlCancel) {
+      watch.refusals.remove(frame.requestId);
       watch.requests.remove(frame.requestId);
       watch.resolved.add(frame.requestId);
     } else if (frame is ControlAnswer) {
-      final body = frame.body;
-      if (body['behavior'] == 'allow' || body['behavior'] == 'deny') {
+      if (frame.answersRequest) {
         watch.requests.remove(frame.requestId);
         watch.resolved.add(frame.requestId);
       }
+    } else if (frame is Unknown) {
+      if (frame.requestId case final id? when isClaudeToken(id)) {
+        watch.refusals.add(id);
+        unawaited(refuseUnknown(ref, watch));
+      }
     } else if (frame is Result) {
+      if (!watch.events.inBackground) watch.refusals.clear();
       onResult(ref, watch);
     } else if (frame is CommandLifecycle) {
       noteGoalLifecycle(ref, watch, frame.commandUuid, frame.state);
@@ -1085,6 +1099,7 @@ mixin ClaudeSessionEngine {
       ..resendInterruptUsed = false
       ..cursor = null
       ..catchupBoundary = 0
+      ..refusals.clear()
       ..requests.clear()
       ..resolved.clear();
     cancelStop(watch);
@@ -1155,6 +1170,7 @@ mixin ClaudeSessionEngine {
         ..runPid = null
         ..attached = false
         ..cursor = null
+        ..refusals.clear()
         ..requests.clear()
         ..resolved.clear();
       cancelStop(watch);
@@ -1359,6 +1375,7 @@ mixin ClaudeSessionEngine {
       ..resendInterruptUsed = false
       ..cursor = null
       ..catchupBoundary = 0
+      ..refusals.clear()
       ..requests.clear()
       ..resolved.clear();
     cancelStop(watch);

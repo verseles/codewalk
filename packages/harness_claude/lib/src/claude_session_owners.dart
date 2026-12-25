@@ -148,6 +148,7 @@ extension ClaudeSessionOwners on ClaudeSessionEngine {
           ..cursor = null
           ..catchupBoundary = null
           ..attached = false
+          ..refusals.clear()
           ..requests.clear();
         cancelStop(watch);
         failPendingControls(watch);

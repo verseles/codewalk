@@ -24,6 +24,7 @@ export 'src/harness_options.dart';
 export 'src/identity.dart';
 export 'src/interactions.dart';
 export 'src/lifecycle.dart';
+export 'src/mcp_elicitation.dart';
 export 'src/mcp_server.dart';
 export 'src/ownership.dart';
 export 'src/plan_visibility.dart';

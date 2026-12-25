@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:codewalk_core/codewalk_core.dart';
+
 import 'claude_json.dart';
 
 export 'claude_json.dart' show ClaudeJson;
@@ -252,17 +254,37 @@ final class PermissionRequest extends ClaudeFrame {
     ClaudeJson raw,
     this.request,
     this.requestId,
-    this.toolName,
-  ) : super(raw, 'control_request');
+    this.toolName, [
+    this.elicitation,
+  ]) : super(raw, 'control_request');
 
   static PermissionRequest? fromEnvelope(ClaudeJson raw) {
     final request = object(raw['request']);
     final id = nonempty(raw['request_id']);
+    if (id == null) return null;
+    if (request['subtype'] == 'elicitation') {
+      final form = switch (request['mode']) {
+        'url' => mcpLinkSpec(request['url']),
+        'form' || null => mcpFormSpec(
+          request['requested_schema'],
+          order: request['property_order'],
+        ),
+        _ => null,
+      };
+      final server = nonempty(request['mcp_server_name']) ?? 'MCP';
+      // One the app cannot show is refused, as any request it does not know.
+      return form == null
+          ? null
+          : PermissionRequest._(raw, request, id, 'mcp__$server', form);
+    }
     final tool = nonempty(request['tool_name']);
-    return request['subtype'] == 'can_use_tool' && id != null && tool != null
+    return request['subtype'] == 'can_use_tool' && tool != null
         ? PermissionRequest._(raw, request, id, tool)
         : null;
   }
+
+  /// What an MCP server asks the person for; null for a tool's request.
+  final FormSpec? elicitation;
 
   final ClaudeJson request;
   final String requestId;
@@ -297,6 +319,11 @@ final class ControlAnswer extends ClaudeFrame {
   final bool success;
   ClaudeJson get body => object(envelope['response']);
   String? get error => nonempty(envelope['error']);
+
+  /// Whether it answers a request of the CLI, instead of one of the app's.
+  bool get answersRequest =>
+      const {'allow', 'deny'}.contains(body['behavior']) ||
+      const {'accept', 'decline', 'cancel'}.contains(body['action']);
   String? get errorCode => nonempty(envelope['error_code']);
 }
 
@@ -313,6 +340,10 @@ final class CommandLifecycle extends ClaudeFrame {
 
 final class Unknown extends ClaudeFrame {
   const Unknown(super.raw, [super.type = 'unknown']);
+
+  /// The request of the CLI this is, when it waits for an answer.
+  String? get requestId =>
+      type == 'control_request' ? nonempty(_json['request_id']) : null;
 }
 
 /// Raw base64 bytes encoded as one image block in the user message.
@@ -377,6 +408,19 @@ String answerQuestionLine(
   ClaudeJson input,
   ClaudeJson answers,
 ) => allowLine(requestId, {...input, 'answers': answers});
+
+String elicitationLine(
+  String requestId,
+  String action, {
+  ClaudeJson? content,
+}) => _answerLine(requestId, {'action': action, 'content': ?content});
+
+/// Refuses a request the app does not know: without an answer the turn would
+/// wait for ever.
+String refusalLine(String requestId, String error) => _line({
+  'type': 'control_response',
+  'response': {'subtype': 'error', 'request_id': requestId, 'error': error},
+});
 
 String _answerLine(String requestId, ClaudeJson body) => _line({
   'type': 'control_response',

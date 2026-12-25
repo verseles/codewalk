@@ -464,6 +464,58 @@ void main() {
       expect(project(frame), isEmpty);
     },
   );
+  test('a turn that ends closes an MCP form, but not with work in the '
+      'background (#722)', () {
+    for (final background in [true, false]) {
+      final reducer = ClaudeEvents(
+        session: const SessionRef(
+          HostId('host'),
+          HarnessInstanceId('harness'),
+          'id',
+        ),
+      );
+      var seq = BigInt.zero;
+      List<SessionEvent> project(ClaudeJson frame) => reducer.project(
+        ClaudeFrame.parse(jsonEncode(frame)),
+        next: () =>
+            StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+        receivedAt: DateTime.utc(2026),
+      );
+      project({
+        'type': 'system',
+        'subtype': 'background_tasks_changed',
+        'tasks': [
+          if (background) {'task_id': 't1', 'status': 'running'},
+        ],
+      });
+      final opened = project({
+        'type': 'control_request',
+        'request_id': 'e1',
+        'request': {
+          'subtype': 'elicitation',
+          'mcp_server_name': 'srv',
+          'message': 'Who?',
+          'mode': 'form',
+          'requested_schema': {
+            'type': 'object',
+            'properties': {
+              'name': {'type': 'string'},
+            },
+          },
+        },
+      }).whereType<InteractionOpened>().single.request;
+      expect(opened.title, 'srv: Who?');
+      expect(
+        project({
+          'type': 'result',
+          'subtype': 'success',
+          'is_error': false,
+        }).whereType<InteractionResolved>(),
+        hasLength(background ? 0 : 1),
+      );
+    }
+  });
+
   test('a result closes a partial stream as complete and interrupted', () {
     final reducer = ClaudeEvents(
       session: const SessionRef(

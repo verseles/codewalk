@@ -44,6 +44,9 @@ final class ClaudeEvents {
   final _work = <String, WorkItem>{};
   final _runIds = <String, String>{};
   final _background = <String>{};
+
+  /// Whether something the conversation started is still running.
+  bool get inBackground => _background.isNotEmpty;
   final _requests = <String, InteractionRequest>{};
   final _resolved = <String>{};
 
@@ -558,6 +561,17 @@ final class ClaudeEvents {
   }
 
   void _result(Result frame, _Projection p, List<SessionEvent> events) {
+    // A turn that ended waits for nothing: an answer that was refused leaves
+    // no other trace.
+    for (final id in [
+      // A sub-agent at work in the background may still wait: an MCP server's
+      // request does not say who called it.
+      if (!inBackground)
+        for (final MapEntry(:key, :value) in _requests.entries)
+          if (value.owner == p.owner) key,
+    ]) {
+      _resolve(id, p, events, cancelled: true);
+    }
     final kind = switch (frame.subtype) {
       'error_during_execution'
           when frame.terminalReason == null ||
@@ -765,8 +779,7 @@ final class ClaudeEvents {
       }
       return;
     }
-    if (answer.body['behavior'] == 'allow' ||
-        answer.body['behavior'] == 'deny') {
+    if (answer.answersRequest) {
       _resolve(answer.requestId, p, events, answer: answer);
       return;
     }

@@ -764,6 +764,8 @@ description of this code.
 - **Then** each option shows its description whole under its label, when it has one that says more than the label: in the rows of a single or multiple choice and, for a single choice of more than eight, in the open menu of a dropdown, whose closed field shows the label and has the chosen option's description below it; label and description are one control for a screen reader, and options with labels only stay chips; the title and description of a typed field show whole above it
 - **Then** a single or multiple choice that accepts other answers has a "Custom answer" field; its text is sent trimmed and whole, blank text is no answer, and a text equal to an option selects that option; in a single choice the typed answer and the picked option replace each other, in a multiple choice the typed answer is one more selection
 - **Then** a multiple choice outside the form's least or most selections, the typed answer counted, is not sent and says which limit it misses; answers not sent, the typed one included, stay while the request is pending
+- **Then** a form an MCP server asks for shows on Codex and on Claude Code (#722), titled with the server's name on Claude Code, with its text, number, yes or no and choice fields and the values it suggests; Submit sends the answers, Dismiss declines, and it is never answered automatically. On Claude Code a request the app cannot show, such as a form with nested fields, is refused at once, so the turn goes on instead of waiting
+- **Then** a field that is a page to visit shows its whole address and a button that opens it; Submit tells OpenCode that it was visited, without which it refuses the form (#656), and accepts the request on the others
 
 ### V2 plan approval
 

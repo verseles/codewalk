@@ -24,6 +24,44 @@ String? claudeGoalObjective(String text) {
 /// What a watched session learns besides its live run: the goal its
 /// transcript reports and what the session list read for it.
 extension ClaudeSessionObserved on ClaudeSessionEngine {
+  /// Refuses what the CLI asks and the app cannot show (#722): a turn waits
+  /// for its answer without a limit. It goes on trying until one is written,
+  /// here or by another client; only one reaches the run.
+  Future<void> refuseUnknown(SessionRef ref, ClaudeWatch watch) async {
+    if (watch.refusing) return;
+    watch.refusing = true;
+    final asking = watch.run;
+    var delay = const Duration(milliseconds: 300);
+    try {
+      while (watch.refusals.isNotEmpty) {
+        // What was over before this was read is known by then.
+        await Future<void>.delayed(delay);
+        if (closed || !isCurrentWatch(ref, watch) || asking == null) return;
+        if (watch.readOnly || watch.run != asking) return;
+        for (final id in [...watch.refusals]) {
+          try {
+            final run = await attachedRunOrNull(ref, watch);
+            if (run != asking || !watch.refusals.contains(id)) continue;
+            final line = refusalLine(id, 'Not supported here');
+            if (await asking.sendAnswer(id, line) !=
+                ClaudeSendOutcome.uncertain) {
+              watch.refusals.remove(id);
+            }
+          } on Object {
+            // The connection failed: it is tried again.
+          }
+        }
+        if (delay < const Duration(minutes: 1)) delay *= 2;
+      }
+    } finally {
+      watch.refusing = false;
+      // Another run took over and asked meanwhile.
+      if (!closed && watch.run != asking && watch.refusals.isNotEmpty) {
+        unawaited(refuseUnknown(ref, watch));
+      }
+    }
+  }
+
   /// Settles a request another client answered first.
   void resolveElsewhere(
     SessionRef ref,

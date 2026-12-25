@@ -1463,6 +1463,10 @@ final class ClaudeWatch {
   bool ownerSeenInLaunch = false;
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
+
+  /// Requests the app does not know, until they are refused.
+  final refusals = <String>{};
+  bool refusing = false;
   final pendingControls = <String, Completer<ControlAnswer?>>{};
   final pendingGoals = <String>{};
   final optimisticGoals = <String, SessionGoal>{};

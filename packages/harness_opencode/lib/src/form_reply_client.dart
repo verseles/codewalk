@@ -163,7 +163,16 @@ final class OpenCodeFormReplyClient {
 
     final String? encoded = isDismiss
         ? null
-        : jsonEncode({'answer': response!.answers.toJson()});
+        : jsonEncode({
+            'answer': {
+              ...response!.answers.toJson(),
+              // Sending the form tells that its pages were visited: OpenCode
+              // refuses the answer without it.
+              for (final field in request.form?.fields ?? const <FormField>[])
+                if (field.kind.known == FormFieldKind.externalLink)
+                  field.key: true,
+            },
+          });
 
     final token = RequestCancellation();
     final expired = Completer<Never>();

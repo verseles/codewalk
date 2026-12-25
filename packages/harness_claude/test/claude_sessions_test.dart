@@ -714,6 +714,80 @@ void main() {
           responseLineFor(plan.open.requestId),
           allowLine(plan.open.requestId, plan.open.input).trimRight(),
         );
+
+        // An MCP server's form (#722).
+        await t.sessions.send(
+          ref,
+          const CommandId('mcp-form'),
+          text: 'SCRIPT:elicit',
+        );
+        final form = await nextRequest(
+          (r) => r.kind.known == InteractionKind.form,
+        );
+        expect(form.request.title, 'elicit: Tell me about you');
+        expect(form.request.autoApprovable, isFalse);
+        expect((await t.sessions.allowAll(ref, clientAttached: true)), isEmpty);
+        expect(
+          (await t.sessions.answer(
+            ref,
+            form.request.id,
+            FormResponse(FormAnswers({'name': const StringAnswer('Ann')})),
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        await waitCompleted(5);
+        expect(t.sessions.interaction(ref, form.request.id), isNull);
+        expect(
+          responseLineFor(form.open.requestId),
+          elicitationLine(
+            form.open.requestId,
+            'accept',
+            content: const {'name': 'Ann'},
+          ).trimRight(),
+        );
+
+        // One that no field can show is refused, and the turn goes on.
+        await t.sessions.send(
+          ref,
+          const CommandId('mcp-deep'),
+          text: 'SCRIPT:elicitdeep',
+        );
+        await waitCompleted(6);
+        expect(
+          journalLines(run).where((line) => line.contains('Not supported')),
+          hasLength(1),
+        );
+        expect(t.sessions.interaction(ref, form.request.id), isNull);
+
+        for (final (i, accepted) in [true, false].indexed) {
+          await t.sessions.send(
+            ref,
+            CommandId('mcp-url-$i'),
+            text: 'SCRIPT:eliciturl',
+          );
+          final page = await nextRequest(
+            (r) => r.kind.known == InteractionKind.form,
+          );
+          expect(
+            page.request.form!.fields.single.externalUrl,
+            'https://example.com/auth',
+          );
+          await t.sessions.answer(
+            ref,
+            page.request.id,
+            accepted
+                ? FormResponse(FormAnswers(const {}))
+                : ApprovalResponse('deny'),
+          );
+          await waitCompleted(7 + i);
+          expect(
+            responseLineFor(page.open.requestId),
+            elicitationLine(
+              page.open.requestId,
+              accepted ? 'accept' : 'decline',
+            ).trimRight(),
+          );
+        }
       });
 
       test(

@@ -595,6 +595,37 @@ void main() {
       );
     });
 
+    testWidgets('an emptied suggestion is not sent and a required switch left '
+        'off is an answer (#722)', (tester) async {
+      final request = _formRequest(
+        ref,
+        'mcp_form',
+        form: mcpFormSpec({
+          'required': ['ok'],
+          'properties': {
+            'age': {'type': 'integer', 'default': 30},
+            'name': {'type': 'string', 'default': 'Ann'},
+            'ok': {'type': 'boolean', 'title': 'O\u202Ek'},
+          },
+        })!,
+      );
+      await open([request]);
+      await pump(tester);
+      // Nothing hidden in its words.
+      expect(find.textContaining('\u202E'), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('form-field-age')),
+        '',
+      );
+      await settleFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('form-submit-mcp_form')));
+      await settleFrames(tester);
+      expect(handle.formReplies.single.$2.answers.toJson(), {
+        'name': 'Ann',
+        'ok': false,
+      });
+    });
+
     testWidgets('dismiss dispatches dismissForm (DELETE)', (tester) async {
       final spec = FormSpec(
         fields: [

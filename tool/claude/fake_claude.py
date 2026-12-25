@@ -1079,8 +1079,9 @@ class FakeSession:
         if request_id not in self.open_permissions or request_id in answered:
             return
         answered.add(request_id)
-        # The CLI echoes the client's permission answer to stdout.
-        self.emit_control(frame)
+        # The CLI echoes the client's answer to stdout, but not a refusal.
+        if envelope.get("subtype") != "error":
+            self.emit_control(frame)
         self.pending_answer = frame
 
     # ---- turns ------------------------------------------------------------
@@ -1127,6 +1128,8 @@ class FakeSession:
             self.run_mute()
         elif behavior in ("sh", "deny", "ask", "plan"):
             self.run_tool(command_uuid, behavior)
+        elif behavior in ("elicit", "elicitdeep", "eliciturl"):
+            self.run_elicitation(command_uuid, behavior)
         elif behavior in ("write", "edit"):
             self.run_file_tool(command_uuid, behavior)
         elif behavior in ("taskcreate", "taskupdate"):
@@ -1712,6 +1715,62 @@ class FakeSession:
                 if isinstance(command, str) and "echo made" in command:
                     content = "made"
             self.emit_user_tool_result(tool_use_id, content, is_error=False)
+        self.run_plain_text(command_uuid, status=True)
+
+    def run_elicitation(self, command_uuid: str, behavior: str) -> None:
+        """An MCP server asks for a form while its tool runs, as 2.1.358."""
+        tool_use_id = f"toolu_{uuid.uuid4().hex}"
+        request_id = new_id()
+        self.begin_model_call()
+        self.emit_assistant(
+            f"msg_{uuid.uuid4().hex}",
+            [
+                {
+                    "type": "tool_use",
+                    "id": tool_use_id,
+                    "name": "mcp__elicit__ask",
+                    "input": {},
+                }
+            ],
+        )
+        name: dict = {"type": "string", "title": "Name", "minLength": 2}
+        if behavior == "elicitdeep":
+            name = {"type": "object", "properties": {}}
+        request_frame = {
+            "type": "control_request",
+            "request_id": request_id,
+            "request": {
+                "subtype": "elicitation",
+                "mcp_server_name": "elicit",
+                "message": "Tell me about you",
+                "mode": "form",
+                "requested_schema": {
+                    "type": "object",
+                    "properties": {
+                        "name": name,
+                        "age": {"type": "integer", "default": 30},
+                    },
+                    "required": ["name"],
+                },
+                "property_order": ["name", "age"],
+            },
+        }
+        if behavior == "eliciturl":
+            request_frame["request"] = {
+                "subtype": "elicitation",
+                "mcp_server_name": "elicit",
+                "message": "Sign in please",
+                "mode": "url",
+                "url": "https://example.com/auth",
+                "elicitation_id": "e1",
+            }
+        self.emit_control(request_frame)
+        self.open_permissions[request_id] = request_frame
+        outcome = self.wait_for_answer(request_id)
+        self.open_permissions.pop(request_id, None)
+        envelope = outcome.get("response", {}) if isinstance(outcome, dict) else {}
+        body = envelope.get("response") or {"action": "cancel"}
+        self.emit_user_tool_result(tool_use_id, json.dumps(body), is_error=False)
         self.run_plain_text(command_uuid, status=True)
 
     def wait_for_answer(self, request_id: str):

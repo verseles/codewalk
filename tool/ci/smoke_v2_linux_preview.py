@@ -357,6 +357,11 @@ def smoke(archive_path, evidence):
             # Back at the top of this list App Logs sits below the fold (Provider
             # quotas, #558); 08-logs reached it by reveal and click. Provider quotas
             # sits near the top, so the check does not depend on the fold.
+            # A build older than the latest release (any branch, once another one
+            # is published) shows its notice on top, which moves the list down.
+            if locate(capture(window, snapshot), "Update available") is not None:
+                click(window, "Dismiss")
+                report["checks"].append("update-notice-dismissed")
             expect(window, ["Appearance", "Provider quotas"], "10-compact-list", absent=["Visual style"])
             click(window, "Appearance")
             expect(window, ["Dark", "Light"], "11-compact-appearance", absent=["App Logs", "Shortcuts", "Visual style", "Refined"])

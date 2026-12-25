@@ -399,39 +399,22 @@ CodexInteraction? _questions(
   );
 }
 
-/// A form or a link an MCP server asks for, in the part of JSON Schema that
-/// MCP allows: flat objects of simple values.
+/// A form or a link an MCP server asks for.
 CodexInteraction? _elicitation(
   InteractionId id,
   SessionRef session,
   Json params,
 ) {
-  final fields = <FormField>[];
-  switch (params['mode']) {
-    case 'url':
-      final url = Uri.tryParse(jsonText(params['url']) ?? '');
-      if (url == null || !{'http', 'https'}.contains(url.scheme)) return null;
-      fields.add(
-        FormField(
-          key: 'url',
-          kind: const OpenValue.known(FormFieldKind.externalLink),
-          externalUrl: url.toString(),
-        ),
-      );
-    case 'form' || 'openai/form' || 'openaiForm':
-      final schema = jsonObject(params['requestedSchema']);
-      final required = jsonList(schema?['required']);
-      for (final MapEntry(:key, :value)
-          in (jsonObject(schema?['properties']) ?? const {}).entries) {
-        final field = _schemaField(key, value, required.contains(key));
-        if (field == null) return null;
-        fields.add(field);
-      }
-    default:
-      return null;
-  }
+  final form = switch (params['mode']) {
+    'url' => mcpLinkSpec(params['url']),
+    'form' ||
+    'openai/form' ||
+    'openaiForm' => mcpFormSpec(params['requestedSchema']),
+    _ => null,
+  };
+  if (form == null) return null;
   final message = approvalText(jsonText(params['message']) ?? '', limit: 4000);
-  if (fields.isEmpty && message.text.isEmpty) return null;
+  if (form.fields.isEmpty && message.text.isEmpty) return null;
   // An MCP tool waiting for approval arrives as a form without fields, with
   // the call's arguments beside it.
   final meta = jsonObject(params['_meta']);
@@ -451,65 +434,17 @@ CodexInteraction? _elicitation(
               'input': ?input?.value,
               if (message.cut || (input?.cut ?? false)) 'partial': true,
             }),
-      form: FormSpec(fields: fields),
+      form: form,
       requiresInput: true,
     ),
     (response) => switch (response) {
-      FormResponse(:final answers) => {
+      FormResponse(:final answers) when form.validate(answers).isEmpty => {
         'action': 'accept',
-        'content': {
-          for (final field in fields)
-            if (field.kind.known != FormFieldKind.externalLink)
-              field.key: ?answers[field.key]?.toJson(),
-        },
+        'content': mcpFormContent(form, answers),
       },
       null => {'action': 'decline'},
       _ => null,
     },
-  );
-}
-
-FormField? _schemaField(String key, Object? value, bool required) {
-  final schema = jsonObject(value);
-  if (schema == null) return null;
-  final choices = jsonList(schema['enum']).whereType<String>().toList();
-  final titled = <String, String>{
-    for (final one in [
-      ...jsonObjects(schema['oneOf']),
-      ...jsonObjects(jsonObject(schema['items'])?['anyOf']),
-    ])
-      if (one case {'const': final String word} when word.isNotEmpty)
-        word: jsonText(one['title']) ?? word,
-  };
-  final many = jsonList(
-    jsonObject(schema['items'])?['enum'],
-  ).whereType<String>().toList();
-  final Map<String, String> options = titled.isNotEmpty
-      ? titled
-      : {for (final value in choices.isEmpty ? many : choices) value: value};
-  final kind = switch (schema['type']) {
-    'array' when options.isNotEmpty => FormFieldKind.multiSelect,
-    'string' || null when options.isNotEmpty => FormFieldKind.singleSelect,
-    'string' => FormFieldKind.string,
-    'number' => FormFieldKind.number,
-    'integer' => FormFieldKind.integer,
-    'boolean' => FormFieldKind.boolean,
-    _ => null,
-  };
-  if (kind == null) return null;
-  return FormField(
-    key: key,
-    kind: OpenValue.known(kind),
-    title: safeText(jsonText(schema['title']) ?? key, 500),
-    description: switch (jsonText(schema['description'])) {
-      final text? => safeText(text, 2000),
-      _ => null,
-    },
-    required: required,
-    options: [
-      for (final MapEntry(:key, :value) in options.entries)
-        FormOption(value: key, label: safeText(value, 500)),
-    ],
   );
 }
 

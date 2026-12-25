@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -129,8 +130,15 @@ class _SessionFormCardState extends State<SessionFormCard> {
     for (final field in spec.fields) {
       final val = field.kind.known == FormFieldKind.multiSelect
           ? _multiAnswer(field, draft)
-          : draft[field.key] ?? _defaultRaw(field);
-      if (val != null) {
+          : draft[field.key] ??
+                _defaultRaw(field) ??
+                // The switch shows off, and that is an answer.
+                (field.required && field.kind.known == FormFieldKind.boolean
+                    ? false
+                    : null);
+      final emptied =
+          draft[field.key] == '' && !field.options.any((o) => o.value == '');
+      if (val != null && !emptied) {
         final answer = _rawToAnswer(field, val);
         if (answer != null) {
           rawAnswers[field.key] = answer;
@@ -158,6 +166,42 @@ class _SessionFormCardState extends State<SessionFormCard> {
     owner: _child,
   );
 
+  /// The draft of a field emptied by hand: it no longer has what the form
+  /// suggested.
+  Object? _emptied(FormField field) => _defaultRaw(field) == null ? null : '';
+
+  static String _shown(String text) =>
+      requestText(text, prose: true, redact: false);
+
+  /// [field] with nothing hidden in its words, as in the title.
+  static FormField _legible(FormField field) {
+    String? told(String? text) => text == null ? null : _shown(text);
+    return FormField(
+      key: field.key,
+      kind: field.kind,
+      title: field.kind.known == FormFieldKind.externalLink
+          ? told(field.title)
+          : _shown(field.title ?? field.key),
+      description: told(field.description),
+      required: field.required,
+      hidden: field.hidden,
+      acceptsCustom: field.acceptsCustom,
+      options: [
+        for (final option in field.options)
+          FormOption(
+            value: option.value,
+            label: _shown(option.label),
+            description: told(option.description),
+          ),
+      ],
+      condition: field.condition,
+      defaultAnswer: field.defaultAnswer,
+      metadata: field.metadata,
+      constraints: field.constraints,
+      externalUrl: field.externalUrl,
+    );
+  }
+
   /// Draft key of the answer typed beside a multi select's options. Field
   /// keys are plain text, so none can be the same.
   static String _customKey(FormField field) => '${field.key}\u0000custom';
@@ -168,7 +212,9 @@ class _SessionFormCardState extends State<SessionFormCard> {
     final typed = text.trim();
     if (typed.isEmpty) return null;
     for (final option in field.options) {
-      if (option.value == typed || option.label.trim() == typed) {
+      if (option.value == typed ||
+          option.label.trim() == typed ||
+          _shown(option.label).trim() == typed) {
         return option.value;
       }
     }
@@ -428,7 +474,13 @@ class _SessionFormCardState extends State<SessionFormCard> {
                 if (field.isActive(activeAnswers) && !field.hidden)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: _buildField(context, field, draft, enabled, l10n),
+                    child: _buildField(
+                      context,
+                      _legible(field),
+                      draft,
+                      enabled,
+                      l10n,
+                    ),
                   ),
             ],
             if (details != null)
@@ -467,7 +519,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
   /// Picks [value] alone, or nothing, in place of any typed answer.
   void _pickOne(FormField field, String? value) {
     _controllers[_customKey(field)]?.clear();
-    _setDraft(field.key, value);
+    _setDraft(field.key, value ?? _emptied(field));
   }
 
   /// [input] below its title and description, which wrap there; as the field's
@@ -548,7 +600,10 @@ class _SessionFormCardState extends State<SessionFormCard> {
             predefined ? '' : current ?? '',
             enabled,
             l10n,
-            (text) => _setDraft(field.key, _typedAnswer(field, text)),
+            (text) => _setDraft(
+              field.key,
+              _typedAnswer(field, text) ?? _emptied(field),
+            ),
           ),
         if (errorText != null) ...[
           const SizedBox(height: 4),
@@ -619,7 +674,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
               widget.live.setFormFieldDraft(
                 widget.request.id,
                 field.key,
-                val.isEmpty ? null : val,
+                val.isEmpty ? _emptied(field) : val,
                 owner: _child,
               );
             },
@@ -648,7 +703,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
               widget.live.setFormFieldDraft(
                 widget.request.id,
                 field.key,
-                val.isEmpty ? null : val,
+                val.isEmpty ? _emptied(field) : val,
                 owner: _child,
               );
             },
@@ -696,7 +751,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
               widget.live.setFormFieldDraft(
                 widget.request.id,
                 field.key,
-                val.isEmpty ? null : val,
+                val.isEmpty ? _emptied(field) : val,
                 owner: _child,
               );
             },
@@ -731,7 +786,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
                 widget.live.setFormFieldDraft(
                   widget.request.id,
                   field.key,
-                  null,
+                  _emptied(field),
                   owner: _child,
                 );
                 return;
@@ -842,18 +897,34 @@ class _SessionFormCardState extends State<SessionFormCard> {
 
       case FormFieldKind.externalLink:
         final url = field.externalUrl;
-        return OutlinedButton.icon(
+        final page = url == null ? null : Uri.tryParse(url);
+        final open = OutlinedButton.icon(
           key: ValueKey('form-field-${field.key}'),
           icon: const Icon(Symbols.open_in_new),
           label: Text(field.title ?? l10n.liveFormOpenLink),
-          onPressed: url != null
-              ? () async {
-                  final uri = Uri.tryParse(url);
-                  if (uri != null) {
-                    await launchUrl(uri);
-                  }
-                }
+          onPressed:
+              page != null &&
+                  page.host.isNotEmpty &&
+                  page.userInfo.isEmpty &&
+                  (page.isScheme('https') || page.isScheme('http'))
+              ? () => unawaited(launchUrl(page))
               : null,
+        );
+        // Where it leads is seen before it is opened.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            open,
+            if (url != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _shown(url),
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
         );
 
       case null:

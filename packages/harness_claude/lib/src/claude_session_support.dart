@@ -275,6 +275,20 @@ String? claudeAnswerLine(
 ) {
   final id = request.requestId;
   if (response == null) return null;
+  if (request.elicitation case final form?) {
+    return switch (response) {
+      FormResponse(:final answers) when form.validate(answers).isEmpty =>
+        elicitationLine(
+          id,
+          'accept',
+          content: request.request['mode'] == 'url'
+              ? null
+              : mcpFormContent(form, answers),
+        ),
+      ApprovalResponse(choiceId: 'deny') => elicitationLine(id, 'decline'),
+      _ => null,
+    };
+  }
   if (request.toolName == 'AskUserQuestion') {
     if (response is FormResponse) {
       return answerQuestionLine(id, request.input, response.answers.toJson());
@@ -317,8 +331,7 @@ bool claudeIsIdleTail(String tail, int outSize, int tailBytes) {
     if (line.isEmpty) continue;
     final frame = ClaudeFrame.parse(line);
     if (frame is ControlAnswer) {
-      final body = frame.body;
-      if (body['behavior'] != 'allow' && body['behavior'] != 'deny') {
+      if (!frame.answersRequest) {
         // Answers to usage, model, mode and initialize requests do not make
         // an idle run busy.
         continue;
@@ -344,8 +357,7 @@ bool claudeIsIdleTail(String tail, int outSize, int tailBytes) {
     } else if (frame is ControlCancel) {
       open.remove(frame.requestId);
     } else if (frame is ControlAnswer) {
-      final body = frame.body;
-      if (body['behavior'] == 'allow' || body['behavior'] == 'deny') {
+      if (frame.answersRequest) {
         open.remove(frame.requestId);
       }
     }

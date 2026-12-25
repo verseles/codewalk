@@ -5,6 +5,7 @@ import 'claude_protocol.dart';
 
 bool autoApprovable(PermissionRequest request) =>
     !request.requiresUserInteraction &&
+    request.elicitation == null &&
     request.toolName != 'AskUserQuestion' &&
     request.toolName != 'ExitPlanMode';
 
@@ -20,6 +21,26 @@ InteractionRequest claudeInteraction(
   DomainOwner owner, {
   String? plan,
 }) {
+  if (request.elicitation case final form?) {
+    final message = approvalText(
+      nonempty(request.request['message']) ?? '',
+      limit: 4000,
+    );
+    final server = nonempty(request.request['mcp_server_name']);
+    return InteractionRequest(
+      id: InteractionId(request.requestId),
+      owner: owner,
+      kind: const OpenValue.known(InteractionKind.form),
+      // The person sees which server asks before telling it anything.
+      title: [
+        if (server != null) approvalText(server, limit: 200).text,
+        if (message.text.isNotEmpty) message.text,
+      ].join(': '),
+      subject: message.cut ? CanonicalValue({'partial': true}) : null,
+      form: form,
+      requiresInput: true,
+    );
+  }
   final kind = switch (request.toolName) {
     'AskUserQuestion' => InteractionKind.form,
     'ExitPlanMode' => InteractionKind.planApproval,
@@ -150,6 +171,18 @@ List<FormOption> _options(Object? raw) {
 }
 
 InteractionResponse? claudeResponse(ControlAnswer frame, FormSpec? form) {
+  switch (frame.body['action']) {
+    case 'accept':
+      final content = object(frame.body['content']);
+      return FormResponse(
+        FormAnswers({
+          for (final field in form?.fields ?? const <FormField>[])
+            field.key: ?_told(field, content[field.key]),
+        }),
+      );
+    case 'decline' || 'cancel':
+      return ApprovalResponse('deny');
+  }
   switch (frame.body['behavior']) {
     case 'deny':
       final note = nonempty(frame.body['message']);
@@ -174,6 +207,19 @@ InteractionResponse? claudeResponse(ControlAnswer frame, FormSpec? form) {
       return null;
   }
 }
+
+/// What an MCP server was told for [field].
+FormAnswer? _told(FormField field, Object? value) =>
+    switch ((field.kind.known, value)) {
+      (FormFieldKind.string, final String text) => StringAnswer(text),
+      (FormFieldKind.singleSelect, final String one) => SingleSelectAnswer(one),
+      (FormFieldKind.boolean, final bool on) => BooleanAnswer(on),
+      (FormFieldKind.integer, final int number) => IntegerAnswer(number),
+      (FormFieldKind.number, final num number) => NumberAnswer(number),
+      (FormFieldKind.multiSelect, final List<Object?> some) =>
+        MultiSelectAnswer(some.whereType<String>()),
+      _ => null,
+    };
 
 FormAnswer? _answer(FormField field, Object? value) {
   if (field.kind.known != FormFieldKind.multiSelect) {
