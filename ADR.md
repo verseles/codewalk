@@ -4600,7 +4600,7 @@ Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix
 - **Task tools.** The launch environment adds `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` so the CLI's TaskCreate/TaskUpdate tools feed the conversation's task list (TodoWrite is unavailable in `-p`).
 - **Detaching.** Whether logind kills user processes is read from logind's Manager property `KillUserProcesses` (`loginctl show-user` has no such property). Runs started with `systemd-run --user` receive the SSH session's `CLAUDE_CONFIG_DIR`, `PATH`, `ANTHROPIC_*` and `CLAUDE_CODE_*` variables and proxy settings, so they use the configuration and login the probe saw.
 - **Usage.** Limits stay hidden until Claude Code is seen emitting a rate-limit event (against the mock a 429 produced only `api_retry`); cost is an estimate, the per-turn change of the CLI's cumulative `total_cost_usd`.
-- **Undo.** Undo restores files only (rewind of files); the conversation stays and there is no redo. The app first confirms that only files are restored and sends nothing without that confirmation.
+- **Undo.** Superseded by the 2026-12-25 amendment (#724). Undo restored files only (rewind of files); the conversation stayed and there was no redo.
 
 **Amendment (2026-12-19, owner decision).** Decision 6 is amended in place and reads as current truth; the rest stands.
 
@@ -4624,6 +4624,8 @@ Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix
 - **Lock owner.** Creating the lock folder no longer proves ownership: the `mkdir` of uutils (Ubuntu's coreutils since 25.10) looks first and takes a lost race for success, so two processes could both hold the lock. The launch, write and transcript-change scripts share the rule. Code: `claim` in `packages/harness_claude/lib/src/claude_scripts.dart`.
 
 **Amendment (2026-12-25, owner decision, #719).** The approvals decision is amended in place and reads as current truth; the rest stands. With Allow all on, runs use Claude Code's `bypassPermissions` mode, so nothing is asked with the app closed or by sub-agents, and its Auto-mode classifier no longer reviews actions. Rationale: the owner wants the switch to mean that nothing is asked. Risk: a prompt injection or a mistake acts unchecked, as with `--dangerously-skip-permissions`; the switch, the Plan mode and the refusal for root and by managed settings remain. Rollback: `ClaudeSessions.skipPermissions` returning false restores the app's own answers.
+
+**Amendment (2026-12-25, #724).** The Undo bullet of the 2026-12-18 amendment is superseded; the rest stands. Undo restores the files and takes the message, with what follows it, out of the conversation; Redo returns the conversation, not the files, until the next message. The app first confirms it, and does nothing without that confirmation. The cut is kept only in the app: the next message relaunches the run with `--resume-session-at`, so CodeWalk never edits the transcript, where Claude Code keeps the old branch. Rationale: a conversation that still holds what was undone misleads the agent, and OpenCode and Codex already cut it. Alternatives: a copy of the conversation up to the message (a second conversation for each undo) and rewriting the transcript (it belongs to Claude Code). Risk: the option is documented for the Agent SDK only; if it goes, the launch fails and the message is reported as not sent. Rollback: `ClaudeTurnPort` without the cut restores the files alone, as before. Code: `packages/harness_claude/lib/src/claude_session_cut.dart`.
 
 ### Context
 

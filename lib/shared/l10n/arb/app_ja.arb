@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "ここから元に戻しますか？",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "このメッセージ以降に変更されたファイルは変更前の状態に戻り、やり直しはできません。会話も戻ります。次のメッセージを送るまでは「やり直す」で会話を復元できます。",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "元に戻す",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "ファイルを復元しますか？",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

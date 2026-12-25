@@ -5248,6 +5248,16 @@ class V2LocalizationsIt extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'Annullare da qui?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'I file modificati da questo messaggio e dai successivi tornano com’erano prima, e questo non si può ripristinare. Anche la conversazione torna indietro: Ripristina la riporta finché non invii il prossimo messaggio.';
+
+  @override
+  String get turnRewindBothConfirm => 'Annulla da qui';
+
+  @override
   String get turnRewindFilesTitle => 'Ripristinare i file?';
 
   @override

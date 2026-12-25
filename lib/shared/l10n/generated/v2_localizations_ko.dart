@@ -4938,6 +4938,16 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => '여기부터 실행 취소할까요?';
+
+  @override
+  String get turnRewindBothMessage =>
+      '이 메시지와 이후 메시지가 변경한 파일은 그 이전 상태로 돌아가며, 다시 실행할 수 없습니다. 대화도 돌아갑니다. 다음 메시지를 보내기 전까지는 다시 실행으로 대화를 되돌릴 수 있습니다.';
+
+  @override
+  String get turnRewindBothConfirm => '실행 취소';
+
+  @override
   String get turnRewindFilesTitle => '파일을 복원하시겠습니까?';
 
   @override

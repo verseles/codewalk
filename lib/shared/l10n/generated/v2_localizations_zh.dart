@@ -4858,6 +4858,16 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => '从这里撤销？';
+
+  @override
+  String get turnRewindBothMessage =>
+      '此消息及后续消息更改的文件会恢复到之前的状态，且无法重做。对话也会回退：在发送下一条消息之前，可用“重做”恢复对话。';
+
+  @override
+  String get turnRewindBothConfirm => '撤销';
+
+  @override
   String get turnRewindFilesTitle => '恢复文件？';
 
   @override

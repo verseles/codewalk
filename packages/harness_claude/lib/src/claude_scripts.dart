@@ -159,8 +159,9 @@ printf '}\n'
 ///
 /// Arguments: claude path, session uuid, run uuid, `session-id` or `resume`,
 /// permission mode, model (empty: none), effort (empty: none), agent (empty:
-/// none), project directory, and `skip` to run without permission prompts,
-/// which plan mode and root keep.
+/// none), project directory, `skip` to run without permission prompts, which
+/// plan mode and root keep, and the transcript entry to resume at (empty: the
+/// last), which leaves what follows it out of the conversation.
 ///
 /// `claude` works in the user's project, so it runs with the umask this was
 /// called with (#648); what CodeWalk keeps stays private. A systemd unit has
@@ -182,6 +183,7 @@ effort=$7
 agent=$8
 project=$9
 skip=${10-}
+at=${11-}
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 
 is_uuid() {
@@ -233,6 +235,7 @@ case "$claude" in
 esac
 is_uuid "$session" || { echo 'session must be a uuid' >&2; exit 64; }
 is_uuid "$run" || { echo 'run must be a uuid' >&2; exit 64; }
+[ -z "$at" ] || is_uuid "$at" || { echo 'resume point must be a uuid' >&2; exit 64; }
 case "$flag" in
   session-id|resume) ;;
   *) echo 'invalid session flag' >&2; exit 64 ;;
@@ -458,6 +461,7 @@ if [ "$flag" = session-id ]; then
   set -- "$@" --session-id "$session"
 else
   set -- "$@" --resume "$session"
+  [ -z "$at" ] || set -- "$@" --resume-session-at "$at"
 fi
 # Lets the app's Allow all be turned on later in a live run.
 if [ "$skippable" = yes ]; then

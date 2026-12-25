@@ -40,13 +40,20 @@ Future<bool> confirmReplaceDraftDialog(BuildContext context) async {
 }
 
 /// Shows the confirmation dialog before restoring files with the conversation left as it is.
-Future<bool> confirmRewindFilesDialog(BuildContext context) async {
+Future<bool> confirmRewindFilesDialog(
+  BuildContext context, {
+  bool conversation = false,
+}) async {
   final l = context.v2L10n;
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(l.turnRewindFilesTitle),
-      content: Text(l.turnRewindFilesMessage),
+      title: Text(
+        conversation ? l.turnRewindBothTitle : l.turnRewindFilesTitle,
+      ),
+      content: Text(
+        conversation ? l.turnRewindBothMessage : l.turnRewindFilesMessage,
+      ),
       actions: [
         TextButton(
           key: const ValueKey('turn-rewind-files-cancel'),
@@ -56,7 +63,9 @@ Future<bool> confirmRewindFilesDialog(BuildContext context) async {
         TextButton(
           key: const ValueKey('turn-rewind-files-confirm'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l.turnRewindFilesConfirm),
+          child: Text(
+            conversation ? l.turnRewindBothConfirm : l.turnRewindFilesConfirm,
+          ),
         ),
       ],
     ),
@@ -255,13 +264,17 @@ class SessionTurnController extends ChangeNotifier
     final initialRevision = _revision;
     final currentDraft = live.draft.text;
     final filesOnly = port.state.filesOnly;
+    final cuts =
+        !filesOnly ||
+        port is shared.SessionFilesUndo &&
+            (port as shared.SessionFilesUndo).cutsConversation(target.id);
     if (filesOnly) {
       final confirmFn = confirm;
       final bool confirmed;
       if (confirmFn != null) {
         confirmed = await confirmFn();
       } else if (context != null && context.mounted) {
-        confirmed = await confirmRewindFilesDialog(context);
+        confirmed = await confirmRewindFilesDialog(context, conversation: cuts);
       } else {
         // Restoring files needs explicit consent; without UI or callback,
         // fail closed and send no rewind.
@@ -270,7 +283,8 @@ class SessionTurnController extends ChangeNotifier
       if (!confirmed || _disposed) {
         return const shared.SessionTurnResult();
       }
-    } else {
+    }
+    if (cuts) {
       final isUntouched = hasUntouchedRestoredText;
       final needsConfirm =
           currentDraft.trim().isNotEmpty &&
@@ -295,8 +309,10 @@ class SessionTurnController extends ChangeNotifier
 
     final result = await port.stage(target.id, id: _commandIds());
     if (result.applied && !_disposed) {
-      if (!filesOnly) _forgetInstruction(target);
-      if (!filesOnly && _revision == initialRevision) {
+      final cut =
+          !filesOnly || cuts && port.state.revert?.boundary == target.id;
+      if (cut) _forgetInstruction(target);
+      if (cut && _revision == initialRevision) {
         // A harness may cut more than the message: all of it comes back.
         _setRestoredDraft(result.restored?.text ?? target.text);
       }

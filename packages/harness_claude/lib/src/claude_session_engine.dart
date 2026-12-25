@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -10,13 +9,14 @@ import 'claude_history_pages.dart';
 import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_protocol.dart';
+import 'claude_run_reads.dart';
 import 'claude_runs.dart';
 import 'claude_session_plans.dart';
-import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_unattended.dart';
 import 'claude_scripts.dart' show isClaudeToken;
 import 'claude_session_core.dart';
+import 'claude_session_cut.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_owners.dart';
 
@@ -74,6 +74,11 @@ mixin ClaudeSessionEngine {
   void rememberInput(ClaudeWatch watch, String line);
   void failPendingControls(ClaudeWatch watch);
   List<SessionRef> orderedWatches();
+  bool cutOwed(SessionRef ref, ClaudeRun run);
+  Future<String?> resumePoint(SessionRef ref, ClaudeWatch watch);
+  void noteCutRun(SessionRef ref, ClaudeRun run);
+  void showCut(SessionRef ref);
+  ClaudeCut? beginCut(SessionRef ref);
 
   Future<CommandReceipt> controlRequest(
     SessionRef ref,
@@ -264,6 +269,7 @@ mixin ClaudeSessionEngine {
         failPendingControls(watch);
         watch.events = ClaudeEvents(
           session: ref,
+          resident: () => store.peek(ref)?.timeline,
           version: version,
           previousCostUsd: !firstRun && ownInfo != null && ownInfo.outSize > 0
               ? null
@@ -310,6 +316,7 @@ mixin ClaudeSessionEngine {
       }
       if (isCurrentWatch(ref, watch) && watch.generation == gen) {
         endWaitingPlans(ref, watch);
+        showCut(ref);
         watch.phase = ClaudeWatchPhase.live;
         mark(ref);
         if (runChanged && !launching) scheduleOwnershipRefresh(ref, watch);
@@ -898,7 +905,10 @@ mixin ClaudeSessionEngine {
           }
           return existing;
         }
-        if (relaunchIfNeeded && (watch.relaunchPending || watch.effortOwed)) {
+        if (relaunchIfNeeded &&
+            (watch.relaunchPending ||
+                watch.effortOwed ||
+                cutOwed(ref, existing))) {
           final idleInSize = await idleRunInSize(existing, status.state!);
           if (idleInSize != null) {
             final stopped = await stopForRelaunch(
@@ -1033,11 +1043,13 @@ mixin ClaudeSessionEngine {
       ..ownerReadDropped = false
       ..ownerSeenInLaunch = false;
     try {
+      final resumeAt = await resumePoint(ref, watch);
       launched = await runs.launch(
         claudePath: claudePath,
         sessionId: ref.nativeId,
         runId: claudeNewId(),
         resume: true,
+        resumeAt: resumeAt,
         permissionMode: chosen.permissionMode ?? 'default',
         skipPermissions: skips,
         model: claudeLaunchModel(chosen.modelId),
@@ -1069,6 +1081,7 @@ mixin ClaudeSessionEngine {
       }
       if (other == null) {
         _placeRun(ref, watch, launched);
+        noteCutRun(ref, launched);
         // Chosen while it started, too late for this launch.
         final now = watch.selection;
         watch
@@ -1122,6 +1135,7 @@ mixin ClaudeSessionEngine {
     failPendingControls(watch);
     watch.events = ClaudeEvents(
       session: ref,
+      resident: () => store.peek(ref)?.timeline,
       version: version,
       rememberImage: rememberImage,
       plan: store.peek(ref)?.plan,
@@ -1201,7 +1215,7 @@ mixin ClaudeSessionEngine {
 
   Future<int?> idleRunInSize(ClaudeRun run, ClaudeRunState state) async {
     if (!state.alive) return null;
-    final tailText = await tail(run.runDir);
+    final tailText = await runs.tail(run.runDir);
     if (!claudeIsIdleTail(tailText, state.outSize, idleTailBytes)) return null;
     final fresh = await safeState(run);
     if (!fresh.alive) return null;
@@ -1228,47 +1242,6 @@ mixin ClaudeSessionEngine {
       return ClaudeRunStatus.known(await run.state());
     } on Object {
       return const ClaudeRunStatus.unknown();
-    }
-  }
-
-  Future<String> tail(String runDir) async {
-    try {
-      final result = await runs.shell.run(claudeTailScript, [
-        runDir,
-        '$idleTailBytes',
-      ]);
-      return result.exitCode == 0 ? result.stdoutText : '';
-    } on Object {
-      return '';
-    }
-  }
-
-  Future<bool> isOlderThan(String runDir, Duration limit) async {
-    final minutes = limit <= Duration.zero
-        ? 0
-        : max(1, (limit.inSeconds / 60).ceil());
-    try {
-      final result = await runs.shell.run(claudeOutOlderScript, [
-        runDir,
-        '$minutes',
-      ]);
-      if (result.exitCode != 0) return false;
-      final decoded = jsonDecode(result.stdoutText.trim());
-      return decoded is Map && decoded['old'] == true;
-    } on Object {
-      return false;
-    }
-  }
-
-  Future<bool> runHasUuid(ClaudeRun run, String uuid) async {
-    try {
-      final result = await runs.shell.run(claudeLogHasScript, [
-        run.runDir,
-        uuid,
-      ]);
-      return result.exitCode == 0;
-    } on Object {
-      return false;
     }
   }
 
@@ -1307,7 +1280,7 @@ mixin ClaudeSessionEngine {
       final status = await safeState(currentRun);
       if (!status.known) continue;
       if (!status.alive) {
-        if (await runHasUuid(currentRun, uuid) ||
+        if (await runs.hasUuid(currentRun, uuid) ||
             await historyHasUuid(ref, uuid)) {
           return ClaudeSendOutcome.written;
         }
@@ -1317,8 +1290,11 @@ mixin ClaudeSessionEngine {
         }
         final next = await ensureRun(ref, watch);
         if (next == null) return ClaudeSendOutcome.dead;
-        if (!await settlePermissions(ref)) return ClaudeSendOutcome.dead;
+        if (!await settlePermissions(ref) || cutOwed(ref, next)) {
+          return ClaudeSendOutcome.dead;
+        }
         currentRun = next;
+        beginCut(ref);
         rememberInput(watch, line);
         outcome = await currentRun.sendLine(line);
         continue;
@@ -1398,6 +1374,7 @@ mixin ClaudeSessionEngine {
     failPendingControls(watch);
     watch.events = ClaudeEvents(
       session: ref,
+      resident: () => store.peek(ref)?.timeline,
       version: version,
       rememberImage: rememberImage,
       plan: store.peek(ref)?.plan,

@@ -1,0 +1,47 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'claude_runs.dart';
+import 'claude_session_scripts.dart';
+import 'claude_session_support.dart';
+
+/// Small reads of the runs' files; one that fails tells nothing.
+extension ClaudeRunReads on ClaudeRuns {
+  Future<String> tail(String runDir) async {
+    try {
+      final result = await shell.run(claudeTailScript, [
+        runDir,
+        '$idleTailBytes',
+      ]);
+      return result.exitCode == 0 ? result.stdoutText : '';
+    } on Object {
+      return '';
+    }
+  }
+
+  Future<bool> isOlderThan(String runDir, Duration limit) async {
+    final minutes = limit <= Duration.zero
+        ? 0
+        : max(1, (limit.inSeconds / 60).ceil());
+    try {
+      final result = await shell.run(claudeOutOlderScript, [
+        runDir,
+        '$minutes',
+      ]);
+      if (result.exitCode != 0) return false;
+      final decoded = jsonDecode(result.stdoutText.trim());
+      return decoded is Map && decoded['old'] == true;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<bool> hasUuid(ClaudeRun run, String uuid) async {
+    try {
+      final result = await shell.run(claudeLogHasScript, [run.runDir, uuid]);
+      return result.exitCode == 0;
+    } on Object {
+      return false;
+    }
+  }
+}

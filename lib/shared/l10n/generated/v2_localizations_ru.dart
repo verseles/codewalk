@@ -5207,6 +5207,16 @@ class V2LocalizationsRu extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'Отменить с этого места?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'Файлы, изменённые этим сообщением и последующими, вернутся к прежнему виду, и повторить это нельзя. Разговор тоже вернётся назад: «Повторить» восстановит его, пока вы не отправите следующее сообщение.';
+
+  @override
+  String get turnRewindBothConfirm => 'Отменить';
+
+  @override
   String get turnRewindFilesTitle => 'Восстановить файлы?';
 
   @override

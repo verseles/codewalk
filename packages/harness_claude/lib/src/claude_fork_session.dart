@@ -257,6 +257,7 @@ mixin ClaudeSessionFork {
         ..runPid = null
         ..events = ClaudeEvents(
           session: ref,
+          resident: () => store.peek(ref)?.timeline,
           version: version,
           rememberImage: rememberImage,
           plan: page?.plan,

@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "Отменить с этого места?",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "Файлы, изменённые этим сообщением и последующими, вернутся к прежнему виду, и повторить это нельзя. Разговор тоже вернётся назад: «Повторить» восстановит его, пока вы не отправите следующее сообщение.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "Отменить",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "Восстановить файлы?",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

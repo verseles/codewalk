@@ -7,6 +7,7 @@ import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_session_core.dart';
+import 'claude_session_cut.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
 import 'claude_session_unattended.dart';
@@ -38,6 +39,7 @@ final class ClaudeSessions {
     bool startTimers = true,
     bool Function(SessionRef ref)? skipPermissions,
     void Function(RateLimitEvent event)? onLimits,
+    Map<SessionRef, ClaudeCut>? cuts,
   }) : _core = ClaudeSessionsCore(
          runs: runs,
          harness: harness,
@@ -62,7 +64,8 @@ final class ClaudeSessions {
        ) {
     _core
       ..skipPermissions = skipPermissions
-      ..onLimits = onLimits;
+      ..onLimits = onLimits
+      ..cuts = cuts ?? {};
   }
 
   final ClaudeSessionsCore _core;
@@ -136,6 +139,15 @@ final class ClaudeSessions {
   /// The file the background command [id] of [ref] prints to, when told.
   String? taskOutput(SessionRef ref, String id) =>
       _core.watches[ref]?.taskOutput(id);
+
+  /// Taking prompts back out of the conversation (#724): where [boundary] and
+  /// what follows would be cut, leaving that to the next prompt, and not.
+  Future<ClaudeCutPoint?> findCut(SessionRef ref, ItemId boundary) =>
+      _core.findCut(ref, boundary);
+  Future<bool> stageCut(SessionRef ref, ClaudeCutPoint point) =>
+      _core.stageCut(ref, point);
+  Future<bool> dropCut(SessionRef ref) => _core.dropCut(ref);
+  bool isSending(SessionRef ref) => _core.isSending(ref);
 
   /// Whether the choices of [ref] still wait for its next launch.
   bool relaunchPending(SessionRef ref) => switch (_core.watches[ref]) {
@@ -217,7 +229,22 @@ final class ClaudeSessions {
     String text = '',
     Iterable<ClaudeImage> images = const [],
     ClaudePriority? priority,
-  }) => _core.send(ref, id, text: text, images: images, priority: priority);
+  }) async {
+    final receipt = await _core.whileSending(
+      ref,
+      () => _core.send(ref, id, text: text, images: images, priority: priority),
+    );
+    final said = _core.takeMoved(ref);
+    if (said == null || receipt.state.known == ReceiptState.accepted) {
+      return receipt;
+    }
+    // A prompt whose first answer was lost is what the conversation went on
+    // with.
+    final uuid = claudeMessageUuid(id);
+    return said.contains(uuid)
+        ? claudeAccepted(id, ref, nativeRef: uuid)
+        : claudeUnavailable(id, ref, 'session.send', 'conversationMoved');
+  }
 
   Future<CommandReceipt> cancelQueued(
     SessionRef ref,

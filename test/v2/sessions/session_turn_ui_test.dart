@@ -757,6 +757,21 @@ void main() {
           find.byKey(const ValueKey('workspace-pinned-redoAll')),
           findsNothing,
         );
+        // Undo also took a message out of the conversation (#724).
+        port.state = const SessionTurnState(
+          filesOnly: true,
+          revert: RevertState(kind: OpenValue.known(RevertKind.staged)),
+        );
+        preferences.setAppBarPinned(WorkspacePinnedAction.redoAll, false);
+        await tester.pump();
+        expect(
+          find.byKey(
+            ValueKey(
+              width < 600 ? 'workspace-pinned-redoNext' : 'turn-menu-redo-next',
+            ),
+          ),
+          findsOneWidget,
+        );
       },
     );
   }

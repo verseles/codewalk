@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "Ab hier rückgängig machen?",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "Dateien, die diese und spätere Nachrichten geändert haben, werden auf den Stand davor gebracht; das lässt sich nicht wiederholen. Auch die Unterhaltung geht zurück: Wiederholen holt sie zurück, bis du die nächste Nachricht sendest.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "Rückgängig machen",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "Dateien wiederherstellen?",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

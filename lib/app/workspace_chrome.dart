@@ -248,7 +248,9 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   static bool _hidesRedo(SessionLiveController? live) {
     if (live == null) return false;
     final state = live.turn.port?.state;
-    return state == null || state.filesOnly || !state.redoSupported;
+    return state == null ||
+        !state.redoSupported ||
+        state.filesOnly && !state.staged;
   }
 
   /// The menu's rows, so a dragged one knows where the others are and keeps

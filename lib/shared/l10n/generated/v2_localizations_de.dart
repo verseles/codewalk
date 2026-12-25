@@ -5266,6 +5266,16 @@ class V2LocalizationsDe extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'Ab hier rückgängig machen?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'Dateien, die diese und spätere Nachrichten geändert haben, werden auf den Stand davor gebracht; das lässt sich nicht wiederholen. Auch die Unterhaltung geht zurück: Wiederholen holt sie zurück, bis du die nächste Nachricht sendest.';
+
+  @override
+  String get turnRewindBothConfirm => 'Rückgängig machen';
+
+  @override
   String get turnRewindFilesTitle => 'Dateien wiederherstellen?';
 
   @override

@@ -21,6 +21,7 @@ export 'src/claude_probe.dart';
 export 'src/claude_protocol.dart';
 export 'src/claude_runs.dart';
 export 'src/claude_scripts.dart';
+export 'src/claude_session_cut.dart' show ClaudeCut, ClaudeCutPoint;
 export 'src/claude_session_support.dart';
 export 'src/claude_sessions.dart';
 export 'src/claude_shell.dart';

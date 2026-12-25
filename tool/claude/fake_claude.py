@@ -145,6 +145,7 @@ def parse_stream_args(args: list[str]) -> dict:
         "permission_mode": "default",
         "session_id": None,
         "resume": None,
+        "resume_at": None,
         "model": None,
         "effort": None,
         "agent": None,
@@ -179,6 +180,9 @@ def parse_stream_args(args: list[str]) -> dict:
         elif arg == "--resume" and i + 1 < len(args):
             i += 1
             opts["resume"] = args[i]
+        elif arg == "--resume-session-at" and i + 1 < len(args):
+            i += 1
+            opts["resume_at"] = args[i]
         elif arg == "--model" and i + 1 < len(args):
             i += 1
             opts["model"] = args[i]
@@ -299,6 +303,13 @@ class FakeSession:
         self.checkpoints: dict[str, tuple[str, bytes | None]] = {}
         if opts.get("resume"):
             self.load_transcript()
+        if opts.get("resume_at"):
+            if opts["resume_at"] not in self.seen:
+                sys.stderr.write(
+                    f"No message found with message.uuid of: {opts['resume_at']}\n"
+                )
+                raise SystemExit(1)
+            self.last_transcript_uuid = opts["resume_at"]
 
     # ---- output -----------------------------------------------------------
 

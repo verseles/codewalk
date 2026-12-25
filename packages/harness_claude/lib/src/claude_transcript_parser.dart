@@ -445,7 +445,6 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
   }
 
   final anchors = <String, MessageAnchor>{};
-  var anchorCount = 0;
   final resolvedVersion = version.isEmpty ? 'unreported' : version;
 
   SourceProvenance source(ClaudeTranscriptEntry entry, String nativeType) =>
@@ -473,7 +472,8 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
             message,
             () => MessageAnchor(
               message: MessageRef(message),
-              orderKey: (anchorCount++).toString().padLeft(16, '0'),
+              // Its byte, the same whatever page it is read with.
+              orderKey: entry.offset.toString().padLeft(16, '0'),
             ),
           );
     return ItemMeta(

@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "Annullare da qui?",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "I file modificati da questo messaggio e dai successivi tornano com’erano prima, e questo non si può ripristinare. Anche la conversazione torna indietro: Ripristina la riporta finché non invii il prossimo messaggio.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "Annulla da qui",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "Ripristinare i file?",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

@@ -5161,6 +5161,16 @@ class V2LocalizationsUr extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'یہاں سے واپس کریں؟';
+
+  @override
+  String get turnRewindBothMessage =>
+      'اس پیغام اور بعد کے پیغامات سے بدلی گئی فائلیں پہلے جیسی ہو جائیں گی، اور یہ دوبارہ نہیں کیا جا سکتا۔ گفتگو بھی پیچھے جائے گی: اگلا پیغام بھیجنے تک ’دوبارہ کریں‘ اسے واپس لاتا ہے۔';
+
+  @override
+  String get turnRewindBothConfirm => 'واپس کریں';
+
+  @override
   String get turnRewindFilesTitle => 'فائلیں بحال کریں؟';
 
   @override

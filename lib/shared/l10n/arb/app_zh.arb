@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "从这里撤销？",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "此消息及后续消息更改的文件会恢复到之前的状态，且无法重做。对话也会回退：在发送下一条消息之前，可用“重做”恢复对话。",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "撤销",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "恢复文件？",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

@@ -389,6 +389,7 @@ final class ClaudeRuns {
     required String sessionId,
     required String runId,
     bool resume = false,
+    String? resumeAt,
     String permissionMode = 'default',
     bool skipPermissions = false,
     String? model,
@@ -402,6 +403,9 @@ final class ClaudeRuns {
     }
     if (!isClaudeUuid(runId)) {
       throw ArgumentError.value(runId, 'runId', 'not a UUID');
+    }
+    if (resumeAt != null && !isClaudeUuid(resumeAt)) {
+      throw ArgumentError.value(resumeAt, 'resumeAt', 'not a UUID');
     }
     if (!claudeLaunchModes.contains(permissionMode)) {
       throw ArgumentError.value(
@@ -434,6 +438,7 @@ final class ClaudeRuns {
       agent ?? '',
       projectDir,
       skipPermissions ? 'skip' : '',
+      resumeAt ?? '',
     ]);
     final exitCode = result.exitCode;
     if (exitCode == null) {

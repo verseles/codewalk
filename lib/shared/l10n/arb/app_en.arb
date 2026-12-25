@@ -6121,6 +6121,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "Undo from here?",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "Files changed by this message and later turns return to how they were before it, and that cannot be redone. The conversation goes back too: Redo brings it back until you send the next message.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "Undo",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "Restore files?",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

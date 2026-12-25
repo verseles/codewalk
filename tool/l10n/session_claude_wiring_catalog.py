@@ -3,6 +3,9 @@
 NEW_KEYS = (
     "sessionCopyTitle",
     "turnRewindFilesTitle",
+    "turnRewindBothTitle",
+    "turnRewindBothMessage",
+    "turnRewindBothConfirm",
     "turnRewindFilesMessage",
     "turnRewindFilesConfirm",
 )

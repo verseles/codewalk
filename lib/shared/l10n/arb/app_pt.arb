@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "Desfazer a partir daqui?",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "Os arquivos alterados por esta mensagem e pelas seguintes voltam a como estavam antes dela, e isso não pode ser refeito. A conversa também volta: Refazer a traz de volta até você enviar a próxima mensagem.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "Desfazer",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "Restaurar arquivos?",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

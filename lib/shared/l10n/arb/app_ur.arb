@@ -3529,6 +3529,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "یہاں سے واپس کریں؟",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "اس پیغام اور بعد کے پیغامات سے بدلی گئی فائلیں پہلے جیسی ہو جائیں گی، اور یہ دوبارہ نہیں کیا جا سکتا۔ گفتگو بھی پیچھے جائے گی: اگلا پیغام بھیجنے تک ’دوبارہ کریں‘ اسے واپس لاتا ہے۔",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "واپس کریں",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "فائلیں بحال کریں؟",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

@@ -275,4 +275,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(answer, isTrue);
   });
+
+  testWidgets('undo of files and conversation says what redo returns (#724)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _localized(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  confirmRewindFilesDialog(context, conversation: true),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo from here?'), findsOneWidget);
+    expect(find.textContaining('cannot be redone'), findsOneWidget);
+    expect(find.textContaining('stays as it is'), findsNothing);
+  });
 }

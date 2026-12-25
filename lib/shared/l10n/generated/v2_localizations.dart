@@ -8968,6 +8968,24 @@ abstract class V2Localizations {
   /// **'{title} (copy)'**
   String sessionCopyTitle(String title);
 
+  /// Title of the question before an undo that takes files and the conversation back
+  ///
+  /// In en, this message translates to:
+  /// **'Undo from here?'**
+  String get turnRewindBothTitle;
+
+  /// Redo is the app's Redo action; it returns the conversation but not the files
+  ///
+  /// In en, this message translates to:
+  /// **'Files changed by this message and later turns return to how they were before it, and that cannot be redone. The conversation goes back too: Redo brings it back until you send the next message.'**
+  String get turnRewindBothMessage;
+
+  /// Button that starts the undo
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get turnRewindBothConfirm;
+
   /// File-only undo confirmation
   ///
   /// In en, this message translates to:

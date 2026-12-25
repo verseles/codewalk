@@ -5124,6 +5124,16 @@ class V2LocalizationsAr extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'هل تريد التراجع من هنا؟';
+
+  @override
+  String get turnRewindBothMessage =>
+      'تعود الملفات التي غيّرتها هذه الرسالة وما بعدها إلى ما كانت عليه قبلها، ولا يمكن إعادة ذلك. وتعود المحادثة أيضًا: يمكن للإعادة استرجاعها حتى ترسل الرسالة التالية.';
+
+  @override
+  String get turnRewindBothConfirm => 'تراجع';
+
+  @override
   String get turnRewindFilesTitle => 'استعادة الملفات؟';
 
   @override

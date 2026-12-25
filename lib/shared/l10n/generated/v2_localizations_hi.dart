@@ -5169,6 +5169,16 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'यहाँ से पूर्ववत करें?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'इस संदेश और बाद के संदेशों से बदली गई फ़ाइलें पहले जैसी हो जाएँगी, और इसे फिर से नहीं किया जा सकता। बातचीत भी पीछे जाएगी: अगला संदेश भेजने तक ‘फिर से करें’ उसे वापस लाता है।';
+
+  @override
+  String get turnRewindBothConfirm => 'पूर्ववत करें';
+
+  @override
   String get turnRewindFilesTitle => 'फ़ाइलें पुनर्स्थापित करें?';
 
   @override

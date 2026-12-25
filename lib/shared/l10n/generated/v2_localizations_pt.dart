@@ -5213,6 +5213,16 @@ class V2LocalizationsPt extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'Desfazer a partir daqui?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'Os arquivos alterados por esta mensagem e pelas seguintes voltam a como estavam antes dela, e isso não pode ser refeito. A conversa também volta: Refazer a traz de volta até você enviar a próxima mensagem.';
+
+  @override
+  String get turnRewindBothConfirm => 'Desfazer';
+
+  @override
   String get turnRewindFilesTitle => 'Restaurar arquivos?';
 
   @override

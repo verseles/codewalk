@@ -146,6 +146,7 @@ final class ClaudeSlot {
       },
       now: now,
       skipPermissions: _skips,
+      cuts: data.cuts,
       onLimits: (event) {
         if (_current) data.limits.add(event);
       },

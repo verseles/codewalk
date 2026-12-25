@@ -4936,6 +4936,16 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'ここから元に戻しますか？';
+
+  @override
+  String get turnRewindBothMessage =>
+      'このメッセージ以降に変更されたファイルは変更前の状態に戻り、やり直しはできません。会話も戻ります。次のメッセージを送るまでは「やり直す」で会話を復元できます。';
+
+  @override
+  String get turnRewindBothConfirm => '元に戻す';
+
+  @override
   String get turnRewindFilesTitle => 'ファイルを復元しますか？';
 
   @override

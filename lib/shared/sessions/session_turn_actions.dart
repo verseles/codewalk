@@ -39,7 +39,8 @@ final class SessionTurnState {
   final SessionTurnUnavailable? unavailable;
   final bool compacting;
 
-  /// Undo restores files only: the conversation stays as it is.
+  /// Undo puts files back and is asked first, since no redo returns them. The
+  /// conversation stays as it is, unless [SessionFilesUndo] says otherwise.
   final bool filesOnly;
 
   /// Whether redo exists, independent of whether there is a staged turn.
@@ -89,6 +90,13 @@ abstract interface class SessionConversationRevert {
     ItemId boundary, {
     required CommandId id,
   });
+}
+
+/// Optional capability of a [SessionTurnActionPort] with
+/// [SessionTurnState.filesOnly]: whether undoing [target] also stages the
+/// conversation without it, which Redo returns, the files staying (#724).
+abstract interface class SessionFilesUndo {
+  bool cutsConversation(ItemId target);
 }
 
 /// Optional capability: read-only and other harness handles need not expose

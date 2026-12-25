@@ -5154,6 +5154,16 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'এখান থেকে পূর্বাবস্থায় ফেরাবেন?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'এই বার্তা ও পরের বার্তাগুলোর বদলানো ফাইল আগের অবস্থায় ফিরবে, আর তা পুনরায় করা যাবে না। কথোপকথনও পিছিয়ে যাবে: পরের বার্তা পাঠানো পর্যন্ত পুনরায় করুন সেটি ফিরিয়ে আনে।';
+
+  @override
+  String get turnRewindBothConfirm => 'পূর্বাবস্থায় ফেরান';
+
+  @override
   String get turnRewindFilesTitle => 'ফাইলগুলি পুনরুদ্ধার করবেন?';
 
   @override

@@ -21,12 +21,16 @@ final class ClaudeEvents {
     num? previousCostUsd = 0,
     this.rememberImage,
     PlanSnapshot? plan,
+    this.resident,
   }) : _version = version,
        _cumulativeCost = count(previousCostUsd),
        _taskPlan = ClaudeTaskPlan(plan);
 
   final SessionRef session;
   final ClaudeRememberImage? rememberImage;
+
+  /// What the conversation shows now, after which new messages go.
+  final Iterable<TimelineItem>? Function()? resident;
   String? _version;
   num? _cumulativeCost;
   String? _activeCommand;
@@ -56,6 +60,7 @@ final class ClaudeEvents {
   final _inputs = <String, _StoredInput>{};
   final _replayedInputs = <String, _StoredInput>{};
   final _anchors = <(SessionRef, String), MessageAnchor>{};
+  int _lastAnchor = -1;
   final _streams = <(SessionRef, String), _MessageStream>{};
   final _activeMessages = <SessionRef, String>{};
   final _tools = <String, _OwnedTool>{};
@@ -180,13 +185,30 @@ final class ClaudeEvents {
   }
 
   MessageAnchor _anchor(_Projection p, String messageId) =>
-      _anchors.putIfAbsent(
-        (p.owner.session, messageId),
-        () => MessageAnchor(
-          message: MessageRef(messageId),
-          orderKey: _anchors.length.toString().padLeft(16, '0'),
-        ),
-      );
+      _anchors.putIfAbsent((
+        p.owner.session,
+        messageId,
+      ), () => _nextAnchor(p, messageId));
+
+  /// The place a message already has on the screen, or the one after them all:
+  /// history places its messages by their byte in the transcript, and each run
+  /// counts its own.
+  MessageAnchor _nextAnchor(_Projection p, String messageId) {
+    final shown = p.owner.session == session ? resident?.call() : null;
+    if (shown != null) {
+      for (final item in shown) {
+        final anchor = item.meta.anchor;
+        if (anchor == null) continue;
+        if (anchor.message.value == messageId) return anchor;
+        final at = int.tryParse(anchor.orderKey) ?? 0;
+        if (at > _lastAnchor) _lastAnchor = at;
+      }
+    }
+    return MessageAnchor(
+      message: MessageRef(messageId),
+      orderKey: '${++_lastAnchor}'.padLeft(16, '0'),
+    );
+  }
 
   ItemMeta _item(
     _Projection p,

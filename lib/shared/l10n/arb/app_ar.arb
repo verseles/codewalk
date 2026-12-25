@@ -3528,6 +3528,18 @@
       }
     }
   },
+  "turnRewindBothTitle": "هل تريد التراجع من هنا؟",
+  "@turnRewindBothTitle": {
+    "description": "Title of the question before an undo that takes files and the conversation back"
+  },
+  "turnRewindBothMessage": "تعود الملفات التي غيّرتها هذه الرسالة وما بعدها إلى ما كانت عليه قبلها، ولا يمكن إعادة ذلك. وتعود المحادثة أيضًا: يمكن للإعادة استرجاعها حتى ترسل الرسالة التالية.",
+  "@turnRewindBothMessage": {
+    "description": "Redo is the app's Redo action; it returns the conversation but not the files"
+  },
+  "turnRewindBothConfirm": "تراجع",
+  "@turnRewindBothConfirm": {
+    "description": "Button that starts the undo"
+  },
   "turnRewindFilesTitle": "استعادة الملفات؟",
   "@turnRewindFilesTitle": {
     "description": "File-only undo confirmation"

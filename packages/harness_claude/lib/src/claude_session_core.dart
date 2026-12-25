@@ -11,9 +11,11 @@ import 'claude_initialize.dart';
 import 'claude_interactions.dart' show claudeGrantsMode;
 import 'claude_mutations.dart';
 import 'claude_protocol.dart';
+import 'claude_run_reads.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_effort.dart';
+import 'claude_session_cut.dart';
 import 'claude_session_engine.dart';
 import 'claude_session_owners.dart';
 import 'claude_session_observed.dart';
@@ -24,7 +26,8 @@ Future<String?> _acceptLaunchDirectory(String directory) async => directory;
 
 /// Follows the live sessions of one Claude Code server and keeps each watched
 /// session's canonical state current from its transcript and its run log.
-class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
+class ClaudeSessionsCore
+    with ClaudeSessionEngine, ClaudeSessionFork, ClaudeSessionCuts {
   ClaudeSessionsCore({
     required this.runs,
     required this.harness,
@@ -287,6 +290,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   void prioritize(SessionRef? ref) => first = ref;
 
   /// Reads [ref] again, whole.
+  @override
   Future<void> refresh(SessionRef ref, {bool replace = false}) async {
     final watch = watches[ref];
     if (watch == null || closed) return;
@@ -720,11 +724,16 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         refusal ?? 'runUnavailable',
       );
     }
+    if (cutOwed(ref, run)) {
+      return claudeUnavailable(id, ref, 'session.send', 'sessionBusy');
+    }
+    final cut = beginCut(ref);
     rememberInput(watch, line);
     if (goal != null) beginGoalSend(ref, watch, uuid);
     CommandReceipt? receipt;
     try {
       final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
+      if (outcome == ClaudeSendOutcome.written) endCut(ref, cut);
       receipt = claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
       if (goal != null) finishGoalSend(ref, watch, uuid, goal, receipt);
       return receipt;
@@ -1198,10 +1207,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       final rotate = info.outSize > rotateOutBytes;
       var old = false;
       if (!isWatched) {
-        old = await isOlderThan(info.dir, idleUnwatchedLimit);
+        old = await runs.isOlderThan(info.dir, idleUnwatchedLimit);
       }
       if (!rotate && !old) continue;
-      final tailText = await tail(info.dir);
+      final tailText = await runs.tail(info.dir);
       if (!claudeIsIdleTail(tailText, info.outSize, idleTailBytes)) continue;
       final ClaudeRun run;
       try {
@@ -1373,6 +1382,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   @override
   void reduceEvent(SessionRef ref, SessionEvent event) {
     if (store.peek(ref) != null) store.apply(ref, event);
+    noteArrived(ref, event);
   }
 
   @override

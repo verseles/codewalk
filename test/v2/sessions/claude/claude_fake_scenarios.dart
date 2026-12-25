@@ -68,6 +68,36 @@ final class _FlipOnLaunchShell implements ClaudeShell {
   }
 }
 
+/// Answers [code] instead of running the scripts that hold [failing].
+final class _FailingShell implements ClaudeShell {
+  _FailingShell(this.inner);
+
+  final ClaudeShell inner;
+  String? failing;
+  int code = 1;
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      inner.start(script, args);
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    if (failing case final text? when script.contains(text)) {
+      return ClaudeShellResult(
+        exitCode: code,
+        stdout: const [],
+        stderr: const [],
+      );
+    }
+    return inner.run(script, args, stdin: stdin, timeout: timeout);
+  }
+}
+
 final class _ProbeFiles implements ClaudeRemoteFiles {
   _ProbeFiles(this.inner);
 
@@ -1563,6 +1593,220 @@ void defineFakeClaudeScenarios() {
         expect(visible, 1);
       },
     );
+
+    group('undo takes the message out of the conversation (#724)', () {
+      List<String> said(SessionLiveHandle handle) {
+        final cut = handle.turnActions!.state.revert?.anchor;
+        return [
+          for (final item in confirmedSessionTurns(handle.current.state))
+            if (cut == null || item.meta.anchor!.compareTo(cut) < 0) item.text,
+        ];
+      }
+
+      Future<ClaudeLiveHandle> talk(_Env h, List<String> prompts) async {
+        final (_, handle) = await create(h);
+        for (final prompt in prompts) {
+          await send(handle, prompt);
+          await waitAnswer(handle);
+          await waitSettled(handle);
+        }
+        return handle;
+      }
+
+      UserInput prompt(SessionLiveHandle handle, String text) => handle
+          .current
+          .state!
+          .timeline
+          .whereType<UserInput>()
+          .lastWhere((item) => item.text == text);
+      SessionConversationRevert cuts(SessionLiveHandle handle) =>
+          handle.turnActions! as SessionConversationRevert;
+
+      test('until redo, and for good with the next prompt', () async {
+        final h = await env();
+        final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:text two']);
+        final turns = handle.turnActions!;
+        final two = prompt(handle, 'SCRIPT:text two');
+        expect((turns as SessionFilesUndo).cutsConversation(two.id), isTrue);
+        expect(
+          (turns as SessionFilesUndo).cutsConversation(
+            prompt(handle, 'SCRIPT:text one').id,
+          ),
+          isFalse,
+        );
+        Future<void> cut() async => expect(
+          (await cuts(
+            handle,
+          ).stageConversation(two.id, id: mintCommandId())).applied,
+          isTrue,
+        );
+        await cut();
+        expect(turns.state.staged, isTrue);
+        expect(said(handle), ['SCRIPT:text one']);
+        expect(
+          turns.unavailable(SessionTurnAction.compact),
+          SessionTurnUnavailable.revertStaged,
+        );
+        final back = await turns.redoNext(id: mintCommandId());
+        expect((back.applied, back.cleared), (true, true));
+        expect(turns.state.staged, isFalse);
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text two']);
+
+        await cut();
+        await send(handle, 'SCRIPT:text three');
+        await waitAnswer(handle);
+        await waitSettled(handle);
+        expect(turns.state.staged, isFalse);
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text three']);
+        // Claude Code's own record agrees, read again from the server.
+        await turns.refresh();
+        await waitSettled(handle);
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text three']);
+      });
+
+      test('with the files the message changed', () async {
+        final h = await env();
+        final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:edit two']);
+        final turns = handle.turnActions!;
+        final result = await turns.stage(
+          prompt(handle, 'SCRIPT:edit two').id,
+          id: mintCommandId(),
+        );
+        expect(result.applied, isTrue);
+        expect(turns.state.staged, isTrue);
+        expect(said(handle), ['SCRIPT:text one']);
+      });
+
+      test('at the right place after the run started again', () async {
+        final h = await env();
+        final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:text two']);
+        await cuts(handle).stageConversation(
+          prompt(handle, 'SCRIPT:text two').id,
+          id: mintCommandId(),
+        );
+        for (final text in ['three', 'four']) {
+          await send(handle, 'SCRIPT:text $text');
+          await waitAnswer(handle);
+          await waitSettled(handle);
+        }
+        // Only the messages of the new run are told by it.
+        await cuts(handle).stageConversation(
+          prompt(handle, 'SCRIPT:text four').id,
+          id: mintCommandId(),
+        );
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text three']);
+        await handle.turnActions!.refresh();
+        await waitSettled(handle);
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text three']);
+      });
+
+      test('one prompt back at a time', () async {
+        final h = await env();
+        final handle = await talk(h, [
+          'SCRIPT:edit one',
+          'SCRIPT:edit two',
+          'SCRIPT:edit three',
+        ]);
+        final turns = handle.turnActions!;
+        for (final text in ['three', 'two']) {
+          final done = await turns.stage(
+            prompt(handle, 'SCRIPT:edit $text').id,
+            id: mintCommandId(),
+          );
+          expect(done.applied, isTrue, reason: text);
+        }
+        expect(said(handle), ['SCRIPT:edit one']);
+        final next = await turns.redoNext(id: mintCommandId());
+        expect(next.restored?.text, 'SCRIPT:edit three');
+        expect(said(handle), ['SCRIPT:edit one', 'SCRIPT:edit two']);
+        await turns.redoNext(id: mintCommandId());
+        expect(turns.state.staged, isFalse);
+      });
+
+      test(
+        'and stays taken out when the conversation cannot be read',
+        () async {
+          final shell = _FailingShell(target.shell);
+          final h = await env(shell: shell);
+          final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:text two']);
+          final two = prompt(handle, 'SCRIPT:text two');
+          await cuts(handle).stageConversation(two.id, id: mintCommandId());
+          shell.failing = r'cat "$file"';
+          final sent = await send(handle, 'SCRIPT:text three');
+          expect(sent.entry?.state, SubmissionKind.rejected);
+          expect(handle.turnActions!.state.staged, isTrue);
+          shell.failing = null;
+          await send(handle, 'SCRIPT:text four');
+          await waitAnswer(handle);
+          await waitSettled(handle);
+          expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text four']);
+        },
+      );
+
+      test('and redo after a prompt that did not reach the run', () async {
+        final shell = _FailingShell(target.shell);
+        final h = await env(shell: shell);
+        final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:text two']);
+        final turns = handle.turnActions!;
+        final two = prompt(handle, 'SCRIPT:text two');
+        await cuts(handle).stageConversation(two.id, id: mintCommandId());
+        // The run starts with the cut, and the line is refused.
+        shell
+          ..failing = r'kind=$3'
+          ..code = 64;
+        await send(handle, 'SCRIPT:text three');
+        shell.failing = null;
+        expect(turns.state.staged, isTrue);
+        await until(
+          () => turns.unavailable(SessionTurnAction.redoAll) == null,
+          'idle again',
+        );
+        final back = await turns.redoAll(id: mintCommandId());
+        expect(back.applied, isTrue);
+        await waitSettled(handle);
+        expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text two']);
+        await send(handle, 'SCRIPT:text four');
+        await waitAnswer(handle);
+        await waitSettled(handle);
+        await turns.refresh();
+        await waitSettled(handle);
+        // The next run knows the whole conversation.
+        expect(said(handle), [
+          'SCRIPT:text one',
+          'SCRIPT:text two',
+          'SCRIPT:text four',
+        ]);
+      });
+
+      test('but never one that went on elsewhere', () async {
+        final h = await env();
+        final handle = await talk(h, ['SCRIPT:text one', 'SCRIPT:text two']);
+        final two = prompt(handle, 'SCRIPT:text two');
+        await cuts(handle).stageConversation(two.id, id: mintCommandId());
+        final record = Directory('${target.configRoot}/projects')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .singleWhere(
+              (file) => file.path.endsWith('${handle.session.nativeId}.jsonl'),
+            );
+        final last =
+            jsonDecode(record.readAsLinesSync().last) as Map<String, Object?>;
+        record.writeAsStringSync(
+          '${jsonEncode({
+            ...last,
+            'uuid': '88888888-8888-4888-8888-888888888888',
+            'parentUuid': last['uuid'],
+            'message': {'role': 'user', 'content': 'from elsewhere'},
+          })}\n',
+          mode: FileMode.append,
+        );
+        final sent = await send(handle, 'SCRIPT:text three');
+        expect(sent.entry?.state, SubmissionKind.rejected);
+        expect(handle.turnActions!.state.staged, isFalse);
+        expect(said(handle), isNot(contains('SCRIPT:text three')));
+        expect(record.readAsStringSync(), isNot(contains('three')));
+      });
+    });
 
     test('rewind refusal maps to targetUnknown instead of silence', () async {
       final h = await env();

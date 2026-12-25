@@ -249,7 +249,13 @@ final class ClaudeOutbox implements PromptOutbox {
           ReceiptState.rejected when reason != 'launchFailed' =>
             SubmissionKind.rejected,
           ReceiptState.unavailable
-              when reason == 'projectDirectoryUnavailable' && firstAttempt =>
+              // It was read: the prompt is not in it.
+              when reason == 'conversationMoved' =>
+            SubmissionKind.rejected,
+          ReceiptState.unavailable
+              when (reason == 'projectDirectoryUnavailable' ||
+                      reason == 'conversationUnread') &&
+                  firstAttempt =>
             SubmissionKind.rejected,
           _ => SubmissionKind.uncertain,
         }

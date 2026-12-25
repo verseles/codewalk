@@ -56,6 +56,10 @@ final class ClaudeLiveData {
   // ignore: close_sinks
   final limits = StreamController<RateLimitEvent>.broadcast(sync: true);
 
+  /// The prompts taken back and not replaced yet (#724), kept while the app
+  /// runs. Claude Code itself knows nothing of them.
+  final cuts = <SessionRef, ClaudeCut>{};
+
   late final choices = ClaudeChoices(store: catalogStore, key: choicesKey);
 
   /// The sub-agents read from the server, by id (#713).

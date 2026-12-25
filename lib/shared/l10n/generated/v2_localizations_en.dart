@@ -5174,6 +5174,16 @@ class V2LocalizationsEn extends V2Localizations {
   }
 
   @override
+  String get turnRewindBothTitle => 'Undo from here?';
+
+  @override
+  String get turnRewindBothMessage =>
+      'Files changed by this message and later turns return to how they were before it, and that cannot be redone. The conversation goes back too: Redo brings it back until you send the next message.';
+
+  @override
+  String get turnRewindBothConfirm => 'Undo';
+
+  @override
   String get turnRewindFilesTitle => 'Restore files?';
 
   @override
