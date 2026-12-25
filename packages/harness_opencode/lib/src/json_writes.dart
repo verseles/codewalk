@@ -25,7 +25,7 @@ final class OpenCodeWriteAnswer {
   final OpenCodeWriteState state;
   final int? status;
 
-  /// The decoded body of an accepted write that has one.
+  /// The decoded body of an accepted write that has one, or of a 400.
   final Object? json;
 
   /// The endpoint's own words for a refusal, redacted and cut.
@@ -146,9 +146,13 @@ final class OpenCodeJsonWrites {
       return OpenCodeWriteAnswer(OpenCodeWriteState.uncertain, status: status);
     }
     String? reason;
+    Object? refusal;
     if (status == 400 && json) {
       try {
-        if (await _json(response) case {'message': final String message}) {
+        refusal = await _json(response);
+        if (refusal
+            case {'message': final String message} ||
+                {'data': {'message': final String message}}) {
           final text = openCodeProblemText(message, 300);
           if (text.isNotEmpty) reason = text;
         }
@@ -159,6 +163,7 @@ final class OpenCodeJsonWrites {
     return OpenCodeWriteAnswer(
       OpenCodeWriteState.refused,
       status: status,
+      json: refusal,
       reason: reason,
     );
   }

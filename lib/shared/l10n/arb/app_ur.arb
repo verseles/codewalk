@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "سرور یہ فولڈر استعمال نہیں کر سکتا۔ گفتگو منتقل نہیں ہوئی۔",
   "sessionMoveNotYet": "سرور نے منتقلی قبول کر لی مگر ابھی لاگو نہیں کی۔",
   "sessionMoveUnconfirmed": "منتقلی کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے گفتگو کا فولڈر دیکھ لیں۔",
+  "worktreeMarkRemoved": "{name} (ہٹا دیا گیا)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "ورک ٹری: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "نیا ورک ٹری",
+  "worktreeCheckFailed": "جانچ نہیں ہو سکی کہ یہ فولڈر ورک ٹری استعمال کر سکتا ہے یا نہیں۔",
+  "worktreeStart": "{branch} سے شروع",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "موجودہ کمٹ سے شروع",
+  "worktreePickBranch": "ورک ٹری یہاں سے شروع کریں",
+  "worktreeNoCommits": "اس ریپوزٹری میں ابھی کوئی کمٹ نہیں، اس لیے ورک ٹری نہیں بن سکتا۔",
+  "worktreeBranchesFailed": "برانچیں نہیں پڑھی جا سکیں۔",
+  "worktreePreparing": "ورک ٹری تیار ہو رہا ہے… اس میں کئی منٹ لگ سکتے ہیں۔",
+  "worktreeReady": "ورک ٹری تیار ہے: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "ورک ٹری {name} موجود ہے، لیکن اس کا سیٹ اپ نامکمل یا ناکام ہو سکتا ہے۔",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "سرور کی فہرست میں ورک ٹری {name} نہیں ہے۔",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "تصدیق نہیں ہو سکی کہ ورک ٹری {name} بنا یا نہیں۔",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "استعمال کریں",
+  "worktreeCheckAgain": "دوبارہ جانچیں",
+  "worktreeDiscard": "چھوڑ دیں",
+  "worktreeGone": "اس گفتگو کے لیے بنا ورک ٹری اب سرور پر نہیں۔ دوسرا بنانے کے لیے دوبارہ بھیجیں۔",
+  "worktreeRefused": "سرور ورک ٹری نہیں بنا سکا۔",
+  "worktreesTitle": "ورک ٹریز",
+  "worktreesEmpty": "کوئی ورک ٹری نہیں",
+  "worktreesFailed": "ورک ٹریز نہیں پڑھے جا سکے۔",
+  "worktreeRemove": "ورک ٹری ہٹائیں",
+  "worktreeRemoveTitle": "{name} ہٹائیں؟",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "اس کا فولڈر سرور سے حذف ہو جاتا ہے، نظر انداز کی گئی فائلوں سمیت۔ اس کی گفتگوئیں فہرست میں رہتی ہیں۔",
+  "worktreeRemoveDetached": "جو کمٹس کسی برانچ پر نہیں، وہ ضائع ہو جائیں گے۔",
+  "worktreeForceTitle": "بغیر کمٹ تبدیلیاں چھوڑ دیں؟",
+  "worktreeForceBody": "اس ورک ٹری میں تبدیل شدہ یا شامل کی گئی فائلیں ہیں جو کمٹ نہیں ہوئیں۔ وہ ضائع ہو جائیں گی۔",
+  "worktreeForce": "چھوڑیں اور ہٹائیں",
+  "worktreeRemoveRunning": "وہاں ایک گفتگو چل رہی ہے۔ اس کے ختم ہونے کا انتظار کریں یا اسے روکیں۔",
+  "worktreeRemoveUnchecked": "ورک ٹری کی جانچ نہیں ہو سکی، اس لیے کچھ نہیں ہٹایا گیا۔",
+  "worktreeRemoveRefused": "سرور ورک ٹری نہیں ہٹا سکا۔",
+  "worktreeRemoveUnconfirmed": "ہٹانے کی تصدیق نہیں ہو سکی۔ فہرست تازہ کریں۔",
+  "worktreeRemoved": "{name} ہٹا دیا گیا",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "یہاں سے کاپی",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

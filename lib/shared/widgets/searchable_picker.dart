@@ -1,15 +1,19 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../l10n/l10n_context.dart';
+import 'app_indeterminate_progress.dart';
 
 /// A select field's options in a dialog with a local search box.
 ///
 /// Returns the chosen value, or null when dismissed. The search reads each
 /// option whole; [preview] says what its row shows of a long one, given the
 /// search. [autofocus] opens the keyboard on a phone. [note] says what the
-/// list leaves out.
+/// list leaves out. With [search] the options come from it, for an empty
+/// search too, and [options] are not used.
 Future<T?> showSearchablePicker<T extends Object>(
   BuildContext context, {
   required String title,
@@ -18,6 +22,7 @@ Future<T?> showSearchablePicker<T extends Object>(
   String Function(String option, String query)? preview,
   bool autofocus = true,
   String? note,
+  Future<Map<T, String>> Function(String query)? search,
 }) => showDialog<T>(
   context: context,
   builder: (context) => _SearchablePicker<T>(
@@ -27,6 +32,7 @@ Future<T?> showSearchablePicker<T extends Object>(
     preview: preview,
     autofocus: autofocus,
     note: note,
+    search: search,
   ),
 );
 
@@ -86,6 +92,7 @@ class _SearchablePicker<T extends Object> extends StatefulWidget {
     required this.preview,
     required this.autofocus,
     required this.note,
+    required this.search,
   });
 
   final String title;
@@ -94,6 +101,7 @@ class _SearchablePicker<T extends Object> extends StatefulWidget {
   final String Function(String option, String query)? preview;
   final bool autofocus;
   final String? note;
+  final Future<Map<T, String>> Function(String query)? search;
 
   @override
   State<_SearchablePicker<T>> createState() => _SearchablePickerState<T>();
@@ -103,13 +111,61 @@ class _SearchablePickerState<T extends Object>
     extends State<_SearchablePicker<T>> {
   String _query = '';
 
+  /// What [_SearchablePicker.search] last answered; null while it reads.
+  Map<T, String>? _found;
+  bool _failed = false;
+  Timer? _typing;
+  int _asked = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.search != null) unawaited(_ask());
+  }
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    super.dispose();
+  }
+
+  void _typed(String value) {
+    setState(() => _query = value);
+    if (widget.search == null) return;
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 300), _ask);
+  }
+
+  Future<void> _ask() async {
+    final asked = ++_asked;
+    setState(() {
+      _found = null;
+      _failed = false;
+    });
+    Map<T, String>? found;
+    try {
+      found = await widget.search!(_query.trim());
+    } on Object {
+      found = null;
+    }
+    if (!mounted || asked != _asked) return;
+    setState(() {
+      _found = found;
+      _failed = found == null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final query = _query.trim().toLowerCase();
+    final remote = widget.search != null;
     final matches = [
-      for (final option in widget.options.entries)
-        if (option.value.toLowerCase().contains(query)) option,
+      if (remote)
+        ...?_found?.entries
+      else
+        for (final option in widget.options.entries)
+          if (option.value.toLowerCase().contains(query)) option,
     ];
     final media = MediaQuery.of(context);
     // Title, search and Cancel take about 220 px; the list gets what the
@@ -131,7 +187,7 @@ class _SearchablePickerState<T extends Object>
                 labelText: l.searchableDropdownSearchHint,
                 prefixIcon: const Icon(Symbols.search),
               ),
-              onChanged: (value) => setState(() => _query = value),
+              onChanged: _typed,
             ),
             if (widget.note case final note?)
               Padding(
@@ -140,7 +196,17 @@ class _SearchablePickerState<T extends Object>
               ),
             SizedBox(
               height: listHeight,
-              child: matches.isEmpty
+              child: _failed
+                  ? Center(
+                      child: TextButton(
+                        key: const ValueKey('searchable_picker_retry'),
+                        onPressed: _ask,
+                        child: Text(l.chatRetry),
+                      ),
+                    )
+                  : remote && _found == null
+                  ? const Center(child: AppIndeterminateRing())
+                  : matches.isEmpty
                   ? Center(child: Text(l.searchableDropdownEmptyText))
                   : ListView.builder(
                       itemCount: matches.length,

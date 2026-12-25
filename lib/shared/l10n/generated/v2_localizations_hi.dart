@@ -1816,6 +1816,136 @@ class V2LocalizationsHi extends V2Localizations {
       'पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले बातचीत का फ़ोल्डर जाँचें।';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (हटाया गया)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'वर्कट्री: $name';
+  }
+
+  @override
+  String get worktreeNew => 'नया वर्कट्री';
+
+  @override
+  String get worktreeCheckFailed =>
+      'जाँच नहीं हो सकी कि यह फ़ोल्डर वर्कट्री इस्तेमाल कर सकता है या नहीं।';
+
+  @override
+  String worktreeStart(String branch) {
+    return '$branch से शुरू';
+  }
+
+  @override
+  String get worktreeStartCommit => 'मौजूदा कमिट से शुरू';
+
+  @override
+  String get worktreePickBranch => 'वर्कट्री यहाँ से शुरू करें';
+
+  @override
+  String get worktreeNoCommits =>
+      'इस रिपॉज़िटरी में अभी कोई कमिट नहीं है, इसलिए वर्कट्री नहीं बन सकता।';
+
+  @override
+  String get worktreeBranchesFailed => 'ब्रांच पढ़ी नहीं जा सकीं।';
+
+  @override
+  String get worktreePreparing =>
+      'वर्कट्री तैयार हो रहा है… इसमें कई मिनट लग सकते हैं।';
+
+  @override
+  String worktreeReady(String name) {
+    return 'वर्कट्री तैयार: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'वर्कट्री $name मौजूद है, लेकिन उसका सेटअप अधूरा या असफल हो सकता है।';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'सर्वर की सूची में वर्कट्री $name नहीं है।';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'पुष्टि नहीं हो सकी कि वर्कट्री $name बना या नहीं।';
+  }
+
+  @override
+  String get worktreeUse => 'इस्तेमाल करें';
+
+  @override
+  String get worktreeCheckAgain => 'फिर जाँचें';
+
+  @override
+  String get worktreeDiscard => 'छोड़ें';
+
+  @override
+  String get worktreeGone =>
+      'इस बातचीत के लिए बना वर्कट्री अब सर्वर पर नहीं है। दूसरा बनाने के लिए फिर भेजें।';
+
+  @override
+  String get worktreeRefused => 'सर्वर वर्कट्री नहीं बना सका।';
+
+  @override
+  String get worktreesTitle => 'वर्कट्री';
+
+  @override
+  String get worktreesEmpty => 'कोई वर्कट्री नहीं';
+
+  @override
+  String get worktreesFailed => 'वर्कट्री पढ़े नहीं जा सके।';
+
+  @override
+  String get worktreeRemove => 'वर्कट्री हटाएँ';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return '$name हटाएँ?';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'इसका फ़ोल्डर सर्वर से मिटा दिया जाता है, अनदेखी की गई फ़ाइलें भी। इसकी बातचीत सूची में रहती हैं।';
+
+  @override
+  String get worktreeRemoveDetached =>
+      'जो कमिट किसी ब्रांच पर नहीं हैं, वे खो जाएँगे।';
+
+  @override
+  String get worktreeForceTitle => 'बिना कमिट के बदलाव छोड़ें?';
+
+  @override
+  String get worktreeForceBody =>
+      'इस वर्कट्री में बदली या जोड़ी गई फ़ाइलें हैं जो कमिट नहीं हुईं। वे खो जाएँगी।';
+
+  @override
+  String get worktreeForce => 'छोड़ें और हटाएँ';
+
+  @override
+  String get worktreeRemoveRunning =>
+      'वहाँ एक बातचीत चल रही है। उसके ख़त्म होने का इंतज़ार करें या उसे रोकें।';
+
+  @override
+  String get worktreeRemoveUnchecked =>
+      'वर्कट्री की जाँच नहीं हो सकी, इसलिए कुछ नहीं हटाया गया।';
+
+  @override
+  String get worktreeRemoveRefused => 'सर्वर वर्कट्री नहीं हटा सका।';
+
+  @override
+  String get worktreeRemoveUnconfirmed =>
+      'हटने की पुष्टि नहीं हो सकी। सूची रीफ़्रेश करें।';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name हटाया गया';
+  }
+
+  @override
   String get sessionsActionFork => 'यहाँ से फ़ोर्क करें';
 
   @override

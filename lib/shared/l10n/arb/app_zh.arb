@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "服务器无法使用此文件夹。对话未移动。",
   "sessionMoveNotYet": "服务器已接受移动，但尚未应用。",
   "sessionMoveUnconfirmed": "无法确认移动。重试前请检查对话所在的文件夹。",
+  "worktreeMarkRemoved": "{name}（已移除）",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "工作树：{name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "新建工作树",
+  "worktreeCheckFailed": "无法确认此文件夹能否使用工作树。",
+  "worktreeStart": "起点：{branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "起点：当前提交",
+  "worktreePickBranch": "工作树的起点",
+  "worktreeNoCommits": "此仓库还没有提交，因此无法创建工作树。",
+  "worktreeBranchesFailed": "无法读取分支。",
+  "worktreePreparing": "正在准备工作树… 可能需要几分钟。",
+  "worktreeReady": "工作树已就绪：{name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "工作树 {name} 已存在，但其设置可能未完成或已失败。",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "服务器未列出工作树 {name}。",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "无法确认工作树 {name} 是否已创建。",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "使用",
+  "worktreeCheckAgain": "再次检查",
+  "worktreeDiscard": "放弃",
+  "worktreeGone": "为此对话创建的工作树已不在服务器上。再次发送即可新建一个。",
+  "worktreeRefused": "服务器无法创建工作树。",
+  "worktreesTitle": "工作树",
+  "worktreesEmpty": "没有工作树",
+  "worktreesFailed": "无法读取工作树。",
+  "worktreeRemove": "移除工作树",
+  "worktreeRemoveTitle": "移除 {name}？",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "其文件夹将从服务器删除，包括被忽略的文件。其中的对话仍保留在列表中。",
+  "worktreeRemoveDetached": "不在任何分支上的提交将会丢失。",
+  "worktreeForceTitle": "放弃未提交的更改？",
+  "worktreeForceBody": "此工作树有已修改或新增但未提交的文件，它们将会丢失。",
+  "worktreeForce": "放弃并移除",
+  "worktreeRemoveRunning": "其中有对话正在运行。请等待其结束或将其停止。",
+  "worktreeRemoveUnchecked": "无法检查该工作树，因此未移除任何内容。",
+  "worktreeRemoveRefused": "服务器无法移除该工作树。",
+  "worktreeRemoveUnconfirmed": "无法确认是否已移除。请刷新列表。",
+  "worktreeRemoved": "{name} 已移除",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "从此处分支",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

@@ -121,6 +121,22 @@ final class _Rig {
 }
 
 void main() {
+  testWidgets('a conversation in a worktree alerts with its project', (
+    tester,
+  ) async {
+    final rig = _Rig(tester);
+    addTearDown(rig.dispose);
+    await rig.start(tester, attention: true);
+    rig.chrome.locationChanged('/s/profile_a/ses_error');
+    expect(rig.chrome.badge.kind, isNot(WorkspaceBadgeKind.error));
+    rig.catalog.sessions.families.replace({
+      '/work/a': SessionFamily(projectId: 'p1', checkouts: const ['/work/b']),
+    });
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.error);
+    expect(rig.chrome.badge.session?.nativeId, 'ses_elsewhere');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   test('a conversation without a title is named as untitled', () {
     final l = V2LocalizationsEn();
     for (final kind in [

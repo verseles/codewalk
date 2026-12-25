@@ -1827,6 +1827,136 @@ class V2LocalizationsRu extends V2Localizations {
       'Не удалось подтвердить перемещение. Проверьте папку разговора, прежде чем повторить попытку.';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (удалён)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'Worktree: $name';
+  }
+
+  @override
+  String get worktreeNew => 'Новый worktree';
+
+  @override
+  String get worktreeCheckFailed =>
+      'Не удалось проверить, поддерживает ли эта папка worktree.';
+
+  @override
+  String worktreeStart(String branch) {
+    return 'Начало: $branch';
+  }
+
+  @override
+  String get worktreeStartCommit => 'Начало: текущий коммит';
+
+  @override
+  String get worktreePickBranch => 'Создать worktree от';
+
+  @override
+  String get worktreeNoCommits =>
+      'В этом репозитории ещё нет коммитов, поэтому создать worktree нельзя.';
+
+  @override
+  String get worktreeBranchesFailed => 'Не удалось прочитать ветки.';
+
+  @override
+  String get worktreePreparing =>
+      'Подготовка worktree… Это может занять несколько минут.';
+
+  @override
+  String worktreeReady(String name) {
+    return 'Worktree готов: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'Worktree $name существует, но его настройка могла не завершиться или завершиться ошибкой.';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'Сервер не показывает worktree $name.';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'Не удалось подтвердить, создан ли worktree $name.';
+  }
+
+  @override
+  String get worktreeUse => 'Использовать';
+
+  @override
+  String get worktreeCheckAgain => 'Проверить снова';
+
+  @override
+  String get worktreeDiscard => 'Отбросить';
+
+  @override
+  String get worktreeGone =>
+      'Созданного для этого разговора worktree больше нет на сервере. Отправьте ещё раз, чтобы создать новый.';
+
+  @override
+  String get worktreeRefused => 'Сервер не смог создать worktree.';
+
+  @override
+  String get worktreesTitle => 'Worktree';
+
+  @override
+  String get worktreesEmpty => 'Нет worktree';
+
+  @override
+  String get worktreesFailed => 'Не удалось прочитать список worktree.';
+
+  @override
+  String get worktreeRemove => 'Удалить worktree';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return 'Удалить $name?';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'Его папка будет удалена с сервера вместе с игнорируемыми файлами. Его разговоры останутся в списке.';
+
+  @override
+  String get worktreeRemoveDetached =>
+      'Коммиты, которых нет ни в одной ветке, будут потеряны.';
+
+  @override
+  String get worktreeForceTitle => 'Отбросить незакоммиченные изменения?';
+
+  @override
+  String get worktreeForceBody =>
+      'В этом worktree есть изменённые или добавленные файлы без коммита. Они будут потеряны.';
+
+  @override
+  String get worktreeForce => 'Отбросить и удалить';
+
+  @override
+  String get worktreeRemoveRunning =>
+      'Там выполняется разговор. Дождитесь его завершения или остановите его.';
+
+  @override
+  String get worktreeRemoveUnchecked =>
+      'Не удалось проверить worktree, поэтому ничего не удалено.';
+
+  @override
+  String get worktreeRemoveRefused => 'Сервер не смог удалить worktree.';
+
+  @override
+  String get worktreeRemoveUnconfirmed =>
+      'Не удалось подтвердить удаление. Обновите список.';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name удалён';
+  }
+
+  @override
   String get sessionsActionFork => 'Форкнуть отсюда';
 
   @override

@@ -98,7 +98,12 @@ class CatalogSource
           Page(
             items: [
               for (final row in _served)
-                if (row.info.project?.canonicalDirectory == directory) row,
+                if (row.info.project?.canonicalDirectory == directory ||
+                    (query.family?.checkouts.contains(
+                          row.info.project?.canonicalDirectory,
+                        ) ??
+                        false))
+                  row,
             ],
           ),
         );

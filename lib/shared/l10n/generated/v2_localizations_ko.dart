@@ -1738,6 +1738,127 @@ class V2LocalizationsKo extends V2Localizations {
       '이동을 확인하지 못했습니다. 다시 시도하기 전에 대화의 폴더를 확인하세요.';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (제거됨)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return '워크트리: $name';
+  }
+
+  @override
+  String get worktreeNew => '새 워크트리';
+
+  @override
+  String get worktreeCheckFailed => '이 폴더에서 워크트리를 쓸 수 있는지 확인하지 못했습니다.';
+
+  @override
+  String worktreeStart(String branch) {
+    return '시작점: $branch';
+  }
+
+  @override
+  String get worktreeStartCommit => '시작점: 현재 커밋';
+
+  @override
+  String get worktreePickBranch => '워크트리 시작점';
+
+  @override
+  String get worktreeNoCommits => '이 저장소에는 아직 커밋이 없어 워크트리를 만들 수 없습니다.';
+
+  @override
+  String get worktreeBranchesFailed => '브랜치를 읽지 못했습니다.';
+
+  @override
+  String get worktreePreparing => '워크트리를 준비하는 중… 몇 분 걸릴 수 있습니다.';
+
+  @override
+  String worktreeReady(String name) {
+    return '워크트리 준비됨: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return '워크트리 $name이(가) 있지만 설정이 끝나지 않았거나 실패했을 수 있습니다.';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return '서버 목록에 워크트리 $name이(가) 없습니다.';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return '워크트리 $name이(가) 만들어졌는지 확인하지 못했습니다.';
+  }
+
+  @override
+  String get worktreeUse => '사용';
+
+  @override
+  String get worktreeCheckAgain => '다시 확인';
+
+  @override
+  String get worktreeDiscard => '버리기';
+
+  @override
+  String get worktreeGone => '이 대화를 위해 만든 워크트리가 더 이상 서버에 없습니다. 다시 보내면 새로 만듭니다.';
+
+  @override
+  String get worktreeRefused => '서버가 워크트리를 만들지 못했습니다.';
+
+  @override
+  String get worktreesTitle => '워크트리';
+
+  @override
+  String get worktreesEmpty => '워크트리 없음';
+
+  @override
+  String get worktreesFailed => '워크트리를 읽지 못했습니다.';
+
+  @override
+  String get worktreeRemove => '워크트리 제거';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return '$name을(를) 제거할까요?';
+  }
+
+  @override
+  String get worktreeRemoveBody => '무시된 파일을 포함해 폴더가 서버에서 삭제됩니다. 대화는 목록에 남습니다.';
+
+  @override
+  String get worktreeRemoveDetached => '어떤 브랜치에도 없는 커밋은 사라집니다.';
+
+  @override
+  String get worktreeForceTitle => '커밋하지 않은 변경을 버릴까요?';
+
+  @override
+  String get worktreeForceBody =>
+      '이 워크트리에는 변경되거나 추가되었지만 커밋되지 않은 파일이 있습니다. 해당 파일은 사라집니다.';
+
+  @override
+  String get worktreeForce => '버리고 제거';
+
+  @override
+  String get worktreeRemoveRunning => '그곳에서 대화가 실행 중입니다. 끝날 때까지 기다리거나 중지하세요.';
+
+  @override
+  String get worktreeRemoveUnchecked => '워크트리를 확인하지 못해 아무것도 제거하지 않았습니다.';
+
+  @override
+  String get worktreeRemoveRefused => '서버가 워크트리를 제거하지 못했습니다.';
+
+  @override
+  String get worktreeRemoveUnconfirmed => '제거를 확인하지 못했습니다. 목록을 새로 고치세요.';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name 제거됨';
+  }
+
+  @override
   String get sessionsActionFork => '여기서 분기';
 
   @override

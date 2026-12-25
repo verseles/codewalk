@@ -11,10 +11,9 @@ final class SessionUnresolvedCommands {
 
   bool contains(SessionRef ref) => _waiting.containsKey(ref);
 
-  void add(SessionSummary row) => _waiting[row.info.ref] = (
-    directory: row.info.project?.canonicalDirectory,
-    reading: false,
-  );
+  /// [directory] is the project whose reads list [row].
+  void add(SessionSummary row, String? directory) =>
+      _waiting[row.info.ref] = (directory: directory, reading: false);
 
   /// A read of [directory] begins; null is the whole server.
   void reading(String? directory) => _waiting.updateAll(

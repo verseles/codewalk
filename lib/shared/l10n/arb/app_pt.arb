@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "O servidor não pode usar esta pasta. A conversa não foi movida.",
   "sessionMoveNotYet": "O servidor aceitou a mudança, mas ainda não a aplicou.",
   "sessionMoveUnconfirmed": "Não foi possível confirmar a mudança. Confira a pasta da conversa antes de tentar de novo.",
+  "worktreeMarkRemoved": "{name} (removido)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "Worktree: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "Novo worktree",
+  "worktreeCheckFailed": "Não foi possível verificar se esta pasta aceita worktrees.",
+  "worktreeStart": "Começa em {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "Começa no commit atual",
+  "worktreePickBranch": "Começar o worktree em",
+  "worktreeNoCommits": "Este repositório ainda não tem commits, então não pode ter um worktree.",
+  "worktreeBranchesFailed": "Não foi possível ler as branches.",
+  "worktreePreparing": "Preparando o worktree… Isso pode levar vários minutos.",
+  "worktreeReady": "Worktree pronto: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "O worktree {name} existe, mas a preparação dele pode não ter terminado ou ter falhado.",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "O servidor não lista o worktree {name}.",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "Não foi possível confirmar se o worktree {name} foi criado.",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "Usar",
+  "worktreeCheckAgain": "Verificar de novo",
+  "worktreeDiscard": "Descartar",
+  "worktreeGone": "O worktree criado para esta conversa não está mais no servidor. Envie de novo para criar outro.",
+  "worktreeRefused": "O servidor não conseguiu criar o worktree.",
+  "worktreesTitle": "Worktrees",
+  "worktreesEmpty": "Nenhum worktree",
+  "worktreesFailed": "Não foi possível ler os worktrees.",
+  "worktreeRemove": "Remover worktree",
+  "worktreeRemoveTitle": "Remover {name}?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "A pasta é apagada do servidor, inclusive os arquivos ignorados. As conversas continuam na lista.",
+  "worktreeRemoveDetached": "Commits que não estão em nenhuma branch serão perdidos.",
+  "worktreeForceTitle": "Descartar alterações sem commit?",
+  "worktreeForceBody": "Este worktree tem arquivos alterados ou adicionados sem commit. Eles serão perdidos.",
+  "worktreeForce": "Descartar e remover",
+  "worktreeRemoveRunning": "Há uma conversa em execução nele. Espere terminar ou pare-a.",
+  "worktreeRemoveUnchecked": "Não foi possível verificar o worktree, então nada foi removido.",
+  "worktreeRemoveRefused": "O servidor não conseguiu remover o worktree.",
+  "worktreeRemoveUnconfirmed": "Não foi possível confirmar a remoção. Atualize a lista.",
+  "worktreeRemoved": "{name} removido",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "Bifurcar a partir daqui",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

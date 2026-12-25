@@ -19,6 +19,25 @@ final class SessionListPreferences {
   int get hashCode => query.hashCode;
 }
 
+/// The worktrees known of an open project (#699): the repository's identity
+/// and their folders, kept so their conversations stay in the project after a
+/// restart and after a worktree is removed.
+@immutable
+final class ProjectCheckouts {
+  const ProjectCheckouts({required this.projectId, required this.directories});
+  final String projectId;
+  final Set<String> directories;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProjectCheckouts &&
+      other.projectId == projectId &&
+      setEquals(other.directories, directories);
+
+  @override
+  int get hashCode => Object.hash(projectId, directories.length);
+}
+
 /// The project contexts of one server: the open ones in their order, the
 /// active one, the closed history (most recent first), the pinned sessions
 /// of each open context and when each open context was last in use.
@@ -30,6 +49,8 @@ final class ProjectWorkspace {
     this.closed = const [],
     this.pins = const {},
     this.shown = const {},
+    this.checkouts = const {},
+    this.closedCheckouts = const {},
   });
   static const empty = ProjectWorkspace();
 
@@ -46,6 +67,37 @@ final class ProjectWorkspace {
   /// the one left and the one shown. Only the drawer's order reads it
   /// (#534); a directory never stamped has no entry.
   final Map<String, int> shown;
+
+  /// The worktrees known of each open directory.
+  final Map<String, ProjectCheckouts> checkouts;
+
+  /// Those of the closed ones, back when they are opened again: the server
+  /// does not tell of a removed worktree.
+  final Map<String, ProjectCheckouts> closedCheckouts;
+
+  /// The open project [directory] belongs to: itself when open, else the one
+  /// it is a worktree of, else itself.
+  String homeOf(String directory) {
+    if (open.contains(directory)) return directory;
+    for (final MapEntry(:key, :value) in checkouts.entries) {
+      if (value.directories.contains(directory)) return key;
+    }
+    return directory;
+  }
+
+  ProjectWorkspace _with({
+    Map<String, Set<String>>? pins,
+    Map<String, ProjectCheckouts>? checkouts,
+    Map<String, ProjectCheckouts>? closedCheckouts,
+  }) => ProjectWorkspace(
+    open: open,
+    active: active,
+    closed: closed,
+    pins: pins ?? this.pins,
+    shown: shown,
+    checkouts: checkouts ?? this.checkouts,
+    closedCheckouts: closedCheckouts ?? this.closedCheckouts,
+  );
 
   bool isPinned(String directory, String storageKey) =>
       pins[directory]?.contains(storageKey) ?? false;
@@ -91,6 +143,13 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
   /// The closed history keeps its most recent entries.
   static const maxClosed = 64;
   static const maxPins = 512;
+
+  /// The worktrees kept of one project; past it the oldest that the server no
+  /// longer lists is forgotten first.
+  static const maxCheckouts = 256;
+
+  /// Kept past the bound until the server's list says which to forget.
+  static const _checkoutSlack = 32;
   static const maxQueryChars = 256;
   static const _maxPathBytes = 4096;
 
@@ -153,6 +212,11 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       closed: [...state.closed.where((d) => d != directory)],
       pins: state.pins,
       shown: _stamped(state, open, active, nowMs),
+      checkouts: {
+        ...state.checkouts,
+        directory: ?state.closedCheckouts[directory],
+      },
+      closedCheckouts: Map.of(state.closedCheckouts)..remove(directory),
     );
   });
 
@@ -171,6 +235,8 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       closed: state.closed,
       pins: state.pins,
       shown: _stamped(state, state.open, directory, nowMs),
+      checkouts: state.checkouts,
+      closedCheckouts: state.closedCheckouts,
     );
   });
 
@@ -221,15 +287,22 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
         if (!state.open.contains(directory)) return ProjectStoreResult.notOpen;
         if (state.open.length == 1) return ProjectStoreResult.soleContext;
         final open = [...state.open.where((d) => d != directory)];
+        final closed = [
+          directory,
+          ...state.closed.where((d) => d != directory),
+        ].take(maxClosed).toList();
         return ProjectWorkspace(
           open: open,
           active: state.active == directory ? open.first : state.active,
-          closed: [
-            directory,
-            ...state.closed.where((d) => d != directory),
-          ].take(maxClosed).toList(),
+          closed: closed,
           pins: Map.of(state.pins)..remove(directory),
           shown: Map.of(state.shown)..remove(directory),
+          checkouts: Map.of(state.checkouts)..remove(directory),
+          closedCheckouts: {
+            for (final MapEntry(:key, :value) in state.closedCheckouts.entries)
+              if (closed.contains(key)) key: value,
+            directory: ?state.checkouts[directory],
+          },
         );
       });
 
@@ -245,6 +318,8 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
           closed: [...state.closed.where((d) => d != directory)],
           pins: state.pins,
           shown: state.shown,
+          checkouts: state.checkouts,
+          closedCheckouts: Map.of(state.closedCheckouts)..remove(directory),
         );
       });
 
@@ -272,13 +347,7 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
     } else {
       pins[directory] = next;
     }
-    return ProjectWorkspace(
-      open: state.open,
-      active: state.active,
-      closed: state.closed,
-      pins: pins,
-      shown: state.shown,
-    );
+    return state._with(pins: pins);
   });
 
   /// Takes the pin of a moved conversation from [from] to [to] (#677) in one
@@ -301,12 +370,65 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       pins[from] = left;
     }
     pins[to] = {...?pins[to], storageKey};
-    return ProjectWorkspace(
-      open: state.open,
-      active: state.active,
-      closed: state.closed,
-      pins: pins,
-      shown: state.shown,
+    return state._with(pins: pins);
+  });
+
+  /// Adds [directories] to the worktrees known of the open [origin] (#699).
+  /// One stays known when the server no longer has it, and belongs to a single
+  /// project: the one that knew it first, unless [move] says that this one is
+  /// proven. With no room left the oldest is forgotten, one not in [listed]
+  /// before any other.
+  Future<ProjectStoreResult> addCheckouts(
+    String profile,
+    String origin,
+    String projectId,
+    Iterable<String> directories, {
+    bool move = false,
+    Set<String> listed = const {},
+  }) => _change(profile, (state) {
+    if (!state.open.contains(origin)) return ProjectStoreResult.notOpen;
+    if (projectId.isEmpty) return ProjectStoreResult.unavailable;
+    final known = state.checkouts[origin];
+    final taken = {
+      if (!move)
+        for (final MapEntry(:key, :value) in state.checkouts.entries)
+          if (key != origin) ...value.directories,
+    };
+    final next = {
+      ...?known?.directories,
+      for (final directory in directories)
+        if (directory != origin &&
+            _validPath(directory) &&
+            !taken.contains(directory))
+          directory,
+    };
+    final added = next.difference({...?known?.directories});
+    final bound = listed.isEmpty ? maxCheckouts + _checkoutSlack : maxCheckouts;
+    while (next.length > bound) {
+      next.remove(
+        next.firstWhere(
+          (directory) =>
+              !listed.contains(directory) && !added.contains(directory),
+          orElse: () => next.first,
+        ),
+      );
+    }
+    final value = ProjectCheckouts(projectId: projectId, directories: next);
+    if (next.isEmpty || value == known) return ProjectStoreResult.unchanged;
+    // Each is of one project, open or closed.
+    Map<String, ProjectCheckouts> others(Map<String, ProjectCheckouts> all) => {
+      for (final MapEntry(:key, :value) in all.entries)
+        if (key != origin)
+          if (value.directories.difference(added) case final left
+              when left.isNotEmpty)
+            key: ProjectCheckouts(
+              projectId: value.projectId,
+              directories: left,
+            ),
+    };
+    return state._with(
+      checkouts: {...others(state.checkouts), origin: value},
+      closedCheckouts: others(state.closedCheckouts),
     );
   });
 
@@ -427,6 +549,17 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
                 key: value.toList(),
             },
             'shown': state.shown,
+            for (final (name, all) in [
+              ('checkouts', state.checkouts),
+              ('closedCheckouts', state.closedCheckouts),
+            ])
+              name: {
+                for (final MapEntry(:key, :value) in all.entries)
+                  key: {
+                    'project': value.projectId,
+                    'dirs': value.directories.toList(),
+                  },
+              },
           },
       },
     });
@@ -509,6 +642,10 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       closed: List.unmodifiable(closed),
       pins: Map.unmodifiable(pins),
       shown: Map.unmodifiable(_shown(value['shown'], open)),
+      checkouts: Map.unmodifiable(_checkouts(value['checkouts'], open)),
+      closedCheckouts: Map.unmodifiable(
+        _checkouts(value['closedCheckouts'], closed),
+      ),
     );
   }
 
@@ -527,6 +664,39 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
             value <= maxShownMs)
           key: value,
     };
+  }
+
+  /// The worktrees of the directories [open]. A bad entry is dropped, as with
+  /// the stamps: the server lists its worktrees again.
+  static Map<String, ProjectCheckouts> _checkouts(
+    Object? value,
+    List<String> open,
+  ) {
+    if (value is! Map<String, Object?>) return const {};
+    final taken = <String>{};
+    final result = <String, ProjectCheckouts>{};
+    for (final MapEntry(:key, :value) in value.entries) {
+      if (value case {
+        'project': final String project,
+        'dirs': final List<Object?> dirs,
+      } when open.contains(key) && project.isNotEmpty) {
+        final kept = {
+          for (final directory in dirs.take(maxCheckouts + _checkoutSlack))
+            if (directory is String &&
+                directory != key &&
+                _validPath(directory) &&
+                taken.add(directory))
+              directory,
+        };
+        if (kept.isNotEmpty) {
+          result[key] = ProjectCheckouts(
+            projectId: project,
+            directories: Set.unmodifiable(kept),
+          );
+        }
+      }
+    }
+    return result;
   }
 
   static List<String> _paths(Object? value, int limit) {

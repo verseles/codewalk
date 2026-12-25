@@ -6,6 +6,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
+import '../../shared/sessions/session_worktrees.dart';
 import '../endpoints/endpoint_transport.dart';
 import 'opencode_command_lane.dart';
 import 'session_snapshot_store.dart';
@@ -21,20 +22,22 @@ final class _NativeSource
         SessionCatalogSource,
         SessionComposerCatalogSource,
         SessionListCapabilitySource,
-        SessionCatalogSnapshotSource {
+        SessionCatalogSnapshotSource,
+        SessionWorktreeSource {
   _NativeSource(
     EndpointProfile profile,
     EndpointCredential credential,
     this._snapshots,
   ) : _profile = profile,
       harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+    _headers = basicEndpointHeaders(
+      endpoint: profile.endpoint,
+      username: 'opencode',
+      secret: () => credential.secret,
+    );
     _transport = createEndpointTransport(
       endpoint: profile.endpoint,
-      headers: basicEndpointHeaders(
-        endpoint: profile.endpoint,
-        username: 'opencode',
-        secret: () => credential.secret,
-      ),
+      headers: _headers,
     );
     _reader = OpenCodeSessionReader(_transport, harness: harness);
     _locations = OpenCodeLocationReader(_transport, harness: harness);
@@ -62,7 +65,20 @@ final class _NativeSource
     ),
   };
 
+  late final EndpointHeaders _headers;
   late final EndpointHttpTransport _transport;
+  late final _worktrees = OpenCodeWorktreeClient(_transport);
+
+  /// For what the server answers only when done; the client bounds each.
+  OpenCodeWorktreeClient get _slowWorktrees => OpenCodeWorktreeClient(
+    _slowTransport ??= createEndpointTransport(
+      endpoint: _profile.endpoint,
+      headers: _headers,
+      headerTimeout: const Duration(minutes: 20, seconds: 5),
+    ),
+  );
+
+  EndpointHttpTransport? _slowTransport;
   late final OpenCodeSessionReader _reader;
   late final OpenCodeLocationReader _locations;
   late final OpenCodeComposerCatalog _composerCatalog;
@@ -277,6 +293,79 @@ final class _NativeSource
     );
   }
 
+  static final _worktreeCapabilities = {
+    for (final key in WorktreeCapabilities.keys)
+      key: Capability(
+        support: const OpenValue.known(Support.native),
+        verified: true,
+      ),
+  };
+
+  @override
+  Map<String, Capability> get worktreeCapabilities => _worktreeCapabilities;
+
+  @override
+  Future<CheckoutInfo> checkout(String directory) =>
+      _worktreeRead(() => _worktrees.checkout(directory));
+
+  @override
+  Future<({String projectId, String origin})?> worktreeOrigin(
+    String directory,
+  ) => _worktreeRead(() async {
+    final at = await _worktrees.place(directory);
+    return at.root == directory && at.origin != directory
+        ? (projectId: at.id, origin: at.origin)
+        : null;
+  });
+
+  @override
+  Future<List<Worktree>> worktrees(String projectId) =>
+      _worktreeRead(() => _worktrees.list(projectId));
+
+  @override
+  Future<BranchChoices> branches(String directory, {String search = ''}) =>
+      _worktreeRead(() => _worktrees.branches(directory, search: search));
+
+  @override
+  Future<bool> refreshWorktrees(String projectId) async =>
+      !_closed && await _slowWorktrees.refresh(projectId);
+
+  @override
+  Future<WorktreeCreation> createWorktree({
+    required String projectId,
+    required String from,
+    required String name,
+    String? branch,
+  }) async {
+    if (_closed) return const WorktreeCreation(WorktreeOutcome.unavailable);
+    return _slowWorktrees.create(
+      projectId: projectId,
+      from: from,
+      name: name,
+      branch: branch,
+    );
+  }
+
+  @override
+  Future<WorktreeUse> worktreeUse(String directory) =>
+      _worktreeRead(() => _worktrees.use(directory));
+
+  @override
+  Future<WorktreeRemoval> removeWorktree({
+    required String projectId,
+    required String directory,
+    required bool force,
+  }) async => _closed
+      ? const WorktreeRemoval(WorktreeOutcome.unavailable)
+      : _slowWorktrees.remove(
+          projectId: projectId,
+          directory: directory,
+          force: force,
+        );
+
+  Future<T> _worktreeRead<T>(Future<T> Function() read) =>
+      _NativeRequest<T>((_) => read()).result;
+
   @override
   SessionCatalogRead<List<ProjectInfo>> projects() => _NativeRequest(
     (cancellation) => _locations.listProjects(cancellation: cancellation),
@@ -318,7 +407,9 @@ final class _NativeSource
     _closed = true;
     _reader.dispose();
     _locations.dispose();
+    _worktrees.dispose();
     _transport.close();
+    _slowTransport?.close();
   }
 }
 

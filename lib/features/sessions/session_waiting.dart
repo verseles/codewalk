@@ -15,6 +15,10 @@ import 'session_activity_reader.dart';
 ///
 /// The list it is mixed into owns the rows and says how current they are.
 mixin SessionWaiting on ChangeNotifier {
+  /// The open project a row is listed in (#699).
+  String? homeDirectory(SessionSummary row);
+  Iterable<String> get activeWorktrees;
+
   /// The source whose activity is read, or null while there is none.
   @protected
   SessionCatalogSource? get activitySource;
@@ -46,6 +50,7 @@ mixin SessionWaiting on ChangeNotifier {
     directories: () => {
       ?selectedProject?.project?.canonicalDirectory,
       ...openDirectories,
+      ...activeWorktrees,
     },
     notify: notifyListeners,
     answered: _activityRead,
@@ -227,7 +232,7 @@ mixin SessionWaiting on ChangeNotifier {
   List<SessionSummary> unlistedWaiting(String directory) => [
     for (final row in _unlisted.values)
       if (row != null &&
-          row.info.project?.canonicalDirectory == directory &&
+          homeDirectory(row) == directory &&
           isPrimarySummary(row) &&
           row.archivedAt == null &&
           findSession(row.info.ref) == null &&
@@ -266,7 +271,7 @@ mixin SessionWaiting on ChangeNotifier {
     return [
       ...?contextRows(directory),
       for (final row in _unlisted.values)
-        if (row?.info.project?.canonicalDirectory == directory) row!,
+        if (row != null && homeDirectory(row) == directory) row,
     ].any(
       (row) =>
           waitsForUser(row, live: live?.call(row.info.ref), except: except) &&

@@ -123,6 +123,7 @@ SessionTabReconciliation reconcileSessionTabs({
   required Map<SessionRef, SessionTabCandidate> candidates,
   Set<SessionRef> frozen = const {},
   Set<SessionRef> children = const {},
+  ProjectRef? Function(SessionSummary row)? projectOf,
 }) {
   // A session is recent while strictly inside the window, so a tab leaves
   // exactly at its expiry.
@@ -195,10 +196,11 @@ SessionTabReconciliation reconcileSessionTabs({
   for (final candidate in pinned) {
     if (tabs.length + added.length >= SessionTabsStore.maxTabs) break;
     final info = candidate.row.info;
+    final project = projectOf?.call(candidate.row) ?? info.project;
     added.add(
       SessionTab(
         ref: info.ref,
-        project: info.project?.host == host ? info.project : null,
+        project: project?.host == host ? project : null,
         title: SessionTabsStore.boundTitle(info.title),
         // Pinned, not opened.
         lastOpenedAtMs: 0,

@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "सर्वर इस फ़ोल्डर का उपयोग नहीं कर सकता। बातचीत नहीं ले जाई गई।",
   "sessionMoveNotYet": "सर्वर ने अनुरोध स्वीकार किया, पर अभी लागू नहीं किया है।",
   "sessionMoveUnconfirmed": "पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले बातचीत का फ़ोल्डर जाँचें।",
+  "worktreeMarkRemoved": "{name} (हटाया गया)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "वर्कट्री: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "नया वर्कट्री",
+  "worktreeCheckFailed": "जाँच नहीं हो सकी कि यह फ़ोल्डर वर्कट्री इस्तेमाल कर सकता है या नहीं।",
+  "worktreeStart": "{branch} से शुरू",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "मौजूदा कमिट से शुरू",
+  "worktreePickBranch": "वर्कट्री यहाँ से शुरू करें",
+  "worktreeNoCommits": "इस रिपॉज़िटरी में अभी कोई कमिट नहीं है, इसलिए वर्कट्री नहीं बन सकता।",
+  "worktreeBranchesFailed": "ब्रांच पढ़ी नहीं जा सकीं।",
+  "worktreePreparing": "वर्कट्री तैयार हो रहा है… इसमें कई मिनट लग सकते हैं।",
+  "worktreeReady": "वर्कट्री तैयार: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "वर्कट्री {name} मौजूद है, लेकिन उसका सेटअप अधूरा या असफल हो सकता है।",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "सर्वर की सूची में वर्कट्री {name} नहीं है।",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "पुष्टि नहीं हो सकी कि वर्कट्री {name} बना या नहीं।",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "इस्तेमाल करें",
+  "worktreeCheckAgain": "फिर जाँचें",
+  "worktreeDiscard": "छोड़ें",
+  "worktreeGone": "इस बातचीत के लिए बना वर्कट्री अब सर्वर पर नहीं है। दूसरा बनाने के लिए फिर भेजें।",
+  "worktreeRefused": "सर्वर वर्कट्री नहीं बना सका।",
+  "worktreesTitle": "वर्कट्री",
+  "worktreesEmpty": "कोई वर्कट्री नहीं",
+  "worktreesFailed": "वर्कट्री पढ़े नहीं जा सके।",
+  "worktreeRemove": "वर्कट्री हटाएँ",
+  "worktreeRemoveTitle": "{name} हटाएँ?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "इसका फ़ोल्डर सर्वर से मिटा दिया जाता है, अनदेखी की गई फ़ाइलें भी। इसकी बातचीत सूची में रहती हैं।",
+  "worktreeRemoveDetached": "जो कमिट किसी ब्रांच पर नहीं हैं, वे खो जाएँगे।",
+  "worktreeForceTitle": "बिना कमिट के बदलाव छोड़ें?",
+  "worktreeForceBody": "इस वर्कट्री में बदली या जोड़ी गई फ़ाइलें हैं जो कमिट नहीं हुईं। वे खो जाएँगी।",
+  "worktreeForce": "छोड़ें और हटाएँ",
+  "worktreeRemoveRunning": "वहाँ एक बातचीत चल रही है। उसके ख़त्म होने का इंतज़ार करें या उसे रोकें।",
+  "worktreeRemoveUnchecked": "वर्कट्री की जाँच नहीं हो सकी, इसलिए कुछ नहीं हटाया गया।",
+  "worktreeRemoveRefused": "सर्वर वर्कट्री नहीं हटा सका।",
+  "worktreeRemoveUnconfirmed": "हटने की पुष्टि नहीं हो सकी। सूची रीफ़्रेश करें।",
+  "worktreeRemoved": "{name} हटाया गया",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "यहाँ से फ़ोर्क करें",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

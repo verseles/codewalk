@@ -12,14 +12,15 @@ import 'session_pages.dart';
 Future<List<SessionSummary>?> keptSessionRows(
   SessionCatalogSource source,
   String? directory,
+  SessionFamily? family,
 ) async {
   if (source is! SessionCatalogSnapshotSource) return null;
   final rows = await (source as SessionCatalogSnapshotSource).keptHead(
-    sessionPageQuery(source, null, directory),
+    sessionPageQuery(source, null, directory, family),
   );
   if (rows == null ||
       rows.isEmpty ||
-      rows.any((row) => foreignSessionRow(row, source, directory))) {
+      rows.any((row) => foreignSessionRow(row, source, directory, family))) {
     return null;
   }
   return rows;
@@ -30,13 +31,14 @@ Future<List<SessionSummary>?> keptSessionRows(
 void showKeptContexts(
   SessionCatalogSource source,
   List<String> directories,
+  SessionFamily? Function(String directory) family,
   bool Function(String directory) known,
   void Function(String directory, SessionContextSnapshot rows) publish,
 ) {
   for (final directory in directories) {
     if (known(directory)) continue;
     unawaited(
-      keptSessionRows(source, directory).then((rows) {
+      keptSessionRows(source, directory, family(directory)).then((rows) {
         if (rows == null || known(directory)) return;
         publish(
           directory,

@@ -157,6 +157,17 @@ abstract final class SessionMoveCapabilities {
   static const keys = <String>[move];
 }
 
+/// Canonical capability key for the worktrees of a repository (v2-plan §6.7,
+/// #699).
+abstract final class WorktreeCapabilities {
+  /// Creating, listing and removing worktrees, and listing a project's
+  /// conversations together with those of its worktrees. Without it no control
+  /// shows, and the app never runs Git itself.
+  static const manage = 'worktrees.manage';
+
+  static const keys = <String>[manage];
+}
+
 /// Canonical capability keys for the titles a harness writes for its
 /// sessions (v2-plan §6.7, #670).
 abstract final class SessionTitleCapabilities {

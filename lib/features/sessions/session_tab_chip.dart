@@ -18,6 +18,7 @@ import 'session_state_icon.dart';
 import 'session_tab_icons.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
+import 'worktree_mark.dart';
 
 /// The common base icon and attention/busy indicators, also used by MRU rows.
 class SessionTabGlyph extends StatelessWidget {
@@ -282,7 +283,13 @@ class SessionTabChip extends StatelessWidget {
             button: true,
             onDismiss: onClose,
             child: Tooltip(
-              message: title,
+              message: [
+                title,
+                ?worktreeName(
+                  context,
+                  context.watch<SessionsController?>()?.knownRow(tab.ref),
+                ),
+              ].join('\n'),
               excludeFromSemantics: true,
               // Hover only: a touch long-press belongs to the tab menu.
               triggerMode: TooltipTriggerMode.manual,

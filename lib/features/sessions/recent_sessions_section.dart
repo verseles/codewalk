@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
@@ -10,6 +11,8 @@ import '../../shared/theme/app_surface_tokens.dart';
 import 'project_icon_view.dart';
 import 'session_mute.dart';
 import 'session_tab_reconciler.dart';
+import 'sessions_controller.dart';
+import 'worktree_mark.dart';
 
 /// The most rows the Recent section lists, unless more wait for the user.
 const recentSessionsLimit = 5;
@@ -149,7 +152,9 @@ class RecentSessionRow extends StatelessWidget {
     final l10n = context.v2L10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final directory = row.info.project?.canonicalDirectory;
+    final directory =
+        context.read<SessionsController?>()?.families.home(row) ??
+        row.info.project?.canonicalDirectory;
     final title = row.info.title.trim().isEmpty
         ? l10n.sessionExportUntitled
         : row.info.title;
@@ -241,6 +246,13 @@ class RecentSessionRow extends StatelessWidget {
                         ),
                       ),
                     ),
+                  Flexible(
+                    flex: 0,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: WorktreeMark(row: row),
+                    ),
+                  ),
                 ],
               ),
             ),

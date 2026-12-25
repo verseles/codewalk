@@ -12,6 +12,7 @@ import 'session_tab_reconciler.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_controller.dart';
+import 'worktree_catalog.dart';
 
 /// Why a project change did not go through, for the drawer to say.
 enum ProjectContextNotice {
@@ -52,6 +53,12 @@ class ProjectContextsController extends ChangeNotifier {
 
   final SessionsController catalog;
   final ProjectWorkspaceStore _store;
+
+  /// The worktrees of the open projects (#699).
+  late final worktrees = WorktreeCatalog(store: _store, notify: _notify);
+
+  /// The open project [directory] belongs to; see [ProjectWorkspace.homeOf].
+  String homeOf(String directory) => workspace.homeOf(directory);
 
   /// The last project each server used before contexts existed; it only
   /// chooses where a server without contexts starts.
@@ -159,7 +166,7 @@ class ProjectContextsController extends ChangeNotifier {
 
   /// Whether [row] is pinned in its context.
   bool isPinned(SessionSummary row) {
-    final directory = row.info.project?.canonicalDirectory;
+    final directory = catalog.families.home(row);
     return directory != null &&
         workspace.isPinned(directory, row.info.ref.storageKey);
   }
@@ -259,7 +266,7 @@ class ProjectContextsController extends ChangeNotifier {
   /// Pins or unpins [row] in its context.
   Future<bool> setPinned(SessionSummary row, {required bool pinned}) async {
     final profile = catalog.selectedProfile?.id;
-    final directory = row.info.project?.canonicalDirectory;
+    final directory = catalog.families.home(row);
     if (_disposed || profile == null || directory == null || !available) {
       return false;
     }
@@ -279,8 +286,8 @@ class ProjectContextsController extends ChangeNotifier {
   Future<bool> followMove(SessionSummary before, SessionSummary after) async {
     final profile = catalog.selectedProfile?.id;
     final ref = after.info.ref;
-    final from = before.info.project?.canonicalDirectory;
-    final to = after.info.project?.canonicalDirectory;
+    final from = catalog.families.home(before);
+    final to = catalog.families.home(after);
     if (_disposed ||
         profile == null ||
         ref.host.value != profile ||
@@ -398,7 +405,7 @@ class ProjectContextsController extends ChangeNotifier {
   /// context it belongs to, but leaves the remembered view where it was.
   void recordView(SessionSummary summary, {bool remember = true}) {
     final profile = catalog.selectedProfile?.id;
-    final directory = summary.info.project?.canonicalDirectory;
+    final directory = catalog.families.home(summary);
     if (_disposed ||
         profile == null ||
         directory == null ||
@@ -408,8 +415,14 @@ class ProjectContextsController extends ChangeNotifier {
     }
     if (active != directory) {
       if (_busy) return;
+      if (_unplaced(directory)) {
+        _waitingView = (summary, remember: remember);
+        unawaited(_place(directory));
+        return;
+      }
       unawaited(openContext(directory));
     }
+    _placing = null;
     if (remember) _lastViews[directory] = summary.info.ref;
     if (remember && _views[directory] != summary.info.ref) {
       _views[directory] = summary.info.ref;
@@ -417,8 +430,70 @@ class ProjectContextsController extends ChangeNotifier {
     }
   }
 
+  /// The folders the server said are no worktree.
+  final _placed = <String>{};
+  String? _placing;
+
+  /// The view to record once the folder [_placing] is known.
+  (SessionSummary, {bool remember})? _waitingView;
+
+  /// Whether [directory] could be a worktree made elsewhere since the last
+  /// read: it must not become a project of its own.
+  bool _unplaced(String directory) =>
+      worktrees.source != null &&
+      !workspace.open.contains(directory) &&
+      !_placed.contains(directory);
+
+  /// Asks what [directory] is, then records the waiting view in its project,
+  /// unless one of another folder was shown meanwhile.
+  Future<void> _place(String directory) async {
+    if (_placing == directory) return;
+    _placing = directory;
+    final profile = catalog.selectedProfile?.id;
+    final shown = active;
+    // A closed project remembers its worktrees, also the removed ones.
+    final closed = workspace.closedCheckouts.entries
+        .where((entry) => entry.value.directories.contains(directory))
+        .firstOrNull;
+    ({String projectId, String origin})? at;
+    var told = true;
+    try {
+      at = closed == null
+          ? await worktrees.originOf(directory)
+          : (projectId: closed.value.projectId, origin: closed.key);
+    } on Object {
+      // Opened as a project it would stay one: it is asked about again when
+      // one of its conversations is next shown.
+      told = false;
+    }
+    bool current() =>
+        !_disposed &&
+        _placing == directory &&
+        catalog.selectedProfile?.id == profile;
+    // Another project picked during the read stays.
+    if (current() && shown != null && active != shown) _placing = null;
+    if (!current()) return;
+    if (!told) {
+      _placing = null;
+      return;
+    }
+    if (at != null && await openContext(at.origin) && profile != null) {
+      await _store.addCheckouts(profile, at.origin, at.projectId, [directory]);
+      if (!current()) return;
+    }
+    _placing = null;
+    if (at == null) _placed.add(directory);
+    // With no room for its project it is not opened in the project's place.
+    if (at == null || catalog.families.homeOf(directory) != directory) {
+      if (_waitingView case (final summary, :final remember)?) {
+        recordView(summary, remember: remember);
+      }
+    }
+  }
+
   /// The drawer shows the list or the draft of the active context.
   void recordHome() {
+    _placing = null;
     final directory = active;
     if (directory != null && _views.remove(directory) != null) _notify();
   }
@@ -497,6 +572,8 @@ class ProjectContextsController extends ChangeNotifier {
     final profile = catalog.selectedProfile?.id;
     if (profile != _profile) {
       _profile = profile;
+      _placing = null;
+      _placed.clear();
       _views.clear();
       _lastViews.clear();
       _drafted.clear();
@@ -520,7 +597,20 @@ class ProjectContextsController extends ChangeNotifier {
     final saved = _store.workspace(profile);
     final active = saved.active;
     if (active == null) return _start(profile);
+    catalog.families.replace({
+      for (final MapEntry(:key, :value) in saved.checkouts.entries)
+        // One opened as a project lists its own conversations.
+        if (value.directories.where((d) => !saved.open.contains(d)).toList()
+            case final checkouts when checkouts.isNotEmpty)
+          key: SessionFamily(projectId: value.projectId, checkouts: checkouts),
+    });
     catalog.setOpenDirectories(saved.open);
+    worktrees.follow(
+      profile,
+      catalog.directorySourceForBuild,
+      catalog.projects.entries,
+      saved.open,
+    );
     if (catalog.directory != active) catalog.setDirectory(active);
     unawaited(_followPins(profile));
     _draftEmpty(active);
@@ -560,7 +650,17 @@ class ProjectContextsController extends ChangeNotifier {
     final choice = hinted != null && isAbsoluteServerPath(hinted)
         ? hinted
         : recent;
-    if (choice != null) return _startIn(profile, Future.value(choice));
+    if (choice != null) {
+      // The latest conversation can be in a worktree of the project.
+      return _startIn(
+        profile,
+        choice == hinted
+            ? Future.value(choice)
+            : worktrees
+                  .originOf(choice, catalog.directorySourceForBuild)
+                  .then((at) => at?.origin ?? choice, onError: (_) => choice),
+      );
+    }
     final source = catalog.directorySource;
     if (source == null) return;
     _startIn(
@@ -641,6 +741,7 @@ class ProjectContextsController extends ChangeNotifier {
         _writes.map((write) => write.then<void>((_) {}, onError: (_) {})),
       ).whenComplete(_store.dispose),
     );
+    worktrees.dispose();
     browsing.dispose();
     super.dispose();
   }

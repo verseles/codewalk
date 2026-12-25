@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "Сервер не может использовать эту папку. Разговор не перемещён.",
   "sessionMoveNotYet": "Сервер принял перемещение, но ещё не выполнил его.",
   "sessionMoveUnconfirmed": "Не удалось подтвердить перемещение. Проверьте папку разговора, прежде чем повторить попытку.",
+  "worktreeMarkRemoved": "{name} (удалён)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "Worktree: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "Новый worktree",
+  "worktreeCheckFailed": "Не удалось проверить, поддерживает ли эта папка worktree.",
+  "worktreeStart": "Начало: {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "Начало: текущий коммит",
+  "worktreePickBranch": "Создать worktree от",
+  "worktreeNoCommits": "В этом репозитории ещё нет коммитов, поэтому создать worktree нельзя.",
+  "worktreeBranchesFailed": "Не удалось прочитать ветки.",
+  "worktreePreparing": "Подготовка worktree… Это может занять несколько минут.",
+  "worktreeReady": "Worktree готов: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "Worktree {name} существует, но его настройка могла не завершиться или завершиться ошибкой.",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "Сервер не показывает worktree {name}.",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "Не удалось подтвердить, создан ли worktree {name}.",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "Использовать",
+  "worktreeCheckAgain": "Проверить снова",
+  "worktreeDiscard": "Отбросить",
+  "worktreeGone": "Созданного для этого разговора worktree больше нет на сервере. Отправьте ещё раз, чтобы создать новый.",
+  "worktreeRefused": "Сервер не смог создать worktree.",
+  "worktreesTitle": "Worktree",
+  "worktreesEmpty": "Нет worktree",
+  "worktreesFailed": "Не удалось прочитать список worktree.",
+  "worktreeRemove": "Удалить worktree",
+  "worktreeRemoveTitle": "Удалить {name}?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "Его папка будет удалена с сервера вместе с игнорируемыми файлами. Его разговоры останутся в списке.",
+  "worktreeRemoveDetached": "Коммиты, которых нет ни в одной ветке, будут потеряны.",
+  "worktreeForceTitle": "Отбросить незакоммиченные изменения?",
+  "worktreeForceBody": "В этом worktree есть изменённые или добавленные файлы без коммита. Они будут потеряны.",
+  "worktreeForce": "Отбросить и удалить",
+  "worktreeRemoveRunning": "Там выполняется разговор. Дождитесь его завершения или остановите его.",
+  "worktreeRemoveUnchecked": "Не удалось проверить worktree, поэтому ничего не удалено.",
+  "worktreeRemoveRefused": "Сервер не смог удалить worktree.",
+  "worktreeRemoveUnconfirmed": "Не удалось подтвердить удаление. Обновите список.",
+  "worktreeRemoved": "{name} удалён",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "Форкнуть отсюда",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

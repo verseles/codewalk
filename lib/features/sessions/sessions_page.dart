@@ -45,6 +45,8 @@ import 'session_tab_strip.dart' show sessionTabLocation;
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_page.dart';
+import 'worktree_mark.dart';
+import 'worktrees_dialog.dart';
 
 /// The conversations an inactive project previews from its last read.
 const _previewRows = 3;
@@ -399,7 +401,9 @@ class _SessionsPageState extends State<SessionsPage> {
                 : SessionStateIcon(row: row, marks: marks, keyPrefix: 'recent'),
             emphasized: unreadEmphasized(row, now: now, current: current),
             onTap: available ? () => _openLive(context, controller, row) : null,
-            projectIcon: controller.projects.iconFor(row.info.project),
+            projectIcon: controller.projects.iconFor(
+              controller.families.projectOf(row),
+            ),
           ),
         ),
       );
@@ -462,7 +466,10 @@ class _SessionsPageState extends State<SessionsPage> {
           needsYou: needsYou,
           compact: compact,
           expanded: active && !folded,
-          actions: manageActions(directory),
+          actions: [
+            ...manageActions(directory),
+            ?worktreesAction(context, contexts, directory),
+          ],
           // The shown project folds and unfolds its conversations, except
           // during a search, whose rows stay; another one is shown, unfolded.
           onTap: active
@@ -989,6 +996,7 @@ class _SessionsPageState extends State<SessionsPage> {
                             // omit the subtitle instead of repeating unknown.
                             // A shared conversation takes everything asked of
                             // it, so it needs no remark either.
+                            WorktreeMark(row: row),
                             if (ownership != OwnershipKind.unknown &&
                                 ownership != OwnershipKind.liveShared)
                               Padding(

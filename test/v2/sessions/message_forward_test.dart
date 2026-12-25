@@ -194,6 +194,10 @@ void main() {
   test('the forwarded text names where it came from', () {
     final source = _row('src', title: '  Fix   the build ');
     final origin = forwardOrigin(source, untitled: 'Untitled');
+    expect(
+      forwardOrigin(source, untitled: 'Untitled', project: '/work/home'),
+      startsWith('home / '),
+    );
     expect(origin, 'app / Fix the build');
     expect(
       forwardOrigin(

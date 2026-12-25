@@ -7,12 +7,14 @@ SessionQuery sessionPageQuery(
   SessionCatalogSource source,
   String? cursor,
   String? directory,
+  SessionFamily? family,
 ) => SessionQuery(
   limit: 50,
   cursor: cursor,
   project: directory == null
       ? null
       : ProjectRef(source.harness.host, directory),
+  family: directory == null ? null : family,
 );
 
 /// A row of another server, or of another context than the one read.
@@ -20,9 +22,18 @@ bool foreignSessionRow(
   SessionSummary row,
   SessionCatalogSource source,
   String? directory,
+  SessionFamily? family,
 ) =>
     row.info.ref.harnessRef != source.harness ||
-    (directory != null && row.info.project?.canonicalDirectory != directory);
+    (directory != null &&
+        row.info.project?.canonicalDirectory != directory &&
+        !(family?.checkouts.contains(row.info.project?.canonicalDirectory) ??
+            false));
+
+/// Whether [page] ends its list. The endpoint keeps a next cursor on a short
+/// last page; a family's page can be short before its end, and says it.
+bool endsSessionList(Page<SessionSummary> page, SessionFamily? family) =>
+    page.nextCursor == null || (family == null && page.items.length < 50);
 
 /// Refuses a page the list cannot show: too long, with a row twice, or with
 /// one of another server or directory.
@@ -30,10 +41,11 @@ void checkSessionRows(
   List<SessionSummary> rows,
   SessionCatalogSource source,
   String? directory,
+  SessionFamily? family,
 ) {
   if (rows.length > 50 ||
       {for (final row in rows) row.info.ref}.length != rows.length ||
-      rows.any((row) => foreignSessionRow(row, source, directory))) {
+      rows.any((row) => foreignSessionRow(row, source, directory, family))) {
     throw const SessionCatalogException(
       SessionCatalogFailure.incompatibleResponse,
     );
@@ -76,6 +88,7 @@ typedef SessionPages = ({
 Future<SessionPages?> readSessionPages(
   SessionCatalogSource source, {
   required String? directory,
+  required SessionFamily? family,
   required int depth,
   required bool Function() current,
 }) async {
@@ -89,7 +102,9 @@ Future<SessionPages?> readSessionPages(
   var exhausted = false;
   for (var page = 0; page < depth; page++) {
     if (cursor != null) requested.add(cursor);
-    final task = source.list(sessionPageQuery(source, cursor, directory));
+    final task = source.list(
+      sessionPageQuery(source, cursor, directory, family),
+    );
     final result = await task.result;
     if (!current()) return null;
     if (result.items.length > 50) {
@@ -98,7 +113,7 @@ Future<SessionPages?> readSessionPages(
       );
     }
     for (final row in result.items) {
-      if (foreignSessionRow(row, source, directory) ||
+      if (foreignSessionRow(row, source, directory, family) ||
           !refs.add(row.info.ref)) {
         throw const SessionCatalogException(
           SessionCatalogFailure.incompatibleResponse,
@@ -112,7 +127,7 @@ Future<SessionPages?> readSessionPages(
     }
     pages++;
     final next = result.nextCursor;
-    exhausted = next == null || result.items.length < 50;
+    exhausted = endsSessionList(result, family);
     if (next == null) {
       return (
         rows: rows,

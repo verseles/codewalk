@@ -3329,6 +3329,210 @@ abstract class V2Localizations {
   /// **'Couldn’t confirm the move. Check the conversation’s folder before you try again.'**
   String get sessionMoveUnconfirmed;
 
+  /// No description provided for @worktreeMarkRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (removed)'**
+  String worktreeMarkRemoved(String name);
+
+  /// No description provided for @worktreeMarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Worktree: {name}'**
+  String worktreeMarkLabel(String name);
+
+  /// No description provided for @worktreeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New worktree'**
+  String get worktreeNew;
+
+  /// No description provided for @worktreeCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t check whether this folder can use worktrees.'**
+  String get worktreeCheckFailed;
+
+  /// No description provided for @worktreeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts from {branch}'**
+  String worktreeStart(String branch);
+
+  /// No description provided for @worktreeStartCommit.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts from the current commit'**
+  String get worktreeStartCommit;
+
+  /// No description provided for @worktreePickBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the worktree from'**
+  String get worktreePickBranch;
+
+  /// No description provided for @worktreeNoCommits.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository has no commits yet, so it can\'\'t have a worktree.'**
+  String get worktreeNoCommits;
+
+  /// No description provided for @worktreeBranchesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t read the branches.'**
+  String get worktreeBranchesFailed;
+
+  /// No description provided for @worktreePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the worktree… This can take several minutes.'**
+  String get worktreePreparing;
+
+  /// No description provided for @worktreeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Worktree ready: {name}'**
+  String worktreeReady(String name);
+
+  /// No description provided for @worktreeFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The worktree {name} exists, but its setup may be unfinished or have failed.'**
+  String worktreeFound(String name);
+
+  /// No description provided for @worktreeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The server doesn\'\'t list the worktree {name}.'**
+  String worktreeMissing(String name);
+
+  /// No description provided for @worktreeUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t confirm whether the worktree {name} was made.'**
+  String worktreeUnread(String name);
+
+  /// No description provided for @worktreeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get worktreeUse;
+
+  /// No description provided for @worktreeCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get worktreeCheckAgain;
+
+  /// No description provided for @worktreeDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get worktreeDiscard;
+
+  /// No description provided for @worktreeGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The worktree made for this chat is no longer on the server. Send again to make another.'**
+  String get worktreeGone;
+
+  /// No description provided for @worktreeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server couldn\'\'t make the worktree.'**
+  String get worktreeRefused;
+
+  /// No description provided for @worktreesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Worktrees'**
+  String get worktreesTitle;
+
+  /// No description provided for @worktreesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No worktrees'**
+  String get worktreesEmpty;
+
+  /// No description provided for @worktreesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t read the worktrees.'**
+  String get worktreesFailed;
+
+  /// No description provided for @worktreeRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove worktree'**
+  String get worktreeRemove;
+
+  /// No description provided for @worktreeRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String worktreeRemoveTitle(String name);
+
+  /// No description provided for @worktreeRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its folder is deleted from the server, ignored files included. Its conversations stay in the list.'**
+  String get worktreeRemoveBody;
+
+  /// No description provided for @worktreeRemoveDetached.
+  ///
+  /// In en, this message translates to:
+  /// **'Commits that are on no branch will be lost.'**
+  String get worktreeRemoveDetached;
+
+  /// No description provided for @worktreeForceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard uncommitted changes?'**
+  String get worktreeForceTitle;
+
+  /// No description provided for @worktreeForceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This worktree has files that were changed or added and not committed. They will be lost.'**
+  String get worktreeForceBody;
+
+  /// No description provided for @worktreeForce.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard and remove'**
+  String get worktreeForce;
+
+  /// No description provided for @worktreeRemoveRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation is running there. Wait for it to end or stop it.'**
+  String get worktreeRemoveRunning;
+
+  /// No description provided for @worktreeRemoveUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t check the worktree, so nothing was removed.'**
+  String get worktreeRemoveUnchecked;
+
+  /// No description provided for @worktreeRemoveRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server couldn\'\'t remove the worktree.'**
+  String get worktreeRemoveRefused;
+
+  /// No description provided for @worktreeRemoveUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t confirm the removal. Refresh the list.'**
+  String get worktreeRemoveUnconfirmed;
+
+  /// No description provided for @worktreeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String worktreeRemoved(String name);
+
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:

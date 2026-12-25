@@ -238,6 +238,29 @@ description of this code.
 - **Then** session rows are denser since #534: 8 dp of vertical padding on compact windows and 4 beside the chat, a title on one line ending in an ellipsis (#615) and a vertically centered 40 dp (compact) or 32 dp menu, so a one-line row is 56 or 40 dp tall; a Recent row is at least 48 dp tall on compact windows and 40 beside the chat, and grows with large text (#666); a project row keeps its place in the list's elements when the projects reorder; session rows never render diff-stat pseudo summaries
 - **Then** a session row's menu offers Pin or Unpin for its project context; the pin is saved locally only for that server and project; where notifications can show it then offers Mute or Unmute notifications (#701)
 
+### V2 worktrees (#699)
+
+- **Given** a server whose harness manages Git worktrees (`worktrees.manage`; OpenCode today; Codex, Claude Code and Antigravity show no control and list as before)
+- **When** the workspace shows a project that is the top folder of a Git checkout
+- **Then** the worktrees the server made for its repository belong to that project: their conversations are listed with its own, in one list with one count, and their pins, tabs, order, marks, Recent, alerts and New Chat are the project's, while Files, `@`, the terminal and the agent use the worktree's folder; a conversation opened there never opens the worktree as a project
+- **Then** each such row, in the project and in Recent, carries a tree icon and the worktree's name, read by a screen reader as a worktree, and the tab's tooltip names it too; when the server no longer lists the worktree the mark says it was removed, its conversations stay, and writing in one offers to move it (#677)
+- **Then** which project a worktree belongs to is kept on the device per server, so it survives a restart, the project being closed and the worktree's removal (the 256 most recent, one the server still lists kept first); the worktrees are read again whenever the projects are, one small request for each open project's repository, and a failed read changes nothing
+- **Then** with two open clones of one repository a worktree is under the one it was made from, else the first open one, and moves to its own once that one is open; a conversation opened by a link or a notice in a worktree not known yet has the server asked first, and opens the project it came from; a worktree, or any checkout of the user, opened as a project of its own stays one
+- **Then** the pending questions and permissions of up to 16 worktrees with listed conversations are read with the project's
+
+- **When** a New Chat draft is shown for such a project
+- **Then** it offers New worktree; a folder without Git, inside a checkout or of another version control offers nothing, and one that could not be read says so with Retry; a folder the server is still loading is asked again for up to 4 seconds before it counts as without Git
+- **Then** turning it on proposes the base the server suggests, else the current branch, else the current commit, and a picker with a search of the repository's branches changes it; a repository without commits says so and stays off; nothing is created yet, and the choice stays with the draft through a restart
+- **Then** the first send makes the worktree, detached at that point with no new branch, then creates the conversation in it, then sends the message; making it can take up to 20 minutes for the project's own setup script, shows "Preparing the worktree…" and holds only its own draft: other drafts and conversations stay usable
+- **Then** a draft left meanwhile creates no conversation; it says the worktree is ready when opened again, and the next send uses it, unless the server no longer has it, which the draft says; a conversation the server refuses keeps the worktree for the next send
+- **Then** its name is saved before the one request, which is never repeated: after a lost answer, a restart or a failed setup the server's list is read for that name, and the draft offers to use the one found, check again or discard; sending waits for that choice, and Discard deletes nothing on the server
+- **Then** a refusal shows the server's reason, redacted, and keeps the draft
+
+- **When** the user opens Worktrees in the project's menu, there while the project has one the server made
+- **Then** a dialog lists them by name and path, with Refresh (which also has the server look for worktrees made outside it), and says when there is none or the list could not be read
+- **Then** Remove first reads what is there, and again after each question: nothing is sent while a conversation or a sub-agent runs in it, or when that cannot be told; else a question says that the folder goes, ignored files included, that the conversations stay and how many they are, and, without a branch checked out, that commits on no branch are lost
+- **Then** only when the server answers that it holds uncommitted changes does a second question offer to discard them, and only then is the removal forced; a lost answer is settled by reading the list, never by asking again; no branch is ever deleted
+
 ### V2 project icons
 
 - **Given** the selected server supplies an optional project image, or, for Claude Code and Codex servers reached over SSH, the project has a `favicon.png` (PNG up to 48 KB) in its root, `public/` or `web/` folder, read in one bounded trip over that connection without following links and skipped while the server is disconnected

@@ -324,7 +324,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
                   : SessionTabsFrame(
                       tabs: tabs,
                       current: _ref,
-                      project: live.summary.info.project,
+                      project: catalog.families.projectOf(live.summary),
                       child: body,
                     ),
         ownsController: context.read<SessionTabsController?>() == null,
@@ -427,7 +427,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
                   : SessionTabsFrame(
                       tabs: tabs,
                       current: ref,
-                      project: summary.info.project,
+                      project: catalog.families.projectOf(summary),
                       child: body,
                     ),
       );

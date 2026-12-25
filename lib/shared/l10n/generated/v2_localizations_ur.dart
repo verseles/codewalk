@@ -1815,6 +1815,136 @@ class V2LocalizationsUr extends V2Localizations {
       'منتقلی کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے گفتگو کا فولڈر دیکھ لیں۔';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (ہٹا دیا گیا)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'ورک ٹری: $name';
+  }
+
+  @override
+  String get worktreeNew => 'نیا ورک ٹری';
+
+  @override
+  String get worktreeCheckFailed =>
+      'جانچ نہیں ہو سکی کہ یہ فولڈر ورک ٹری استعمال کر سکتا ہے یا نہیں۔';
+
+  @override
+  String worktreeStart(String branch) {
+    return '$branch سے شروع';
+  }
+
+  @override
+  String get worktreeStartCommit => 'موجودہ کمٹ سے شروع';
+
+  @override
+  String get worktreePickBranch => 'ورک ٹری یہاں سے شروع کریں';
+
+  @override
+  String get worktreeNoCommits =>
+      'اس ریپوزٹری میں ابھی کوئی کمٹ نہیں، اس لیے ورک ٹری نہیں بن سکتا۔';
+
+  @override
+  String get worktreeBranchesFailed => 'برانچیں نہیں پڑھی جا سکیں۔';
+
+  @override
+  String get worktreePreparing =>
+      'ورک ٹری تیار ہو رہا ہے… اس میں کئی منٹ لگ سکتے ہیں۔';
+
+  @override
+  String worktreeReady(String name) {
+    return 'ورک ٹری تیار ہے: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'ورک ٹری $name موجود ہے، لیکن اس کا سیٹ اپ نامکمل یا ناکام ہو سکتا ہے۔';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'سرور کی فہرست میں ورک ٹری $name نہیں ہے۔';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'تصدیق نہیں ہو سکی کہ ورک ٹری $name بنا یا نہیں۔';
+  }
+
+  @override
+  String get worktreeUse => 'استعمال کریں';
+
+  @override
+  String get worktreeCheckAgain => 'دوبارہ جانچیں';
+
+  @override
+  String get worktreeDiscard => 'چھوڑ دیں';
+
+  @override
+  String get worktreeGone =>
+      'اس گفتگو کے لیے بنا ورک ٹری اب سرور پر نہیں۔ دوسرا بنانے کے لیے دوبارہ بھیجیں۔';
+
+  @override
+  String get worktreeRefused => 'سرور ورک ٹری نہیں بنا سکا۔';
+
+  @override
+  String get worktreesTitle => 'ورک ٹریز';
+
+  @override
+  String get worktreesEmpty => 'کوئی ورک ٹری نہیں';
+
+  @override
+  String get worktreesFailed => 'ورک ٹریز نہیں پڑھے جا سکے۔';
+
+  @override
+  String get worktreeRemove => 'ورک ٹری ہٹائیں';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return '$name ہٹائیں؟';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'اس کا فولڈر سرور سے حذف ہو جاتا ہے، نظر انداز کی گئی فائلوں سمیت۔ اس کی گفتگوئیں فہرست میں رہتی ہیں۔';
+
+  @override
+  String get worktreeRemoveDetached =>
+      'جو کمٹس کسی برانچ پر نہیں، وہ ضائع ہو جائیں گے۔';
+
+  @override
+  String get worktreeForceTitle => 'بغیر کمٹ تبدیلیاں چھوڑ دیں؟';
+
+  @override
+  String get worktreeForceBody =>
+      'اس ورک ٹری میں تبدیل شدہ یا شامل کی گئی فائلیں ہیں جو کمٹ نہیں ہوئیں۔ وہ ضائع ہو جائیں گی۔';
+
+  @override
+  String get worktreeForce => 'چھوڑیں اور ہٹائیں';
+
+  @override
+  String get worktreeRemoveRunning =>
+      'وہاں ایک گفتگو چل رہی ہے۔ اس کے ختم ہونے کا انتظار کریں یا اسے روکیں۔';
+
+  @override
+  String get worktreeRemoveUnchecked =>
+      'ورک ٹری کی جانچ نہیں ہو سکی، اس لیے کچھ نہیں ہٹایا گیا۔';
+
+  @override
+  String get worktreeRemoveRefused => 'سرور ورک ٹری نہیں ہٹا سکا۔';
+
+  @override
+  String get worktreeRemoveUnconfirmed =>
+      'ہٹانے کی تصدیق نہیں ہو سکی۔ فہرست تازہ کریں۔';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name ہٹا دیا گیا';
+  }
+
+  @override
   String get sessionsActionFork => 'یہاں سے کاپی';
 
   @override

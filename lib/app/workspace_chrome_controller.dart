@@ -164,7 +164,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
       if (!isListedSummary(row) ||
           row.info.ref == currentSession ||
           row.info.ref.host.value != catalog.selectedProfile?.id ||
-          row.info.project != project) {
+          !_inProject(row, project)) {
         continue;
       }
       // A failure stays one while its open view syncs again.
@@ -215,6 +215,10 @@ final class WorkspaceChromeController extends ChangeNotifier {
     if (unread != null) return unread;
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
   }
+
+  /// Whether [row] is listed in [project], its worktrees included.
+  bool _inProject(SessionSummary row, ProjectRef? project) =>
+      catalog.families.projectOf(row) == project;
 
   /// Whether [row] or a sub-agent below it waits for the user, the sub-agent
   /// on screen and those below it left out: their requests are there (#685,
@@ -334,7 +338,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
             !isListedSummary(row) ||
             row.info.ref == currentSession ||
             row.info.ref.host.value != profile ||
-            row.info.project != project) {
+            !_inProject(row, project)) {
           continue;
         }
         if (!catalog.activityMarks(row).contains(SessionActivityMark.unread)) {

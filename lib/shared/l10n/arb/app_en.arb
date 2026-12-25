@@ -2194,6 +2194,103 @@
   "sessionMoveRefused": "The server can’t use this folder. The conversation was not moved.",
   "sessionMoveNotYet": "The server accepted the move but hasn’t applied it yet.",
   "sessionMoveUnconfirmed": "Couldn’t confirm the move. Check the conversation’s folder before you try again.",
+  "worktreeMarkRemoved": "{name} (removed)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "Worktree: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "New worktree",
+  "worktreeCheckFailed": "Couldn''t check whether this folder can use worktrees.",
+  "worktreeStart": "Starts from {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "Starts from the current commit",
+  "worktreePickBranch": "Start the worktree from",
+  "worktreeNoCommits": "This repository has no commits yet, so it can''t have a worktree.",
+  "worktreeBranchesFailed": "Couldn''t read the branches.",
+  "worktreePreparing": "Preparing the worktree… This can take several minutes.",
+  "worktreeReady": "Worktree ready: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "The worktree {name} exists, but its setup may be unfinished or have failed.",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "The server doesn''t list the worktree {name}.",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "Couldn''t confirm whether the worktree {name} was made.",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "Use it",
+  "worktreeCheckAgain": "Check again",
+  "worktreeDiscard": "Discard",
+  "worktreeGone": "The worktree made for this chat is no longer on the server. Send again to make another.",
+  "worktreeRefused": "The server couldn''t make the worktree.",
+  "worktreesTitle": "Worktrees",
+  "worktreesEmpty": "No worktrees",
+  "worktreesFailed": "Couldn''t read the worktrees.",
+  "worktreeRemove": "Remove worktree",
+  "worktreeRemoveTitle": "Remove {name}?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "Its folder is deleted from the server, ignored files included. Its conversations stay in the list.",
+  "worktreeRemoveDetached": "Commits that are on no branch will be lost.",
+  "worktreeForceTitle": "Discard uncommitted changes?",
+  "worktreeForceBody": "This worktree has files that were changed or added and not committed. They will be lost.",
+  "worktreeForce": "Discard and remove",
+  "worktreeRemoveRunning": "A conversation is running there. Wait for it to end or stop it.",
+  "worktreeRemoveUnchecked": "Couldn''t check the worktree, so nothing was removed.",
+  "worktreeRemoveRefused": "The server couldn''t remove the worktree.",
+  "worktreeRemoveUnconfirmed": "Couldn''t confirm the removal. Refresh the list.",
+  "worktreeRemoved": "{name} removed",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "Fork from here",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

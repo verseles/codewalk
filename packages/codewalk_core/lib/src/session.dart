@@ -140,9 +140,21 @@ final class SessionViewMarker {
   bool get unread => viewedAt == null || viewedAt!.isBefore(idleAt);
 }
 
+/// The other checkouts of a project's repository whose conversations are
+/// listed with its own (#699).
+final class SessionFamily {
+  SessionFamily({required this.projectId, required Iterable<String> checkouts})
+    : checkouts = Set.unmodifiable(checkouts);
+
+  /// The harness's identity of the repository.
+  final String projectId;
+  final Set<String> checkouts;
+}
+
 final class SessionQuery {
   SessionQuery({
     this.project,
+    this.family,
     this.parent,
     this.cursor,
     this.limit = 50,
@@ -150,8 +162,15 @@ final class SessionQuery {
     this.search,
   }) {
     if (limit <= 0) throw ArgumentError('Session page limit must be positive');
+    if (family != null && project == null) {
+      throw ArgumentError('A family is of a project');
+    }
   }
   final ProjectRef? project;
+
+  /// Lists the conversations of [project] and of these checkouts of it, and
+  /// of no other folder.
+  final SessionFamily? family;
 
   /// Only the direct children of this session, across its whole family.
   final SessionRef? parent;

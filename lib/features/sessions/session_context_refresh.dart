@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../shared/sessions/session_catalog_source.dart';
+import 'session_pages.dart';
 
 /// The head rows last read for one open project context the list does not
 /// show, and whether they are all of its sessions.
@@ -40,6 +41,7 @@ final class SessionContextRefresh {
   SessionContextRefresh({
     required this.read,
     required this.publish,
+    this.family,
     this.failed,
     this.minInterval = const Duration(seconds: 10),
     DateTime Function()? now,
@@ -53,6 +55,9 @@ final class SessionContextRefresh {
   /// was closed or the server changed meanwhile.
   final void Function(String directory, SessionContextSnapshot snapshot)
   publish;
+
+  /// The other checkouts read with a context.
+  final SessionFamily? Function(String directory)? family;
 
   /// Told when a pass ends with a read that failed.
   final void Function()? failed;
@@ -157,6 +162,8 @@ final class SessionContextRefresh {
       for (final directory in _directories.toList()) {
         if (token != _token) return;
         if (!_directories.contains(directory)) continue;
+        // What this read asks for, whatever changes until it answers.
+        final asked = family?.call(directory);
         final SessionCatalogTask task;
         try {
           task = read(directory);
@@ -172,9 +179,7 @@ final class SessionContextRefresh {
             directory,
             SessionContextSnapshot(
               page.items,
-              // A 2.0.22 page keeps a next cursor even at the end, so a short
-              // page ends the list too.
-              complete: page.nextCursor == null || page.items.length < 50,
+              complete: endsSessionList(page, asked),
             ),
           );
         } on Object catch (error) {

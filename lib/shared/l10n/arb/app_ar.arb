@@ -1610,6 +1610,103 @@
   "sessionMoveRefused": "لا يمكن للخادم استخدام هذا المجلد. لم تُنقل المحادثة.",
   "sessionMoveNotYet": "قبل الخادم النقل لكنه لم يطبّقه بعد.",
   "sessionMoveUnconfirmed": "تعذّر تأكيد النقل. تحقق من مجلد المحادثة قبل المحاولة مجددًا.",
+  "worktreeMarkRemoved": "{name} (أُزيل)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "شجرة العمل: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "شجرة عمل جديدة",
+  "worktreeCheckFailed": "تعذّر التحقق مما إذا كان هذا المجلد يدعم أشجار العمل.",
+  "worktreeStart": "تبدأ من {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "تبدأ من الإيداع الحالي",
+  "worktreePickBranch": "بدء شجرة العمل من",
+  "worktreeNoCommits": "لا يحتوي هذا المستودع على إيداعات بعد، لذا لا يمكن إنشاء شجرة عمل.",
+  "worktreeBranchesFailed": "تعذّرت قراءة الفروع.",
+  "worktreePreparing": "جارٍ تجهيز شجرة العمل… قد يستغرق ذلك عدة دقائق.",
+  "worktreeReady": "شجرة العمل جاهزة: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "شجرة العمل {name} موجودة، لكن إعدادها ربما لم يكتمل أو فشل.",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "لا يُدرج الخادم شجرة العمل {name}.",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "تعذّر التأكد من إنشاء شجرة العمل {name}.",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "استخدامها",
+  "worktreeCheckAgain": "التحقق مجددًا",
+  "worktreeDiscard": "تجاهل",
+  "worktreeGone": "لم تعد شجرة العمل المُنشأة لهذه المحادثة على الخادم. أرسل مجددًا لإنشاء أخرى.",
+  "worktreeRefused": "لم يتمكن الخادم من إنشاء شجرة العمل.",
+  "worktreesTitle": "أشجار العمل",
+  "worktreesEmpty": "لا توجد أشجار عمل",
+  "worktreesFailed": "تعذّرت قراءة أشجار العمل.",
+  "worktreeRemove": "إزالة شجرة العمل",
+  "worktreeRemoveTitle": "إزالة {name}؟",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "يُحذف مجلدها من الخادم، بما في ذلك الملفات المتجاهَلة. تبقى محادثاتها في القائمة.",
+  "worktreeRemoveDetached": "ستُفقد الإيداعات غير الموجودة في أي فرع.",
+  "worktreeForceTitle": "تجاهل التغييرات غير المودعة؟",
+  "worktreeForceBody": "تحتوي شجرة العمل هذه على ملفات معدّلة أو مضافة لم تُودع. ستُفقد.",
+  "worktreeForce": "تجاهل وإزالة",
+  "worktreeRemoveRunning": "هناك محادثة قيد التشغيل فيها. انتظر انتهاءها أو أوقفها.",
+  "worktreeRemoveUnchecked": "تعذّر فحص شجرة العمل، لذا لم يُزَل أي شيء.",
+  "worktreeRemoveRefused": "لم يتمكن الخادم من إزالة شجرة العمل.",
+  "worktreeRemoveUnconfirmed": "تعذّر تأكيد الإزالة. حدّث القائمة.",
+  "worktreeRemoved": "أُزيلت {name}",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "تفرع من هنا",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

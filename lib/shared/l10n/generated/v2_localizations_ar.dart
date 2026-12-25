@@ -1801,6 +1801,135 @@ class V2LocalizationsAr extends V2Localizations {
       'تعذّر تأكيد النقل. تحقق من مجلد المحادثة قبل المحاولة مجددًا.';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (أُزيل)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'شجرة العمل: $name';
+  }
+
+  @override
+  String get worktreeNew => 'شجرة عمل جديدة';
+
+  @override
+  String get worktreeCheckFailed =>
+      'تعذّر التحقق مما إذا كان هذا المجلد يدعم أشجار العمل.';
+
+  @override
+  String worktreeStart(String branch) {
+    return 'تبدأ من $branch';
+  }
+
+  @override
+  String get worktreeStartCommit => 'تبدأ من الإيداع الحالي';
+
+  @override
+  String get worktreePickBranch => 'بدء شجرة العمل من';
+
+  @override
+  String get worktreeNoCommits =>
+      'لا يحتوي هذا المستودع على إيداعات بعد، لذا لا يمكن إنشاء شجرة عمل.';
+
+  @override
+  String get worktreeBranchesFailed => 'تعذّرت قراءة الفروع.';
+
+  @override
+  String get worktreePreparing =>
+      'جارٍ تجهيز شجرة العمل… قد يستغرق ذلك عدة دقائق.';
+
+  @override
+  String worktreeReady(String name) {
+    return 'شجرة العمل جاهزة: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'شجرة العمل $name موجودة، لكن إعدادها ربما لم يكتمل أو فشل.';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'لا يُدرج الخادم شجرة العمل $name.';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'تعذّر التأكد من إنشاء شجرة العمل $name.';
+  }
+
+  @override
+  String get worktreeUse => 'استخدامها';
+
+  @override
+  String get worktreeCheckAgain => 'التحقق مجددًا';
+
+  @override
+  String get worktreeDiscard => 'تجاهل';
+
+  @override
+  String get worktreeGone =>
+      'لم تعد شجرة العمل المُنشأة لهذه المحادثة على الخادم. أرسل مجددًا لإنشاء أخرى.';
+
+  @override
+  String get worktreeRefused => 'لم يتمكن الخادم من إنشاء شجرة العمل.';
+
+  @override
+  String get worktreesTitle => 'أشجار العمل';
+
+  @override
+  String get worktreesEmpty => 'لا توجد أشجار عمل';
+
+  @override
+  String get worktreesFailed => 'تعذّرت قراءة أشجار العمل.';
+
+  @override
+  String get worktreeRemove => 'إزالة شجرة العمل';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return 'إزالة $name؟';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'يُحذف مجلدها من الخادم، بما في ذلك الملفات المتجاهَلة. تبقى محادثاتها في القائمة.';
+
+  @override
+  String get worktreeRemoveDetached =>
+      'ستُفقد الإيداعات غير الموجودة في أي فرع.';
+
+  @override
+  String get worktreeForceTitle => 'تجاهل التغييرات غير المودعة؟';
+
+  @override
+  String get worktreeForceBody =>
+      'تحتوي شجرة العمل هذه على ملفات معدّلة أو مضافة لم تُودع. ستُفقد.';
+
+  @override
+  String get worktreeForce => 'تجاهل وإزالة';
+
+  @override
+  String get worktreeRemoveRunning =>
+      'هناك محادثة قيد التشغيل فيها. انتظر انتهاءها أو أوقفها.';
+
+  @override
+  String get worktreeRemoveUnchecked =>
+      'تعذّر فحص شجرة العمل، لذا لم يُزَل أي شيء.';
+
+  @override
+  String get worktreeRemoveRefused => 'لم يتمكن الخادم من إزالة شجرة العمل.';
+
+  @override
+  String get worktreeRemoveUnconfirmed => 'تعذّر تأكيد الإزالة. حدّث القائمة.';
+
+  @override
+  String worktreeRemoved(String name) {
+    return 'أُزيلت $name';
+  }
+
+  @override
   String get sessionsActionFork => 'تفرع من هنا';
 
   @override

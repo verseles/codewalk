@@ -1845,6 +1845,138 @@ class V2LocalizationsIt extends V2Localizations {
       'Impossibile confermare lo spostamento. Controlla la cartella della conversazione prima di riprovare.';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name (rimosso)';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'Worktree: $name';
+  }
+
+  @override
+  String get worktreeNew => 'Nuovo worktree';
+
+  @override
+  String get worktreeCheckFailed =>
+      'Impossibile verificare se questa cartella supporta i worktree.';
+
+  @override
+  String worktreeStart(String branch) {
+    return 'Parte da $branch';
+  }
+
+  @override
+  String get worktreeStartCommit => 'Parte dal commit attuale';
+
+  @override
+  String get worktreePickBranch => 'Crea il worktree da';
+
+  @override
+  String get worktreeNoCommits =>
+      'Questo repository non ha ancora commit, quindi non può avere un worktree.';
+
+  @override
+  String get worktreeBranchesFailed => 'Impossibile leggere i branch.';
+
+  @override
+  String get worktreePreparing =>
+      'Preparazione del worktree… Può richiedere diversi minuti.';
+
+  @override
+  String worktreeReady(String name) {
+    return 'Worktree pronto: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'Il worktree $name esiste, ma la sua preparazione potrebbe essere incompleta o non riuscita.';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'Il server non elenca il worktree $name.';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'Impossibile confermare se il worktree $name è stato creato.';
+  }
+
+  @override
+  String get worktreeUse => 'Usalo';
+
+  @override
+  String get worktreeCheckAgain => 'Verifica di nuovo';
+
+  @override
+  String get worktreeDiscard => 'Scarta';
+
+  @override
+  String get worktreeGone =>
+      'Il worktree creato per questa conversazione non è più sul server. Invia di nuovo per crearne un altro.';
+
+  @override
+  String get worktreeRefused =>
+      'Il server non è riuscito a creare il worktree.';
+
+  @override
+  String get worktreesTitle => 'Worktree';
+
+  @override
+  String get worktreesEmpty => 'Nessun worktree';
+
+  @override
+  String get worktreesFailed => 'Impossibile leggere i worktree.';
+
+  @override
+  String get worktreeRemove => 'Rimuovi worktree';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return 'Rimuovere $name?';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'La sua cartella viene eliminata dal server, compresi i file ignorati. Le sue conversazioni restano nell\'elenco.';
+
+  @override
+  String get worktreeRemoveDetached =>
+      'I commit che non sono su nessun branch andranno persi.';
+
+  @override
+  String get worktreeForceTitle => 'Scartare le modifiche senza commit?';
+
+  @override
+  String get worktreeForceBody =>
+      'Questo worktree ha file modificati o aggiunti senza commit. Andranno persi.';
+
+  @override
+  String get worktreeForce => 'Scarta e rimuovi';
+
+  @override
+  String get worktreeRemoveRunning =>
+      'Lì è in corso una conversazione. Attendi che finisca o fermala.';
+
+  @override
+  String get worktreeRemoveUnchecked =>
+      'Impossibile verificare il worktree, quindi non è stato rimosso nulla.';
+
+  @override
+  String get worktreeRemoveRefused =>
+      'Il server non è riuscito a rimuovere il worktree.';
+
+  @override
+  String get worktreeRemoveUnconfirmed =>
+      'Impossibile confermare la rimozione. Aggiorna l\'elenco.';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name rimosso';
+  }
+
+  @override
   String get sessionsActionFork => 'Fork da qui';
 
   @override

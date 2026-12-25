@@ -93,6 +93,42 @@ void main() {
     expect(rig.attention.pending, hasLength(1));
   });
 
+  testWidgets('a request in a worktree comes and goes with its project', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    rig.catalog.sessions.families.replace({
+      AttentionRig.work: SessionFamily(
+        projectId: 'p1',
+        checkouts: const ['/t/one'],
+      ),
+    });
+    await rig.wait(1);
+    final one = _ref('one');
+    const read = {AttentionRig.work, '/t/one'};
+    await rig.activity(
+      directories: read,
+      asks: {
+        one: [
+          SessionAsk(
+            InteractionKind.permission,
+            request: askOf(one, 'per_1'),
+            directory: '/t/one',
+          ),
+        ],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    // Answered on another device: only the worktree's own list tells.
+    await rig.activity(directories: {AttentionRig.work});
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    await rig.activity(directories: read);
+    await rig.wait();
+    expect(rig.port.onScreen, isEmpty);
+  });
+
   testWidgets('what waited at the start is silent, and so is Auto-approve', (
     tester,
   ) async {

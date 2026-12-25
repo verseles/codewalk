@@ -140,6 +140,15 @@ final class OpenCodeSessionReader {
     if (items.map((row) => row.info.ref).toSet().length != items.length) {
       throw const FormatException('Duplicate session in one page.');
     }
+    if (query.family case final family?) {
+      // The repository's identity also covers its other clones.
+      return [
+        for (final row in items)
+          if (row.info.project?.canonicalDirectory case final folder?
+              when folder == directory || family.checkouts.contains(folder))
+            row,
+      ];
+    }
     if (directory != null &&
         items.any((row) => row.info.project?.canonicalDirectory != directory)) {
       throw const FormatException('Session of another directory.');
@@ -197,8 +206,18 @@ final class OpenCodeSessionReader {
         );
       }
     }
+    final family = query.family;
+    if (family != null &&
+        (family.projectId.isEmpty ||
+            utf8.encode(family.projectId).length > 512)) {
+      throw const OpenCodeSessionReadException(
+        OpenCodeSessionReadFailure.invalidRequest,
+      );
+    }
     final scope = search != null
         ? 'search:$search'
+        : family != null
+        ? 'family:${family.projectId}:$directory'
         : parent == null
         ? directory
         : 'parent:${parent.nativeId}';
@@ -217,10 +236,10 @@ final class OpenCodeSessionReader {
           );
     // The native cursor carries its original filters, so a continuation
     // sends the cursor and the page size only, never the order or directory.
-    final path = Uri(
+    String pathOf(String? cursor, int limit) => Uri(
       path: 'api/session',
       queryParameters: {
-        'limit': '${query.limit}',
+        'limit': '$limit',
         if (cursor != null)
           'cursor': cursor
         else ...{
@@ -231,6 +250,9 @@ final class OpenCodeSessionReader {
           if (search != null) ...{
             'search': search,
             'parentID': 'null',
+          } else if (family != null) ...{
+            'project': family.projectId,
+            'parentID': 'null',
           } else ...{
             'directory': ?directory,
             'parentID': ?parent?.nativeId,
@@ -238,7 +260,10 @@ final class OpenCodeSessionReader {
         },
       },
     ).toString();
-    return _read(path, (value) {
+    if (family != null) {
+      return _listFamily(query, cursor, scope!, pathOf, onPage, cancellation);
+    }
+    return _read(pathOf(cursor, query.limit), (value) {
       final items = _sessionRows(value, query);
       onPage?.call(value);
       final cursors = (value as Map<String, Object?>)['cursor']! as Map;
@@ -263,6 +288,48 @@ final class OpenCodeSessionReader {
               ),
       );
     }, cancellation);
+  }
+
+  /// Fewer rows than this has the next raw page read too.
+  static const _familyRows = 20;
+  static const _familyPages = 4;
+
+  /// The rows of other clones are left out of each raw page, so a few pages
+  /// may be read for one. The end is a page shorter than what was asked for:
+  /// the endpoint keeps a next cursor on it.
+  Future<Page<SessionSummary>> _listFamily(
+    SessionQuery query,
+    String? cursor,
+    String scope,
+    String Function(String? cursor, int limit) pathOf,
+    void Function(Object? page)? onPage,
+    RequestCancellation? cancellation,
+  ) async {
+    final rows = <SessionRef, SessionSummary>{};
+    var at = cursor;
+    for (var page = 0; page < _familyPages; page++) {
+      final limit = query.limit - rows.length;
+      final next = await _read(pathOf(at, limit), (value) {
+        for (final row in _sessionRows(value, query)) {
+          rows.putIfAbsent(row.info.ref, () => row);
+        }
+        final native = value as Map<String, Object?>;
+        if (page == 0) onPage?.call(value);
+        final next = _nativeCursor((native['cursor']! as Map)['next']);
+        if (next != null && next == at) {
+          throw const FormatException('Session cursor did not advance.');
+        }
+        return (native['data']! as List).length < limit ? null : next;
+      }, cancellation);
+      at = next;
+      if (next == null || rows.length >= min(_familyRows, query.limit)) break;
+    }
+    return Page(
+      items: rows.values.toList(),
+      nextCursor: at == null
+          ? null
+          : encodeOpenCodeListCursor(at, scope: _cursorScope, directory: scope),
+    );
   }
 
   Future<SessionSummary> readSession(

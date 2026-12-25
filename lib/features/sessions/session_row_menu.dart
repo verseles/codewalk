@@ -90,7 +90,7 @@ class _SessionRowMenuState extends State<SessionRowMenu> {
   Widget build(BuildContext context) {
     final catalog = widget.catalog;
     final row = widget.row;
-    final directory = row.info.project?.canonicalDirectory;
+    final directory = catalog.families.home(row);
     final canPin =
         row.info.lineage.parent == null &&
         directory != null &&

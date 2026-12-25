@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "서버가 이 폴더를 사용할 수 없습니다. 대화가 이동되지 않았습니다.",
   "sessionMoveNotYet": "서버가 이동을 수락했지만 아직 적용하지 않았습니다.",
   "sessionMoveUnconfirmed": "이동을 확인하지 못했습니다. 다시 시도하기 전에 대화의 폴더를 확인하세요.",
+  "worktreeMarkRemoved": "{name} (제거됨)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "워크트리: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "새 워크트리",
+  "worktreeCheckFailed": "이 폴더에서 워크트리를 쓸 수 있는지 확인하지 못했습니다.",
+  "worktreeStart": "시작점: {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "시작점: 현재 커밋",
+  "worktreePickBranch": "워크트리 시작점",
+  "worktreeNoCommits": "이 저장소에는 아직 커밋이 없어 워크트리를 만들 수 없습니다.",
+  "worktreeBranchesFailed": "브랜치를 읽지 못했습니다.",
+  "worktreePreparing": "워크트리를 준비하는 중… 몇 분 걸릴 수 있습니다.",
+  "worktreeReady": "워크트리 준비됨: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "워크트리 {name}이(가) 있지만 설정이 끝나지 않았거나 실패했을 수 있습니다.",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "서버 목록에 워크트리 {name}이(가) 없습니다.",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "워크트리 {name}이(가) 만들어졌는지 확인하지 못했습니다.",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "사용",
+  "worktreeCheckAgain": "다시 확인",
+  "worktreeDiscard": "버리기",
+  "worktreeGone": "이 대화를 위해 만든 워크트리가 더 이상 서버에 없습니다. 다시 보내면 새로 만듭니다.",
+  "worktreeRefused": "서버가 워크트리를 만들지 못했습니다.",
+  "worktreesTitle": "워크트리",
+  "worktreesEmpty": "워크트리 없음",
+  "worktreesFailed": "워크트리를 읽지 못했습니다.",
+  "worktreeRemove": "워크트리 제거",
+  "worktreeRemoveTitle": "{name}을(를) 제거할까요?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "무시된 파일을 포함해 폴더가 서버에서 삭제됩니다. 대화는 목록에 남습니다.",
+  "worktreeRemoveDetached": "어떤 브랜치에도 없는 커밋은 사라집니다.",
+  "worktreeForceTitle": "커밋하지 않은 변경을 버릴까요?",
+  "worktreeForceBody": "이 워크트리에는 변경되거나 추가되었지만 커밋되지 않은 파일이 있습니다. 해당 파일은 사라집니다.",
+  "worktreeForce": "버리고 제거",
+  "worktreeRemoveRunning": "그곳에서 대화가 실행 중입니다. 끝날 때까지 기다리거나 중지하세요.",
+  "worktreeRemoveUnchecked": "워크트리를 확인하지 못해 아무것도 제거하지 않았습니다.",
+  "worktreeRemoveRefused": "서버가 워크트리를 제거하지 못했습니다.",
+  "worktreeRemoveUnconfirmed": "제거를 확인하지 못했습니다. 목록을 새로 고치세요.",
+  "worktreeRemoved": "{name} 제거됨",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "여기서 분기",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

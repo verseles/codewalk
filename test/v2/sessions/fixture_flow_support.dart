@@ -549,6 +549,55 @@ List<FixtureRoute> sessionRoutes({
     ),
     if (directory != null) ...[
       if (rootEntries != null) located('/api/fs/list', rootEntries),
+      // The folder is no project of the server's list, so it is asked about.
+      FixtureRoute(
+        _exchange(
+          method: 'GET',
+          path: Uri(
+            path: '/api/location',
+            queryParameters: {'location[directory]': directory},
+          ).toString(),
+          status: 200,
+          response: {
+            'directory': directory,
+            'project': {
+              'id': 'fixture',
+              'directory': directory,
+              'canonical': directory,
+            },
+          },
+        ),
+        times: times,
+      ),
+      FixtureRoute(
+        _exchange(
+          method: 'GET',
+          path: Uri(
+            path: '/api/vcs',
+            queryParameters: {'location[directory]': directory},
+          ).toString(),
+          status: 200,
+          response: {
+            'location': {'directory': directory},
+            'data': {
+              'provider': 'git',
+              'branch': {'current': 'main'},
+            },
+          },
+        ),
+        times: times,
+      ),
+      FixtureRoute(
+        _exchange(
+          method: 'GET',
+          path: '/api/worktree?projectID=fixture',
+          status: 200,
+          response: [
+            {'directory': directory},
+          ],
+        ),
+        times: times,
+      ),
       located('/api/permission/request'),
       located('/api/form'),
       located('/api/shell'),

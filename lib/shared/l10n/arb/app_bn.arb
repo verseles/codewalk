@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "সার্ভার এই ফোল্ডার ব্যবহার করতে পারে না। কথোপকথন সরানো হয়নি।",
   "sessionMoveNotYet": "সার্ভার অনুরোধ গ্রহণ করেছে, তবে এখনও প্রয়োগ করেনি।",
   "sessionMoveUnconfirmed": "সরানো নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে কথোপকথনের ফোল্ডার দেখে নিন।",
+  "worktreeMarkRemoved": "{name} (সরানো হয়েছে)",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "ওয়ার্কট্রি: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "নতুন ওয়ার্কট্রি",
+  "worktreeCheckFailed": "এই ফোল্ডারে ওয়ার্কট্রি ব্যবহার করা যায় কি না যাচাই করা যায়নি।",
+  "worktreeStart": "{branch} থেকে শুরু",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "বর্তমান কমিট থেকে শুরু",
+  "worktreePickBranch": "ওয়ার্কট্রি যেখান থেকে শুরু হবে",
+  "worktreeNoCommits": "এই রিপোজিটরিতে এখনও কোনো কমিট নেই, তাই ওয়ার্কট্রি তৈরি করা যাবে না।",
+  "worktreeBranchesFailed": "ব্রাঞ্চ পড়া যায়নি।",
+  "worktreePreparing": "ওয়ার্কট্রি প্রস্তুত হচ্ছে… কয়েক মিনিট লাগতে পারে।",
+  "worktreeReady": "ওয়ার্কট্রি প্রস্তুত: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "ওয়ার্কট্রি {name} আছে, তবে এর সেটআপ অসম্পূর্ণ বা ব্যর্থ হয়ে থাকতে পারে।",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "সার্ভারের তালিকায় ওয়ার্কট্রি {name} নেই।",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "ওয়ার্কট্রি {name} তৈরি হয়েছে কি না নিশ্চিত করা যায়নি।",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "ব্যবহার করুন",
+  "worktreeCheckAgain": "আবার যাচাই করুন",
+  "worktreeDiscard": "বাদ দিন",
+  "worktreeGone": "এই কথোপকথনের জন্য তৈরি ওয়ার্কট্রি আর সার্ভারে নেই। আরেকটি তৈরি করতে আবার পাঠান।",
+  "worktreeRefused": "সার্ভার ওয়ার্কট্রি তৈরি করতে পারেনি।",
+  "worktreesTitle": "ওয়ার্কট্রি",
+  "worktreesEmpty": "কোনো ওয়ার্কট্রি নেই",
+  "worktreesFailed": "ওয়ার্কট্রি পড়া যায়নি।",
+  "worktreeRemove": "ওয়ার্কট্রি সরান",
+  "worktreeRemoveTitle": "{name} সরাবেন?",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "এর ফোল্ডার সার্ভার থেকে মুছে যাবে, উপেক্ষিত ফাইলসহ। এর কথোপকথন তালিকায় থাকবে।",
+  "worktreeRemoveDetached": "কোনো ব্রাঞ্চে নেই এমন কমিট হারিয়ে যাবে।",
+  "worktreeForceTitle": "কমিট না করা পরিবর্তন বাদ দেবেন?",
+  "worktreeForceBody": "এই ওয়ার্কট্রিতে পরিবর্তিত বা যোগ করা ফাইল আছে যা কমিট হয়নি। সেগুলো হারিয়ে যাবে।",
+  "worktreeForce": "বাদ দিয়ে সরান",
+  "worktreeRemoveRunning": "সেখানে একটি কথোপকথন চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন বা থামান।",
+  "worktreeRemoveUnchecked": "ওয়ার্কট্রি যাচাই করা যায়নি, তাই কিছুই সরানো হয়নি।",
+  "worktreeRemoveRefused": "সার্ভার ওয়ার্কট্রি সরাতে পারেনি।",
+  "worktreeRemoveUnconfirmed": "সরানো নিশ্চিত করা যায়নি। তালিকা রিফ্রেশ করুন।",
+  "worktreeRemoved": "{name} সরানো হয়েছে",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "এখান থেকে ফর্ক",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

@@ -38,6 +38,7 @@ import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'sessions_page.dart' show sessionCatalogFailureText;
 import 'workspace_draft_controller.dart';
+import 'workspace_draft_worktree.dart';
 
 bool canOpenWorkspaceDraft(SessionsController catalog) =>
     !catalog.hosts.loading &&
@@ -529,6 +530,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                 textDirection: TextDirection.ltr,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                            if (!c.needsDirectory && !c.loading)
+                              WorkspaceDraftWorktree(controller: c),
                             if (notice != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 12),

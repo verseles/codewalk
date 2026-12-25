@@ -267,7 +267,7 @@ class SessionTabsController extends ChangeNotifier {
         result = SessionTabOpen.full;
         return null;
       }
-      final project = summary.info.project;
+      final project = _homeOf(summary);
       final tab = SessionTab(
         ref: ref,
         // A project of another server never groups this tab.
@@ -855,7 +855,7 @@ class SessionTabsController extends ChangeNotifier {
     SessionSummary? rowOf(SessionRef ref) {
       if (rows[ref] case final shown?) return shown;
       final row = catalog.findSession(ref);
-      final directory = row?.info.project?.canonicalDirectory;
+      final directory = row == null ? null : catalog.families.home(row);
       return row != null &&
               isPrimarySummary(row) &&
               directory != null &&
@@ -965,9 +965,13 @@ class SessionTabsController extends ChangeNotifier {
     );
   }
 
+  /// A worktree's conversation stands under the project it was made from.
+  ProjectRef? _homeOf(SessionSummary row) =>
+      _catalog?.families.projectOf(row) ?? row.info.project;
+
   /// [tab] with the title, project and update of its [row].
-  static SessionTab _snapshot(SessionTab tab, SessionSummary row) {
-    final project = row.info.project;
+  SessionTab _snapshot(SessionTab tab, SessionSummary row) {
+    final project = _homeOf(row);
     return SessionTab(
       ref: tab.ref,
       project: project?.host == tab.ref.host ? project : null,
@@ -1120,6 +1124,7 @@ class SessionTabsController extends ChangeNotifier {
           .update((state) {
             if (!_currentBinding(profile)) return null;
             result = reconcileSessionTabs(
+              projectOf: _homeOf,
               state: state,
               host: host,
               nowMs: now,

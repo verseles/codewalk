@@ -1699,6 +1699,126 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionMoveUnconfirmed => '无法确认移动。重试前请检查对话所在的文件夹。';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name（已移除）';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return '工作树：$name';
+  }
+
+  @override
+  String get worktreeNew => '新建工作树';
+
+  @override
+  String get worktreeCheckFailed => '无法确认此文件夹能否使用工作树。';
+
+  @override
+  String worktreeStart(String branch) {
+    return '起点：$branch';
+  }
+
+  @override
+  String get worktreeStartCommit => '起点：当前提交';
+
+  @override
+  String get worktreePickBranch => '工作树的起点';
+
+  @override
+  String get worktreeNoCommits => '此仓库还没有提交，因此无法创建工作树。';
+
+  @override
+  String get worktreeBranchesFailed => '无法读取分支。';
+
+  @override
+  String get worktreePreparing => '正在准备工作树… 可能需要几分钟。';
+
+  @override
+  String worktreeReady(String name) {
+    return '工作树已就绪：$name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return '工作树 $name 已存在，但其设置可能未完成或已失败。';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return '服务器未列出工作树 $name。';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return '无法确认工作树 $name 是否已创建。';
+  }
+
+  @override
+  String get worktreeUse => '使用';
+
+  @override
+  String get worktreeCheckAgain => '再次检查';
+
+  @override
+  String get worktreeDiscard => '放弃';
+
+  @override
+  String get worktreeGone => '为此对话创建的工作树已不在服务器上。再次发送即可新建一个。';
+
+  @override
+  String get worktreeRefused => '服务器无法创建工作树。';
+
+  @override
+  String get worktreesTitle => '工作树';
+
+  @override
+  String get worktreesEmpty => '没有工作树';
+
+  @override
+  String get worktreesFailed => '无法读取工作树。';
+
+  @override
+  String get worktreeRemove => '移除工作树';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return '移除 $name？';
+  }
+
+  @override
+  String get worktreeRemoveBody => '其文件夹将从服务器删除，包括被忽略的文件。其中的对话仍保留在列表中。';
+
+  @override
+  String get worktreeRemoveDetached => '不在任何分支上的提交将会丢失。';
+
+  @override
+  String get worktreeForceTitle => '放弃未提交的更改？';
+
+  @override
+  String get worktreeForceBody => '此工作树有已修改或新增但未提交的文件，它们将会丢失。';
+
+  @override
+  String get worktreeForce => '放弃并移除';
+
+  @override
+  String get worktreeRemoveRunning => '其中有对话正在运行。请等待其结束或将其停止。';
+
+  @override
+  String get worktreeRemoveUnchecked => '无法检查该工作树，因此未移除任何内容。';
+
+  @override
+  String get worktreeRemoveRefused => '服务器无法移除该工作树。';
+
+  @override
+  String get worktreeRemoveUnconfirmed => '无法确认是否已移除。请刷新列表。';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name 已移除';
+  }
+
+  @override
   String get sessionsActionFork => '从此处分支';
 
   @override

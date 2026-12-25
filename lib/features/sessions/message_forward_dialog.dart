@@ -97,7 +97,11 @@ Future<void> showForwardMessageDialog(
     MediaQuery.sizeOf(context).width,
   ).isCompact;
   final provenance = l10n.messageForwardFrom(
-    forwardOrigin(source, untitled: l10n.sessionExportUntitled),
+    forwardOrigin(
+      source,
+      untitled: l10n.sessionExportUntitled,
+      project: context.read<SessionsController?>()?.families.home(source),
+    ),
   );
   final selected = items;
   var body = selected == null
@@ -285,7 +289,7 @@ class _ForwardMessageDialogState extends State<ForwardMessageDialog> {
     if (open != null && open.isNotEmpty) return open;
     return {
       for (final row in widget.catalog.sessions)
-        ?row.info.project?.canonicalDirectory,
+        ?widget.catalog.families.home(row),
     }.toList();
   }
 
@@ -295,7 +299,7 @@ class _ForwardMessageDialogState extends State<ForwardMessageDialog> {
     }
     return [
       for (final row in widget.catalog.sessions)
-        if (row.info.project?.canonicalDirectory == directory) row,
+        if (widget.catalog.families.home(row) == directory) row,
     ];
   }
 

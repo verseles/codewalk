@@ -353,7 +353,9 @@ final class AttentionController extends ChangeNotifier {
     final info = _info(session);
     final parent = info?.lineage.parent ?? live.summary.info.lineage.parent;
     if (parent != null) _lineage.learn(session, parent);
-    final directory = info?.project?.canonicalDirectory;
+    final directory = catalog.families.homeOf(
+      info?.project?.canonicalDirectory,
+    );
     if (!current) {
       return AttentionView(
         identity: live,
@@ -459,7 +461,7 @@ final class AttentionController extends ChangeNotifier {
             ?.project
             ?.canonicalDirectory;
         for (final ask in list) {
-          final directory = ask.directory ?? project;
+          final directory = catalog.families.homeOf(ask.directory ?? project);
           // The server may tell of a project that is not open here.
           if (directory != null && !open.contains(directory)) continue;
           asks!.add(
@@ -501,7 +503,11 @@ final class AttentionController extends ChangeNotifier {
       settled: settled,
       rowsRead: rowsRead,
       rows: rows,
-      asksRead: activity.directories.intersection(open),
+      // A worktree's own list settles what waits there (#699).
+      asksRead: {
+        for (final directory in activity.directories)
+          if (open.contains(catalog.families.homeOf(directory))) directory,
+      },
       asks: asks,
     );
   }

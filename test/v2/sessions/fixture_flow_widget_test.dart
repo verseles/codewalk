@@ -740,6 +740,13 @@ void main() {
       // 3. Tab (`tab`): open sibling session then primary session, verify tabs.
       Future<void> openFromSidebar(SessionRef ref) async {
         final card = find.byKey(ValueKey<SessionRef>(ref));
+        // The first project is chosen once the server told whose worktree,
+        // if any, the latest conversation is in.
+        await pumpSpin(
+          tester,
+          () => card.evaluate().isNotEmpty,
+          reason: 'row of ${ref.nativeId}',
+        );
         await tester.ensureVisible(card);
         await tester.tap(card);
         await tester.pump();

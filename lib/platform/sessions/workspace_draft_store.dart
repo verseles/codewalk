@@ -83,6 +83,53 @@ enum WorkspaceDraftStatus {
   bound,
 }
 
+/// The new worktree a draft starts its conversation in (#699).
+@immutable
+final class DraftWorktree {
+  const DraftWorktree({this.branch, this.name, this.directory});
+
+  /// Where it starts; null is the current commit.
+  final String? branch;
+
+  /// The name asked of the server, saved before the request. With no
+  /// [directory] it may or may not exist, and is never asked for again.
+  final String? name;
+
+  /// The folder made, once known.
+  final String? directory;
+
+  bool get unsettled => name != null && directory == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DraftWorktree &&
+      other.branch == branch &&
+      other.name == name &&
+      other.directory == directory;
+
+  @override
+  int get hashCode => Object.hash(branch, name, directory);
+
+  Map<String, Object?> toJson() => {
+    'branch': ?branch,
+    'name': ?name,
+    'directory': ?directory,
+  };
+
+  static DraftWorktree? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    String? text(String key) => switch (json[key]) {
+      final String value when value.isNotEmpty => value,
+      _ => null,
+    };
+    return DraftWorktree(
+      branch: text('branch'),
+      name: text('name'),
+      directory: text('directory'),
+    );
+  }
+}
+
 /// One persisted workspace draft record.
 @immutable
 final class WorkspaceDraftEntry {
@@ -94,6 +141,7 @@ final class WorkspaceDraftEntry {
     this.status = WorkspaceDraftStatus.ready,
     this.fenceCommandId,
     this.createdSession,
+    this.worktree,
   });
 
   final WorkspaceDraftKey key;
@@ -105,6 +153,26 @@ final class WorkspaceDraftEntry {
   final WorkspaceDraftStatus status;
   final String? fenceCommandId;
   final SessionRef? createdSession;
+
+  /// Null when the conversation starts in the project's own folder.
+  final DraftWorktree? worktree;
+
+  WorkspaceDraftEntry withWorktree(
+    DraftWorktree? worktree, {
+    WorkspaceDraftStatus? status,
+  }) {
+    final next = copyWith(status: status);
+    return WorkspaceDraftEntry(
+      key: key,
+      text: next.text,
+      mentions: next.mentions,
+      dictated: next.dictated,
+      status: next.status,
+      fenceCommandId: next.fenceCommandId,
+      createdSession: next.createdSession,
+      worktree: worktree,
+    );
+  }
 
   WorkspaceDraftEntry copyWith({
     String? text,
@@ -125,6 +193,7 @@ final class WorkspaceDraftEntry {
     createdSession: status == WorkspaceDraftStatus.ready
         ? null
         : createdSession ?? this.createdSession,
+    worktree: worktree,
   );
 
   @override
@@ -137,7 +206,8 @@ final class WorkspaceDraftEntry {
           other.dictated == dictated &&
           other.status == status &&
           other.fenceCommandId == fenceCommandId &&
-          other.createdSession == createdSession;
+          other.createdSession == createdSession &&
+          other.worktree == worktree;
 
   @override
   int get hashCode => Object.hash(
@@ -148,6 +218,7 @@ final class WorkspaceDraftEntry {
     status,
     fenceCommandId,
     createdSession,
+    worktree,
   );
 }
 
@@ -215,7 +286,12 @@ final class WorkspaceDraftStore {
             WorkspaceDraftStatus.bound,
           }.contains(entry.status);
           final current = unsettled && _ownAttempts[key] != entry.fenceCommandId
-              ? entry.copyWith(status: WorkspaceDraftStatus.uncertain)
+              // Until its worktree is known no session was asked for.
+              ? entry.copyWith(
+                  status: entry.worktree?.unsettled ?? false
+                      ? WorkspaceDraftStatus.ready
+                      : WorkspaceDraftStatus.uncertain,
+                )
               : entry;
           _saved[key] = current;
           return current;
@@ -301,6 +377,7 @@ final class WorkspaceDraftStore {
           }
           final current = _saved[key];
           if (value.isEmpty &&
+              current?.worktree == null &&
               (current == null ||
                   current.status == WorkspaceDraftStatus.ready)) {
             await _remove(key);
@@ -342,6 +419,7 @@ final class WorkspaceDraftStore {
           dictated: dictated,
           status: WorkspaceDraftStatus.creating,
           fenceCommandId: commandId,
+          worktree: _saved[key]?.worktree,
         ),
       );
       if (written) _ownAttempts[key] = commandId;
@@ -360,6 +438,29 @@ final class WorkspaceDraftStore {
     return _persist(
       current.copyWith(status: status, createdSession: createdSession),
     );
+  });
+
+  /// Saves the worktree the draft starts in, or that it starts in none. With
+  /// [replacing], only while the draft still has the one of that name.
+  Future<bool> setWorktree(
+    WorkspaceDraftKey key,
+    DraftWorktree? worktree, {
+    WorkspaceDraftStatus? status,
+    String? replacing,
+  }) => _executor.run(indexKey, () async {
+    if (!await _writable(key)) return false;
+    final current =
+        _saved[key] ?? WorkspaceDraftEntry(key: key, text: _pending[key] ?? '');
+    if (worktree == null && _saved[key] == null) return true;
+    if (replacing != null && current.worktree?.name != replacing) return true;
+    if (worktree == null &&
+        (_pending[key] ?? current.text).isEmpty &&
+        (status ?? current.status) == WorkspaceDraftStatus.ready) {
+      await _remove(key);
+      return true;
+    }
+    if (!await _reserve(key)) return false;
+    return _persist(current.withWorktree(worktree, status: status));
   });
 
   /// Only the original attempt may consume its draft after the outbox recorded
@@ -381,11 +482,13 @@ final class WorkspaceDraftStore {
       _owners[key]?.call(text);
     } else {
       await _persist(
-        current.copyWith(
-          text: edited,
-          dictated: _pendingDictated[key],
-          status: WorkspaceDraftStatus.ready,
-        ),
+        current
+            .copyWith(
+              text: edited,
+              dictated: _pendingDictated[key],
+              status: WorkspaceDraftStatus.ready,
+            )
+            .withWorktree(null),
       );
     }
   });
@@ -441,7 +544,9 @@ final class WorkspaceDraftStore {
         final other = WorkspaceDraftKey.fromStorageKey(id);
         final entry = await _load(other);
         if (!_blocked.contains(other) &&
-            (entry == null || entry.status == WorkspaceDraftStatus.ready)) {
+            (entry == null ||
+                entry.status == WorkspaceDraftStatus.ready &&
+                    entry.worktree?.name == null)) {
           evicted = other;
           next.remove(id);
           break;
@@ -497,6 +602,7 @@ final class WorkspaceDraftStore {
     if (entry.fenceCommandId != null) 'fenceCommandId': entry.fenceCommandId,
     if (entry.createdSession != null)
       'createdSession': entry.createdSession!.storageKey,
+    if (entry.worktree != null) 'worktree': entry.worktree!.toJson(),
   });
   @visibleForTesting
   static WorkspaceDraftEntry? decode(String? raw, WorkspaceDraftKey key) {
@@ -542,6 +648,7 @@ final class WorkspaceDraftStore {
         status: status,
         fenceCommandId: fence,
         createdSession: ref,
+        worktree: DraftWorktree.fromJson(json['worktree']),
       );
     } on Object {
       return null;

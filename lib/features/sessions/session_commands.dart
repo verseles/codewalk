@@ -10,7 +10,17 @@ import 'session_unresolved_commands.dart';
 /// each send. A row is never patched: the effect of a command is observed by
 /// the list's authoritative re-read.
 class SessionCommands {
-  SessionCommands({required this.notify, required this.changed});
+  SessionCommands({
+    required this.notify,
+    required this.changed,
+    this.home = _own,
+  });
+
+  static String? _own(SessionSummary row) =>
+      row.info.project?.canonicalDirectory;
+
+  /// The open project a row is listed in (#699).
+  final String? Function(SessionSummary row) home;
 
   /// Tells the list's listeners that the command state changed.
   final void Function() notify;
@@ -169,7 +179,7 @@ class SessionCommands {
         // The command may already have been applied: the re-read reconciles
         // it, and the list waits instead of calling it a failure.
         uncertain = true;
-        unresolved.add(row);
+        unresolved.add(row, home(row));
       }
       return outcome;
     } on ArgumentError {

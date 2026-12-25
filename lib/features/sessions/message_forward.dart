@@ -28,12 +28,17 @@ String? forwardableText(TimelineItem item) => switch (item) {
 };
 
 /// Where a forwarded message came from: `project / title`, or the title
-/// alone outside a project.
-String forwardOrigin(SessionSummary source, {required String untitled}) {
+/// alone outside a project. [project] is the one it is listed in, for a
+/// conversation in a worktree.
+String forwardOrigin(
+  SessionSummary source, {
+  required String untitled,
+  String? project,
+}) {
   final title = source.info.title.trim().isEmpty
       ? untitled
       : source.info.title.trim().replaceAll(RegExp(r'\s+'), ' ');
-  final directory = source.info.project?.canonicalDirectory;
+  final directory = project ?? source.info.project?.canonicalDirectory;
   return directory == null ? title : '${serverPathName(directory)} / $title';
 }
 

@@ -41,3 +41,4 @@ export 'src/usage_view.dart';
 export 'src/values.dart';
 export 'src/work.dart';
 export 'src/workspace.dart';
+export 'src/worktree.dart';

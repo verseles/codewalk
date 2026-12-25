@@ -331,6 +331,7 @@ AppDependencies createAppDependencies({
     catalog: locator<SessionsController>(),
     modelPreferences: modelPreferences,
     attachmentStaging: staging,
+    projects: projectStore,
     health: endpointHealth,
     store:
         workspaceDraftStore ??

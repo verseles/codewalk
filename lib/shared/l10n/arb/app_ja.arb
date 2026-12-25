@@ -1611,6 +1611,103 @@
   "sessionMoveRefused": "サーバーはこのフォルダーを使用できません。会話は移動されませんでした。",
   "sessionMoveNotYet": "サーバーは移動を受け付けましたが、まだ適用していません。",
   "sessionMoveUnconfirmed": "移動を確認できませんでした。再試行する前に会話のフォルダーを確認してください。",
+  "worktreeMarkRemoved": "{name}（削除済み）",
+  "@worktreeMarkRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMarkLabel": "ワークツリー: {name}",
+  "@worktreeMarkLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeNew": "新しいワークツリー",
+  "worktreeCheckFailed": "このフォルダーでワークツリーを使えるか確認できませんでした。",
+  "worktreeStart": "開始位置: {branch}",
+  "@worktreeStart": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeStartCommit": "開始位置: 現在のコミット",
+  "worktreePickBranch": "ワークツリーの開始位置",
+  "worktreeNoCommits": "このリポジトリにはまだコミットがないため、ワークツリーを作れません。",
+  "worktreeBranchesFailed": "ブランチを読み取れませんでした。",
+  "worktreePreparing": "ワークツリーを準備しています… 数分かかることがあります。",
+  "worktreeReady": "ワークツリーの準備完了: {name}",
+  "@worktreeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeFound": "ワークツリー {name} は存在しますが、セットアップが未完了か失敗した可能性があります。",
+  "@worktreeFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeMissing": "サーバーの一覧にワークツリー {name} がありません。",
+  "@worktreeMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUnread": "ワークツリー {name} が作られたか確認できませんでした。",
+  "@worktreeUnread": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeUse": "使う",
+  "worktreeCheckAgain": "もう一度確認",
+  "worktreeDiscard": "破棄",
+  "worktreeGone": "この会話用に作ったワークツリーはサーバーにもうありません。もう一度送信すると新しく作られます。",
+  "worktreeRefused": "サーバーがワークツリーを作成できませんでした。",
+  "worktreesTitle": "ワークツリー",
+  "worktreesEmpty": "ワークツリーはありません",
+  "worktreesFailed": "ワークツリーを読み取れませんでした。",
+  "worktreeRemove": "ワークツリーを削除",
+  "worktreeRemoveTitle": "{name} を削除しますか？",
+  "@worktreeRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worktreeRemoveBody": "フォルダーは無視されたファイルも含めてサーバーから削除されます。会話は一覧に残ります。",
+  "worktreeRemoveDetached": "どのブランチにもないコミットは失われます。",
+  "worktreeForceTitle": "未コミットの変更を破棄しますか？",
+  "worktreeForceBody": "このワークツリーには、変更または追加されたままコミットされていないファイルがあります。それらは失われます。",
+  "worktreeForce": "破棄して削除",
+  "worktreeRemoveRunning": "そこで会話が実行中です。終わるまで待つか、停止してください。",
+  "worktreeRemoveUnchecked": "ワークツリーを確認できなかったため、何も削除していません。",
+  "worktreeRemoveRefused": "サーバーがワークツリーを削除できませんでした。",
+  "worktreeRemoveUnconfirmed": "削除を確認できませんでした。一覧を更新してください。",
+  "worktreeRemoved": "{name} を削除しました",
+  "@worktreeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sessionsActionFork": "ここからフォーク",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

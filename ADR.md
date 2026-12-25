@@ -77,6 +77,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-077: Noticing a Trip on Android to Offer the Car Mode
 - ADR-078: MCP Sign-In Finished with a Pasted Return Address
 - ADR-079: Reading Around an Old Prompt with a Typed Cursor
+- ADR-080: Worktree Conversations inside the Project They Came From
 
 ---
 
@@ -4878,3 +4879,36 @@ A cursor of that list names one message and a direction. The type is not in it: 
 - ⚠️ A later server may tie a cursor to its type. The proof fails, the shortcut goes off, and loaded messages still work.
 - ⚠️ Undo, rewind and fork are not offered in the stretch.
 - **Rollback:** drop `history.promptIndex` from `openCodeHistoryCapabilities`.
+
+## ADR-080: Worktree Conversations inside the Project They Came From (2026-12-25)
+
+**Status**: Accepted (product owner decision on #699, options 1A and 2A)
+
+**Related**: #699, #677, #351; ADR-023 (contract first), ADR-058 (harness-neutral architecture); `v2-plan.md` §6.7, §17. Files: `packages/harness_opencode/lib/src/worktree_client.dart`, `lib/features/sessions/worktree_catalog.dart`, `lib/features/sessions/session_families.dart`, `lib/features/sessions/workspace_draft_worktree_flow.dart`, `lib/platform/sessions/project_workspace_store.dart`.
+
+### Context
+
+A conversation can work in a Git worktree, a second folder of the same repository. CodeWalk keys everything by folder: projects, pins, tabs, marks, alerts. A worktree would then be one more project for each task, and after its removal a project without a folder.
+
+OpenCode gives every checkout of a repository, clones included, one project id. Its list filters either by exact folder or by that id, and it forgets a worktree once removed, while the conversations stay.
+
+### Decision
+
+1. **The folder stays the truth, the project is where it is shown.** `ProjectRef` still names the real folder. One function, `homeOf(folder)`, names the project it is listed in, and every place that groups conversations uses it.
+2. **The map from worktree to project is kept on the device**, learned from the server's list and from what is made here. It is never dropped because the server no longer lists a worktree, and a closed project keeps its part. When the clone a worktree came from is opened, the server's answer moves it there.
+3. **One list request per project.** `SessionQuery.family` asks by the repository's id and drops the rows of folders that are not the project or one of its worktrees. Only projects with worktrees use it.
+4. **Creation is sent once, under a name saved before it.** The name has a random part, so after a lost answer the list tells whether it exists. The user decides what to do with one found that way.
+5. **Removal never starts forced.** The server says when force is needed, and only a second question allows it.
+
+### Rationale
+
+- Checked on real, disposable 2.0.20 and 2.6.7 servers (2026-12-25): the id lists clones too, a taken name gets a number instead of an error, conversations outlive their worktree, and version control reads empty while a folder loads.
+- Rejected: a project per worktree (the list fills with folders that then vanish); one request per worktree (cost grows with every task); guessing the project from the path (the server chooses it); running Git from the app (there may be no access to the computer).
+
+### Consequences
+
+- ✅ A project keeps all its conversations, also after the worktree is gone and after a restart.
+- ⚠️ With other clones that are busier, a page of the family can need up to four small requests.
+- ⚠️ On a new device a worktree already removed is unknown, so its conversations are not in the project's list; a link or the server's search still finds them.
+- ⚠️ A server whose Git answers in another language may not say that force is needed; its reason shows and nothing is forced.
+- **Rollback:** drop `WorktreeCapabilities.manage` from the OpenCode source; lists go back to one folder each, and the saved map is ignored.

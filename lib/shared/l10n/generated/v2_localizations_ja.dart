@@ -1733,6 +1733,128 @@ class V2LocalizationsJa extends V2Localizations {
       '移動を確認できませんでした。再試行する前に会話のフォルダーを確認してください。';
 
   @override
+  String worktreeMarkRemoved(String name) {
+    return '$name（削除済み）';
+  }
+
+  @override
+  String worktreeMarkLabel(String name) {
+    return 'ワークツリー: $name';
+  }
+
+  @override
+  String get worktreeNew => '新しいワークツリー';
+
+  @override
+  String get worktreeCheckFailed => 'このフォルダーでワークツリーを使えるか確認できませんでした。';
+
+  @override
+  String worktreeStart(String branch) {
+    return '開始位置: $branch';
+  }
+
+  @override
+  String get worktreeStartCommit => '開始位置: 現在のコミット';
+
+  @override
+  String get worktreePickBranch => 'ワークツリーの開始位置';
+
+  @override
+  String get worktreeNoCommits => 'このリポジトリにはまだコミットがないため、ワークツリーを作れません。';
+
+  @override
+  String get worktreeBranchesFailed => 'ブランチを読み取れませんでした。';
+
+  @override
+  String get worktreePreparing => 'ワークツリーを準備しています… 数分かかることがあります。';
+
+  @override
+  String worktreeReady(String name) {
+    return 'ワークツリーの準備完了: $name';
+  }
+
+  @override
+  String worktreeFound(String name) {
+    return 'ワークツリー $name は存在しますが、セットアップが未完了か失敗した可能性があります。';
+  }
+
+  @override
+  String worktreeMissing(String name) {
+    return 'サーバーの一覧にワークツリー $name がありません。';
+  }
+
+  @override
+  String worktreeUnread(String name) {
+    return 'ワークツリー $name が作られたか確認できませんでした。';
+  }
+
+  @override
+  String get worktreeUse => '使う';
+
+  @override
+  String get worktreeCheckAgain => 'もう一度確認';
+
+  @override
+  String get worktreeDiscard => '破棄';
+
+  @override
+  String get worktreeGone => 'この会話用に作ったワークツリーはサーバーにもうありません。もう一度送信すると新しく作られます。';
+
+  @override
+  String get worktreeRefused => 'サーバーがワークツリーを作成できませんでした。';
+
+  @override
+  String get worktreesTitle => 'ワークツリー';
+
+  @override
+  String get worktreesEmpty => 'ワークツリーはありません';
+
+  @override
+  String get worktreesFailed => 'ワークツリーを読み取れませんでした。';
+
+  @override
+  String get worktreeRemove => 'ワークツリーを削除';
+
+  @override
+  String worktreeRemoveTitle(String name) {
+    return '$name を削除しますか？';
+  }
+
+  @override
+  String get worktreeRemoveBody =>
+      'フォルダーは無視されたファイルも含めてサーバーから削除されます。会話は一覧に残ります。';
+
+  @override
+  String get worktreeRemoveDetached => 'どのブランチにもないコミットは失われます。';
+
+  @override
+  String get worktreeForceTitle => '未コミットの変更を破棄しますか？';
+
+  @override
+  String get worktreeForceBody =>
+      'このワークツリーには、変更または追加されたままコミットされていないファイルがあります。それらは失われます。';
+
+  @override
+  String get worktreeForce => '破棄して削除';
+
+  @override
+  String get worktreeRemoveRunning => 'そこで会話が実行中です。終わるまで待つか、停止してください。';
+
+  @override
+  String get worktreeRemoveUnchecked => 'ワークツリーを確認できなかったため、何も削除していません。';
+
+  @override
+  String get worktreeRemoveRefused => 'サーバーがワークツリーを削除できませんでした。';
+
+  @override
+  String get worktreeRemoveUnconfirmed => '削除を確認できませんでした。一覧を更新してください。';
+
+  @override
+  String worktreeRemoved(String name) {
+    return '$name を削除しました';
+  }
+
+  @override
   String get sessionsActionFork => 'ここからフォーク';
 
   @override

@@ -14,8 +14,8 @@ import 'project_catalog.dart';
 import 'session_catalog_actions.dart';
 import 'session_commands.dart';
 import 'session_context_refresh.dart';
+import 'session_families.dart';
 import 'session_kept.dart';
-import 'session_list_projection.dart';
 import 'session_move_actions.dart';
 import 'session_ownership.dart';
 import 'session_pages.dart';
@@ -112,6 +112,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   late final _commands = SessionCommands(
     notify: _notify,
     changed: _markLiveChange,
+    home: homeDirectory,
   );
   SessionActionSource? get _actions => _commands.source;
 
@@ -163,8 +164,20 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   late final _contextRefresh = SessionContextRefresh(
     read: _readContext,
     publish: _publishContext,
+    family: (directory) => families.of(directory),
     failed: _notify,
     now: _now,
+  );
+
+  /// The worktrees read with each open project (#699).
+  @override
+  String? homeDirectory(SessionSummary row) => families.home(row);
+  @override
+  Iterable<String> get activeWorktrees => families.active(heldRows);
+  late final SessionFamilies families = SessionFamilies(
+    shown: () => _directory,
+    shownChanged: _markLiveChange,
+    othersChanged: () => _contextRefresh.refresh(),
   );
 
   /// Whether the last read of the open contexts the list does not show had
@@ -262,7 +275,13 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       for (final directory in _openDirectories)
         if (directory != _directory) directory,
     ];
-    showKeptContexts(source, others, _snapshots.containsKey, _publishContext);
+    showKeptContexts(
+      source,
+      others,
+      families.of,
+      _snapshots.containsKey,
+      _publishContext,
+    );
     _contextRefresh.track(others, known: {...others.where(contextRead)});
   }
 
@@ -333,7 +352,9 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       throw const SessionCatalogException(SessionCatalogFailure.cancelled);
     }
     _commands.unresolved.reading(directory);
-    return source.list(sessionPageQuery(source, null, directory));
+    return source.list(
+      sessionPageQuery(source, null, directory, families.of(directory)),
+    );
   }
 
   void _publishContext(String directory, SessionContextSnapshot snapshot) {
@@ -342,7 +363,10 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
         source == null ||
         directory == _directory ||
         !_openDirectories.contains(directory) ||
-        snapshot.rows.any((row) => foreignSessionRow(row, source, directory))) {
+        snapshot.rows.any(
+          (row) =>
+              foreignSessionRow(row, source, directory, families.of(directory)),
+        )) {
       return;
     }
     _snapshots[directory] = snapshot;
@@ -417,7 +441,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
 
   /// The canonical directories the endpoint reported, in the order the server
   /// first showed them. They are the projects the user can start a session in.
-  List<String> get knownDirectories => knownSessionDirectories(_sessions);
+  List<String> get knownDirectories => families.homes(_sessions);
 
   /// The unread marker of a row, from the endpoint's own epochs.
   @override
@@ -636,6 +660,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// Leaves the contexts of the server the list no longer reads.
   void _forgetContexts() {
     _directory = null;
+    families.clear();
     _openDirectories = const {};
     _contextRefresh.cancel();
   }
@@ -924,7 +949,11 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// Shows the rows of the last run as previous results while the first read
   /// goes on (#452).
   Future<void> _showKept(SessionCatalogSource source, int generation) async {
-    final rows = await keptSessionRows(source, _directory);
+    final rows = await keptSessionRows(
+      source,
+      _directory,
+      families.of(_directory),
+    );
     if (rows == null || _disposed || generation != _generation) return;
     if (loaded) return;
     if (failure == SessionCatalogFailure.authenticationRequired) return;
@@ -942,6 +971,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   ) async {
     SessionCatalogTask? task;
     final directory = _directory;
+    final family = families.of(directory);
     bool current() =>
         !_disposed &&
         generation == _generation &&
@@ -949,11 +979,11 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
         identical(task, _task);
     if (refresh) _commands.unresolved.reading(directory);
     try {
-      task = source.list(sessionPageQuery(source, cursor, directory));
+      task = source.list(sessionPageQuery(source, cursor, directory, family));
       _task = task;
       final page = await task.result;
       if (!current()) return;
-      checkSessionRows(page.items, source, directory);
+      checkSessionRows(page.items, source, directory, family);
       final next = page.nextCursor;
       if (next != null &&
           (_received.contains(next) || _requested.contains(next))) {
@@ -977,7 +1007,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       _pages++;
       if (next != null) _received.add(next);
       _cursor = next;
-      _exhausted = next == null || page.items.length < 50;
+      _exhausted = endsSessionList(page, family);
       limited =
           merged.omitted ||
           (next != null && (merged.rows.length >= 200 || _pages >= 10));
@@ -1316,6 +1346,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       final read = await readSessionPages(
         source,
         directory: _directory,
+        family: families.of(_directory),
         depth: depth,
         current: () => _quietCurrent(generation, epoch, source),
       );

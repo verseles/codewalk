@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show TextEditingValue, TextSelection;
 
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
+import '../../platform/sessions/project_workspace_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
@@ -17,6 +18,7 @@ import 'composer_attachments_controller.dart';
 import 'composer_text_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_selection.dart';
+import 'workspace_draft_worktree_flow.dart';
 
 enum WorkspaceDraftNotice {
   none,
@@ -64,16 +66,24 @@ class WorkspaceDraftController extends ChangeNotifier {
     CommandId Function()? commandIds,
     ModelPreferenceStore? modelPreferences,
     AttachmentStagingStore? attachmentStaging,
+    ProjectWorkspaceStore? projects,
   }) : _catalog = catalog,
        _store = store,
        _commandIds = commandIds ?? mintCommandId,
        attachments = ComposerAttachmentsController(store: attachmentStaging) {
     selection = WorkspaceDraftSelection(
-      canChange: () => !_sending && isDraftActive,
+      canChange: () => !sending && isDraftActive,
       refresh: _refreshDefaults,
       profileId: () => _currentKey?.profileId,
       project: () => _currentKey?.canonicalDirectory,
       modelPreferences: modelPreferences,
+    );
+    worktree = WorkspaceDraftWorktreeFlow(
+      store: _store,
+      projects: projects,
+      source: () => _catalog.directorySourceForBuild,
+      entry: () => _entry,
+      changed: _worktreeChanged,
     );
     _catalog.addListener(_catalogChanged);
     health?.addListener(_notify);
@@ -96,6 +106,9 @@ class WorkspaceDraftController extends ChangeNotifier {
   final CommandId Function() _commandIds;
   final draft = ComposerTextController();
   final ComposerAttachmentsController attachments;
+
+  /// Whether the conversation starts in a new worktree (#699).
+  late final WorkspaceDraftWorktreeFlow worktree;
   final _activeDraftContexts = <WorkspaceDraftKey>{};
   final _unscopedProfiles = <String>{};
   final _unscopedText = <String, SessionDraft>{};
@@ -111,10 +124,11 @@ class WorkspaceDraftController extends ChangeNotifier {
   int _intent = 0;
   int _restoreGeneration = 0;
   int _edit = 0;
-  bool _sending = false,
-      _disposed = false,
-      _applyingDraft = false,
-      _loading = false;
+
+  /// The send under way, but for the making of its worktree: that one can
+  /// take minutes, and other drafts stay usable meanwhile.
+  Object? _send;
+  bool _disposed = false, _applyingDraft = false, _loading = false;
   String _draftText = '';
   List<MentionRef> _mentions = const [];
   DraftDefaults _defaults = const DraftDefaults();
@@ -124,7 +138,7 @@ class WorkspaceDraftController extends ChangeNotifier {
   int _refreshes = 0;
 
   WorkspaceDraftNotice get notice => _notice;
-  bool get sending => _sending;
+  bool get sending => _send != null || worktree.preparing(_currentKey);
   bool get loading => _loading;
   WorkspaceDraftKey? get currentKey => _currentKey;
   List<MentionRef> get mentions => _mentions;
@@ -183,7 +197,8 @@ class WorkspaceDraftController extends ChangeNotifier {
       isDraftActive &&
       _currentKey != null &&
       !_loading &&
-      !_sending &&
+      !sending &&
+      !worktree.blocksSend &&
       !endpointOffline &&
       _catalog.hosts.pendingBindingChange != _profile &&
       status == WorkspaceDraftStatus.ready &&
@@ -209,7 +224,13 @@ class WorkspaceDraftController extends ChangeNotifier {
   }
 
   Future<void> openDraft({String? directory}) async {
-    if (_disposed || _catalog.selectedProfile == null || _sending) return;
+    if (_disposed || _catalog.selectedProfile == null || _send != null) return;
+    // The draft on screen goes on by itself once its worktree is ready.
+    if (isDraftActive &&
+        worktree.preparing(_currentKey) &&
+        _deriveKey(directory) == _currentKey) {
+      return;
+    }
     final carry = _currentKey == null
         ? (text: draft.text, dictated: draft.dictated)
         : _noDraft;
@@ -335,6 +356,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         !_sameDraft(draftKey, _defaultsKey)) {
       unawaited(_loadDefaults(draftKey));
     }
+    worktree.sourceChanged();
     _changingBinding = changing;
     _binding = selected;
     final choice = _catalog.chosenProject;
@@ -384,7 +406,17 @@ class WorkspaceDraftController extends ChangeNotifier {
     _applyingDraft = false;
   }
 
+  /// Reads what the store now holds of the draft's worktree.
+  Future<void> _worktreeChanged(WorkspaceDraftKey key) async {
+    if (_disposed || _currentKey != key) return;
+    final entry = await _store.read(key);
+    if (_disposed || _currentKey != key) return;
+    _entry = entry;
+    _notify();
+  }
+
   void _setCurrentKey(WorkspaceDraftKey? key) {
+    worktree.bind(key);
     final previous = _currentKey;
     if (previous != null) _store.detach(previous, _draftForgotten);
     _currentKey = key;
@@ -441,7 +473,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         loaded == null ||
         generation != _defaultsGeneration ||
         !identical(shown, _defaults) ||
-        _sending) {
+        sending) {
       return;
     }
     _defaults = loaded;
@@ -452,7 +484,7 @@ class WorkspaceDraftController extends ChangeNotifier {
   /// The pick menus read the lists again on open; the user's pick stays.
   Future<void> _refreshDefaults() async {
     final key = _defaultsKey;
-    if (key == null || _defaultsRead != null || _sending) return;
+    if (key == null || _defaultsRead != null || sending) return;
     final generation = _defaultsGeneration;
     final refresh = ++_refreshes;
     final loaded = await _catalog.draftDefaults(key.canonicalDirectory);
@@ -461,7 +493,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         loaded == null ||
         generation != _defaultsGeneration ||
         refresh != _refreshes ||
-        _sending) {
+        sending) {
       return;
     }
     _defaults = loaded;
@@ -488,6 +520,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     }
     _entry = entry;
     _loading = false;
+    worktree.restored(key);
     if (edit == _edit) {
       _mentions = entry?.mentions ?? const [];
       _setText(
@@ -523,10 +556,21 @@ class WorkspaceDraftController extends ChangeNotifier {
 
   Future<void> discardAttempt() async {
     final key = _currentKey;
-    if (key == null || _disposed || _sending) return;
+    if (key == null || _disposed || sending) return;
     final intent = ++_intent;
     _handoff = null;
-    if (!await _store.updateStatus(key, WorkspaceDraftStatus.ready)) {
+    // A session may already be in the worktree of an uncertain attempt; one
+    // that surely was not made leaves its worktree for the next.
+    final tree = _entry?.worktree;
+    if (!(tree != null &&
+            tree.name != null &&
+            status != WorkspaceDraftStatus.failed
+        ? await _store.setWorktree(
+            key,
+            DraftWorktree(branch: tree.branch),
+            status: WorkspaceDraftStatus.ready,
+          )
+        : await _store.updateStatus(key, WorkspaceDraftStatus.ready))) {
       if (!_disposed && _currentKey == key && intent == _intent) {
         _notice = WorkspaceDraftNotice.fenceFailed;
         _notify();
@@ -576,7 +620,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     final text = draft.text;
     final marked = dictated ?? draft.dictated;
     final id = _commandIds();
-    _sending = true;
+    var send = _send = Object();
     _notice = WorkspaceDraftNotice.none;
     _notify();
     try {
@@ -606,8 +650,47 @@ class WorkspaceDraftController extends ChangeNotifier {
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }
+      final String? directory;
+      if (_entry?.worktree case final tree?) {
+        _send = null;
+        directory = await worktree.prepare(
+          key,
+          tree,
+          bound: () => _catalog.hosts.profiles.any(
+            (saved) => saved.id == profile.id && saved.sameBinding(profile),
+          ),
+        );
+        // Left meanwhile, or not made: the draft waits, with what is known.
+        if (directory == null || !going()) {
+          await _store.updateStatus(key, WorkspaceDraftStatus.ready);
+          return false;
+        }
+        // The project now lists the worktree too, and is read again for it:
+        // no session is created before that ends.
+        await worktree.hold(key, () async {
+          _notify();
+          for (
+            var waited = 0;
+            waited < 120 &&
+                going() &&
+                _catalog.createReason != SessionActionReason.none;
+            waited++
+          ) {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+          }
+        });
+        if (!going() || _catalog.createReason != SessionActionReason.none) {
+          await _store.updateStatus(key, WorkspaceDraftStatus.ready);
+          if (going()) _notice = WorkspaceDraftNotice.unavailable;
+          return false;
+        }
+        send = _send = Object();
+        _notify();
+      } else {
+        directory = key.canonicalDirectory;
+      }
       final result = await _catalog.create(
-        directory: key.canonicalDirectory,
+        directory: directory,
         initialSelection: selection.selection,
       );
       final ref = result.session;
@@ -705,7 +788,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         final current = await _store.read(key);
         if (!_disposed && _currentKey == key) _entry = current;
       }
-      _sending = false;
+      if (identical(_send, send)) _send = null;
       _notify();
     }
   }
@@ -730,6 +813,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     draft.dispose();
     attachments.dispose();
     selection.dispose();
+    worktree.dispose();
     super.dispose();
   }
 }

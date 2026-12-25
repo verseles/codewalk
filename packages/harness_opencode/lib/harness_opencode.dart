@@ -82,3 +82,4 @@ export 'src/usage_limits_client.dart';
 export 'src/usage_series.dart';
 export 'src/text_reasoning_projection.dart';
 export 'src/tool_projection.dart';
+export 'src/worktree_client.dart';

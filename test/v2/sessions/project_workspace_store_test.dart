@@ -140,6 +140,100 @@ void main() {
     expect(reloaded.active, '/work/one');
   });
 
+  test('a project keeps its worktrees, each under one project', () async {
+    final backend = _MemoryBackend();
+    final store = await _open(backend);
+    await store.open(_a, '/repo');
+    await store.open(_a, '/clone');
+    expect(
+      await store.addCheckouts(_a, '/repo', 'p1', ['/repo', '/t/one']),
+      ProjectStoreResult.saved,
+    );
+    expect(
+      await store.addCheckouts(_a, '/clone', 'p1', ['/t/one', '/t/two']),
+      ProjectStoreResult.saved,
+    );
+    // One the server no longer lists stays known.
+    expect(
+      await store.addCheckouts(_a, '/repo', 'p1', const []),
+      ProjectStoreResult.unchanged,
+    );
+    expect(
+      await store.addCheckouts(_a, '/gone', 'p1', ['/t/x']),
+      ProjectStoreResult.notOpen,
+    );
+    await store.setPinned(_a, '/repo', 's1', pinned: true);
+    await store.activate(_a, '/repo');
+    var state = (await _open(backend)).workspace(_a);
+    expect(state.homeOf('/t/one'), '/repo');
+    expect(state.homeOf('/t/two'), '/clone');
+    expect(state.homeOf('/elsewhere'), '/elsewhere');
+    // Opened as a project of its own, it is its own.
+    await store.open(_a, '/t/one', activate: false);
+    state = store.workspace(_a);
+    expect(state.homeOf('/t/one'), '/t/one');
+    await store.close(_a, '/clone');
+    state = (await _open(backend)).workspace(_a);
+    expect(state.homeOf('/t/two'), '/t/two');
+    expect(state.checkouts.keys, ['/repo']);
+    // Opened again, it has them back.
+    await store.open(_a, '/clone');
+    state = (await _open(backend)).workspace(_a);
+    expect(state.homeOf('/t/two'), '/clone');
+    expect(state.closedCheckouts, isEmpty);
+    // One proven to be of another project moves there.
+    await store.addCheckouts(_a, '/repo', 'p1', ['/t/two'], move: true);
+    state = store.workspace(_a);
+    expect(state.homeOf('/t/two'), '/repo');
+    expect(state.checkouts.keys, ['/repo']);
+  });
+
+  test('past the bound the oldest removed worktree is forgotten', () async {
+    final store = await _open(_MemoryBackend());
+    await store.open(_a, '/repo');
+    const max = ProjectWorkspaceStore.maxCheckouts;
+    await store.addCheckouts(_a, '/repo', 'p1', [
+      for (var i = 0; i < max; i++) '/t/$i',
+    ]);
+    await store.addCheckouts(
+      _a,
+      '/repo',
+      'p1',
+      ['/t/new'],
+      listed: const {'/t/0', '/t/new'},
+    );
+    final kept = store.workspace(_a).checkouts['/repo']!.directories;
+    expect(kept, hasLength(max));
+    expect(kept, containsAll(['/t/0', '/t/new']));
+    expect(kept, isNot(contains('/t/1')));
+  });
+
+  test('a bad worktree entry is dropped, never unreadable', () async {
+    final backend = _MemoryBackend();
+    final store = await _open(backend);
+    await store.open(_a, '/repo');
+    final record =
+        jsonDecode(backend.values[ProjectWorkspaceStore.key]! as String)
+            as Map<String, Object?>;
+    ((record['servers']! as Map)[_a] as Map)['checkouts'] = {
+      '/repo': {
+        'project': 'p1',
+        'dirs': [1, '', '/t/one'],
+      },
+      '/closed': {
+        'project': 'p1',
+        'dirs': ['/t/two'],
+      },
+      'bad': 3,
+    };
+    backend.values[ProjectWorkspaceStore.key] = jsonEncode(record);
+    final reloaded = await _open(backend);
+    expect(reloaded.unreadable, isFalse);
+    expect(reloaded.workspace(_a).checkouts, {
+      '/repo': const ProjectCheckouts(projectId: 'p1', directories: {'/t/one'}),
+    });
+  });
+
   test('a bound refuses the change instead of dropping a choice', () async {
     final store = await _open(_MemoryBackend());
     for (var i = 0; i < ProjectWorkspaceStore.maxOpen; i++) {

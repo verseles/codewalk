@@ -70,6 +70,7 @@ from ssh_access_catalog import NEW_KEYS as SSH_ACCESS_NEW_KEYS
 from session_quick_replies_catalog import NEW_KEYS as QUICK_REPLIES_NEW_KEYS
 from session_prompt_list_catalog import NEW_KEYS as PROMPT_LIST_NEW_KEYS
 from session_move_catalog import NEW_KEYS as MOVE_NEW_KEYS
+from worktree_catalog import NEW_KEYS as WORKTREE_NEW_KEYS
 from session_claude_wiring_catalog import NEW_KEYS as CLAUDE_WIRING_NEW_KEYS
 from attention_catalog import NEW_KEYS as ATTENTION_NEW_KEYS
 from manage_catalog import NEW_KEYS as MANAGE_NEW_KEYS
@@ -237,6 +238,7 @@ KEYS |= set(TERMINAL_NEW_KEYS)
 KEYS |= set(QUICK_REPLIES_NEW_KEYS)
 KEYS |= set(PROMPT_LIST_NEW_KEYS)
 KEYS |= set(MOVE_NEW_KEYS)
+KEYS |= set(WORKTREE_NEW_KEYS)
 KEYS |= set(GOAL_NEW_KEYS)
 KEYS |= set(SSH_ACCESS_NEW_KEYS)
 KEYS |= set(APPROVAL_CHOICES_NEW_KEYS)
