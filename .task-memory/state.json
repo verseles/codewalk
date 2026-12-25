@@ -1133,9 +1133,13 @@
     {
       "at": "2026-12-25T11:20:42Z",
       "text": "Local run of test/v2/sessions/claude on the top lane: only 2 stale tests failed, fixed in filhos 86a6774c4. cwqueue 1 livre:719 filhos:713 started next."
+    },
+    {
+      "at": "2026-12-25T11:25:03Z",
+      "text": "v2.79.0 (#711) tagged, issue closed. New ~/cw/bin/cwauto lands 2.80.0 segredo 712, 2.81.0 titulos 716, 2.82.0 escolha 717, 2.83.0 pedidos 715, 2.84.0 livre 719, 2.85.0 filhos 713 in order as each CI is green on the checklist's commit; it stops at the first problem. Do not amend a lane while it runs without updating its checklist sha."
     }
   ],
-  "generation": 257,
+  "generation": 258,
   "next_action": "Confirm v2.79.0; judge Opus r1 of #713 (ses_d5326dc8cffeY72hTqmgplePz3), fix, cwci filhos 713; land the lanes in order as CI turns green; cwpublish after the batch; after 12:50 UTC pending payloads to Haiku, Helium, Neon; #718 research; options for #705 and #714; report S46.",
   "pending_operation": null,
   "queued_followups": [],
@@ -1167,7 +1171,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T11:20:42Z",
+  "updated_at": "2026-12-25T11:25:03Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
