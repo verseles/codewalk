@@ -4720,6 +4720,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceApiTooLong => '录音对语音服务来说太长';
 
   @override
+  String get sshAccess => 'SSH 访问';
+
+  @override
+  String get sshAccessNew => '输入新的';
+
+  @override
+  String get sshAccessSaved => '使用该服务器保存的地址、用户和密码或密钥。';
+
+  @override
   String get sshAddress => '地址';
 
   @override

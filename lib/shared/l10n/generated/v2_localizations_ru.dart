@@ -5063,6 +5063,16 @@ class V2LocalizationsRu extends V2Localizations {
       'Запись слишком длинная для сервиса распознавания';
 
   @override
+  String get sshAccess => 'Доступ по SSH';
+
+  @override
+  String get sshAccessNew => 'Ввести новый';
+
+  @override
+  String get sshAccessSaved =>
+      'Используются адрес, пользователь и пароль или ключ этого сервера.';
+
+  @override
   String get sshAddress => 'Адрес';
 
   @override

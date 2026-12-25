@@ -8722,6 +8722,24 @@ abstract class V2Localizations {
   /// **'The recording is too long for the speech service'**
   String get voiceApiTooLong;
 
+  /// Label of the choice between a new SSH access and that of a saved server
+  ///
+  /// In en, this message translates to:
+  /// **'SSH access'**
+  String get sshAccess;
+
+  /// Choice that shows the empty SSH fields
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a new one'**
+  String get sshAccessNew;
+
+  /// What using a saved server access means
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the address, user and sign-in saved for that server.'**
+  String get sshAccessSaved;
+
   /// Adding a server over SSH (ADR-072)
   ///
   /// In en, this message translates to:

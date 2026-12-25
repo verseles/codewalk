@@ -5016,6 +5016,16 @@ class V2LocalizationsUr extends V2Localizations {
   String get voiceApiTooLong => 'ریکارڈنگ اسپیچ سروس کے لیے بہت لمبی ہے';
 
   @override
+  String get sshAccess => 'SSH رسائی';
+
+  @override
+  String get sshAccessNew => 'نئی درج کریں';
+
+  @override
+  String get sshAccessSaved =>
+      'اس سرور کا محفوظ پتہ، صارف اور پاس ورڈ یا کلید استعمال ہوتی ہے۔';
+
+  @override
   String get sshAddress => 'پتہ';
 
   @override

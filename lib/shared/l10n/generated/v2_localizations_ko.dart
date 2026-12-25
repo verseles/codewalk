@@ -4799,6 +4799,15 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceApiTooLong => '녹음이 음성 서비스에 비해 너무 깁니다';
 
   @override
+  String get sshAccess => 'SSH 접속';
+
+  @override
+  String get sshAccessNew => '새로 입력';
+
+  @override
+  String get sshAccessSaved => '해당 서버에 저장된 주소, 사용자, 비밀번호 또는 키를 사용합니다.';
+
+  @override
   String get sshAddress => '주소';
 
   @override

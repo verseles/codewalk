@@ -5102,6 +5102,16 @@ class V2LocalizationsIt extends V2Localizations {
       'La registrazione è troppo lunga per il servizio vocale';
 
   @override
+  String get sshAccess => 'Accesso SSH';
+
+  @override
+  String get sshAccessNew => 'Inseriscine uno nuovo';
+
+  @override
+  String get sshAccessSaved =>
+      'Usa l’indirizzo, l’utente e la password o la chiave salvati per quel server.';
+
+  @override
   String get sshAddress => 'Indirizzo';
 
   @override

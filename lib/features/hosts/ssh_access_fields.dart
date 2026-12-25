@@ -6,6 +6,27 @@ import 'package:flutter/material.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 
+/// The access of a saved server, to add another one on the same machine
+/// (#711). Only [name] and [where] are ever shown.
+final class SavedSshAccess {
+  const SavedSshAccess({
+    required this.id,
+    required this.name,
+    required this.endpoint,
+    required this.access,
+  });
+
+  /// The profile it comes from.
+  final String id;
+  final String name;
+  final Uri endpoint;
+  final SshAccess access;
+
+  String get where =>
+      '${access.user}@${endpoint.host}'
+      '${endpoint.hasPort && endpoint.port != 22 ? ':${endpoint.port}' : ''}';
+}
+
 /// What the user types to reach a server over SSH (ADR-072).
 final class SshAccessInput {
   final address = TextEditingController();
@@ -21,6 +42,12 @@ final class SshAccessInput {
   /// The identity the user confirmed for what is typed now.
   String? identity;
 
+  /// A saved server's access, used whole instead of what is typed.
+  SavedSshAccess? saved;
+
+  /// Whether the user recognized the server, now or when [saved] was added.
+  bool get confirmed => (identity ?? saved?.access.identity) != null;
+
   List<TextEditingController> get _all => [
     address,
     port,
@@ -30,14 +57,16 @@ final class SshAccessInput {
     passphrase,
   ];
 
-  Uri get endpoint => EndpointProfile.validateEndpoint(
-    Uri(
-      scheme: 'ssh',
-      host: address.text.trim(),
-      port: int.parse(port.text.trim()),
-      path: '/',
-    ),
-  );
+  Uri get endpoint =>
+      saved?.endpoint ??
+      EndpointProfile.validateEndpoint(
+        Uri(
+          scheme: 'ssh',
+          host: address.text.trim(),
+          port: int.parse(port.text.trim()),
+          path: '/',
+        ),
+      );
 
   /// Whether what was typed fits a saved credential, with room for the
   /// identity confirmed later.
@@ -52,7 +81,9 @@ final class SshAccessInput {
   EndpointCredential get credential => EndpointCredential(
     kind: EndpointAuthKind.sshLogin,
     secret:
-        (useKey
+        (saved != null
+                ? saved!.access
+                : useKey
                 ? SshAccess.privateKey(
                     user: user.text.trim(),
                     // A pasted key keeps its lines; only the edges vary.
@@ -85,10 +116,14 @@ class SshAccessFields extends StatelessWidget {
     required this.input,
     required this.enabled,
     required this.onChanged,
+    this.saved = const [],
   });
 
   final SshAccessInput input;
   final bool enabled;
+
+  /// The saved servers whose access can be used again.
+  final List<SavedSshAccess> saved;
 
   /// Anything typed or chosen: what was checked before no longer counts.
   final VoidCallback onChanged;
@@ -127,88 +162,125 @@ class SshAccessFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 3,
-              child: field(
-                'address',
-                input.address,
-                l.sshAddress,
-                keyboard: TextInputType.url,
-                validator: (text) {
-                  try {
-                    EndpointProfile.validateEndpoint(
-                      Uri(scheme: 'ssh', host: text!.trim(), port: 22),
-                    );
-                    return RegExp(r'[\s/@]').hasMatch(text.trim())
-                        ? l.onboardingInvalidUrl
-                        : null;
-                  } on Object {
-                    return l.onboardingInvalidUrl;
+        if (saved.isNotEmpty) ...[
+          DropdownButtonFormField<String>(
+            // Another harness offers other servers.
+            key: ValueKey(('ssh-saved', saved.map((s) => s.id).join(' '))),
+            isExpanded: true,
+            initialValue: input.saved?.id ?? '',
+            decoration: InputDecoration(labelText: l.sshAccess),
+            items: [
+              DropdownMenuItem(value: '', child: Text(l.sshAccessNew)),
+              for (final server in saved)
+                DropdownMenuItem(
+                  value: server.id,
+                  child: Text(
+                    '${server.name} · ${server.where}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: enabled
+                ? (id) {
+                    input.saved = saved.where((s) => s.id == id).firstOrNull;
+                    onChanged();
                   }
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: field(
-                'port',
-                input.port,
-                l.sshPort,
-                keyboard: TextInputType.number,
-                validator: (text) => switch (int.tryParse(text?.trim() ?? '')) {
-                  final port? when port > 0 && port < 65536 => null,
-                  _ => l.sshRequired,
-                },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        field('user', input.user, l.sshUser, validator: required),
-        const SizedBox(height: 16),
-        SegmentedButton<bool>(
-          key: const ValueKey('ssh-sign-in'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: false, label: Text(l.onboardingPassword)),
-            ButtonSegment(value: true, label: Text(l.sshPrivateKey)),
-          ],
-          selected: {input.useKey},
-          onSelectionChanged: enabled
-              ? (choice) {
-                  input.useKey = choice.single;
-                  onChanged();
-                }
-              : null,
-        ),
-        const SizedBox(height: 4),
-        if (input.useKey) ...[
-          field(
-            'private-key',
-            input.privateKey,
-            l.sshPrivateKey,
-            hint: l.sshPrivateKeyHint,
-            lines: 4,
-            keyboard: TextInputType.multiline,
-            validator: readable,
+                : null,
           ),
           const SizedBox(height: 12),
-          field('passphrase', input.passphrase, l.sshPassphrase, secret: true),
-        ] else
-          field(
-            'password',
-            input.password,
-            l.onboardingPassword,
-            secret: true,
-            validator: (text) => (text ?? '').isEmpty
-                ? l.onboardingPasswordRequired
-                : input.fits
-                ? null
-                : l.hostsAuthRequired,
+        ],
+        if (input.saved != null)
+          Text(l.sshAccessSaved, key: const ValueKey('ssh-saved-note'))
+        else ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: field(
+                  'address',
+                  input.address,
+                  l.sshAddress,
+                  keyboard: TextInputType.url,
+                  validator: (text) {
+                    try {
+                      EndpointProfile.validateEndpoint(
+                        Uri(scheme: 'ssh', host: text!.trim(), port: 22),
+                      );
+                      return RegExp(r'[\s/@]').hasMatch(text.trim())
+                          ? l.onboardingInvalidUrl
+                          : null;
+                    } on Object {
+                      return l.onboardingInvalidUrl;
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: field(
+                  'port',
+                  input.port,
+                  l.sshPort,
+                  keyboard: TextInputType.number,
+                  validator: (text) =>
+                      switch (int.tryParse(text?.trim() ?? '')) {
+                        final port? when port > 0 && port < 65536 => null,
+                        _ => l.sshRequired,
+                      },
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 12),
+          field('user', input.user, l.sshUser, validator: required),
+          const SizedBox(height: 16),
+          SegmentedButton<bool>(
+            key: const ValueKey('ssh-sign-in'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: Text(l.onboardingPassword)),
+              ButtonSegment(value: true, label: Text(l.sshPrivateKey)),
+            ],
+            selected: {input.useKey},
+            onSelectionChanged: enabled
+                ? (choice) {
+                    input.useKey = choice.single;
+                    onChanged();
+                  }
+                : null,
+          ),
+          const SizedBox(height: 4),
+          if (input.useKey) ...[
+            field(
+              'private-key',
+              input.privateKey,
+              l.sshPrivateKey,
+              hint: l.sshPrivateKeyHint,
+              lines: 4,
+              keyboard: TextInputType.multiline,
+              validator: readable,
+            ),
+            const SizedBox(height: 12),
+            field(
+              'passphrase',
+              input.passphrase,
+              l.sshPassphrase,
+              secret: true,
+            ),
+          ] else
+            field(
+              'password',
+              input.password,
+              l.onboardingPassword,
+              secret: true,
+              validator: (text) => (text ?? '').isEmpty
+                  ? l.onboardingPasswordRequired
+                  : input.fits
+                  ? null
+                  : l.hostsAuthRequired,
+            ),
+        ],
       ],
     );
   }

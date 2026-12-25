@@ -4979,6 +4979,16 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceApiTooLong => 'التسجيل أطول مما تقبله خدمة الكلام';
 
   @override
+  String get sshAccess => 'وصول SSH';
+
+  @override
+  String get sshAccessNew => 'إدخال وصول جديد';
+
+  @override
+  String get sshAccessSaved =>
+      'يستخدم العنوان والمستخدم وكلمة المرور أو المفتاح المحفوظة لذلك الخادم.';
+
+  @override
   String get sshAddress => 'العنوان';
 
   @override

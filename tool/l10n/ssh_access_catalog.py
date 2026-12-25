@@ -7,6 +7,7 @@ NEW_KEYS = (
     "serversNotInBrowser",
     "sshNotInBrowser",
     "sshHarnessSignedOut", "sshUnsupportedServer", "sshCannotDetach",
+    "sshAccess", "sshAccessNew", "sshAccessSaved",
 )
 COPY = {
     "en": ("Address", "Port", "User", "Private key", "Paste the whole key, from BEGIN to END", "Key passphrase, if it has one", "Required", "Is this your server?", "Compare this fingerprint with the server’s. You are asked only once.", "Yes, connect", "This server’s identity changed, so nothing was sent. If you did not reinstall it, do not trust this connection.", "This key cannot be read, or its passphrase is wrong.", "The server answered, but the agent’s program was not found there.", "This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.", "{harness} is not signed in on this server. Sign in there in a terminal, then try again.", "CodeWalk cannot run {harness} on this server’s operating system.", "This server would stop {harness} when you disconnect. Allow your user to stay signed in (lingering), then try again."),

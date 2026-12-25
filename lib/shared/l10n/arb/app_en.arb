@@ -5937,6 +5937,18 @@
   "@voiceApiTooLong": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
   },
+  "sshAccess": "SSH access",
+  "@sshAccess": {
+    "description": "Label of the choice between a new SSH access and that of a saved server"
+  },
+  "sshAccessNew": "Enter a new one",
+  "@sshAccessNew": {
+    "description": "Choice that shows the empty SSH fields"
+  },
+  "sshAccessSaved": "Uses the address, user and sign-in saved for that server.",
+  "@sshAccessSaved": {
+    "description": "What using a saved server access means"
+  },
   "sshAddress": "Address",
   "@sshAddress": {
     "description": "Adding a server over SSH (ADR-072)"

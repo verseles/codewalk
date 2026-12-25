@@ -154,11 +154,45 @@ class _AddServerPanelState extends State<AddServerPanel> {
 
   void _invalidate() => setState(_drop);
 
+  /// The saved servers whose SSH access a new one can use: each machine and
+  /// sign-in once, but those this harness is already saved for.
+  List<SavedSshAccess> _savedAccess(HostsController hosts) {
+    final kind = _kind ?? hosts.harnesses?.defaultKind;
+    final found = <String, SavedSshAccess>{};
+    final taken = <String>{};
+    for (final profile in hosts.profiles) {
+      final credential = hosts.credentialFor(profile);
+      if (credential?.kind != EndpointAuthKind.sshLogin) continue;
+      final SshAccess access;
+      try {
+        access = SshAccess.decode(credential!.secret);
+      } on FormatException {
+        continue;
+      }
+      if (access.identity == null) continue;
+      final key = '${profile.endpoint} ${credential.secret}';
+      if (profile.harnessKind == kind) taken.add(key);
+      found.putIfAbsent(
+        key,
+        () => SavedSshAccess(
+          id: profile.id,
+          name: profile.label,
+          endpoint: profile.endpoint,
+          access: access,
+        ),
+      );
+    }
+    return [
+      for (final MapEntry(:key, :value) in found.entries)
+        if (!taken.contains(key)) value,
+    ];
+  }
+
   bool get _overSsh =>
       _currentMethod(_hosts!, _pairing!) == HarnessConnectMethod.ssh;
 
   /// Nothing of a server over SSH is kept before its identity was confirmed.
-  bool get _unconfirmed => _overSsh && _ssh.identity == null;
+  bool get _unconfirmed => _overSsh && !_ssh.confirmed;
 
   /// What the form holds now, as it is checked and saved. Only after it was
   /// validated.
@@ -590,6 +624,16 @@ class _AddServerPanelState extends State<AddServerPanel> {
         !_unconfirmed;
     final fenced = _retryFenced(_fence);
     final overSsh = _overSsh;
+    final savedAccess = overSsh
+        ? _savedAccess(hosts)
+        : const <SavedSshAccess>[];
+    // One removed meanwhile, or taken by the harness chosen now, is not used.
+    if (_ssh.saved case final chosen?
+        when overSsh &&
+            !_saving &&
+            !savedAccess.any((s) => s.id == chosen.id)) {
+      _ssh.saved = null;
+    }
     // A failure, or the Retry-After that still holds Save after one.
     final shown = failure ?? (fenced ? _fence : null);
     return ModalPrimaryActionShortcuts(
@@ -632,6 +676,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
             if (overSsh)
               SshAccessFields(
                 input: _ssh,
+                // Kept while it is being saved, when it leaves the choices.
+                saved: [
+                  if (_ssh.saved case final chosen?
+                      when !savedAccess.any((s) => s.id == chosen.id))
+                    chosen,
+                  ...savedAccess,
+                ],
                 enabled: !_saving,
                 onChanged: _invalidate,
               )

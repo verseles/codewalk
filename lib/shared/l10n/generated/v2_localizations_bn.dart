@@ -5010,6 +5010,16 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceApiTooLong => 'রেকর্ডিংটি স্পিচ পরিষেবার জন্য খুব দীর্ঘ';
 
   @override
+  String get sshAccess => 'SSH অ্যাক্সেস';
+
+  @override
+  String get sshAccessNew => 'নতুন লিখুন';
+
+  @override
+  String get sshAccessSaved =>
+      'ওই সার্ভারের সংরক্ষিত ঠিকানা, ব্যবহারকারী ও পাসওয়ার্ড বা কী ব্যবহার করে।';
+
+  @override
   String get sshAddress => 'ঠিকানা';
 
   @override

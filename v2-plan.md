@@ -1773,6 +1773,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | OpenRouter for dictation and Read aloud (#708), free models first, each showing only what its catalog says it takes. Data of the app, not of a harness: no capability. |
 | 2026-12-25 | The lines that name uploaded files in a prompt are read back as attachments, by one reader in `codewalk_core` used by the Claude and Antigravity adapters (#710). No new capability. |
 | 2026-12-25 | A new conversation names the model the harness would start with, through the existing `DraftDefaults.model` (#709). Claude Code reads it from its settings on the server; a harness that cannot tell keeps "Default". No new capability. |
+| 2026-12-25 | Adding a server over SSH can use the access of one saved for another harness (#711), offered wherever the harness connects by `HarnessConnectMethod.ssh`. Each server keeps its own copy. No new capability. |
 
 ---
 

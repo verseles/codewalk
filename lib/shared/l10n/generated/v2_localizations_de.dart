@@ -5119,6 +5119,16 @@ class V2LocalizationsDe extends V2Localizations {
   String get voiceApiTooLong => 'Die Aufnahme ist zu lang für den Sprachdienst';
 
   @override
+  String get sshAccess => 'SSH-Zugang';
+
+  @override
+  String get sshAccessNew => 'Neuen eingeben';
+
+  @override
+  String get sshAccessSaved =>
+      'Nutzt Adresse, Benutzer und Passwort oder Schlüssel dieses Servers.';
+
+  @override
   String get sshAddress => 'Adresse';
 
   @override

@@ -59,29 +59,9 @@ void main() {
 
   Finder key(String name) => find.byKey(ValueKey(name));
 
-  Future<void> open(WidgetTester tester, {Size? size, Locale? locale}) async {
-    if (size != null) {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-    }
-    done = 0;
-    profiles = MemoryProfiles();
-    prober = _SshProber();
-    hosts = HostsController(
-      repository: profiles,
-      prober: prober,
-      harnesses: HarnessOptions(const [
-        HarnessOption(
-          kind: 'desk',
-          displayName: 'Desk',
-          availability: HarnessAvailability.available,
-          methods: {HarnessConnectMethod.ssh},
-        ),
-      ], defaultKind: 'desk'),
-    );
-    addTearDown(hosts.dispose);
-    await hosts.load();
+  /// The add screen, opened anew.
+  Future<void> show(WidgetTester tester, {Locale? locale}) async {
+    await tester.pumpWidget(const SizedBox());
     final pairing = PairingController(
       hosts: hosts,
       pairing: FakePairing(),
@@ -108,6 +88,38 @@ void main() {
       ),
     );
     await tester.pump();
+  }
+
+  Future<void> open(WidgetTester tester, {Size? size, Locale? locale}) async {
+    if (size != null) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+    done = 0;
+    profiles = MemoryProfiles();
+    prober = _SshProber();
+    hosts = HostsController(
+      repository: profiles,
+      prober: prober,
+      harnesses: HarnessOptions(const [
+        HarnessOption(
+          kind: 'desk',
+          displayName: 'Desk',
+          availability: HarnessAvailability.available,
+          methods: {HarnessConnectMethod.ssh},
+        ),
+        HarnessOption(
+          kind: 'lamp',
+          displayName: 'Lamp',
+          availability: HarnessAvailability.available,
+          methods: {HarnessConnectMethod.ssh},
+        ),
+      ], defaultKind: 'desk'),
+    );
+    addTearDown(hosts.dispose);
+    await hosts.load();
+    await show(tester, locale: locale);
   }
 
   Future<void> tap(WidgetTester tester, String name) async {
@@ -158,6 +170,61 @@ void main() {
     final access = SshAccess.decode(credential.secret);
     expect((access.user, access.password), ('me', 'p4ss "word"'));
     expect(access.identity, _identity.proof);
+  });
+
+  testWidgets('another harness uses the access of a saved server (#711)', (
+    tester,
+  ) async {
+    await open(tester);
+    Finder saved() => find.byWidgetPredicate(
+      (w) =>
+          w is DropdownButtonFormField<String> &&
+          '${w.key}'.contains('ssh-saved'),
+    );
+    expect(saved(), findsNothing);
+    await fill(tester);
+    await tap(tester, 'save-endpoint');
+    await tap(tester, 'ssh-confirm');
+    expect(done, 1);
+    // A second one, so the choices do not empty once the first is used.
+    await show(tester);
+    await fill(tester);
+    await tester.enterText(key('ssh-address'), 'other.local');
+    await tap(tester, 'save-endpoint');
+    await tap(tester, 'ssh-confirm');
+    expect(done, 2);
+    await show(tester);
+    // Not for the harness that server already is.
+    expect(saved(), findsNothing);
+    await tap(tester, 'add-harness');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lamp').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(saved());
+    await tester.tap(saved());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('desk.local · me@desk.local').last);
+    await tester.pumpAndSettle();
+    // The secret is never put in a field.
+    expect(key('ssh-saved-note'), findsOneWidget);
+    expect(key('ssh-password'), findsNothing);
+    expect(find.textContaining('p4ss'), findsNothing);
+    // The server was recognized before: it is not asked again.
+    prober.asked.clear();
+    await tap(tester, 'save-endpoint');
+    expect(key('ssh-confirm'), findsNothing);
+    expect(done, 3);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
+    expect(prober.asked.single.$2.identity, _identity.proof);
+    expect(prober.kinds.last, 'lamp');
+    final [first, _, second] = profiles.profiles;
+    expect(second.endpoint, first.endpoint);
+    expect(second.harnessKind, 'lamp');
+    expect(
+      profiles.credentials[second.id]!.secret,
+      profiles.credentials[first.id]!.secret,
+    );
   });
 
   testWidgets('a confirmation counts only for what was typed then', (

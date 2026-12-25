@@ -4797,6 +4797,15 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceApiTooLong => '録音が音声サービスには長すぎます';
 
   @override
+  String get sshAccess => 'SSH アクセス';
+
+  @override
+  String get sshAccessNew => '新しく入力';
+
+  @override
+  String get sshAccessSaved => 'そのサーバーに保存したアドレス、ユーザー、パスワードまたは鍵を使います。';
+
+  @override
   String get sshAddress => 'アドレス';
 
   @override

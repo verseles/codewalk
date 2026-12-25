@@ -5024,6 +5024,16 @@ class V2LocalizationsHi extends V2Localizations {
   String get voiceApiTooLong => 'रिकॉर्डिंग वाक् सेवा के लिए बहुत लंबी है';
 
   @override
+  String get sshAccess => 'SSH एक्सेस';
+
+  @override
+  String get sshAccessNew => 'नया दर्ज करें';
+
+  @override
+  String get sshAccessSaved =>
+      'उस सर्वर का सहेजा पता, उपयोगकर्ता और पासवर्ड या कुंजी इस्तेमाल होती है।';
+
+  @override
   String get sshAddress => 'पता';
 
   @override
