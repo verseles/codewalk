@@ -298,10 +298,50 @@
     {
       "at": "2026-12-25T18:43:44Z",
       "text": "#726 r1 Opus and Sonnet judged and fixed (Neon pending), lane amended. #728 written, tested and committed in lane s728 (notes 2.94.0, close-728, check), r1 being dispatched."
+    },
+    {
+      "at": "2026-12-25T18:53:23Z",
+      "text": "v2.88.0, v2.89.0, v2.90.0 cut and #722 #656 #648 closed (#720: confirm in /tmp/opencode/land-2.90.0.log); cwpublish still running. #726 (b3da9b2dc) and #728 (2d8bf23ec) reviewed, fixed, committed, awaiting CI. #730 code and package tests committed in lane s730; widget test, notes, review left (~/cw/plans/730-desenho.md). Reviewers share a usage limit that resets at 20:20 UTC."
+    },
+    {
+      "at": "2026-12-25T18:55:12Z",
+      "text": "#730 complete in lane s730 with widget test (50 green), notes 2.95.0, close-730, check-2.95.0 and review payload; review by Opus and Sonnet dispatched, Neon and Haiku too."
+    },
+    {
+      "at": "2026-12-25T18:55:27Z",
+      "text": "#730 r1 running: Opus ses_d5171526bffeLu8s8XIXaaxc5g, Sonnet ses_d51714e95ffeN7ORbnZIXQZSjS, Neon ses_d51714a4bffeBV6kOZ0mIVE8vw. Lane s725 opened on lane-s730 for #725, notes in ~/cw/plans/725-desenho.md, nothing written yet."
+    },
+    {
+      "at": "2026-12-25T18:55:48Z",
+      "text": "#725: MCP control requests recorded with the real CLI (mcp_status, mcp_toggle, mcp_reconnect all work on a live process), details in ~/cw/plans/725-desenho.md. No code yet in lane s725."
+    },
+    {
+      "at": "2026-12-25T18:56:02Z",
+      "text": "#730 Sonnet judged: 3 findings accepted, to apply in lane s730 (~/cw/reviews/s730/r1.md). #725: manage port read (setConnected fits mcp_toggle), no code yet."
+    },
+    {
+      "at": "2026-12-25T18:56:38Z",
+      "text": "#730 Opus and Sonnet judged; all code fixes applied uncommitted in lane s730; tests left are listed in ~/cw/reviews/s730/r1.md. Neon pending."
+    },
+    {
+      "at": "2026-12-25T18:59:32Z",
+      "text": "#730 lane s730 bcb84a1ff: r1 Opus and Sonnet fixed with all tests; Neon and CI left. #725 design final in ~/cw/plans/725-desenho.md: reuse the project's MCP page through ServerManage, one promptless claude process per open page, mcp_toggle persists per project; capabilities mcp.kept and mcp.changes. No code yet."
+    },
+    {
+      "at": "2026-12-25T19:06:41Z",
+      "text": "#730 round 1 closed (Neon too), lane s730 6ad1bedf1. #725 written, proven with the real CLI, committed in lane s725, stacked on s730; notes, close-725, check-2.96.0 and payload ready; r1 being dispatched."
+    },
+    {
+      "at": "2026-12-25T19:07:21Z",
+      "text": "#725 lane s725 1deddd364, all manage tests green; r1 running: Opus ses_d516664a4ffesHsK6mN3ICiVOu, Sonnet ses_d51666029ffe7HggbRDaZSY980, Neon ses_d51665c0bffer0HPUN1kEWY08c. Lane s724 opened on lane-s725 for #724 (undo that cuts the conversation, ADR-073 amendment)."
+    },
+    {
+      "at": "2026-12-25T19:07:59Z",
+      "text": "CI of s723 green (run 51829931097); landing v2.91.0 in background, log /tmp/opencode/land-2.91.0.log. #724: CLI flags --resume-session-at and --resume-drops-turn recorded and designed (~/cw/plans/724-desenho.md), no code yet in lane s724."
     }
   ],
-  "generation": 32,
-  "next_action": "Judge #726 Neon and #728 reviews; when /tmp/opencode/redo-q4.out is green fill checks and land 2.91.0 '723 657', 2.92.0 '727'; queue CI for s726 (726) and s728 (728), then 2.93.0 and 2.94.0. Landing of 2.88.0 to 2.90.0 runs in background (land-2.8*.log). Next: #730 in a lane on lane-s728; claude_session_engine.dart is at 1,497 lines: extract before adding.",
+  "generation": 43,
+  "next_action": "Confirm v2.91.0 landed; when s727 CI is green (/tmp/opencode/redo-q4.out) fill check-2.92.0 and land '727'. Queue CI s726:726 s728:728 s730:730 s725:725 with cwqueue 2, land 2.93.0 to 2.96.0; judge #725 r1 into ~/cw/reviews/s725/r1.md; write #724; then #729, #646, #705+#714 (owner), report.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -315,6 +355,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T18:43:44Z",
+  "updated_at": "2026-12-25T19:07:59Z",
   "validations": []
 }
