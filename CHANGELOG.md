@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.91.0 - 2026-12-25
+
+> 📣 Claude Code: allow a command for good, switch to Accept edits right from a request, and find approved plans in the conversation.
+
+### Claude Code
+
+- **More answers to a request:** when Claude Code suggests it, the card also offers to always allow that kind of command, with the exact rule shown, or to allow it and switch to Accept edits.
+- **Approve a plan your way:** approve it as before, or approve it and go on in Accept edits or Auto.
+- **Plans stay in the conversation:** an answered plan leaves a line saying whether it was approved or sent back, with your note. Tap it to read the whole plan.
+
 ## v2.90.0 - 2026-12-25
 
 > 📣 Links to conversations in a worktree always open in the right project, and a first message is never marked as doubtful by mistake.
