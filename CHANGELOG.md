@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.66.0 - 2026-12-25
+
+> 📣 Jump to any message you sent, however old, and keep reading from there.
+
+### My messages
+
+- **Find what you asked:** open the menu of a conversation and choose **My messages** to see everything you sent, with a filter.
+- **Go straight to it:** tap a message to open the conversation at that point. Keep reading up or down, or return to the newest message with one tap.
+- On OpenCode this works for the whole conversation. With Codex, Claude Code and Antigravity, it lists the messages already loaded.
+
 ## v2.65.0 - 2026-12-24
 
 > 📣 Compare models before you pick one, and see what the cache saves and what your sub-agents spend.
