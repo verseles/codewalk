@@ -171,7 +171,12 @@ class _AddServerPanelState extends State<AddServerPanel> {
       }
       if (access.identity == null) continue;
       final key = '${profile.endpoint} ${credential.secret}';
-      if (profile.harnessKind == kind) taken.add(key);
+      // One saved before the choice of harness has none named.
+      if ((hosts.harnesses?.resolveProfile(profile)?.kind ??
+              profile.harnessKind) ==
+          kind) {
+        taken.add(key);
+      }
       found.putIfAbsent(
         key,
         () => SavedSshAccess(
@@ -617,23 +622,25 @@ class _AddServerPanelState extends State<AddServerPanel> {
 
   Widget _manualForm(BuildContext context, HostsController hosts) {
     final l = context.v2L10n;
+    final overSsh = _overSsh;
+    final savedAccess = overSsh
+        ? _savedAccess(hosts)
+        : const <SavedSshAccess>[];
+    // One removed or changed meanwhile, or taken by the harness chosen now, is
+    // not used as it was: what was found with it goes too.
+    if (_ssh.saved case final chosen? when overSsh && !_saving) {
+      final now = savedAccess.where((s) => s.id == chosen.id).firstOrNull;
+      if (now == null || !now.sameAs(chosen)) {
+        _drop();
+        _ssh.saved = now;
+      }
+    }
     final failure = _failure;
     final saveAnyway =
         failure != null &&
         HostsController.canSaveDespite(failure) &&
         !_unconfirmed;
     final fenced = _retryFenced(_fence);
-    final overSsh = _overSsh;
-    final savedAccess = overSsh
-        ? _savedAccess(hosts)
-        : const <SavedSshAccess>[];
-    // One removed meanwhile, or taken by the harness chosen now, is not used.
-    if (_ssh.saved case final chosen?
-        when overSsh &&
-            !_saving &&
-            !savedAccess.any((s) => s.id == chosen.id)) {
-      _ssh.saved = null;
-    }
     // A failure, or the Retry-After that still holds Save after one.
     final shown = failure ?? (fenced ? _fence : null);
     return ModalPrimaryActionShortcuts(

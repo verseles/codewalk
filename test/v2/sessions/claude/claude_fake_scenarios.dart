@@ -765,6 +765,8 @@ void defineFakeClaudeScenarios() {
       final unread = await source.draftDefaults(directory: 'a\u0000b');
       expect(unread.models, isNotEmpty);
       expect(unread.model, isNull);
+      // It may be one without Auto.
+      expect(unread.selection?.modeId, 'default');
     });
 
     test('a symlinked project launches at its canonical directory', () async {

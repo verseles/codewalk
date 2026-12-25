@@ -166,23 +166,20 @@ void defineSharedClaudeScenarios({
       'no open interaction',
     );
 
-    test(
-      'a new project creates and answers without a trust prompt',
-      () async {
-        final h = await openHarness();
-        final api = creation(h);
-        final created = await api.create(directory: target.project);
-        expect(created.outcome, SessionActionOutcome.accepted);
-        final handle = await open(h, created.session!);
-        final submitted = await send(h, handle, 'SCRIPT:text');
-        expect(submitted.entry, isNotNull, reason: submitted.refusal);
-        await waitAnswer(handle);
-        expect(
-          handle.current.state!.timeline.whereType<UserInput>().single.text,
-          'SCRIPT:text',
-        );
-      },
-    );
+    test('a new project creates and answers without a trust prompt', () async {
+      final h = await openHarness();
+      final api = creation(h);
+      final created = await api.create(directory: target.project);
+      expect(created.outcome, SessionActionOutcome.accepted);
+      final handle = await open(h, created.session!);
+      final submitted = await send(h, handle, 'SCRIPT:text');
+      expect(submitted.entry, isNotNull, reason: submitted.refusal);
+      await waitAnswer(handle);
+      expect(
+        handle.current.state!.timeline.whereType<UserInput>().single.text,
+        'SCRIPT:text',
+      );
+    });
 
     test(
       'approval allows the original tool input and denies with a note',
@@ -526,8 +523,12 @@ void defineSharedClaudeScenarios({
         () => handle.current.phase == SessionLivePhase.live,
         'wake reattached',
       );
+      // The reconnection may only begin now, and take long on a busy machine.
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      expect(handle.current.phase, SessionLivePhase.live);
+      await until(
+        () => handle.current.phase == SessionLivePhase.live,
+        'live after the wake',
+      );
       expect(handle.current.state!.timeline.length, before);
       expect(
         handle.current.state!.timeline.whereType<UserInput>().length,

@@ -427,8 +427,14 @@ ClaudeModel? claudeCatalogModel(ClaudeInitialize? catalog, String? id) {
   final byValue = models.where((entry) => entry.value == (id ?? 'default'));
   if (id == null || byValue.isNotEmpty) return byValue.firstOrNull;
   final byId = models.where((entry) => entry.resolvedModel == id);
-  return byId.where((entry) => entry.value != 'default').firstOrNull ??
+  final found =
+      byId.where((entry) => entry.value != 'default').firstOrNull ??
       byId.firstOrNull;
+  // `opus[1m]` is that model with a larger context.
+  final size = id.indexOf('[');
+  return found == null && size > 0 && id.endsWith(']')
+      ? claudeCatalogModel(catalog, id.substring(0, size))
+      : found;
 }
 
 bool claudeModelSupportsAuto(Selection selection, ClaudeInitialize? catalog) {

@@ -209,6 +209,20 @@ void main() {
     expect(key('ssh-saved-note'), findsOneWidget);
     expect(key('ssh-password'), findsNothing);
     expect(find.textContaining('p4ss'), findsNothing);
+    // It fails, and then the server it came from moves: nothing found with the
+    // old address stays, and the new one is used.
+    final working = prober.then;
+    prober.then = const EndpointAssessment(EndpointStatus.harnessMissing);
+    await tap(tester, 'save-endpoint');
+    expect(find.textContaining('was not found there'), findsOneWidget);
+    final moved = Uri.parse('ssh://moved.local:22/');
+    final desk = profiles.profiles.first;
+    await profiles.updateProfile(desk, label: desk.label, endpoint: moved);
+    await hosts.load();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('was not found there'), findsNothing);
+    expect(find.text('desk.local · me@moved.local'), findsOneWidget);
+    prober.then = working;
     // The server was recognized before: it is not asked again.
     prober.asked.clear();
     await tap(tester, 'save-endpoint');

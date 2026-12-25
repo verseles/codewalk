@@ -8,6 +8,7 @@ import 'claude_json.dart';
 /// one that wins to the one that yields.
 const claudeDefaultModelScript = r'''
 set -u
+HOME="${HOME:-}"
 config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 printf 'env %s\n' "$(printf '%s' "${ANTHROPIC_MODEL:-}" | base64 | tr -d '\n')"
 printf 'fallback %s\n' "$(printf '%s' "${ANTHROPIC_DEFAULT_MODEL:-}" | base64 | tr -d '\n')"

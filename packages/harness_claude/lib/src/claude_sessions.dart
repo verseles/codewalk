@@ -82,6 +82,7 @@ final class ClaudeSessions {
   ClaudeInitialize? catalog(SessionRef ref) => _core.catalog(ref);
   ClaudeRun? liveRun(SessionRef ref) => _core.liveRun(ref);
   bool isAttached(SessionRef ref) => _core.isAttached(ref);
+  bool isCatchingUp(SessionRef ref) => _core.isCatchingUp(ref);
   bool stopRequested(SessionRef ref) => _core.stopRequested(ref);
   bool isReadOnly(SessionRef ref) => _core.isReadOnly(ref);
   ClaudeExternalOwner? externalOwner(SessionRef ref) =>

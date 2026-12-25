@@ -652,6 +652,18 @@ void main() {
       expect(whole['s204'], isNotNull);
       expect(whole['newer']?.model, 'haiku');
 
+      // One dropped or chosen before the saved ones were read stays so.
+      final early = open();
+      await Future.wait([
+        early.put('s204', null),
+        early.put('early', const ClaudeChoice(model: 'opus')),
+      ]);
+      final after = open();
+      await after.load();
+      expect(after['s204'], isNull);
+      expect(after['early']?.model, 'opus');
+      expect((jsonDecode('${backend.values[key]}') as Map).length, 200);
+
       backend.values[key] =
           '{"a":{"model":"opus","effort":"turbo"},"b":7,"c":{"model":"opus"}}';
       final damaged = open();
@@ -829,6 +841,19 @@ void main() {
       await draft.selectModel(defaults.models.last);
       expect(draft.selection?.modelId, 'haiku');
       expect(draft.selection?.modeId, 'default');
+      // The model of the default agent is not what another one would use.
+      draft.reset(
+        const DraftDefaults(
+          model: 'Opus',
+          selection: Selection(modelId: 'opus'),
+        ),
+        loading: false,
+      );
+      expect(draft.selectionState.defaultModel, isNull);
+      draft.reset(const DraftDefaults(model: 'Opus'), loading: false);
+      expect(draft.selectionState.defaultModel, 'Opus');
+      draft.reset(defaults, loading: false);
+      await draft.selectModel(defaults.models.last);
       expect(
         draft.selectionState.modes.map((mode) => mode.id),
         isNot(contains('auto')),

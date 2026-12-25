@@ -23,13 +23,13 @@ void main() {
   void settings(String path, Object? json) =>
       File(path).writeAsStringSync(json is String ? json : jsonEncode(json));
 
-  String? saved([Map<String, String> env = const {}]) {
+  String? saved([Map<String, String> env = const {}, bool home = true]) {
     final result = Process.runSync(
       'sh',
       ['-c', script, 'sh', project],
       environment: {
         'PATH': Platform.environment['PATH']!,
-        'HOME': root.path,
+        if (home) 'HOME': root.path,
         'CLAUDE_CONFIG_DIR': config,
         ...env,
       },
@@ -42,6 +42,7 @@ void main() {
   test('the model is the one Claude Code itself would start with (#709)', () {
     expect(saved(), isNull);
     expect(saved({'ANTHROPIC_DEFAULT_MODEL': 'sonnet'}), 'sonnet');
+    expect(saved({'ANTHROPIC_MODEL': 'opus'}, false), 'opus');
     for (final ignored in ['default', 'inherit', 'opusplan', 'haiku']) {
       expect(saved({'ANTHROPIC_DEFAULT_MODEL': ignored}), isNull);
     }

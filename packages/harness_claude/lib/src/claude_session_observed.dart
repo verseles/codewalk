@@ -73,6 +73,13 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     mark(ref);
   }
 
+  /// Whether what the log of the live run says was not all read yet.
+  bool isCatchingUp(SessionRef ref) {
+    final watch = watches[ref];
+    final end = watch?.run == null ? null : watch?.catchupBoundary;
+    return end != null && (watch!.cursor?.offset ?? 0) < end;
+  }
+
   /// Whether it was shown; when not, the next look tries again.
   Future<bool> followSubagent(
     SessionRef ref, {

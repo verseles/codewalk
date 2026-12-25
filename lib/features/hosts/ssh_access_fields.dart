@@ -22,6 +22,10 @@ final class SavedSshAccess {
   final Uri endpoint;
   final SshAccess access;
 
+  /// Whether [other] reaches the same server with the same sign-in.
+  bool sameAs(SavedSshAccess other) =>
+      endpoint == other.endpoint && access.encode() == other.access.encode();
+
   String get where =>
       '${access.user}@${endpoint.host}'
       '${endpoint.hasPort && endpoint.port != 22 ? ':${endpoint.port}' : ''}';
@@ -165,7 +169,11 @@ class SshAccessFields extends StatelessWidget {
         if (saved.isNotEmpty) ...[
           DropdownButtonFormField<String>(
             // Another harness offers other servers.
-            key: ValueKey(('ssh-saved', saved.map((s) => s.id).join(' '))),
+            key: ValueKey((
+              'ssh-saved',
+              saved.map((s) => s.id).join(' '),
+              input.saved?.id,
+            )),
             isExpanded: true,
             initialValue: input.saved?.id ?? '',
             decoration: InputDecoration(labelText: l.sshAccess),

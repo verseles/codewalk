@@ -100,23 +100,38 @@ final class ClaudeChoices {
     _read = true;
     if (raw is! String) return;
     try {
-      for (final MapEntry(key: id, :value)
-          in (jsonDecode(raw) as Map<String, Object?>).entries) {
-        if (ClaudeChoice.fromJson(value) case final choice?) {
-          _values.putIfAbsent(id, () => choice);
-        }
-      }
+      final kept = {
+        for (final MapEntry(key: id, :value)
+            in (jsonDecode(raw) as Map<String, Object?>).entries)
+          // One changed or dropped before this read stays so.
+          if (!_early.contains(id)) id: ?ClaudeChoice.fromJson(value),
+      };
+      // The newest last: the first ones go when there are too many.
+      final chosen = Map.of(_values);
+      _values
+        ..clear()
+        ..addAll(kept)
+        ..addAll(chosen);
+      _trim();
     } on Object {
       // Damaged: the next choice starts anew.
     }
   }
 
-  Future<void> put(String id, ClaudeChoice? choice) {
-    _values.remove(id);
-    if (choice != null) _values[id] = choice;
+  /// The ids put before the saved ones were read.
+  final _early = <String>{};
+
+  void _trim() {
     while (_values.length > _max) {
       _values.remove(_values.keys.first);
     }
+  }
+
+  Future<void> put(String id, ClaudeChoice? choice) {
+    if (!_read) _early.add(id);
+    _values.remove(id);
+    if (choice != null) _values[id] = choice;
+    _trim();
     final (store, key) = (this.store, this.key);
     if (store == null || key == null) return Future.value();
     return _writing = _writing.then((_) async {

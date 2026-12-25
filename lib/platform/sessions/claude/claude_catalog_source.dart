@@ -775,6 +775,7 @@ final class ClaudeCatalogSource
     final server = _lease?.server;
     ClaudeInitialize? catalog;
     ({String? model})? read;
+    Future<({String? model})?>? late;
     if (server != null &&
         (server.phase == ClaudeServerPhase.connecting ||
             server.phase == ClaudeServerPhase.live)) {
@@ -783,18 +784,46 @@ final class ClaudeCatalogSource
         final reading = _savedModel(connection, directory);
         final version = claudeVersion(server);
         final kept = await server.data.loadCatalog(version);
-        read = await reading;
         if (version == claudeVersion(server)) catalog = kept;
+        // A slow server does not hold the draft: its answer comes after.
+        read = await reading.timeout(
+          const Duration(milliseconds: 800),
+          onTimeout: () {
+            late = reading;
+            return null;
+          },
+        );
       } on Object {
         // A draft can still be shown without an available catalog.
       }
     }
     if (_closed) return const DraftDefaults(supportsAgents: false);
+    return _draftDefaults(
+      catalog,
+      read,
+      newer: late?.then(
+        (read) => _closed
+            ? const DraftDefaults(supportsAgents: false)
+            : _draftDefaults(catalog, read),
+      ),
+    );
+  }
+
+  DraftDefaults _draftDefaults(
+    ClaudeInitialize? catalog,
+    ({String? model})? read, {
+    Future<DraftDefaults>? newer,
+  }) {
     // Named, never sent: the first message still leaves the choice to Claude
     // Code, so a project's own settings are not passed over (#709).
     final saved = read?.model;
     final model = Selection(modelId: saved);
-    final defaultMode = claudeDefaultPermissionMode(model, catalog);
+    // Settings that could not be read may name a model without Auto.
+    String modeOf(Selection selected) =>
+        read == null && selected.modelId == null
+        ? 'default'
+        : claudeDefaultPermissionMode(selected, catalog);
+    final defaultMode = modeOf(model);
     final native = Selection(permissionMode: defaultMode);
     Selection effective(Selection? selection) =>
         selection?.modelId == null ? model : selection!;
@@ -809,11 +838,12 @@ final class ClaudeCatalogSource
         final selected = effective(selection);
         return (
           modes: claudeModes(catalog, selected),
-          defaultId: claudeDefaultPermissionMode(selected, catalog),
+          defaultId: modeOf(selected),
         );
       },
       providers: claudeProviders,
       supportsAgents: catalog?.agents.isNotEmpty == true,
+      newer: newer,
     );
   }
 

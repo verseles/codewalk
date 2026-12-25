@@ -570,8 +570,12 @@ final class ClaudeSlot {
     if (sessions.phase(ref) != ClaudeWatchPhase.live) return;
     final last = _answeringModel(ref);
     if (_restored.contains(ref)) {
-      if (choice.model case final model? when last != null) {
-        final same = last == choice.seen || _answers(ref, model, last);
+      // Another model may have answered in what is still being read.
+      if (sessions.isCatchingUp(ref)) return;
+      final model = choice.model;
+      if (last != null && (model != null || choice.seen != null)) {
+        final same =
+            last == choice.seen || model != null && _answers(ref, model, last);
         // Without a catalog its names are not known yet.
         if (!same && catalogFor(ref) == null) return;
         if (!same) {
@@ -900,7 +904,8 @@ final class ClaudeSlot {
     }
     if (closed || !_watched.contains(ref)) return;
     final accepted = receipt?.state.known == ReceiptState.accepted;
-    if (accepted) {
+    // Also when only part of it was: the model stands without the effort.
+    if (receipt != null) {
       final now = sessions.selection(ref);
       if (now.modelId != before.modelId ||
           now.effort != before.effort ||
