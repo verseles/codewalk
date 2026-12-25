@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/session_activity.dart';
@@ -701,34 +703,67 @@ final class ClaudeCatalogSource
     ];
   }
 
+  /// The model the server's own settings name, null inside when they name
+  /// none; null when they cannot be read in time.
+  static Future<({String? model})?> _savedModel(
+    SshConnection connection,
+    String directory,
+  ) async {
+    try {
+      final result = await connection.run(
+        claudeShellCommand(claudeDefaultModelScript, [directory]),
+        timeout: const Duration(seconds: 6),
+      );
+      return result.exitCode == 0
+          ? (
+              model: claudeSavedModel(
+                utf8.decode(result.stdout, allowMalformed: true),
+              ),
+            )
+          : null;
+    } on Object {
+      return null;
+    }
+  }
+
   @override
   Future<DraftDefaults> draftDefaults({required String directory}) async {
     if (_closed) return const DraftDefaults(supportsAgents: false);
     final server = _lease?.server;
     ClaudeInitialize? catalog;
+    ({String? model})? read;
     if (server != null &&
         (server.phase == ClaudeServerPhase.connecting ||
             server.phase == ClaudeServerPhase.live)) {
       try {
-        await server.ready();
+        final connection = await server.ready();
+        final reading = _savedModel(connection, directory);
         final version = claudeVersion(server);
-        final saved = await server.data.loadCatalog(version);
-        if (version == claudeVersion(server)) catalog = saved;
+        final kept = await server.data.loadCatalog(version);
+        read = await reading;
+        if (version == claudeVersion(server)) catalog = kept;
       } on Object {
         // A draft can still be shown without an available catalog.
       }
     }
     if (_closed) return const DraftDefaults(supportsAgents: false);
-    const model = Selection();
+    // Named, never sent: the first message still leaves the choice to Claude
+    // Code, so a project's own settings are not passed over (#709).
+    final saved = read?.model;
+    final model = Selection(modelId: saved);
     final defaultMode = claudeDefaultPermissionMode(model, catalog);
     final native = Selection(permissionMode: defaultMode);
+    Selection effective(Selection? selection) =>
+        selection?.modelId == null ? model : selection!;
     return DraftDefaults(
+      // Settings that could not be read may name another one.
+      model: read == null ? null : claudeDefaultModelName(catalog, saved),
       selection: claudeAppSelection(native),
       models: claudeModels(catalog),
       agents: claudeEntries(catalog?.agents, CatalogKind.agent),
-      modes: claudeModes(catalog, native),
+      modes: claudeModes(catalog, model),
       modelModes: (selection) {
-        final selected = selection ?? model;
+        final selected = effective(selection);
         return (
           modes: claudeModes(catalog, selected),
           defaultId: claudeDefaultPermissionMode(selected, catalog),

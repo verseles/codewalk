@@ -113,6 +113,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   @override
   SessionSelectionState get selectionState => SessionSelectionState(
     selection: _loading ? null : selection,
+    defaultModel: _loading ? null : _defaults.model,
     models: _defaults.models,
     agents: _defaults.agents,
     modes: _defaults.modelModes?.call(selection).modes ?? _defaults.modes,

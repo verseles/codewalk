@@ -303,6 +303,21 @@ void defineFakeClaudeScenarios() {
       addTearDown(source.close);
       final defaults = await source.draftDefaults(directory: target.project);
       expect(defaults.models.map((model) => model.id), contains('default'));
+      // Named, and never sent as the user's choice (#709).
+      final settings = Directory('${target.project}/.claude')..createSync();
+      File(
+        '${settings.path}/settings.local.json',
+      ).writeAsStringSync('{"model":"some-model"}');
+      final named = await source.draftDefaults(directory: target.project);
+      expect(named.model, 'some-model');
+      expect(named.selection?.modelId, isNull);
+      // Settings that cannot be read name nothing, not the account's default.
+      File('${settings.path}/settings.local.json').deleteSync();
+      final account = await source.draftDefaults(directory: target.project);
+      expect(account.model, isNotNull);
+      final unread = await source.draftDefaults(directory: 'a\u0000b');
+      expect(unread.models, isNotEmpty);
+      expect(unread.model, isNull);
     });
 
     test('a symlinked project launches at its canonical directory', () async {

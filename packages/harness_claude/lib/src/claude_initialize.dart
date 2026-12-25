@@ -43,6 +43,7 @@ final class ClaudeInitialize {
         {
           'value': model.value,
           'displayName': model.displayName,
+          'versionName': ?model.versionName,
           'supportsEffort': model.supportsEffort,
           'supportedEffortLevels': model.supportedEffortLevels,
           'supportsAutoMode': model.supportsAutoMode,
@@ -69,6 +70,12 @@ final class ClaudeModel {
     : value = nonempty(json['value']),
       displayName = nonempty(json['displayName']),
       description = nonempty(json['description']),
+      versionName =
+          nonempty(json['versionName']) ??
+          _versionName(
+            nonempty(json['displayName']),
+            nonempty(json['description']),
+          ),
       supportsEffort = _boolean(json['supportsEffort']),
       supportedEffortLevels = strings(json['supportedEffortLevels']),
       supportsAutoMode = _boolean(json['supportsAutoMode']),
@@ -77,6 +84,9 @@ final class ClaudeModel {
   final String? value;
   final String? displayName;
   final String? description;
+
+  /// The model's name with its version, as its description tells it.
+  final String? versionName;
   final bool? supportsEffort;
   final List<String> supportedEffortLevels;
   final bool? supportsAutoMode;
@@ -92,6 +102,18 @@ final class ClaudeCatalogEntry {
   final String? name;
   final String? description;
   final String? argumentHint;
+}
+
+final _currently = RegExp(r'\bcurrently ([^()\n]{1,80})\)');
+
+String? _versionName(String? name, String? description) {
+  if (description == null) return null;
+  final now = _currently.firstMatch(description)?[1]?.trim();
+  if (now != null) return now;
+  final full = description.split(' · ').first.trim();
+  return name != null && full.startsWith(name) && full.length <= 80
+      ? full
+      : null;
 }
 
 bool? _boolean(Object? value) => value is bool ? value : null;

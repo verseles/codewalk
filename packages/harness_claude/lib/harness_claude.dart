@@ -3,6 +3,7 @@
 library;
 
 export 'src/claude_cursor.dart';
+export 'src/claude_default_model.dart';
 export 'src/claude_endpoint.dart';
 export 'src/claude_events.dart';
 export 'src/claude_fork_scripts.dart';
