@@ -402,10 +402,14 @@
     {
       "at": "2026-12-25T20:15:53Z",
       "text": "~/cw/bin/cwchain runs in background: lands s726..s729 (2.93.0 to 2.98.0) in order, each only after CI is green on its exact commit, stops at the first failure; log /tmp/opencode/chain.out."
+    },
+    {
+      "at": "2026-12-25T21:31:30Z",
+      "text": "v2.93.0 to v2.97.0 landed, issues closed. #729's CI failed because a test did not know the new script (claude_sources_support, claude_history_test); fixed, restacked on main (e9f8aa02f), CI and cwchain running in background (/tmp/opencode/q8.out)."
     }
   ],
-  "generation": 59,
-  "next_action": "When cwchain ends or stops (/tmp/opencode/chain.out): on failure fix that lane, requeue its CI (cwqueue) and restart cwchain from it. When all landed: cherry-pick lane s646's commit on main, push, close #646 with close-646.md, git pull --ff-only in the owner's checkout if safe, delete check/* branches. Then #705+#714 (owner's choice) and the final report.",
+  "generation": 60,
+  "next_action": "When the background shell ends: if v2.98.0 landed, rebase lane s646 on main, push its commit, close #646 with close-646.md, git pull --ff-only in the owner's checkout if safe, delete check/* branches. If red, fix, requeue. Then #705+#714 (owner's choice) and the final report.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -419,6 +423,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T20:15:53Z",
+  "updated_at": "2026-12-25T21:31:30Z",
   "validations": []
 }
