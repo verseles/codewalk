@@ -1061,10 +1061,26 @@
     {
       "at": "2026-12-25T10:48:29Z",
       "text": "#719 lane livre: r1 (Opus+Sonnet) all fixed with tests, r2 dispatched on baf57b158. cwqueue 1 running for 711 712 716 717 715 (sh_2accbf6480018r8cQIiUzF8Q8D); cwci 707, 709, 710 running apart. cwci now reruns a cancelled run of the same commit. #713 design in ~/cw/plans/713-desenho.md, lane filhos created (on old livre, no code). v2.73.0 Release failed by a Gradle network error; v2.74.0 contains it, not rerun."
+    },
+    {
+      "at": "2026-12-25T10:54:51Z",
+      "text": "v2.75.0 (#707), v2.76.0 (#708), v2.77.0 (#710) tagged, issues closed. #719 r2 fixed in lane livre. #713 being written in lane filhos (claude_subagents.dart, catalog list/read of sub-agents, read-only live follow every 4 s, WorkKind and command rows in the Shells tab), tests 713 pass; left: capsule and ancestor tests, docs, notes v2.85.0, close-713 (say ultracode cannot be identified by documented means), review."
+    },
+    {
+      "at": "2026-12-25T10:56:08Z",
+      "text": "#713 lane filhos (~/cw/filhos, uncommitted): code, capsule test, BEHAVIOR, v2-plan, notes v2.85.0 and close-713 written. One failing test: subconversation_navigation_test 'roster rejects a child whose re-read contradicts the parent' (ancestor walk in verifySubconversation, subconversation_resolver.dart). After it: add an ancestor test, commit, review with Opus and Sonnet, cwci filhos 713. cwpublish for v2.77.0 running (sh_2acd6dccc001levbhkh9blazgp)."
+    },
+    {
+      "at": "2026-12-25T10:57:21Z",
+      "text": "#713 committed in lane filhos 50a7e0fd1, tests pass, backed up; payloads in ~/cw/reviews/filhos, review by Opus low and Sonnet low dispatched next. cwqueue (711 712 716 717 715) is sh_2accbf6480018r8cQIiUzF8Q8D, cwci modelo 709 is sh_2acb72d240015BNK8vOsWo6ywQ, cwpublish v2.77.0 is sh_2acd6dccc001levbhkh9blazgp."
+    },
+    {
+      "at": "2026-12-25T10:57:34Z",
+      "text": "CI of #709 green on 16096efe2; cwland modelo 2.78.0 started (sh_2acd94111001PSTqN21dKfTzGf): confirm tag v2.78.0 and issue 709 closed. #713 review running: Opus ses_d5326dc8cffeY72hTqmgplePz3, Sonnet ses_d5326d817ffe2wsvtEtfg4MKop. cwqueue for 711 712 716 717 715 still running."
     }
   ],
-  "generation": 239,
-  "next_action": "Judge the livre review, cwci pedidos 715, cwci livre 719. Land in order as CI turns green: gemini 2.75.0 707, openrouter 2.76.0 708, anexos 2.77.0 710, modelo 2.78.0 709, reuso 2.79.0 711, segredo 2.80.0 712, titulos 2.81.0 716, escolha 2.82.0 717, pedidos 2.83.0 715, livre 2.84.0 719. Then #713, #718. #705, #714 need the owner's choice. HB single-use. Report S46 owed.",
+  "generation": 243,
+  "next_action": "Judge the filhos review (r1.md there), fix, cwci livre 719 and filhos 713. Land 2.78.0 709, 2.79.0 711, 2.80.0 712, 2.81.0 716, 2.82.0 717, 2.83.0 715, 2.84.0 719, 2.85.0 713 as CI turns green (write check-X.md first, cwstack main <lane> before each cwland). After 12:50 UTC send pending payloads (modelo, reuso, segredo, escolha, livre, filhos) to Haiku, Helium, Neon. Then #718 research; options for #705 and #714 for the owner. HB single-use. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1095,7 +1111,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T10:48:29Z",
+  "updated_at": "2026-12-25T10:57:34Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
