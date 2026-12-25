@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.77.0 - 2026-12-25
+
+> 📣 Messages sent with files show only your words again on Claude Code and Antigravity.
+
+### Conversations
+
+- **Attached files:** the message no longer repeats `[Attached file: …]` lines after your text. The files stay above it, also after the conversation is opened again, and a copy, a forward or a session title no longer carries those lines.
+
 ## v2.76.0 - 2026-12-25
 
 > 📣 OpenRouter joins the voice services, with free models for dictation and reading aloud.
