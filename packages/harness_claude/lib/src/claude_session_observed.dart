@@ -24,6 +24,28 @@ String? claudeGoalObjective(String text) {
 /// What a watched session learns besides its live run: the goal its
 /// transcript reports and what the session list read for it.
 extension ClaudeSessionObserved on ClaudeSessionEngine {
+  void forgetChoice(SessionRef ref, String? reported) {
+    final watch = watches[ref];
+    if (watch == null || closed) return;
+    watch
+      ..keptRelaunch = false
+      ..relaunchPending = false
+      ..selection = Selection(
+        permissionMode: watch.selection.permissionMode,
+        modelId: reported,
+      );
+    if (store.peek(ref) != null) {
+      reduceEvent(
+        ref,
+        SelectionChanged(
+          meta: meta(ref, 'selection'),
+          selection: watch.selection,
+        ),
+      );
+    }
+    mark(ref);
+  }
+
   /// What the session list read for [ref]: its title, and the project a
   /// watch opened without one keeps.
   void observeListed(SessionRef ref, {String? title, String? directory}) {

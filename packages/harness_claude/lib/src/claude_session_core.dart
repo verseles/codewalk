@@ -214,7 +214,15 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   ///
   /// [directory] is the project directory used when a later send has to
   /// launch a run for a session that has none.
-  void watch(SessionRef ref, {String? directory, String? title}) {
+  /// [selection] is what the user last chose for it, for a session not
+  /// watched yet; [relaunch] when a live run may not have it yet.
+  void watch(
+    SessionRef ref, {
+    String? directory,
+    String? title,
+    Selection? selection,
+    bool relaunch = false,
+  }) {
     if (closed) return;
     if (directory != null) {
       projectDirs[ref.nativeId] = directory;
@@ -230,7 +238,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     }
     store.open(ref);
     final watch = ClaudeWatch(ref, directory ?? projectDirs[ref.nativeId])
-      ..listedTitle = title;
+      ..listedTitle = title
+      ..keptRelaunch = relaunch;
+    if (selection != null) {
+      watch.selection = claudeNormalizeSelection(selection);
+    }
     watches[ref] = watch;
     watch.phase = ClaudeWatchPhase.reading;
     final future = hydrateSession(ref, watch);
@@ -1450,6 +1462,7 @@ final class ClaudeWatch {
   int emissionsSinceStop = 0;
   int systemInitsSinceStop = 0;
   bool relaunchPending = false;
+  bool keptRelaunch = false;
   bool diedNeedsResync = false;
   String? launchRefusal;
   Future<void>? pendingContextUsage;

@@ -57,14 +57,19 @@ List<CatalogEntry> claudeEntries(
       ),
 ];
 
-Selection claudeAppSelection(Selection value) => Selection(
-  modelId: value.modelId,
-  modelProviderId: value.modelId == null ? null : claudeProvider,
-  modelVariant: value.effort,
-  agentId: value.agentId,
-  permissionMode: value.permissionMode ?? 'default',
-  modeId: value.permissionMode ?? 'default',
-);
+/// [value] as the app shows it: a model known by its full id, as a run reports
+/// it, is the one [catalog] offers for it.
+Selection claudeAppSelection(Selection value, [ClaudeInitialize? catalog]) =>
+    Selection(
+      modelId: value.modelId == null
+          ? null
+          : claudeCatalogModel(catalog, value.modelId)?.value ?? value.modelId,
+      modelProviderId: value.modelId == null ? null : claudeProvider,
+      modelVariant: value.effort,
+      agentId: value.agentId,
+      permissionMode: value.permissionMode ?? 'default',
+      modeId: value.permissionMode ?? 'default',
+    );
 
 Selection claudeLaunchSelection(Selection? value) => Selection(
   modelId: value?.modelId,

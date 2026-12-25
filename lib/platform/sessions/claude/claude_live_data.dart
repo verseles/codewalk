@@ -4,13 +4,15 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
 
 import '../../storage/metadata_store.dart';
+import 'claude_choices.dart';
 
 /// Process-local knowledge of a server's runs beyond one slot lifetime.
 final class ClaudeLiveData {
-  ClaudeLiveData({this.catalogStore, this.catalogKey});
+  ClaudeLiveData({this.catalogStore, this.catalogKey, this.choicesKey});
 
   final V2MetadataStore? catalogStore;
   final String? catalogKey;
+  final String? choicesKey;
   (String, ClaudeInitialize)? _catalog;
 
   ClaudeInitialize? catalog(String version) =>
@@ -47,6 +49,8 @@ final class ClaudeLiveData {
       // The current process can still use the catalog.
     }
   }
+
+  late final choices = ClaudeChoices(store: catalogStore, key: choicesKey);
 
   final created = <String, SessionSummary>{};
 

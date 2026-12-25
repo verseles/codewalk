@@ -8,6 +8,7 @@ import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/platform/sessions/claude/claude_support.dart';
+import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -20,6 +21,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import '../../storage/storage_fakes.dart';
 import 'claude_rig.dart';
 import 'claude_sources_support.dart';
 import 'claude_target.dart';
@@ -129,8 +131,10 @@ void defineFakeClaudeScenarios() {
       ClaudeShell? shell,
       PayloadStore? payloads,
       ClaudeFilesOpener? files,
+      V2MetadataStore? kept,
     }) async {
       final servers = ClaudeServers(
+        catalogStore: kept,
         linger: Duration.zero,
         backoff: const [3600],
         connect: target.connect,
@@ -273,6 +277,144 @@ void defineFakeClaudeScenarios() {
           target.commands.where((command) => command == claudeStopScript),
           isEmpty,
         );
+      },
+    );
+
+    test(
+      'the model and effort chosen survive a restart of the app (#717)',
+      () async {
+        final kept = V2MetadataStore(backend: FakeMetadataBackend());
+        final h = await env(kept: kept);
+        final (ref, handle) = await create(h);
+        await until(
+          () => handle.selectionState.models.isNotEmpty,
+          'model catalog',
+        );
+        await handle.selectModel(
+          modelId: 'sonnet',
+          providerId: 'anthropic',
+          variant: 'low',
+          id: mintCommandId(),
+        );
+        await send(handle, 'SCRIPT:text');
+        await waitAnswer(handle);
+        expect(handle.selectionState.selection?.modelVariant, 'low');
+        await h.directory.close();
+
+        final again = await open(await env(kept: kept), ref);
+        await waitAnswer(again);
+        expect(again.selectionState.selection?.modelId, 'sonnet');
+        expect(again.selectionState.selection?.modelVariant, 'low');
+
+        // Another device knows the model the run reports, by the catalog's name,
+        // and changes it there.
+        final otherEnv = await env();
+        final other = await open(otherEnv, ref);
+        await waitAnswer(other);
+        await until(
+          () => other.selectionState.selection?.modelId == 'sonnet',
+          'model named by the catalog',
+        );
+        again.close();
+        await other.selectModel(
+          modelId: 'haiku',
+          providerId: 'anthropic',
+          variant: null,
+          id: mintCommandId(),
+        );
+        await send(other, 'SCRIPT:text');
+        await waitAnswer(other, count: 2);
+        await otherEnv.directory.close();
+
+        // So the choice kept here is not used over that one.
+        final back = await open(await env(kept: kept), ref);
+        await waitAnswer(back, count: 2);
+        await until(
+          () => back.selectionState.selection?.modelId == 'haiku',
+          'model chosen elsewhere',
+        );
+        expect(back.selectionState.selection?.modelVariant, isNull);
+      },
+    );
+
+    test('a kept model gives way to the one that answered since, with no run '
+        'alive (#717)', () async {
+      final kept = V2MetadataStore(backend: FakeMetadataBackend());
+      final h = await env(kept: kept);
+      final (ref, handle) = await create(h);
+      await until(
+        () => handle.selectionState.models.isNotEmpty,
+        'model catalog',
+      );
+      await handle.selectModel(
+        modelId: 'sonnet',
+        providerId: 'anthropic',
+        variant: 'low',
+        id: mintCommandId(),
+      );
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      await h.directory.close();
+      for (final pid in target.runPids) {
+        Process.killPid(pid, ProcessSignal.sigkill);
+      }
+      final transcript = Directory(target.configRoot)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .singleWhere((file) => file.path.endsWith('${ref.nativeId}.jsonl'));
+      final said = jsonDecode(transcript.readAsLinesSync().last) as Map;
+      transcript.writeAsStringSync(
+        '${jsonEncode({
+          ...said.cast<String, Object?>(),
+          'type': 'assistant',
+          'uuid': '00000000-0000-4000-8000-00000000aaaa',
+          'parentUuid': said['uuid'],
+          'message': {
+            'id': 'msg_elsewhere',
+            'type': 'message',
+            'role': 'assistant',
+            'model': 'claude-haiku-5-5',
+            'content': [
+              {'type': 'text', 'text': 'It is 391.'},
+            ],
+          },
+        })}\n',
+        mode: FileMode.append,
+      );
+
+      final back = await open(await env(kept: kept), ref);
+      await waitAnswer(back);
+      await until(
+        () => back.selectionState.selection?.modelId == null,
+        'the kept choice dropped',
+      );
+      expect(back.selectionState.selection?.modelVariant, isNull);
+    });
+
+    test(
+      'an effort chosen before the app closed reaches the next run (#717)',
+      () async {
+        final kept = V2MetadataStore(backend: FakeMetadataBackend());
+        final h = await env(kept: kept);
+        final (ref, handle) = await create(h);
+        await send(handle, 'SCRIPT:text');
+        await waitAnswer(handle);
+        final first = target.runPids.toSet();
+        await handle.selectModel(
+          modelId: 'sonnet',
+          providerId: 'anthropic',
+          variant: 'high',
+          id: mintCommandId(),
+        );
+        expect(handle.selectionState.selection?.modelVariant, 'high');
+        await h.directory.close();
+
+        final again = await open(await env(kept: kept), ref);
+        await waitAnswer(again);
+        expect(again.selectionState.selection?.modelVariant, 'high');
+        await send(again, 'SCRIPT:text');
+        await waitAnswer(again, count: 2);
+        expect(target.runPids.toSet().difference(first), isNotEmpty);
       },
     );
 

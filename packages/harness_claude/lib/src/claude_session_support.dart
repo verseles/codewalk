@@ -419,13 +419,22 @@ String? claudeLaunchModel(String? model) {
 
 bool claudeModelOffered(String model) => isClaudeLaunchToken(model);
 
+/// The entry of [catalog] that [id] names: its own value, or the full id a run
+/// reports for it, preferring a named model over the account's default. No
+/// [id] is that default.
+ClaudeModel? claudeCatalogModel(ClaudeInitialize? catalog, String? id) {
+  final models = catalog?.models ?? const <ClaudeModel>[];
+  final byValue = models.where((entry) => entry.value == (id ?? 'default'));
+  if (id == null || byValue.isNotEmpty) return byValue.firstOrNull;
+  final byId = models.where((entry) => entry.resolvedModel == id);
+  return byId.where((entry) => entry.value != 'default').firstOrNull ??
+      byId.firstOrNull;
+}
+
 bool claudeModelSupportsAuto(Selection selection, ClaudeInitialize? catalog) {
   if (catalog == null || catalog.models.isEmpty) return false;
-  final modelId = selection.modelId;
-  final model = modelId != null
-      ? catalog.models.where((entry) => entry.value == modelId).firstOrNull
-      : catalog.models.where((entry) => entry.value == 'default').firstOrNull;
-  return model?.supportsAutoMode == true;
+  return claudeCatalogModel(catalog, selection.modelId)?.supportsAutoMode ==
+      true;
 }
 
 String claudeDefaultPermissionMode(
@@ -439,9 +448,10 @@ bool claudeEffortOffered(
   String effort,
 ) {
   final modelId = selection.modelId;
+  final chosen = claudeCatalogModel(catalog, modelId);
   if (catalog != null) {
     for (final model in catalog.models) {
-      if (modelId != null && model.value != modelId) continue;
+      if (modelId != null && model != chosen) continue;
       if (model.supportedEffortLevels.isNotEmpty) {
         return model.supportedEffortLevels.contains(effort);
       }

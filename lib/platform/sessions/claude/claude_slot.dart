@@ -15,6 +15,7 @@ import '../../../shared/sessions/session_stop.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'claude_attachments.dart';
+import 'claude_choices.dart';
 import 'claude_files.dart';
 import 'claude_live_data.dart';
 import 'claude_live_handle.dart';
@@ -81,6 +82,9 @@ final class ClaudeSlot {
   final _autoAttempted = <(SessionRef, InteractionId)>{};
   final _selections = <SessionRef, SessionSelectionState>{};
   final _older = <SessionRef, SessionLiveFailure>{};
+
+  /// Opened with a kept choice not yet compared with what happened since.
+  final _restored = <SessionRef>{};
   final _settling = <SessionRef>{};
   final _retries = <SessionRef, Timer>{};
   final turnActions = <SessionRef>{};
@@ -99,6 +103,12 @@ final class ClaudeSlot {
 
   Future<void> ready() async {
     await server.ready();
+    if (!_current) {
+      throw const SessionLiveException(SessionLiveFailure.sourceChanged);
+    }
+    await data.choices.load();
+    // A kept choice is judged by the catalog's names, before any run.
+    await data.loadCatalog(claudeVersion(server));
     if (!_current) {
       throw const SessionLiveException(SessionLiveFailure.sourceChanged);
     }
@@ -235,6 +245,11 @@ final class ClaudeSlot {
       });
     }
     data.changed();
+    if (chosen.modelId != null ||
+        chosen.effort != null ||
+        chosen.agentId != null) {
+      _keepChoice(ref, chosen);
+    }
     final createdAt = now();
     final run = sessions.liveRun(ref);
     data.created[ref.nativeId] = SessionSummary(
@@ -271,12 +286,17 @@ final class ClaudeSlot {
     // A listed session's transcript names its project and title before the
     // watch reads it, so the session opens in its project.
     final listed = data.listed(ref.nativeId);
+    final choice = data.choices[ref.nativeId];
+    // An already followed one works with its own.
+    if (choice != null && !sessions.isWatched(ref)) _restored.add(ref);
     sessions.watch(
       ref,
       directory:
           data.created[ref.nativeId]?.info.project?.canonicalDirectory ??
           listed?.directory,
       title: listed?.title,
+      selection: choice?.selection,
+      relaunch: choice?.pending ?? false,
     );
     ensureGoalObserved(ref);
     considerAutoApproval();
@@ -378,6 +398,7 @@ final class ClaudeSlot {
       _stops.remove(ref);
       _older.remove(ref);
       _selections.remove(ref);
+      _restored.remove(ref);
       _replies.removeWhere((key, _) => key.$1 == ref);
       _autoAttempted.removeWhere((key) => key.$1 == ref);
       turnActions.remove(ref);
@@ -445,6 +466,78 @@ final class ClaudeSlot {
   bool canSend(SessionRef ref) =>
       _mutable(ref) && !selectionState(ref).holdsSend;
 
+  /// Keeps what was chosen for [ref] for the next run of the app.
+  void _keepChoice(SessionRef ref, Selection chosen) {
+    _restored.remove(ref);
+    unawaited(
+      data.choices.put(
+        ref.nativeId,
+        ClaudeChoice(
+          model: chosen.modelId,
+          effort: chosen.effort,
+          agent: chosen.agentId,
+          seen: _answeringModel(ref),
+          pending: sessions.relaunchPending(ref),
+        ),
+      ),
+    );
+  }
+
+  /// The full id of the model that last answered in the conversation itself.
+  String? _answeringModel(SessionRef ref) {
+    final items = sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[];
+    for (final item in items.reversed) {
+      final model = item.meta.message?.modelId;
+      // Claude Code signs its own notices with a name in brackets.
+      if (model != null && !model.startsWith('<')) return model;
+    }
+    return null;
+  }
+
+  /// Whether [last], a full id, is what [model] stands for.
+  bool _answers(SessionRef ref, String model, String last) =>
+      last == model ||
+      claudeCatalogModel(catalogFor(ref), model)?.resolvedModel == last;
+
+  /// Compares a restored choice, once, with the model that last answered: one
+  /// chosen elsewhere since wins. Later, keeps what a next restore needs.
+  void _followChoice(SessionRef ref) {
+    final id = ref.nativeId;
+    final choice = data.choices[id];
+    if (choice == null) return;
+    if (sessions.phase(ref) != ClaudeWatchPhase.live) return;
+    final last = _answeringModel(ref);
+    if (_restored.contains(ref)) {
+      if (choice.model case final model? when last != null) {
+        final same = last == choice.seen || _answers(ref, model, last);
+        // Without a catalog its names are not known yet.
+        if (!same && catalogFor(ref) == null) return;
+        if (!same) {
+          _restored.remove(ref);
+          unawaited(data.choices.put(id, null));
+          sessions.forgetChoice(
+            ref,
+            reported: sessions.liveRun(ref) == null ? null : last,
+          );
+          return;
+        }
+      }
+      _restored.remove(ref);
+    }
+    // Another model answering here was picked elsewhere: left as it was, so
+    // the next restore finds out.
+    final own =
+        last != null &&
+        (choice.model == null || _answers(ref, choice.model!, last));
+    final next = choice.copyWith(
+      seen: own ? last : null,
+      pending: choice.pending && sessions.relaunchPending(ref),
+    );
+    if (next.seen != choice.seen || next.pending != choice.pending) {
+      unawaited(data.choices.put(id, next));
+    }
+  }
+
   void publish(SessionRef ref) {
     final viewNow = view(ref);
     for (final handle in handles.toList()) {
@@ -453,6 +546,7 @@ final class ClaudeSlot {
   }
 
   void _changed(SessionRef ref) {
+    _followChoice(ref);
     settleCompacting(ref);
     ensureGoalObserved(ref);
     if (sessions.store.peek(ref)?.execution?.kind.known == ExecutionKind.idle &&
@@ -688,7 +782,7 @@ final class ClaudeSlot {
     final agents = claudeEntries(catalog?.agents, CatalogKind.agent);
     final previous = _selections[ref];
     return SessionSelectionState(
-      selection: claudeAppSelection(native),
+      selection: claudeAppSelection(native, catalog),
       models: claudeModels(catalog),
       agents: agents,
       agentsSupported: agents.isNotEmpty,
@@ -708,6 +802,7 @@ final class ClaudeSlot {
     Future<CommandReceipt> Function() change,
   ) async {
     if (!canChangeSelection(ref)) return;
+    final before = sessions.selection(ref);
     _selections[ref] = const SessionSelectionState(
       phase: SessionSelectionPhase.pending,
     );
@@ -720,6 +815,24 @@ final class ClaudeSlot {
     }
     if (closed || !_watched.contains(ref)) return;
     final accepted = receipt?.state.known == ReceiptState.accepted;
+    if (accepted) {
+      final now = sessions.selection(ref);
+      if (now.modelId != before.modelId ||
+          now.effort != before.effort ||
+          now.agentId != before.agentId) {
+        _keepChoice(
+          ref,
+          Selection(
+            // The one a run reported was not picked here.
+            modelId: now.modelId != before.modelId
+                ? now.modelId
+                : data.choices[ref.nativeId]?.model,
+            effort: now.effort,
+            agentId: now.agentId,
+          ),
+        );
+      }
+    }
     final refused =
         receipt?.state.known == ReceiptState.rejected ||
         receipt?.state.known == ReceiptState.unavailable;

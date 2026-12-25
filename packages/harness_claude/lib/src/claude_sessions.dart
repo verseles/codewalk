@@ -94,8 +94,32 @@ final class ClaudeSessions {
 
   /// Follows [ref]; [directory] and [title] are what the session list knows
   /// of it, used until the transcript or the live run tells more.
-  void watch(SessionRef ref, {String? directory, String? title}) =>
-      _core.watch(ref, directory: directory, title: title);
+  void watch(
+    SessionRef ref, {
+    String? directory,
+    String? title,
+    Selection? selection,
+    bool relaunch = false,
+  }) => _core.watch(
+    ref,
+    directory: directory,
+    title: title,
+    selection: selection,
+    relaunch: relaunch,
+  );
+
+  bool isWatched(SessionRef ref) => _core.watches.containsKey(ref);
+
+  /// Whether the choices of [ref] still wait for its next launch.
+  bool relaunchPending(SessionRef ref) => switch (_core.watches[ref]) {
+    final watch? => watch.relaunchPending || watch.keptRelaunch,
+    null => false,
+  };
+
+  /// Drops the model, effort and agent of [ref], chosen elsewhere since;
+  /// [reported] is the model its live run works with.
+  void forgetChoice(SessionRef ref, {String? reported}) =>
+      _core.forgetChoice(ref, reported);
 
   /// Updates a watched session with what the session list read for it.
   void observeListed(SessionRef ref, {String? title, String? directory}) =>

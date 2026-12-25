@@ -278,7 +278,9 @@ mixin ClaudeSessionEngine {
             claim.runs == watch.runEpoch) {
           watch
             ..run = run
-            ..runPid = ownInfo.meta?.pid;
+            ..runPid = ownInfo.meta?.pid
+            ..relaunchPending = watch.relaunchPending || watch.keptRelaunch
+            ..keptRelaunch = false;
           await startFollower(
             ref,
             watch,
@@ -1060,6 +1062,7 @@ mixin ClaudeSessionEngine {
       ..run = run
       ..runPid = run.pid
       ..relaunchPending = false
+      ..keptRelaunch = false
       ..stopRequested = false
       ..resendInterruptAfterInit = false
       ..resendInterruptUsed = false
@@ -1331,7 +1334,8 @@ mixin ClaudeSessionEngine {
       ..runEpoch += 1
       ..run = run
       ..runPid = info.meta?.pid
-      ..relaunchPending = false
+      ..relaunchPending = watch.keptRelaunch
+      ..keptRelaunch = false
       ..stopRequested = false
       ..resendInterruptAfterInit = false
       ..resendInterruptUsed = false

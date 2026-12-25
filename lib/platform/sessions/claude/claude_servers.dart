@@ -390,6 +390,7 @@ final class ClaudeServers {
         () => ClaudeLiveData(
           catalogStore: catalogStore,
           catalogKey: 'cw2.claude.catalog.${profile.id}',
+          choicesKey: 'cw2.claude.choices.${profile.id}',
         ),
       );
       final server = recovered != null

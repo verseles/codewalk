@@ -1776,6 +1776,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | Adding a server over SSH can use the access of one saved for another harness (#711), offered wherever the harness connects by `HarnessConnectMethod.ssh`. Each server keeps its own copy. No new capability. |
 | 2026-12-25 | A saved server records the origins it left (`formerOrigins` in its item and in the removal intent), so removing it also forgets their credentials on native backends (#712). Kept until removal, not erased on edit, since a return to the earlier address still finds its sign-in. No capability. |
 | 2026-12-25 | An untitled Claude Code conversation is named by its first message instead of its last one, unlike the Agent SDK's own listing, so its title does not change at each message (#716). No capability. |
+| 2026-12-25 | The model, effort and agent chosen in a Claude Code conversation are kept on the device (`cw2.claude.choices.<profile>`, 200 per server), and dropped when another model answered there since; the permission mode is not kept, so a restore never widens it, since Claude Code records no effort with a conversation (#717). A full model id is shown as the catalog entry whose `resolvedModel` it is. No new capability. |
 
 ---
 

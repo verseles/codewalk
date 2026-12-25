@@ -42,6 +42,7 @@ final class ClaudeInitialize {
       for (final model in models)
         {
           'value': model.value,
+          'resolvedModel': ?model.resolvedModel,
           'displayName': model.displayName,
           'versionName': ?model.versionName,
           'supportsEffort': model.supportsEffort,
@@ -68,6 +69,7 @@ final class ClaudeInitialize {
 final class ClaudeModel {
   ClaudeModel._(ClaudeJson json)
     : value = nonempty(json['value']),
+      resolvedModel = nonempty(json['resolvedModel']),
       displayName = nonempty(json['displayName']),
       description = nonempty(json['description']),
       versionName =
@@ -82,6 +84,9 @@ final class ClaudeModel {
       supportsFastMode = _boolean(json['supportsFastMode']);
 
   final String? value;
+
+  /// The full id [value] stands for now, the one a run reports.
+  final String? resolvedModel;
   final String? displayName;
   final String? description;
 

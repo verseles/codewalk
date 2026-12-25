@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:codewalk/features/sessions/workspace_draft_selection.dart';
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
+import 'package:codewalk/platform/sessions/claude/claude_choices.dart';
 import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_data.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
@@ -610,6 +611,53 @@ void main() {
     ];
     expect(cachedDirs, freshDirs);
   });
+
+  test(
+    'kept choices are bounded, and damage or a failed read is contained',
+    () async {
+      final backend = FakeMetadataBackend();
+      const key = 'cw2.claude.choices.test';
+      ClaudeChoices open() => ClaudeChoices(
+        store: V2MetadataStore(backend: backend),
+        key: key,
+      );
+      final choices = open();
+      for (var n = 0; n < 205; n++) {
+        await choices.put(
+          's$n',
+          const ClaudeChoice(model: 'opus', effort: 'low', seen: 'x'),
+        );
+      }
+      final again = open();
+      await again.load();
+      expect(again['s4'], isNull);
+      expect(again['s204']?.selection.effort, 'low');
+      expect(again['s204']?.selection.permissionMode, isNull);
+      expect(again['s204']?.seen, 'x');
+
+      // What could not be read is not written over.
+      final before = backend.values[key];
+      backend.failRead = true;
+      final blind = open();
+      await blind.load();
+      await blind.put('new', const ClaudeChoice(model: 'haiku'));
+      expect(backend.values[key], before);
+      backend.failRead = false;
+      await blind.put('newer', const ClaudeChoice(model: 'haiku'));
+      final whole = open();
+      await whole.load();
+      expect(whole['s204'], isNotNull);
+      expect(whole['newer']?.model, 'haiku');
+
+      backend.values[key] =
+          '{"a":{"model":"opus","effort":"turbo"},"b":7,"c":{"model":"opus"}}';
+      final damaged = open();
+      await damaged.load();
+      expect(damaged['a'], isNull);
+      expect(damaged['b'], isNull);
+      expect(damaged['c']?.model, 'opus');
+    },
+  );
 
   test('saved catalog contains no commands, agents or skills', () async {
     final backend = FakeMetadataBackend();
