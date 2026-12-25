@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.94.0 - 2026-12-25
+
+> 📣 Claude Code: ask quick side questions with /btw, answered apart from the conversation, even while the agent works.
+
+### Claude Code
+
+- **Side questions:** type `/btw` and your question. A copy of the conversation answers once, with everything it knows, and neither the question nor the answer enters the history. It works while the agent is busy, and it cannot touch your files.
+
 ## v2.93.0 - 2026-12-25
 
 > 📣 Claude Code: your plan's usage meters now move as the agent works, and a turn stopped by a limit tells when it renews.
