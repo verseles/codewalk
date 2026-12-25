@@ -5617,6 +5617,10 @@ class V2LocalizationsPt extends V2Localizations {
       'Conectar e Desconectar valem até o servidor reiniciar e não mudam a configuração dele.';
 
   @override
+  String get manageMcpKeptNote =>
+      'Conectar e Desconectar ficam salvos para este projeto. Uma conversa em andamento passa a segui-los quando iniciar de novo.';
+
+  @override
   String get manageMcpEmpty =>
       'Nenhum servidor MCP está configurado para este projeto.';
 

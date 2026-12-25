@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/manage/server_manage.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/ssh_harness.dart';
+import '../sessions/claude/claude_entry.dart';
 
 typedef ManageTransportFactory =
     EndpointHttpTransport Function(Uri endpoint, EndpointHeaders headers);
@@ -32,8 +35,12 @@ final class _ServerManage implements ServerManage {
 
   final ManageTransportFactory _transport;
 
-  /// OpenCode, also in the profiles saved before a harness was chosen. No
-  /// other adapter has proven an equivalent.
+  static bool _claude(EndpointProfile profile) =>
+      !kIsWeb &&
+      profile.endpoint.scheme == 'ssh' &&
+      sshHarnessOf(profile.harnessKind) == SshHarness.claude;
+
+  /// OpenCode, also in the profiles saved before a harness was chosen.
   static bool _known(EndpointProfile profile) =>
       profile.endpoint.scheme != 'ssh' &&
       (profile.harnessKind == null || profile.harnessKind == 'opencode');
@@ -42,26 +49,46 @@ final class _ServerManage implements ServerManage {
   Map<String, Capability> capabilities(
     EndpointProfile profile, {
     required String? version,
-  }) => _known(profile) ? openCodeManageCapabilities(version) : const {};
+  }) => _known(profile)
+      ? openCodeManageCapabilities(version)
+      : _claude(profile) && version != null
+      ? {
+          ManageCapabilities.mcp: _claudeMcp,
+          ManageCapabilities.mcpKept: _claudeMcp,
+        }
+      : const {};
+
+  /// By the control requests of the Agent SDK, whose names on the wire are
+  /// not documented (recorded with 2.1.358). One that does not know them says
+  /// so, and the list tells it.
+  static final _claudeMcp = Capability(
+    support: const OpenValue.known(Support.experimental),
+    verified: true,
+    semantics:
+        'mcp_status, mcp_toggle and mcp_reconnect of a Claude Code without a '
+        'prompt; the choice is kept in the project settings',
+  );
 
   @override
   ServerManageSource open(
     EndpointProfile profile,
     EndpointCredential credential, {
     required String version,
-  }) => _OpenCodeManageSource(
-    _transport(
-      profile.endpoint,
-      basicEndpointHeaders(
-        endpoint: profile.endpoint,
-        username: 'opencode',
-        secret: () => credential.secret,
-      ),
-    ),
-    harness: HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
-    version: version,
-    capabilities: capabilities(profile, version: version),
-  );
+  }) =>
+      (_claude(profile) ? claudeManageSource(profile, credential) : null) ??
+      _OpenCodeManageSource(
+        _transport(
+          profile.endpoint,
+          basicEndpointHeaders(
+            endpoint: profile.endpoint,
+            username: 'opencode',
+            secret: () => credential.secret,
+          ),
+        ),
+        harness: HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+        version: version,
+        capabilities: capabilities(profile, version: version),
+      );
 }
 
 final class _OpenCodeManageSource implements ServerManageSource {

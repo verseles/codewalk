@@ -910,6 +910,12 @@ description of this code.
 - **Then** the dialog asks the server for the state every 2 s while visible, also after going to the browser and back, and closes once the server has the account; a wrong or refused address can be given again, and a failure, a refusal of the address or the end of the time (10 minutes on the server) shows the app's own words, never the server's
 - **Then** Cancel, back, leaving the page or closing the screen ends the sign-in on the server, also when it was still beginning, but not once the server has or may have the address; a tap outside does not close the dialog; after a lost answer to the address nothing is sent again
 - **Then** MCP servers are not added, removed or configured here, and provider accounts are not connected here
+- **Given** a project of a Claude Code server (#725)
+- **When** the screen opens
+- **Then** a Claude Code of its own, without a prompt, tells the MCP servers of the project: it uses no tokens, adds no conversation and runs none of the user's hooks, but starts the project's servers, as a conversation there does; it ends with the screen, or after 5 minutes unused
+- **Then** a read waits up to 5 s for servers still starting, and those that remain are read again every 3 s for up to 5 minutes
+- **Then** Connect and Disconnect are kept by Claude Code for the project, and a line says so and that a running conversation follows them the next time it starts; Connect on one that is on and failed tries it again
+- **Then** signing in and out stays with Claude Code's own `/mcp` on the server's computer, and the row says so; its configuration, which may hold secrets, is never shown; a Claude Code that does not know the request says that this server does not offer it
 
 ### V2 saved approvals
 

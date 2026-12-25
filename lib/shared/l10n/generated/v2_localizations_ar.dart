@@ -5524,6 +5524,10 @@ class V2LocalizationsAr extends V2Localizations {
       'يسري الاتصال وقطعه حتى إعادة تشغيل الخادم ولا يغيران إعداداته.';
 
   @override
+  String get manageMcpKeptNote =>
+      'يُحفظ الاتصال وقطعه لهذا المشروع. وتتبعهما المحادثة الجارية عند بدئها في المرة القادمة.';
+
+  @override
   String get manageMcpEmpty => 'لا يوجد خادم MCP مُعد لهذا المشروع.';
 
   @override

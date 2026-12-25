@@ -5609,6 +5609,10 @@ class V2LocalizationsRu extends V2Localizations {
       'Подключение и отключение действуют до перезапуска сервера и не меняют его конфигурацию.';
 
   @override
+  String get manageMcpKeptNote =>
+      'Подключение и отключение сохраняются для этого проекта. Текущий разговор учтёт их при следующем запуске.';
+
+  @override
   String get manageMcpEmpty =>
       'Для этого проекта не настроен ни один сервер MCP.';
 

@@ -5569,6 +5569,10 @@ class V2LocalizationsHi extends V2Localizations {
       'कनेक्ट और डिस्कनेक्ट सर्वर के फिर शुरू होने तक रहते हैं और उसका कॉन्फ़िगरेशन नहीं बदलते।';
 
   @override
+  String get manageMcpKeptNote =>
+      'कनेक्ट और डिस्कनेक्ट इस प्रोजेक्ट के लिए सहेजे जाते हैं। चल रही बातचीत अगली बार शुरू होने पर इन्हें अपनाती है।';
+
+  @override
   String get manageMcpEmpty =>
       'इस प्रोजेक्ट के लिए कोई MCP सर्वर कॉन्फ़िगर नहीं है।';
 

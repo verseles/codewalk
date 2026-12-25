@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "L’ora di “{name}” è passata mentre era in pausa, quindi viene eseguita appena riprende.",
   "manageMcpTitle": "Server MCP",
   "manageMcpNote": "Connetti e Disconnetti valgono fino al riavvio del server e non ne cambiano la configurazione.",
+  "manageMcpKeptNote": "Connetti e Disconnetti restano salvati per questo progetto. Una conversazione in corso li segue al prossimo avvio.",
   "manageMcpEmpty": "Nessun server MCP è configurato per questo progetto.",
   "manageMcpConnected": "Connesso",
   "manageMcpStarting": "In avvio",

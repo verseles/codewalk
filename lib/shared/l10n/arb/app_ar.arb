@@ -3767,6 +3767,7 @@
   "manageAutomationResumeBody": "فات موعد ”{name}“ أثناء إيقافها مؤقتًا، لذا ستعمل فور استئنافها.",
   "manageMcpTitle": "خوادم MCP",
   "manageMcpNote": "يسري الاتصال وقطعه حتى إعادة تشغيل الخادم ولا يغيران إعداداته.",
+  "manageMcpKeptNote": "يُحفظ الاتصال وقطعه لهذا المشروع. وتتبعهما المحادثة الجارية عند بدئها في المرة القادمة.",
   "manageMcpEmpty": "لا يوجد خادم MCP مُعد لهذا المشروع.",
   "manageMcpConnected": "متصل",
   "manageMcpStarting": "قيد البدء",

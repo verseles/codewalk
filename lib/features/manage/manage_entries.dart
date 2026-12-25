@@ -74,11 +74,12 @@ List<ProjectRowAction> Function(String directory) manageProjectActions(
             version: version,
             directory: directory,
             events: switch (live) {
-              final live? => (profile, credential) => live.catalogChanges(
-                profile: profile,
-                credential: credential,
-              ),
-              null => null,
+              final live? when offers(ManageCapabilities.mcpEvents) =>
+                (profile, credential) => live.catalogChanges(
+                  profile: profile,
+                  credential: credential,
+                ),
+              _ => null,
             },
           ),
         ),

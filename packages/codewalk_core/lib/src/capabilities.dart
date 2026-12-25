@@ -109,7 +109,22 @@ abstract final class ManageCapabilities {
   /// and signing in and out of them (#698).
   static const mcp = 'mcp.manage';
 
-  static const keys = <String>[savedApprovals, automations, mcp];
+  /// The server's event stream tells when an MCP server changed; without it
+  /// the list is read again by the clock.
+  static const mcpEvents = 'mcp.events';
+
+  /// Connecting and disconnecting an MCP server is kept for the project, and
+  /// followed by the conversations started later (#725). Without it, it lasts
+  /// until the server restarts.
+  static const mcpKept = 'mcp.kept';
+
+  static const keys = <String>[
+    savedApprovals,
+    automations,
+    mcp,
+    mcpEvents,
+    mcpKept,
+  ];
 }
 
 /// Canonical capability keys for work controls (#638).

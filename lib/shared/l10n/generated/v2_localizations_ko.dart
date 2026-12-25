@@ -5324,6 +5324,10 @@ class V2LocalizationsKo extends V2Localizations {
   String get manageMcpNote => '연결 및 연결 해제는 서버가 다시 시작될 때까지 유지되며 구성은 바뀌지 않습니다.';
 
   @override
+  String get manageMcpKeptNote =>
+      '연결 및 연결 해제는 이 프로젝트에 저장됩니다. 진행 중인 대화에는 다음에 시작할 때 적용됩니다.';
+
+  @override
   String get manageMcpEmpty => '이 프로젝트에 구성된 MCP 서버가 없습니다.';
 
   @override

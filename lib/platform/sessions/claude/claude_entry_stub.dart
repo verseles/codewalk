@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../../shared/l10n/l10n_bridge.dart';
+import '../../../shared/manage/server_manage.dart';
 import '../../../shared/quotas/provider_quota_source.dart';
 import '../../../shared/sessions/permission_mode.dart';
 import '../../../shared/sessions/session_actions.dart';
@@ -39,6 +40,11 @@ SessionLiveDirectory? claudeLiveDirectory({
 }) => null;
 
 ProviderQuotaSource? claudeQuotaSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => null;
+
+ServerManageSource? claudeManageSource(
   EndpointProfile profile,
   EndpointCredential credential,
 ) => null;

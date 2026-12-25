@@ -5238,6 +5238,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get manageMcpNote => '连接和断开仅在服务器重启前有效，不会更改其配置。';
 
   @override
+  String get manageMcpKeptNote => '连接和断开会为此项目保留。正在运行的对话会在下次启动时采用。';
+
+  @override
   String get manageMcpEmpty => '此项目未配置 MCP 服务器。';
 
   @override

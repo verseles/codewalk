@@ -5657,6 +5657,10 @@ class V2LocalizationsIt extends V2Localizations {
       'Connetti e Disconnetti valgono fino al riavvio del server e non ne cambiano la configurazione.';
 
   @override
+  String get manageMcpKeptNote =>
+      'Connetti e Disconnetti restano salvati per questo progetto. Una conversazione in corso li segue al prossimo avvio.';
+
+  @override
   String get manageMcpEmpty =>
       'Nessun server MCP è configurato per questo progetto.';
 

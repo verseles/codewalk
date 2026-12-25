@@ -23,6 +23,11 @@ Map<String, Capability> openCodeManageCapabilities(String? connectedVersion) {
       'GET /api/mcp and /api/integration; connecting is experimental and lasts '
       'until the server restarts; a sign-in stays on the server (ADR-078)',
     ),
+    ManageCapabilities.mcpEvents: _since(
+      connectedVersion,
+      OpenCodeCompatibility.minimum,
+      'mcp.status.changed',
+    ),
     ManageCapabilities.automations: _since(
       connectedVersion,
       _automations,

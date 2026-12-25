@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "“{name}”的时间在暂停期间已过，因此继续后会立即运行。",
   "manageMcpTitle": "MCP 服务器",
   "manageMcpNote": "连接和断开仅在服务器重启前有效，不会更改其配置。",
+  "manageMcpKeptNote": "连接和断开会为此项目保留。正在运行的对话会在下次启动时采用。",
   "manageMcpEmpty": "此项目未配置 MCP 服务器。",
   "manageMcpConnected": "已连接",
   "manageMcpStarting": "正在启动",

@@ -15,6 +15,7 @@ export 'src/claude_interactions.dart';
 export 'src/claude_items.dart';
 export 'src/claude_json.dart' show safeText;
 export 'src/claude_local_shell.dart';
+export 'src/claude_mcp.dart';
 export 'src/claude_mutations.dart';
 export 'src/claude_probe.dart';
 export 'src/claude_protocol.dart';

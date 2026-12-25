@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "Der Zeitpunkt von „{name}“ ist während der Pause verstrichen, daher läuft sie, sobald sie fortgesetzt wird.",
   "manageMcpTitle": "MCP-Server",
   "manageMcpNote": "Verbinden und Trennen gelten bis zum Neustart des Servers und ändern seine Konfiguration nicht.",
+  "manageMcpKeptNote": "Verbinden und Trennen bleiben für dieses Projekt gespeichert. Eine laufende Unterhaltung übernimmt sie beim nächsten Start.",
   "manageMcpEmpty": "Für dieses Projekt ist kein MCP-Server eingerichtet.",
   "manageMcpConnected": "Verbunden",
   "manageMcpStarting": "Startet",

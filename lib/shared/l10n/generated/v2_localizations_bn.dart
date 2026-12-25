@@ -5555,6 +5555,10 @@ class V2LocalizationsBn extends V2Localizations {
       'কানেক্ট ও ডিসকানেক্ট সার্ভার পুনরায় চালু হওয়া পর্যন্ত থাকে এবং এর কনফিগারেশন বদলায় না।';
 
   @override
+  String get manageMcpKeptNote =>
+      'কানেক্ট ও ডিসকানেক্ট এই প্রকল্পের জন্য সংরক্ষিত থাকে। চলমান কথোপকথন পরের বার শুরু হলে এগুলো মেনে চলে।';
+
+  @override
   String get manageMcpEmpty =>
       'এই প্রকল্পের জন্য কোনো MCP সার্ভার কনফিগার করা নেই।';
 

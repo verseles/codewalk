@@ -5321,6 +5321,10 @@ class V2LocalizationsJa extends V2Localizations {
   String get manageMcpNote => '接続と切断はサーバーが再起動するまで有効で、設定は変更しません。';
 
   @override
+  String get manageMcpKeptNote =>
+      '接続と切断はこのプロジェクトに保存されます。実行中の会話には次回の開始時に反映されます。';
+
+  @override
   String get manageMcpEmpty => 'このプロジェクトに MCP サーバーは設定されていません。';
 
   @override

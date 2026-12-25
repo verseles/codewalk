@@ -5576,6 +5576,10 @@ class V2LocalizationsEn extends V2Localizations {
       'Connect and Disconnect last until the server restarts and do not change its configuration.';
 
   @override
+  String get manageMcpKeptNote =>
+      'Connect and Disconnect are kept for this project. A running conversation follows them the next time it starts.';
+
+  @override
   String get manageMcpEmpty => 'No MCP server is configured for this project.';
 
   @override

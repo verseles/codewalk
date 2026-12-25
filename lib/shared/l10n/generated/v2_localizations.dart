@@ -9598,6 +9598,12 @@ abstract class V2Localizations {
   /// **'Connect and Disconnect last until the server restarts and do not change its configuration.'**
   String get manageMcpNote;
 
+  /// Above the MCP servers, on a server that keeps the choice for the project
+  ///
+  /// In en, this message translates to:
+  /// **'Connect and Disconnect are kept for this project. A running conversation follows them the next time it starts.'**
+  String get manageMcpKeptNote;
+
   /// The project has no MCP server
   ///
   /// In en, this message translates to:

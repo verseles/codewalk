@@ -5675,6 +5675,10 @@ class V2LocalizationsDe extends V2Localizations {
       'Verbinden und Trennen gelten bis zum Neustart des Servers und ändern seine Konfiguration nicht.';
 
   @override
+  String get manageMcpKeptNote =>
+      'Verbinden und Trennen bleiben für dieses Projekt gespeichert. Eine laufende Unterhaltung übernimmt sie beim nächsten Start.';
+
+  @override
   String get manageMcpEmpty =>
       'Für dieses Projekt ist kein MCP-Server eingerichtet.';
 

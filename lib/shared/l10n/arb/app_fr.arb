@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "L’heure de « {name} » est passée pendant sa suspension : elle s’exécute dès la reprise.",
   "manageMcpTitle": "Serveurs MCP",
   "manageMcpNote": "Connecter et Déconnecter valent jusqu’au redémarrage du serveur et ne modifient pas sa configuration.",
+  "manageMcpKeptNote": "Connecter et Déconnecter sont conservés pour ce projet. Une conversation en cours les suit à son prochain démarrage.",
   "manageMcpEmpty": "Aucun serveur MCP n’est configuré pour ce projet.",
   "manageMcpConnected": "Connecté",
   "manageMcpStarting": "Démarrage",

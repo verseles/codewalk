@@ -195,7 +195,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 - **Files.** Browse the project, find a file by name (`Ctrl/⌘+P`), and open the paths an answer mentions at the right line. View pictures and listen to audio, and open, save or share any file, from PDFs to APKs.
 - **Changes.** See every changed file, uncommitted or on the branch, with its diff (OpenCode).
-- **Manage the server.** On OpenCode, see scheduled automations, MCP servers and the approvals you saved, and pause, connect or revoke them.
+- **Manage the server.** On OpenCode, see scheduled automations, MCP servers and the approvals you saved, and pause, connect or revoke them. On Claude Code, see a project's MCP servers and turn them on or off.
 - **Editor.** Make small edits to text files up to 64 KB, with tabs and syntax highlighting.
 - **Terminal.** Open the project's terminal, with extra keys on phones, or type `!` to run one command.
 - **Several projects and servers.** Conversations are grouped by project, with tabs if you want them, and you can switch servers at any time.

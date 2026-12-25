@@ -41,10 +41,12 @@ void main() {
     Size size = const Size(390, 844),
     double scale = 1,
     Locale? locale,
+    bool kept = false,
   }) async {
     (hosts, repository) = await manageHosts();
     addTearDown(hosts.dispose);
     manage = FakeManage(mcp: FakeMcp(rows));
+    if (kept) manage.offered = {...manage.offered, ManageCapabilities.mcpKept};
     launched = [];
     await pumpManage(
       tester,
@@ -99,6 +101,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     return port;
   }
+
+  testWidgets('says how long a choice lasts on this server (#725)', (
+    tester,
+  ) async {
+    await open(tester, [waiting]);
+    expect(find.text(l10n.manageMcpNote), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, [waiting], kept: true);
+    expect(find.text(l10n.manageMcpKeptNote), findsOneWidget);
+    expect(find.text(l10n.manageMcpNote), findsNothing);
+  });
 
   testWidgets('each state has its words and its actions', (tester) async {
     await open(tester, [

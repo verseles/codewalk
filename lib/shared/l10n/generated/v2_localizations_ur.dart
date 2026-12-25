@@ -5562,6 +5562,10 @@ class V2LocalizationsUr extends V2Localizations {
       'کنیکٹ اور ڈس کنیکٹ سرور کے دوبارہ شروع ہونے تک رہتے ہیں اور اس کی ترتیب نہیں بدلتے۔';
 
   @override
+  String get manageMcpKeptNote =>
+      'کنیکٹ اور ڈس کنیکٹ اس پروجیکٹ کے لیے محفوظ رہتے ہیں۔ جاری گفتگو اگلی بار شروع ہونے پر ان پر عمل کرتی ہے۔';
+
+  @override
   String get manageMcpEmpty =>
       'اس پروجیکٹ کے لیے کوئی MCP سرور ترتیب نہیں دیا گیا۔';
 

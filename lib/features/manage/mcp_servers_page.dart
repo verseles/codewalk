@@ -59,6 +59,15 @@ class _McpServersPageState extends State<McpServersPage> {
   McpSignInController? _signIn;
   ServerManageSource? _signInSource;
 
+  late final _kept =
+      widget.manage
+          .capabilities(
+            widget.profile,
+            version: widget.version,
+          )[ManageCapabilities.mcpKept]
+          ?.isAvailable ??
+      false;
+
   static String _name(McpServer server) =>
       manageName(server.title ?? server.name);
 
@@ -172,7 +181,7 @@ class _McpServersPageState extends State<McpServersPage> {
       controller: _controller,
       title: l10n.manageMcpTitle,
       directory: widget.directory,
-      note: l10n.manageMcpNote,
+      note: _kept ? l10n.manageMcpKeptNote : l10n.manageMcpNote,
       empty: l10n.manageMcpEmpty,
       rows: (context, servers) => [
         for (final server in servers) _row(context, l10n, server),

@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "「{name}」の時刻は一時停止中に過ぎたため、再開するとすぐに実行されます。",
   "manageMcpTitle": "MCP サーバー",
   "manageMcpNote": "接続と切断はサーバーが再起動するまで有効で、設定は変更しません。",
+  "manageMcpKeptNote": "接続と切断はこのプロジェクトに保存されます。実行中の会話には次回の開始時に反映されます。",
   "manageMcpEmpty": "このプロジェクトに MCP サーバーは設定されていません。",
   "manageMcpConnected": "接続済み",
   "manageMcpStarting": "起動中",

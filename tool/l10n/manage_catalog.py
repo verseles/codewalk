@@ -44,6 +44,7 @@ NEW_KEYS = (
     "manageAutomationResumeBody",
     "manageMcpTitle",
     "manageMcpNote",
+    "manageMcpKeptNote",
     "manageMcpEmpty",
     "manageMcpConnected",
     "manageMcpStarting",

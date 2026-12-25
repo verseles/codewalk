@@ -6628,6 +6628,10 @@
   "@manageMcpNote": {
     "description": "Above the MCP servers; the server that restarts is the one CodeWalk connects to"
   },
+  "manageMcpKeptNote": "Connect and Disconnect are kept for this project. A running conversation follows them the next time it starts.",
+  "@manageMcpKeptNote": {
+    "description": "Above the MCP servers, on a server that keeps the choice for the project"
+  },
   "manageMcpEmpty": "No MCP server is configured for this project.",
   "@manageMcpEmpty": {
     "description": "The project has no MCP server"

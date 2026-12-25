@@ -991,6 +991,14 @@ class FakeSession:
                 }
             )
             return
+        if subtype in ("mcp_status", "mcp_toggle", "mcp_reconnect"):
+            self.emit_control(
+                {
+                    "type": "control_response",
+                    "response": {"request_id": request_id, **mcp_answer(request)},
+                }
+            )
+            return
         if subtype == "stop_task":
             task_id = request.get("task_id")
             if isinstance(task_id, str):
@@ -1883,6 +1891,50 @@ def record_invocation(argv: list[str]) -> None:
             handle.write(json.dumps(argv) + "\n")
     except OSError:
         pass
+
+
+def mcp_answer(request: dict) -> dict:
+    """MCP servers kept in FAKE_CLAUDE_MCP, as in the project's settings. A
+    `pending` one with `ready` becomes that at the next read."""
+    path = os.environ.get("FAKE_CLAUDE_MCP")
+    subtype = request["subtype"]
+    if not path:
+        return {"subtype": "error", "error": f"Unsupported control request: {subtype}"}
+    servers = json.loads(Path(path).read_text(encoding="utf-8"))
+    if subtype == "mcp_status":
+        if any(server.get("mute") for server in servers):
+            time.sleep(3)
+        answer = {"subtype": "success", "response": {"mcpServers": servers}}
+        later = [
+            {**server, "status": server["ready"]} if "ready" in server else server
+            for server in servers
+        ]
+        for server in later:
+            server.pop("mute", None)
+        # Those of the account are known only at the second read.
+        answer["response"]["mcpServers"] = [
+            server for server in servers if not server.get("account")
+        ]
+        for server in later:
+            server.pop("account", None)
+        Path(path).write_text(json.dumps(later), encoding="utf-8")
+        return answer
+    name = request.get("serverName")
+    server = next((entry for entry in servers if entry["name"] == name), None)
+    if server is None:
+        return {"subtype": "error", "error": f"Server not found: {name}"}
+    if subtype == "mcp_reconnect":
+        if server["status"] == "failed":
+            return {"subtype": "error", "error": server.get("error", "failed")}
+        return {"subtype": "success"}
+    broken = request["enabled"] and server.get("broken")
+    server["status"] = (
+        "failed" if broken else "connected" if request["enabled"] else "disabled"
+    )
+    Path(path).write_text(json.dumps(servers), encoding="utf-8")
+    if broken:
+        return {"subtype": "error", "error": broken}
+    return {"subtype": "success"}
 
 
 def side_question(argv: list[str]) -> int:

@@ -72,7 +72,7 @@ void main() {
           ],
         });
 
-  test('only an OpenCode server of a known version offers anything', () {
+  test('only a server of a known version offers anything', () {
     final manage = createServerManage();
     EndpointProfile profile(String endpoint, String? kind) => EndpointProfile(
       id: 'profile_a',
@@ -89,6 +89,14 @@ void main() {
     expect(offered(profile('http://h/', 'opencode'), '2.6.7'), isNotEmpty);
     expect(offered(profile('http://h/', 'opencode'), null), isEmpty);
     expect(offered(profile('ssh://h', 'codex'), '2.6.7'), isEmpty);
+    expect(offered(profile('ssh://h', 'antigravity'), '1.0.0'), isEmpty);
+    final claude = profile('ssh://h', 'claude');
+    expect(offered(claude, null), isEmpty);
+    // The choice is kept, and no event tells a change (#725).
+    expect(manage.capabilities(claude, version: '2.1.358').keys.toSet(), {
+      ManageCapabilities.mcp,
+      ManageCapabilities.mcpKept,
+    });
     expect(offered(profile('ssh://h', null), '2.6.7'), isEmpty);
     expect(offered(profile('http://h/', 'other'), '2.6.7'), isEmpty);
   });

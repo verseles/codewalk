@@ -3768,6 +3768,7 @@
   "manageAutomationResumeBody": "O horário de “{name}” passou enquanto ela estava pausada, então ela roda assim que for retomada.",
   "manageMcpTitle": "Servidores MCP",
   "manageMcpNote": "Conectar e Desconectar valem até o servidor reiniciar e não mudam a configuração dele.",
+  "manageMcpKeptNote": "Conectar e Desconectar ficam salvos para este projeto. Uma conversa em andamento passa a segui-los quando iniciar de novo.",
   "manageMcpEmpty": "Nenhum servidor MCP está configurado para este projeto.",
   "manageMcpConnected": "Conectado",
   "manageMcpStarting": "Iniciando",
