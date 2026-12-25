@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'dart:math';
+
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../features/attention/attention_detail.dart';
 import '../features/attention/attention_lineage.dart';
+import '../features/attention/attention_responder.dart';
 import '../features/attention/attention_text.dart';
 import '../features/attention/attention_tracker.dart';
 import '../features/hosts/endpoint_health_controller.dart';
@@ -34,6 +38,8 @@ final class AttentionController extends ChangeNotifier {
     required this.preferences,
     required this.localizations,
     required this.open,
+    this.responder,
+    this.tell,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     _taps = port.taps.listen(_tapped);
@@ -57,6 +63,12 @@ final class AttentionController extends ChangeNotifier {
 
   /// Opens the route of a tapped notification.
   final void Function(String route) open;
+
+  /// Sends what a button says (#691); without one there are no buttons.
+  final AttentionResponder? responder;
+
+  /// Says in the app how a button that opened it ended.
+  final void Function(String message)? tell;
   final DateTime Function() _now;
 
   /// The shortest time between two passes.
@@ -72,7 +84,7 @@ final class AttentionController extends ChangeNotifier {
     changed: _changed,
     now: _now,
   );
-  late final StreamSubscription<String> _taps;
+  late final StreamSubscription<AttentionResponse> _taps;
   final _observed = <SessionLiveController>{};
 
   /// The views that were live once, and the ended turns last read of each.
@@ -118,32 +130,38 @@ final class AttentionController extends ChangeNotifier {
     _hidden = preferences.attentionHideContent;
     unawaited(mutes.initialize());
     _lifecycle = WidgetsBinding.instance.lifecycleState;
-    final launch = _launch().then<String?>(
-      (route) => route,
+    final launch = _launch().then<AttentionResponse?>(
+      (tap) => tap,
       onError: (_) => null,
     );
     var waited = true;
     unawaited(
-      launch.then((route) {
+      launch.then((tap) {
         // A slow system still opens what was tapped.
-        if (!waited && route != null) _tapped(route);
+        if (!waited && tap != null) _tapped(tap);
+        if (waited && tap?.action != null) {
+          unawaited(_respond(tap!, launched: true));
+        }
         return refreshPermission();
       }),
     );
     return switch (port.surface) {
-      AttentionSurface.android || AttentionSurface.macOS => launch.timeout(
-        _launchWait,
-        onTimeout: () {
-          waited = false;
-          return null;
-        },
-      ),
+      AttentionSurface.android || AttentionSurface.macOS =>
+        launch
+            .timeout(
+              _launchWait,
+              onTimeout: () {
+                waited = false;
+                return null;
+              },
+            )
+            .then((tap) => tap?.route),
       // Elsewhere none tells that it opened the app: nothing is waited for.
       _ => null,
     };
   }
 
-  Future<String?> _launch() async {
+  Future<AttentionResponse?> _launch() async {
     await _prepare();
     return port.launchTap();
   }
@@ -208,8 +226,91 @@ final class AttentionController extends ChangeNotifier {
     _changed();
   }
 
-  void _tapped(String route) {
-    if (!_disposed) open(route);
+  void _tapped(AttentionResponse tap) {
+    if (_disposed) return;
+    if (tap.action != AttentionActionKind.refuse.name) open(tap.route);
+    if (tap.action != null) unawaited(_respond(tap));
+  }
+
+  /// One that [launched] the app was removed by the start.
+  Future<void> _respond(AttentionResponse tap, {bool launched = false}) async {
+    final responder = this.responder;
+    if (responder == null || _disposed) return;
+    final answer = await responder.respond(tap);
+    if (_disposed || answer == AttentionAnswer.repeated) return;
+    final done =
+        answer == AttentionAnswer.sent || answer == AttentionAnswer.settled;
+    if (done) {
+      _tracker.dismiss(tap.id);
+      unawaited(_guard(() => port.withdraw(tap.id)));
+    }
+    if (answer == AttentionAnswer.sent) return;
+    final l = localizations.current;
+    if (!done) {
+      if (launched) _tracker.adopt(tap.id);
+      // Its buttons are spent, so it stays without them, unless the request
+      // was settled or read meanwhile.
+      unawaited(
+        _guard(() async {
+          if (_disposed || !launched && !_tracker.isRaised(tap.id)) return;
+          await port.show(
+            AttentionNotice(
+              id: tap.id,
+              kind: AttentionKind.approval,
+              title: 'CodeWalk',
+              body: answer == AttentionAnswer.unconfirmed
+                  ? l.attentionAnswerUnconfirmed
+                  : l.attentionAnswerOpen,
+              route: tap.route,
+              sound: false,
+            ),
+          );
+        }),
+      );
+    }
+    // A refusal does not open the app, so nobody is in it to be told.
+    if (tap.action == AttentionActionKind.refuse.name) return;
+    final typed = tap.input?.trim() ?? '';
+    var copied = false;
+    if (typed.isNotEmpty && answer != AttentionAnswer.unconfirmed) {
+      try {
+        await Clipboard.setData(ClipboardData(text: typed));
+        copied = true;
+      } on Object {
+        // The message below then says only that it was not sent.
+      }
+      if (_disposed) return;
+    }
+    tell?.call(
+      copied
+          ? l.attentionAnswerCopied
+          : switch (answer) {
+              AttentionAnswer.settled => l.attentionAnswerSettled,
+              AttentionAnswer.changed => l.attentionAnswerChanged,
+              AttentionAnswer.unconfirmed => l.attentionAnswerUnconfirmed,
+              _ => l.attentionAnswerFailed,
+            },
+    );
+  }
+
+  static final _random = Random.secure();
+
+  /// What the buttons of [item]'s notification are about, where it can have
+  /// any.
+  AttentionAskRef? _ask(AttentionItem item) {
+    final request = item.request;
+    return request == null || responder == null || !port.answers
+        ? null
+        : AttentionAskRef(
+            asker: item.asker,
+            request: request.id.value,
+            digest: attentionDigest(request),
+            nonce: [
+              for (var i = 0; i < 4; i++)
+                _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'),
+            ].join(),
+            unsent: localizations.current.attentionAnswerOpen,
+          );
   }
 
   /// Passes run after the change that asks for them and at most a few times
@@ -652,6 +753,7 @@ final class AttentionController extends ChangeNotifier {
         target: _target(item),
         detail: preferences.attentionHideContent ? null : _detail(item),
         hidden: preferences.attentionHideContent,
+        ask: _ask(item),
         sound: preferences.attentionMode(item.kind) == AttentionMode.sound,
       );
       try {

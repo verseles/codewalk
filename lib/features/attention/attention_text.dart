@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../shared/attention/attention.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
+import 'attention_actions.dart';
 
 /// The most characters of a title and of a detail a notification carries.
 const attentionTitleLimit = 120;
@@ -17,9 +18,12 @@ AttentionNotice attentionNotice(
   bool sound = true,
   String? detail,
   bool hidden = false,
+  AttentionAskRef? ask,
 }) {
-  final title = _line(item.title, attentionTitleLimit);
-  final text = _line(detail ?? '', attentionDetailLimit);
+  // Nobody answers what the notification does not show.
+  final offered = hidden || ask == null ? null : attentionActions(l, item);
+  final title = attentionLine(item.title, attentionTitleLimit);
+  final text = attentionLine(detail ?? '', attentionDetailLimit);
   return AttentionNotice(
     id: item.id,
     kind: item.kind,
@@ -30,11 +34,16 @@ AttentionNotice attentionNotice(
         : title,
     body: hidden
         ? _hidden(l, item)
+        // One tap decides on it, so it is all there is to read.
+        : offered?.body != null
+        ? offered!.body!
         : text.isEmpty
         ? _said(l, item)
         : l.attentionWithDetail(_said(l, item), text),
     route: attentionRoute(target),
     sound: sound,
+    actions: offered?.actions ?? const [],
+    ask: ask,
   );
 }
 
@@ -58,7 +67,7 @@ String _hidden(V2Localizations l, AttentionItem item) => switch (item.kind) {
 
 /// [text] on one line and cut after [limit], with its secrets removed from
 /// the whole of it before the cut.
-String _line(String text, int limit) {
+String attentionLine(String text, int limit) {
   text = text.trim();
   var end = text.length;
   if (end > limit) {

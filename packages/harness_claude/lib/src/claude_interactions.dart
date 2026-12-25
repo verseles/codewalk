@@ -10,6 +10,8 @@ bool autoApprovable(PermissionRequest request) =>
 
 const _titleLimit = 400;
 
+final _ansi = RegExp('\\u001b\\[[0-9;?]*[ -/]*[@-~]');
+
 /// What surely fits on one line of a title, on a phone too.
 const _titleLine = 40;
 
@@ -30,6 +32,19 @@ InteractionRequest claudeInteraction(
       ? nonempty(request.input['command'])
       : null;
   final shownCommand = command == null ? null : approvalText(command);
+  // Why it asks at all, but for the user's own rule or mode, and the path that
+  // made it ask. The reason may come with a terminal's colors.
+  final asked = request.request;
+  final why = switch (nonempty(asked['decision_reason'])) {
+    final reason?
+        when !const {'rule', 'mode'}.contains(asked['decision_reason_type']) =>
+      approvalText(reason.replaceAll(_ansi, '').trim(), limit: 2000),
+    _ => null,
+  };
+  final blocked = switch (nonempty(asked['blocked_path'])) {
+    final path? => approvalInput([path]),
+    null => null,
+  };
   final input = approvalInput({
     for (final MapEntry(:key, :value) in request.input.entries)
       if (!(isPlan && key == 'plan') &&
@@ -79,7 +94,11 @@ InteractionRequest claudeInteraction(
       'plan': ?shownPlan?.text,
       'command': ?shownCommand?.text,
       'input': input.value,
+      'resources': ?blocked?.value,
+      'reason': ?why?.text,
       if (input.cut ||
+          (blocked?.cut ?? false) ||
+          (why?.cut ?? false) ||
           (shownCommand?.cut ?? false) ||
           (shownPlan?.cut ?? false))
         'partial': true,

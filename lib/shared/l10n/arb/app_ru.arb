@@ -3679,6 +3679,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "Разрешить один раз",
+  "attentionActionRefuse": "Отклонить",
+  "attentionActionReply": "Ответить",
+  "attentionAnswerSettled": "На это уже ответили.",
+  "attentionAnswerChanged": "Запрос изменился, поэтому ничего не отправлено. Ответьте здесь.",
+  "attentionAnswerFailed": "Ответ не отправлен. Ответьте здесь.",
+  "attentionAnswerUnconfirmed": "Не удалось подтвердить ответ. Проверьте здесь.",
+  "attentionAnswerCopied": "Ответ не отправлен. Ваш текст скопирован.",
+  "attentionAnswerOpen": "Не отправлено. Откройте CodeWalk, чтобы ответить.",
   "sessionMuteNotifications": "Отключить уведомления",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"

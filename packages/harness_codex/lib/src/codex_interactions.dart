@@ -41,6 +41,7 @@ CodexInteraction? codexInteraction(
   required InteractionId id,
   required SessionRef session,
   Json? item,
+  String? directory,
 }) =>
     (switch (method) {
       'item/commandExecution/requestApproval' => _approval(
@@ -53,7 +54,12 @@ CodexInteraction? codexInteraction(
               for (final action in jsonObjects(params['commandActions']))
                 ?jsonText(action['command']),
             ].join('\n'),
-        resources: _access(params['additionalPermissions']),
+        resources: [
+          // Where it runs, unless that is the conversation's own folder.
+          if (jsonText(params['cwd']) case final cwd? when cwd != directory)
+            'in: $cwd',
+          ..._access(params['additionalPermissions']),
+        ],
         // Without the line itself, only what Codex understood of it is left;
         // and text for a running program is not said to be in it.
         partial:

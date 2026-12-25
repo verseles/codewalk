@@ -5255,6 +5255,37 @@ class V2LocalizationsEn extends V2Localizations {
   String get attentionHiddenEnded => 'A conversation’s turn ended';
 
   @override
+  String get attentionActionAllow => 'Allow once';
+
+  @override
+  String get attentionActionRefuse => 'Refuse';
+
+  @override
+  String get attentionActionReply => 'Reply';
+
+  @override
+  String get attentionAnswerSettled => 'This was already answered.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'The request changed, so nothing was sent. Answer it here.';
+
+  @override
+  String get attentionAnswerFailed =>
+      'The answer was not sent. Answer it here.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Couldn\'t confirm the answer. Check it here.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'The answer was not sent. Your text was copied.';
+
+  @override
+  String get attentionAnswerOpen => 'Not sent. Open CodeWalk to answer.';
+
+  @override
   String get sessionMuteNotifications => 'Mute notifications';
 
   @override

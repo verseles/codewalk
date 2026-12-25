@@ -206,6 +206,47 @@ void main() {
       );
     });
 
+    test('one allow and one refusal are for a plain, known request', () {
+      final allow = _choice();
+      final all = _choice(
+        id: 'cancel',
+        allows: false,
+        resolutionScope: const OpenValue.known(ResolutionScope.session),
+      );
+      final deny = _choice(id: 'deny', allows: false);
+      final request = _request(
+        choices: [all, allow, deny],
+        autoApprovable: false,
+      );
+      expect(request.oneTimeAllow, same(allow));
+      expect(request.automaticChoice, isNull);
+      // The one that settles only this request comes first.
+      expect(request.refusal, same(deny));
+      expect(_request(choices: [allow, all]).refusal, same(all));
+      final lasting = _choice(
+        id: 'always',
+        scope: const OpenValue.known(ApprovalScope.persistentRule),
+      );
+      expect(_request(choices: [lasting, deny]).oneTimeAllow, isNull);
+      for (final other in [
+        _request(choices: [allow, deny], requiresInput: true),
+        _request(
+          choices: [allow, deny],
+          kind: const OpenValue.known(InteractionKind.planApproval),
+        ),
+        _request(
+          choices: [
+            allow,
+            deny,
+            _choice(id: 'x', scope: OpenValue.unknown('later')),
+          ],
+        ),
+      ]) {
+        expect(other.oneTimeAllow, isNull);
+        expect(other.refusal, isNull);
+      }
+    });
+
     test('only session permission owners qualify automatically', () {
       final owners = <DomainOwner>[
         GlobalOwner(_session.harnessRef),

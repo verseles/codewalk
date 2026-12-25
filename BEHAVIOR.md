@@ -339,6 +339,16 @@ description of this code.
 - **Then** a tap brings CodeWalk to the front and opens the conversation, where its own requests and those of its direct sub-agents are answered, also for a deeper sub-agent whose request its open view shows (#679), and otherwise the page of the deeper sub-agent that asks; it answers nothing, and the usual notices tell of a server or a conversation that is gone. On Android and macOS a tap also opens an app that was closed
 - **Then** every device that runs CodeWalk notifies
 
+- **Given** a notification of a pending request on Android, with its content shown (#691)
+- **When** the request can be answered whole from there
+- **Then** a permission has Refuse, and also Allow once only when all that is asked (what it is, the command, files, another folder it runs in, other arguments and reason) fits 40 characters on one line and holds a command or arguments, not only file names, which is then the notification's whole text; a request that may be cut, holds a hidden credential, a line break or a character that hides or reorders text has Refuse alone. Nothing lasting is ever offered
+- **Then** a question with a single field has Reply for a typed answer when it accepts one and its words fit whole in 200 characters, or a button for each of two or three options when they and the question fit 40 characters and no option has a description; the notification then shows every part of the question; plans, consents, forms with more fields and any other field have no button
+- **Then** Allow once, Reply and an option open the conversation, for which Android asks to unlock, and nothing is sent while the device is or may be locked, checked again right before it goes; Refuse works on a locked screen without opening the app
+- **Then** right before it is sent the request is read again: one that no longer waits, or asks something else than what was shown, sends nothing and says so (a refusal of the same request goes all the same, as it allows nothing). An answer is sent once, each press counts once, also over a restart, and a lost answer is told and never sent again
+- **Then** an answer that was taken removes the notification; one that was not sent, also because the app is no longer running, leaves "Open CodeWalk to answer" in its place, without buttons; typed words that could not be sent are copied
+- **Then** on OpenCode a refusal also settles the other requests waiting in that session, and on Codex it also ends the turn when Codex offers no other refusal, as in the app; the other systems and browsers have no buttons
+- **Then** not yet verified on a device: that every Android version unlocks before the buttons that open the app, and that typed words reach it
+
 - **Given** a conversation the user mutes from its menu (list row, Recent row, title or tab, also a tab whose row is not loaded) (#701)
 - **When** it, or a sub-agent of it, asks for the user
 - **Then** none of the four kinds notifies on this device until the user unmutes it; muting removes the ones on screen and unmuting repeats nothing. The marks in the app, the badge, the unread mark and the order of the lists do not change

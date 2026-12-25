@@ -4777,7 +4777,10 @@ A conversation can wait for the user, fail or finish while the app is behind ano
 - ⚠️ On Windows an unpackaged app cannot remove one notification, only all of them.
 - ⚠️ A list-only end that carries no outcome is missed when the run started and ended between two reads.
 - **Rollback:** pass no port in `lib/main_v2.dart`.
-- **Later:** actions on the notification (#691) use the held item's `request` and `asker`; push (#688) uses the same ids and slots, so both write over one notification; 23.x with compileSdk 37.
+
+**Amendment (2026-12-25, #691): buttons on Android.** The port says whether it `answers`; only Android does, as only there the system unlocks before a button opens the app. A payload still carries ids, plus a digest of what was shown, a one-time key and a fixed sentence without content. The app answers through a lease of its own that reads the request again, so every harness follows one path. Refuse arrives in the plugin's separate engine, which only hands it to the running app and never sends: with the app gone it says to open it. Allow once is withheld from anything a banner could cut (40 characters). Rejected: sending from that engine, which would need sign-ins and SSH outside the app; a lasting permission; buttons on systems that do not unlock first. **Rollback:** `answers` false.
+
+- **Later:** push (#688) uses the same ids and slots, so both write over one notification; 23.x with compileSdk 37.
 
 ## ADR-077: Noticing a Trip on Android to Offer the Car Mode (2026-12-23)
 

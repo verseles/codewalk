@@ -698,6 +698,43 @@ void main() {
       ),
     );
   });
+  test('a permission keeps why it asks and the path that was blocked', () {
+    Object? subject(ClaudeJson more) => claudeInteraction(
+      ClaudeFrame.parse(
+            jsonEncode({
+              'type': 'control_request',
+              'request_id': 'r',
+              'request': {
+                'subtype': 'can_use_tool',
+                'tool_name': 'Bash',
+                'input': {'command': 'ls /etc'},
+                ...more,
+              },
+            }),
+          )
+          as PermissionRequest,
+      const SessionOwner(
+        SessionRef(HostId('host'), HarnessInstanceId('harness'), 's'),
+      ),
+    ).subject!.value;
+    expect(
+      subject({
+        'blocked_path': '/etc',
+        'decision_reason': '\u001b[1mOutside the folder\u001b[0m',
+        'decision_reason_type': 'workingDir',
+      }),
+      allOf(
+        containsPair('resources', ['/etc']),
+        containsPair('reason', 'Outside the folder'),
+      ),
+    );
+    // The user's own rule is no news.
+    expect(
+      subject({'decision_reason': 'rule', 'decision_reason_type': 'rule'}),
+      isNot(contains('reason')),
+    );
+  });
+
   test(
     'auto approval refuses user interactions and canonical tokens do not overlap',
     () {

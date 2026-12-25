@@ -6229,6 +6229,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "Allow once",
+  "attentionActionRefuse": "Refuse",
+  "attentionActionReply": "Reply",
+  "attentionAnswerSettled": "This was already answered.",
+  "attentionAnswerChanged": "The request changed, so nothing was sent. Answer it here.",
+  "attentionAnswerFailed": "The answer was not sent. Answer it here.",
+  "attentionAnswerUnconfirmed": "Couldn''t confirm the answer. Check it here.",
+  "attentionAnswerCopied": "The answer was not sent. Your text was copied.",
+  "attentionAnswerOpen": "Not sent. Open CodeWalk to answer.",
   "sessionMuteNotifications": "Mute notifications",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"

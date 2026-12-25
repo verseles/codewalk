@@ -151,7 +151,7 @@ void main() {
       expect(attentionDetail(asked(askOf(_session, 'b')), null), isNull);
     });
 
-    test('a question: its first field', () {
+    test('a question: all the words of its first field', () {
       InteractionRequest form(FormField field) => askOf(
         _session,
         'a',
@@ -162,7 +162,7 @@ void main() {
       const kind = OpenValue.known(FormFieldKind.string);
       expect(
         detail(form(FormField(key: 'k', kind: kind, description: 'Which?'))),
-        'Which?',
+        'Form · Which?',
       );
       expect(detail(form(FormField(key: 'k', kind: kind))), 'Form');
     });

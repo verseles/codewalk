@@ -224,6 +224,8 @@ void _verify(String scenario, _Replay r) {
           'toolUseId': request.toolUseId,
           'command': 'touch made.txt && echo made',
           'input': <String, Object?>{},
+          // The path that made it ask.
+          'resources': ['/recording/project/made.txt'],
         });
       }
       expect(r.resolved.single.id, r.opened.single.id);

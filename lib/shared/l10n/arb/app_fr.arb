@@ -3679,6 +3679,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "Autoriser une fois",
+  "attentionActionRefuse": "Refuser",
+  "attentionActionReply": "Répondre",
+  "attentionAnswerSettled": "Une réponse a déjà été donnée.",
+  "attentionAnswerChanged": "La demande a changé, rien n’a été envoyé. Répondez ici.",
+  "attentionAnswerFailed": "La réponse n’a pas été envoyée. Répondez ici.",
+  "attentionAnswerUnconfirmed": "Impossible de confirmer la réponse. Vérifiez ici.",
+  "attentionAnswerCopied": "La réponse n’a pas été envoyée. Votre texte a été copié.",
+  "attentionAnswerOpen": "Non envoyé. Ouvrez CodeWalk pour répondre.",
   "sessionMuteNotifications": "Couper les notifications",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"

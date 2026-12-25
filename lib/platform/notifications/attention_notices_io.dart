@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../shared/attention/attention.dart';
+import 'attention_background_io.dart';
 
 /// The system's notifications (#309, ADR-076).
 AttentionNoticePort? platformAttentionNotices() =>
@@ -44,6 +46,21 @@ NotificationDetails attentionNoticeDetails(
       // A locked screen that hides sensitive content shows only the app.
       visibility: NotificationVisibility.private,
       tag: notice.id,
+      actions: [
+        for (final action in notice.actions)
+          AndroidNotificationAction(
+            action.id,
+            action.label,
+            // Android asks to unlock before it opens an app.
+            showsUserInterface: action.opensApp,
+            // It leaves once the answer is known to have been taken.
+            cancelNotification: false,
+            inputs: [
+              if (action.kind == AttentionActionKind.reply)
+                AndroidNotificationActionInput(label: action.label),
+            ],
+          ),
+      ],
     ),
   ),
   TargetPlatform.macOS => NotificationDetails(
@@ -88,7 +105,8 @@ final class PluginAttentionNotices implements AttentionNoticePort {
   final FlutterLocalNotificationsPlugin _plugin;
   final TargetPlatform _platform;
   final Future<void> Function() _raise;
-  final _taps = StreamController<String>.broadcast();
+  final _taps = StreamController<AttentionResponse>.broadcast();
+  AttentionBackgroundPort? _background;
   final _shown = <String>{};
   late AttentionLabels _labels;
   Future<void>? _ready;
@@ -118,6 +136,15 @@ final class PluginAttentionNotices implements AttentionNoticePort {
     await (_ready ??= _initialize());
     if (_platform != TargetPlatform.android) return;
     // Created before the first notification, so the system lists them.
+    await _android?.createNotificationChannel(
+      AndroidNotificationChannel(
+        _silentChannel,
+        labels.silent,
+        importance: Importance.low,
+        playSound: false,
+        enableVibration: false,
+      ),
+    );
     for (final kind in AttentionKind.values) {
       await _android?.createNotificationChannel(
         AndroidNotificationChannel(
@@ -155,6 +182,10 @@ final class PluginAttentionNotices implements AttentionNoticePort {
           ),
         ),
         onDidReceiveNotificationResponse: _tapped,
+        onDidReceiveBackgroundNotificationResponse:
+            _platform == TargetPlatform.android
+            ? attentionBackgroundResponse
+            : null,
       );
       // macOS answers with the permission, which is not asked for here.
       if (ready == false && _platform != TargetPlatform.macOS) {
@@ -166,13 +197,19 @@ final class PluginAttentionNotices implements AttentionNoticePort {
   }
 
   void _tapped(NotificationResponse response) {
-    final route = attentionPayloadRoute(response.payload);
-    if (route == null) return;
-    unawaited(
-      _raise().then((_) {
-        if (!_taps.isClosed) _taps.add(route);
-      }),
-    );
+    final tap = _read(response);
+    if (tap == null) return;
+    unawaited(_raise().then((_) => _add(tap)));
+  }
+
+  AttentionResponse? _read(NotificationResponse? response) => attentionResponse(
+    response?.payload,
+    action: response?.actionId,
+    input: response?.input,
+  );
+
+  void _add(AttentionResponse tap) {
+    if (!_taps.isClosed) _taps.add(tap);
   }
 
   /// Android and macOS bring the app to the front by themselves.
@@ -192,22 +229,42 @@ final class PluginAttentionNotices implements AttentionNoticePort {
   }
 
   @override
-  Stream<String> get taps => _taps.stream;
+  Stream<AttentionResponse> get taps => _taps.stream;
+
+  /// Only Android both shows buttons that open the app and asks to unlock
+  /// before it does.
+  @override
+  bool get answers => _platform == TargetPlatform.android;
+
+  static const _lock = MethodChannel('com.verseles.codewalk/v2-device-lock');
 
   @override
-  Future<String?> launchTap() async {
+  Future<bool> locked() async {
+    if (_platform != TargetPlatform.android) return false;
+    try {
+      return await _lock.invokeMethod<bool>('locked') ?? true;
+    } on Object {
+      return true;
+    }
+  }
+
+  @override
+  Future<AttentionResponse?> launchTap() async {
     await _ready;
-    String? route;
+    AttentionResponse? tap;
+    if (answers && !_taps.isClosed) {
+      _background ??= AttentionBackgroundPort(_add);
+    }
     if (surface != AttentionSurface.desktop) {
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        route = attentionPayloadRoute(launch!.notificationResponse?.payload);
+        tap = _read(launch!.notificationResponse);
       }
     }
     // Nothing of an earlier run is followed any more, so an answered request
     // would stay on screen.
     await _plugin.cancelAll();
-    return route;
+    return tap;
   }
 
   @override
@@ -295,5 +352,8 @@ final class PluginAttentionNotices implements AttentionNoticePort {
   }
 
   @override
-  void dispose() => unawaited(_taps.close());
+  void dispose() {
+    _background?.close();
+    unawaited(_taps.close());
+  }
 }

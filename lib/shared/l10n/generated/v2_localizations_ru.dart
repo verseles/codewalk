@@ -5287,6 +5287,37 @@ class V2LocalizationsRu extends V2Localizations {
   String get attentionHiddenEnded => 'Ход в разговоре завершён';
 
   @override
+  String get attentionActionAllow => 'Разрешить один раз';
+
+  @override
+  String get attentionActionRefuse => 'Отклонить';
+
+  @override
+  String get attentionActionReply => 'Ответить';
+
+  @override
+  String get attentionAnswerSettled => 'На это уже ответили.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'Запрос изменился, поэтому ничего не отправлено. Ответьте здесь.';
+
+  @override
+  String get attentionAnswerFailed => 'Ответ не отправлен. Ответьте здесь.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Не удалось подтвердить ответ. Проверьте здесь.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'Ответ не отправлен. Ваш текст скопирован.';
+
+  @override
+  String get attentionAnswerOpen =>
+      'Не отправлено. Откройте CodeWalk, чтобы ответить.';
+
+  @override
   String get sessionMuteNotifications => 'Отключить уведомления';
 
   @override

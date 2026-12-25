@@ -1,5 +1,6 @@
 package com.verseles.codewalk
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
@@ -42,6 +43,20 @@ class MainActivity : FlutterActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+        }
+        // An answer from a notification is sent only on an unlocked device
+        // (#691).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.verseles.codewalk/v2-device-lock",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "locked" -> result.success(
+                    (getSystemService(KEYGUARD_SERVICE) as? KeyguardManager)
+                        ?.isDeviceLocked ?: true,
+                )
+                else -> result.notImplemented()
             }
         }
         ApkInstallBridge.attach(

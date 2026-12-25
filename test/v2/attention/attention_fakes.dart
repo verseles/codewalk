@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/attention_controller.dart';
+import 'package:codewalk/features/attention/attention_responder.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
+import 'package:codewalk/platform/notifications/attention_answer_store.dart';
 import 'package:codewalk/platform/sessions/session_mute_store.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -39,6 +41,7 @@ final class FakeNoticePort implements AttentionNoticePort {
   int settingsOpened = 0;
   bool failShow = false;
   String? launch;
+  AttentionResponse? launchResponse;
 
   /// Holds the answer about [launch], as a slow system does.
   Completer<void>? launchGate;
@@ -47,20 +50,34 @@ final class FakeNoticePort implements AttentionNoticePort {
   /// What is on screen, by id, and everything ever shown.
   final onScreen = <String, AttentionNotice>{};
   final shown = <AttentionNotice>[];
-  final _taps = StreamController<String>.broadcast(sync: true);
+  final _taps = StreamController<AttentionResponse>.broadcast(sync: true);
 
-  void tap(AttentionNotice notice) => _taps.add(notice.route);
+  void tap(AttentionNotice notice, {String? action, String? input}) =>
+      _taps.add(
+        attentionResponse(
+          attentionPayload(notice),
+          action: action,
+          input: input,
+        )!,
+      );
+
+  @override
+  bool answers = false;
+  bool isLocked = false;
+  @override
+  Future<bool> locked() async => isLocked;
 
   @override
   Future<void> prepare(AttentionLabels labels) async => this.labels = labels;
   @override
-  Future<String?> launchTap() async {
+  Future<AttentionResponse?> launchTap() async {
     await launchGate?.future;
-    return launch;
+    return launchResponse ??
+        (launch == null ? null : AttentionResponse(launch!));
   }
 
   @override
-  Stream<String> get taps => _taps.stream;
+  Stream<AttentionResponse> get taps => _taps.stream;
   @override
   Future<AttentionPermission> permission() async => state;
   @override
@@ -94,6 +111,7 @@ InteractionRequest askOf(
   String title = 'bash',
   Object? subject,
   FormSpec? form,
+  List<ApprovalChoice> choices = const [],
 }) => InteractionRequest(
   id: InteractionId(id),
   owner: SessionOwner(asker, origin: origin),
@@ -101,6 +119,7 @@ InteractionRequest askOf(
   title: title,
   subject: subject == null ? null : CanonicalValue(subject),
   form: form,
+  choices: choices,
 );
 
 TurnOutcome outcomeOf(
@@ -120,7 +139,7 @@ const idle = ExecutionState(kind: OpenValue.known(ExecutionKind.idle));
 /// The controller over a list and open views that tests drive. Its clock is
 /// the tester's.
 final class AttentionRig {
-  AttentionRig(this.tester, {FakeNoticePort? port})
+  AttentionRig(this.tester, {FakeNoticePort? port, bool responds = false})
     : port = port ?? FakeNoticePort() {
     DateTime now() => tester.binding.clock.now().toUtc();
     catalog = CatalogRig(actions: actions, now: now);
@@ -140,6 +159,16 @@ final class AttentionRig {
       preferences: preferences,
       localizations: L10nBridge(),
       open: opened.add,
+      responder: responds
+          ? AttentionResponder(
+              hosts: catalog.hosts,
+              directory: directory,
+              spent: AttentionAnswerStore(store: metadata),
+              locked: this.port.locked,
+              commandIds: () => const CommandId('cmd_1'),
+            )
+          : null,
+      tell: told.add,
       now: now,
     );
   }
@@ -151,6 +180,7 @@ final class AttentionRig {
   late final metadata = V2MetadataStore(backend: backend);
   final actions = FakeActionSource();
   final opened = <String>[];
+  final told = <String>[];
   final directory = LiveDirectory();
   late final CatalogRig catalog;
   late final EndpointHealthController health;

@@ -5351,6 +5351,38 @@ class V2LocalizationsDe extends V2Localizations {
       'Der Durchgang einer Unterhaltung ist beendet';
 
   @override
+  String get attentionActionAllow => 'Einmal erlauben';
+
+  @override
+  String get attentionActionRefuse => 'Ablehnen';
+
+  @override
+  String get attentionActionReply => 'Antworten';
+
+  @override
+  String get attentionAnswerSettled => 'Das wurde bereits beantwortet.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'Die Anfrage hat sich geändert, daher wurde nichts gesendet. Antworte hier.';
+
+  @override
+  String get attentionAnswerFailed =>
+      'Die Antwort wurde nicht gesendet. Antworte hier.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Die Antwort konnte nicht bestätigt werden. Prüfe es hier.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'Die Antwort wurde nicht gesendet. Dein Text wurde kopiert.';
+
+  @override
+  String get attentionAnswerOpen =>
+      'Nicht gesendet. Öffne CodeWalk, um zu antworten.';
+
+  @override
   String get sessionMuteNotifications => 'Benachrichtigungen stummschalten';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:codewalk/platform/notifications/attention_notices_io.dart';
 import 'package:codewalk/shared/attention/attention.dart';
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,7 +123,7 @@ void main() {
     final notice = _notice('a');
     final payload = attentionPayload(notice);
     expect(payload, isNot(contains('Private')));
-    expect(attentionPayloadRoute(payload), '/s/server/ses_a');
+    expect(attentionResponse(payload)?.route, '/s/server/ses_a');
     for (final other in [
       null,
       '',
@@ -132,8 +133,62 @@ void main() {
       '{"v":1,"route":"/pair"}',
       '{"v":1,"route":7}',
     ]) {
-      expect(attentionPayloadRoute(other), isNull);
+      expect(attentionResponse(other), isNull);
     }
+  });
+
+  test('Android buttons say which one and for which request', () async {
+    const ask = AttentionAskRef(
+      asker: SessionRef(HostId('h'), HarnessInstanceId('h'), 'ses_a'),
+      request: 'per_1',
+      digest: 'd',
+      nonce: 'n',
+      unsent: 'Not sent',
+    );
+    const notice = AttentionNotice(
+      id: 'a',
+      kind: AttentionKind.approval,
+      title: 'Private title',
+      body: 'Private body',
+      route: '/s/server/ses_a',
+      ask: ask,
+      actions: [
+        AttentionAction(AttentionActionKind.allow, 'Allow once'),
+        AttentionAction(AttentionActionKind.refuse, 'Refuse'),
+        AttentionAction(AttentionActionKind.reply, 'Reply'),
+      ],
+    );
+    final [allow, refuse, reply] = attentionNoticeDetails(
+      notice,
+      _labels,
+      TargetPlatform.android,
+    ).android!.actions!;
+    // One that opens the app has Android ask to unlock.
+    expect(allow.showsUserInterface, isTrue);
+    expect(reply.showsUserInterface, isTrue);
+    expect(reply.inputs, hasLength(1));
+    expect(refuse.showsUserInterface, isFalse);
+    expect(allow.cancelNotification, isFalse);
+    final payload = attentionPayload(notice);
+    expect(payload, isNot(contains('Private')));
+    final tap = attentionResponse(payload, action: 'reply', input: 'yes')!;
+    expect((tap.id, tap.action, tap.input), ('a', 'reply', 'yes'));
+    expect(tap.ask!.asker, ask.asker);
+    expect(tap.ask!.nonce, 'n');
+    // Without its request a button is only a tap.
+    final plain = attentionPayload(_notice('a'));
+    expect(attentionResponse(plain, action: 'allow')!.action, isNull);
+    final android = PluginAttentionNotices(
+      plugin: _Plugin(),
+      platform: TargetPlatform.android,
+    );
+    final linux = PluginAttentionNotices(
+      plugin: _Plugin(),
+      platform: TargetPlatform.linux,
+    );
+    addTearDown(android.dispose);
+    addTearDown(linux.dispose);
+    expect((android.answers, linux.answers), (true, false));
   });
 
   test('what an earlier run left goes, and a tap raises the window', () async {
@@ -157,7 +212,7 @@ void main() {
         payload: plugin.payload,
       ),
     );
-    expect(await tapped, '/s/server/ses_a');
+    expect((await tapped).route, '/s/server/ses_a');
     expect(raised, 1);
   });
 

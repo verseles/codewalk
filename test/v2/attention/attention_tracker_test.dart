@@ -828,7 +828,7 @@ void main() {
     expect(rig.settled(list: list), isEmpty);
   });
 
-  test('ids are stable and a slot is a positive 31-bit number', () {
+  test('ids are stable and a slot is a positive 27-bit number', () {
     final ids = {
       attentionAskId(_root, 'a'),
       attentionAskId(_child, 'a'),
@@ -837,7 +837,7 @@ void main() {
     };
     expect(ids, hasLength(4));
     expect({for (final id in ids) attentionSlot(id)}, hasLength(4));
-    // FNV-1a of "a" is 0xe40c292c; the sign bit is left out.
-    expect(attentionSlot('a'), 0x640c292c);
+    // FNV-1a of "a" is 0xe40c292c; its top five bits are left out.
+    expect(attentionSlot('a'), 0x040c292c);
   });
 }

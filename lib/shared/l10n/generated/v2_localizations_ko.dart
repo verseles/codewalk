@@ -5014,6 +5014,33 @@ class V2LocalizationsKo extends V2Localizations {
   String get attentionHiddenEnded => '턴이 끝난 대화가 있습니다';
 
   @override
+  String get attentionActionAllow => '한 번 허용';
+
+  @override
+  String get attentionActionRefuse => '거부';
+
+  @override
+  String get attentionActionReply => '답장';
+
+  @override
+  String get attentionAnswerSettled => '이미 답변되었습니다.';
+
+  @override
+  String get attentionAnswerChanged => '요청이 바뀌어 아무것도 보내지 않았습니다. 여기에서 답변하세요.';
+
+  @override
+  String get attentionAnswerFailed => '답변을 보내지 못했습니다. 여기에서 답변하세요.';
+
+  @override
+  String get attentionAnswerUnconfirmed => '답변을 확인하지 못했습니다. 여기에서 확인하세요.';
+
+  @override
+  String get attentionAnswerCopied => '답변을 보내지 못했습니다. 입력한 글은 복사했습니다.';
+
+  @override
+  String get attentionAnswerOpen => '보내지 못했습니다. CodeWalk를 열어 답변하세요.';
+
+  @override
   String get sessionMuteNotifications => '알림 끄기';
 
   @override

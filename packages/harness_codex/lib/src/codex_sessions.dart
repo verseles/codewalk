@@ -652,6 +652,7 @@ final class CodexSessions {
         id: id,
         session: ref,
         item: watch.edits[params['itemId']],
+        directory: store.peek(ref)?.info?.project?.canonicalDirectory,
       );
       // Another client may know it: no answer at all is the right one.
       if (known == null || watch.requests.containsKey(id)) return;

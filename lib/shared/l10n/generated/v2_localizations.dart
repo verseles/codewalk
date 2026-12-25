@@ -9118,6 +9118,60 @@ abstract class V2Localizations {
   /// **'A conversation’s turn ended'**
   String get attentionHiddenEnded;
 
+  /// No description provided for @attentionActionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow once'**
+  String get attentionActionAllow;
+
+  /// No description provided for @attentionActionRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get attentionActionRefuse;
+
+  /// No description provided for @attentionActionReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get attentionActionReply;
+
+  /// No description provided for @attentionAnswerSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'This was already answered.'**
+  String get attentionAnswerSettled;
+
+  /// No description provided for @attentionAnswerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The request changed, so nothing was sent. Answer it here.'**
+  String get attentionAnswerChanged;
+
+  /// No description provided for @attentionAnswerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer was not sent. Answer it here.'**
+  String get attentionAnswerFailed;
+
+  /// No description provided for @attentionAnswerUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t confirm the answer. Check it here.'**
+  String get attentionAnswerUnconfirmed;
+
+  /// No description provided for @attentionAnswerCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer was not sent. Your text was copied.'**
+  String get attentionAnswerCopied;
+
+  /// No description provided for @attentionAnswerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Open CodeWalk to answer.'**
+  String get attentionAnswerOpen;
+
   /// Menu entry that silences one conversation's notifications on this device (#701)
   ///
   /// In en, this message translates to:

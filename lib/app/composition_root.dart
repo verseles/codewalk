@@ -3,12 +3,15 @@ import 'dart:async';
 import 'dart:ui' show AppExitType;
 
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show ScaffoldMessenger;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../features/attention/attention_responder.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
@@ -36,6 +39,7 @@ import '../platform/media/external_image_fetcher.dart';
 import '../platform/media/file_export_factory.dart';
 import '../platform/media/location_fix_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
+import '../platform/notifications/attention_answer_store.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
@@ -88,6 +92,7 @@ import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
 import '../shared/rendering/markdown_image_loader.dart';
+import '../shared/sessions/command_ids.dart';
 import '../shared/sessions/session_actions.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_catalog_source.dart';
@@ -97,6 +102,7 @@ import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
 import '../shared/voice/voice_send_words.dart';
+import '../shared/widgets/app_snack_bar.dart';
 import 'app_dependencies.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
@@ -483,6 +489,29 @@ AppDependencies createAppDependencies({
             open: (route) => locator<GoRouter>().go(
               navigation.prepareLink(Uri.parse(route)),
             ),
+            responder: liveDirectory == null
+                ? null
+                : AttentionResponder(
+                    hosts: locator<HostsController>(),
+                    directory: liveDirectory,
+                    spent: AttentionAnswerStore(store: metadata),
+                    locked: attentionNotices.locked,
+                    commandIds: mintCommandId,
+                  ),
+            tell: (message) async {
+              // A button that opens the app may end before its first screen.
+              for (var i = 0; i < 40; i++) {
+                final context = navigator.currentContext;
+                final messenger = context == null || !context.mounted
+                    ? null
+                    : ScaffoldMessenger.maybeOf(context);
+                if (messenger != null) {
+                  showAppSnackBar(messenger, message);
+                  return;
+                }
+                await Future<void>.delayed(const Duration(milliseconds: 250));
+              }
+            },
             now: sessionClock,
           ),
     sessionDrafts: sessionDrafts,

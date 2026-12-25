@@ -5249,6 +5249,37 @@ class V2LocalizationsHi extends V2Localizations {
   String get attentionHiddenEnded => 'एक बातचीत की बारी समाप्त हुई';
 
   @override
+  String get attentionActionAllow => 'एक बार अनुमति दें';
+
+  @override
+  String get attentionActionRefuse => 'अस्वीकार करें';
+
+  @override
+  String get attentionActionReply => 'जवाब दें';
+
+  @override
+  String get attentionAnswerSettled => 'इसका जवाब पहले ही दिया जा चुका है।';
+
+  @override
+  String get attentionAnswerChanged =>
+      'अनुरोध बदल गया, इसलिए कुछ नहीं भेजा गया। यहाँ जवाब दें।';
+
+  @override
+  String get attentionAnswerFailed => 'जवाब नहीं भेजा गया। यहाँ जवाब दें।';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'जवाब की पुष्टि नहीं हो सकी। यहाँ देखें।';
+
+  @override
+  String get attentionAnswerCopied =>
+      'जवाब नहीं भेजा गया। आपका टेक्स्ट कॉपी हो गया।';
+
+  @override
+  String get attentionAnswerOpen =>
+      'नहीं भेजा गया। जवाब देने के लिए CodeWalk खोलें।';
+
+  @override
   String get sessionMuteNotifications => 'सूचनाएँ म्यूट करें';
 
   @override

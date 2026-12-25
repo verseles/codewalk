@@ -12,7 +12,7 @@ import '../../shared/attention/attention.dart';
 AttentionNoticePort? platformAttentionNotices() => _BrowserNotices();
 
 final class _BrowserNotices implements AttentionNoticePort {
-  final _taps = StreamController<String>.broadcast();
+  final _taps = StreamController<AttentionResponse>.broadcast();
   final _shown = <String, web.Notification>{};
 
   /// A phone's browser refuses a page's notification when it is built, so it
@@ -31,10 +31,17 @@ final class _BrowserNotices implements AttentionNoticePort {
   Future<void> prepare(AttentionLabels labels) async {}
 
   @override
-  Future<String?> launchTap() async => null;
+  Future<AttentionResponse?> launchTap() async => null;
+
+  // A page's own notifications have no buttons.
+  @override
+  bool get answers => false;
 
   @override
-  Stream<String> get taps => _taps.stream;
+  Future<bool> locked() async => false;
+
+  @override
+  Stream<AttentionResponse> get taps => _taps.stream;
 
   static AttentionPermission _permission(String state) => switch (state) {
     'granted' => AttentionPermission.granted,
@@ -74,7 +81,7 @@ final class _BrowserNotices implements AttentionNoticePort {
       event.preventDefault();
       web.window.focus();
       shown.close();
-      if (!_taps.isClosed) _taps.add(notice.route);
+      if (!_taps.isClosed) _taps.add(AttentionResponse(notice.route));
     }).toJS;
   }
 

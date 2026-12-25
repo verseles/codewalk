@@ -5201,6 +5201,34 @@ class V2LocalizationsAr extends V2Localizations {
   String get attentionHiddenEnded => 'انتهى الدور في محادثة';
 
   @override
+  String get attentionActionAllow => 'السماح مرة واحدة';
+
+  @override
+  String get attentionActionRefuse => 'رفض';
+
+  @override
+  String get attentionActionReply => 'رد';
+
+  @override
+  String get attentionAnswerSettled => 'تمت الإجابة عن هذا بالفعل.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'تغيّر الطلب، لذا لم يُرسل شيء. أجب هنا.';
+
+  @override
+  String get attentionAnswerFailed => 'لم تُرسل الإجابة. أجب هنا.';
+
+  @override
+  String get attentionAnswerUnconfirmed => 'تعذّر تأكيد الإجابة. تحقق هنا.';
+
+  @override
+  String get attentionAnswerCopied => 'لم تُرسل الإجابة. نُسخ نصك.';
+
+  @override
+  String get attentionAnswerOpen => 'لم يُرسل. افتح CodeWalk للإجابة.';
+
+  @override
   String get sessionMuteNotifications => 'كتم الإشعارات';
 
   @override

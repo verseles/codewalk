@@ -3679,6 +3679,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "今回のみ許可",
+  "attentionActionRefuse": "拒否",
+  "attentionActionReply": "返信",
+  "attentionAnswerSettled": "すでに回答済みです。",
+  "attentionAnswerChanged": "リクエストが変わったため、何も送信していません。ここで回答してください。",
+  "attentionAnswerFailed": "回答は送信されませんでした。ここで回答してください。",
+  "attentionAnswerUnconfirmed": "回答を確認できませんでした。ここで確認してください。",
+  "attentionAnswerCopied": "回答は送信されませんでした。入力した文はコピーしました。",
+  "attentionAnswerOpen": "未送信です。CodeWalk を開いて回答してください。",
   "sessionMuteNotifications": "通知をミュート",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"

@@ -5333,6 +5333,38 @@ class V2LocalizationsIt extends V2Localizations {
       'Il turno di una conversazione è terminato';
 
   @override
+  String get attentionActionAllow => 'Consenti una volta';
+
+  @override
+  String get attentionActionRefuse => 'Rifiuta';
+
+  @override
+  String get attentionActionReply => 'Rispondi';
+
+  @override
+  String get attentionAnswerSettled => 'È già stata data una risposta.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'La richiesta è cambiata, quindi non è stato inviato nulla. Rispondi qui.';
+
+  @override
+  String get attentionAnswerFailed =>
+      'La risposta non è stata inviata. Rispondi qui.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Impossibile confermare la risposta. Controlla qui.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'La risposta non è stata inviata. Il testo è stato copiato.';
+
+  @override
+  String get attentionAnswerOpen =>
+      'Non inviato. Apri CodeWalk per rispondere.';
+
+  @override
   String get sessionMuteNotifications => 'Silenzia le notifiche';
 
   @override

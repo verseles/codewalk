@@ -5333,6 +5333,38 @@ class V2LocalizationsFr extends V2Localizations {
   String get attentionHiddenEnded => 'Le tour d’une conversation est terminé';
 
   @override
+  String get attentionActionAllow => 'Autoriser une fois';
+
+  @override
+  String get attentionActionRefuse => 'Refuser';
+
+  @override
+  String get attentionActionReply => 'Répondre';
+
+  @override
+  String get attentionAnswerSettled => 'Une réponse a déjà été donnée.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'La demande a changé, rien n’a été envoyé. Répondez ici.';
+
+  @override
+  String get attentionAnswerFailed =>
+      'La réponse n’a pas été envoyée. Répondez ici.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Impossible de confirmer la réponse. Vérifiez ici.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'La réponse n’a pas été envoyée. Votre texte a été copié.';
+
+  @override
+  String get attentionAnswerOpen =>
+      'Non envoyé. Ouvrez CodeWalk pour répondre.';
+
+  @override
   String get sessionMuteNotifications => 'Couper les notifications';
 
   @override

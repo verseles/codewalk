@@ -228,7 +228,8 @@ void main() {
       final request = Replay('approvals', client: 'b').requests.first;
       expect(request.request.subject!.value, {
         'command': 'echo hi',
-        'resources': <Object?>[],
+        // The replay does not say which folder is the conversation's.
+        'resources': ['in: /recording/project'],
         'reason': 'recording',
       });
       expect(
@@ -274,6 +275,26 @@ void main() {
       String method,
       Map<String, Object?> params,
     ) => read(method, params)!.request.subject!.value! as Map<String, Object?>;
+
+    test('a command that runs elsewhere says where', () {
+      const method = 'item/commandExecution/requestApproval';
+      Object? resources(String? directory) =>
+          (codexInteraction(
+                method,
+                const {'command': 'npm install', 'cwd': '/other'},
+                id: const InteractionId('1'),
+                session: const SessionRef(
+                  HostId('desk'),
+                  HarnessInstanceId('desk'),
+                  't',
+                ),
+                directory: directory,
+              )!.request.subject!.value!
+              as Map<String, Object?>)['resources'];
+      expect(resources('/work'), ['in: /other']);
+      expect(resources(null), ['in: /other']);
+      expect(resources('/other'), isEmpty);
+    });
 
     test('a command shows the whole line, not what Codex read of it', () {
       const method = 'item/commandExecution/requestApproval';

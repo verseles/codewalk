@@ -4931,6 +4931,33 @@ class V2LocalizationsZh extends V2Localizations {
   String get attentionHiddenEnded => '有对话的本轮已结束';
 
   @override
+  String get attentionActionAllow => '允许一次';
+
+  @override
+  String get attentionActionRefuse => '拒绝';
+
+  @override
+  String get attentionActionReply => '回复';
+
+  @override
+  String get attentionAnswerSettled => '此请求已有答复。';
+
+  @override
+  String get attentionAnswerChanged => '请求已更改，因此未发送任何内容。请在此答复。';
+
+  @override
+  String get attentionAnswerFailed => '答复未发送。请在此答复。';
+
+  @override
+  String get attentionAnswerUnconfirmed => '无法确认答复。请在此查看。';
+
+  @override
+  String get attentionAnswerCopied => '答复未发送。您的文字已复制。';
+
+  @override
+  String get attentionAnswerOpen => '未发送。请打开 CodeWalk 答复。';
+
+  @override
   String get sessionMuteNotifications => '静音通知';
 
   @override

@@ -5011,6 +5011,33 @@ class V2LocalizationsJa extends V2Localizations {
   String get attentionHiddenEnded => 'ターンが終わった会話があります';
 
   @override
+  String get attentionActionAllow => '今回のみ許可';
+
+  @override
+  String get attentionActionRefuse => '拒否';
+
+  @override
+  String get attentionActionReply => '返信';
+
+  @override
+  String get attentionAnswerSettled => 'すでに回答済みです。';
+
+  @override
+  String get attentionAnswerChanged => 'リクエストが変わったため、何も送信していません。ここで回答してください。';
+
+  @override
+  String get attentionAnswerFailed => '回答は送信されませんでした。ここで回答してください。';
+
+  @override
+  String get attentionAnswerUnconfirmed => '回答を確認できませんでした。ここで確認してください。';
+
+  @override
+  String get attentionAnswerCopied => '回答は送信されませんでした。入力した文はコピーしました。';
+
+  @override
+  String get attentionAnswerOpen => '未送信です。CodeWalk を開いて回答してください。';
+
+  @override
   String get sessionMuteNotifications => '通知をミュート';
 
   @override

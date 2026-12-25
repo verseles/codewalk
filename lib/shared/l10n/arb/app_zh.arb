@@ -3679,6 +3679,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "允许一次",
+  "attentionActionRefuse": "拒绝",
+  "attentionActionReply": "回复",
+  "attentionAnswerSettled": "此请求已有答复。",
+  "attentionAnswerChanged": "请求已更改，因此未发送任何内容。请在此答复。",
+  "attentionAnswerFailed": "答复未发送。请在此答复。",
+  "attentionAnswerUnconfirmed": "无法确认答复。请在此查看。",
+  "attentionAnswerCopied": "答复未发送。您的文字已复制。",
+  "attentionAnswerOpen": "未发送。请打开 CodeWalk 答复。",
   "sessionMuteNotifications": "静音通知",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"

@@ -203,7 +203,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 ### Made for your device
 
 - **Phone and desktop layouts.** Material 3 themes, and keyboard shortcuts you can change.
-- **Notifications.** The system tells you when a conversation needs your approval, has a question, stops with an error or finishes, while CodeWalk runs.
+- **Notifications.** The system tells you when a conversation needs your approval, has a question, stops with an error or finishes, while CodeWalk runs. On Android, refuse, allow a short request once or answer a simple question right there.
 - **14 languages.** English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layouts.
 
 ### Not available yet

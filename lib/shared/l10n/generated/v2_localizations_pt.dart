@@ -5295,6 +5295,38 @@ class V2LocalizationsPt extends V2Localizations {
   String get attentionHiddenEnded => 'O turno de uma conversa terminou';
 
   @override
+  String get attentionActionAllow => 'Permitir uma vez';
+
+  @override
+  String get attentionActionRefuse => 'Recusar';
+
+  @override
+  String get attentionActionReply => 'Responder';
+
+  @override
+  String get attentionAnswerSettled => 'Isso já foi respondido.';
+
+  @override
+  String get attentionAnswerChanged =>
+      'O pedido mudou, então nada foi enviado. Responda aqui.';
+
+  @override
+  String get attentionAnswerFailed =>
+      'A resposta não foi enviada. Responda aqui.';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'Não foi possível confirmar a resposta. Confira aqui.';
+
+  @override
+  String get attentionAnswerCopied =>
+      'A resposta não foi enviada. Seu texto foi copiado.';
+
+  @override
+  String get attentionAnswerOpen =>
+      'Não enviado. Abra o CodeWalk para responder.';
+
+  @override
   String get sessionMuteNotifications => 'Silenciar notificações';
 
   @override

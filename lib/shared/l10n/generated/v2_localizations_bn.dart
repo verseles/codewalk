@@ -5235,6 +5235,36 @@ class V2LocalizationsBn extends V2Localizations {
   String get attentionHiddenEnded => 'একটি কথোপকথনের পালা শেষ হয়েছে';
 
   @override
+  String get attentionActionAllow => 'একবার অনুমতি দিন';
+
+  @override
+  String get attentionActionRefuse => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get attentionActionReply => 'উত্তর দিন';
+
+  @override
+  String get attentionAnswerSettled => 'এর উত্তর আগেই দেওয়া হয়েছে।';
+
+  @override
+  String get attentionAnswerChanged =>
+      'অনুরোধ বদলে গেছে, তাই কিছু পাঠানো হয়নি। এখানে উত্তর দিন।';
+
+  @override
+  String get attentionAnswerFailed => 'উত্তর পাঠানো হয়নি। এখানে উত্তর দিন।';
+
+  @override
+  String get attentionAnswerUnconfirmed =>
+      'উত্তর নিশ্চিত করা যায়নি। এখানে দেখুন।';
+
+  @override
+  String get attentionAnswerCopied =>
+      'উত্তর পাঠানো হয়নি। আপনার লেখা কপি করা হয়েছে।';
+
+  @override
+  String get attentionAnswerOpen => 'পাঠানো হয়নি। উত্তর দিতে CodeWalk খুলুন।';
+
+  @override
   String get sessionMuteNotifications => 'বিজ্ঞপ্তি মিউট করুন';
 
   @override

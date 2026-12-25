@@ -18,6 +18,16 @@ final class SessionPermissionReplyState {
   });
   final SessionPermissionReplyPhase phase;
   final CommandReceipt? receipt;
+
+  /// Refused because the request was answered already: every adapter names it
+  /// so, before the next state leaves the request out.
+  bool get answeredElsewhere =>
+      phase == SessionPermissionReplyPhase.refused &&
+      const {
+        'NotFoundError',
+        'FormAlreadySettledError',
+      }.contains(receipt?.error?.rawType);
+
   bool get busy =>
       phase == SessionPermissionReplyPhase.requesting ||
       phase == SessionPermissionReplyPhase.requested;

@@ -71,7 +71,7 @@ void main() {
       expect(_read<bool>('shown[1].closed'), isTrue);
       final tapped = port.taps.first;
       _eval('shown[0].onclick(new Event("click"))');
-      expect(await tapped, '/s/server/ses_a');
+      expect((await tapped).route, '/s/server/ses_a');
       expect(_read<bool>('shown[0].closed'), isTrue);
       port.dispose();
     },

@@ -216,6 +216,27 @@ final class AttentionTracker {
     }
   }
 
+  /// The one of [id] left the screen: it was answered there.
+  void dismiss(String id) {
+    for (final held in _held().where((held) => held.item.id == id)) {
+      held
+        ..handled = true
+        ..raised = false;
+    }
+  }
+
+  /// The one of [id] is on screen since before it was read here.
+  void adopt(String id) {
+    final held = _held().where((held) => held.item.id == id).firstOrNull;
+    if (held == null) {
+      _adopted.add(id);
+    } else {
+      held.raised = true;
+    }
+  }
+
+  final _adopted = <String>{};
+
   bool isRaised(String id) =>
       _held().any((held) => held.item.id == id && held.raised);
 
@@ -419,7 +440,7 @@ final class AttentionTracker {
           ask.key,
           now,
           handled: known,
-        );
+        )..raised = _adopted.remove(ask.key);
       } else if (held.key != ask.key) {
         _asks.remove(held.key);
         held.key = ask.key;

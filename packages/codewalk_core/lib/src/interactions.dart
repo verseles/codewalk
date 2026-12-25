@@ -86,26 +86,45 @@ final class InteractionRequest {
   String get identityKey => _identityKey(id, owner);
 
   /// Eligibility only. This does not reply, infer Host authority, or set a mode.
-  ApprovalChoice? get automaticChoice {
-    if (!autoApprovable ||
-        owner is! SessionOwner ||
-        !owner.isKnown ||
-        kind.known != InteractionKind.permission ||
-        requiresInput ||
-        form != null ||
-        choices.isEmpty ||
-        choices.any((choice) => !choice.isKnown)) {
-      return null;
-    }
-    for (final choice in choices) {
-      if (choice.allows &&
-          choice.scope.known == ApprovalScope.once &&
-          choice.resolutionScope.known == ResolutionScope.request) {
-        return choice;
-      }
-    }
-    return null;
+  ApprovalChoice? get automaticChoice =>
+      autoApprovable ? _oneTimeAllows.firstOrNull : null;
+
+  /// The choice that allows this request alone, for a person to pick outside
+  /// the app (#691). Null when it asks for anything more, is not all known or
+  /// has several such choices to tell apart.
+  ApprovalChoice? get oneTimeAllow => switch (_oneTimeAllows.toList()) {
+    [final only] => only,
+    _ => null,
+  };
+
+  Iterable<ApprovalChoice> get _oneTimeAllows => choices.where(
+    (choice) =>
+        _isPlainPermission &&
+        choice.allows &&
+        choice.scope.known == ApprovalScope.once &&
+        choice.resolutionScope.known == ResolutionScope.request,
+  );
+
+  /// The choice that refuses it: one that settles only this request, else one
+  /// that settles others too.
+  ApprovalChoice? get refusal {
+    if (!_isPlainPermission) return null;
+    final refusals = choices.where(
+      (choice) => !choice.allows && choice.scope.known == ApprovalScope.once,
+    );
+    return refusals
+            .where((c) => c.resolutionScope.known == ResolutionScope.request)
+            .firstOrNull ??
+        refusals.firstOrNull;
   }
+
+  bool get _isPlainPermission =>
+      owner is SessionOwner &&
+      owner.isKnown &&
+      kind.known == InteractionKind.permission &&
+      !requiresInput &&
+      form == null &&
+      choices.every((choice) => choice.isKnown);
 
   /// Denies unknown owner, kind or choice scope before any port mutation.
   List<InteractionResponseIssue> validateResponse(

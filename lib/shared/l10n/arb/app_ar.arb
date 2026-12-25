@@ -3678,6 +3678,15 @@
   "@attentionHiddenEnded": {
     "description": "Whole text of a notification with hidden content: the server did not say how the turn ended"
   },
+  "attentionActionAllow": "السماح مرة واحدة",
+  "attentionActionRefuse": "رفض",
+  "attentionActionReply": "رد",
+  "attentionAnswerSettled": "تمت الإجابة عن هذا بالفعل.",
+  "attentionAnswerChanged": "تغيّر الطلب، لذا لم يُرسل شيء. أجب هنا.",
+  "attentionAnswerFailed": "لم تُرسل الإجابة. أجب هنا.",
+  "attentionAnswerUnconfirmed": "تعذّر تأكيد الإجابة. تحقق هنا.",
+  "attentionAnswerCopied": "لم تُرسل الإجابة. نُسخ نصك.",
+  "attentionAnswerOpen": "لم يُرسل. افتح CodeWalk للإجابة.",
   "sessionMuteNotifications": "كتم الإشعارات",
   "@sessionMuteNotifications": {
     "description": "Menu entry that silences one conversation's notifications on this device (#701)"
