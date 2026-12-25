@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.81.0 - 2026-12-25
+
+> 📣 Claude Code conversations keep their title as you send more messages.
+
+### Claude Code
+
+- **Titles:** a conversation without a name of its own is titled by its first message, and no longer changes to the last one you sent. A name given by you or by Claude Code still comes first.
+
 ## v2.80.0 - 2026-12-25
 
 > 📣 Removing a server now also erases the sign-ins of the addresses it had before.
