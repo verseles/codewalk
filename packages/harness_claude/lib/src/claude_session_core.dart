@@ -16,6 +16,7 @@ import 'claude_session_engine.dart';
 import 'claude_session_owners.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
+import 'claude_session_unattended.dart';
 
 Future<String?> _acceptLaunchDirectory(String directory) async => directory;
 
@@ -451,6 +452,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
       );
     }
+    final skips = skipPermissions?.call(ref) ?? false;
     final ClaudeRun run;
     String? dir;
     try {
@@ -477,6 +479,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         runId: claudeNewId(),
         resume: false,
         permissionMode: chosen.permissionMode ?? 'default',
+        skipPermissions: skips,
         model: claudeLaunchModel(chosen.modelId),
         effort: chosen.effort,
         agent: chosen.agentId,
@@ -501,6 +504,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       ..selection = chosen
       ..run = run
       ..runPid = run.pid;
+    noteLaunch(ref, watch, run, chosen.permissionMode, skip: skips);
     watches[ref] = watch;
     store.open(ref);
     watch.phase = ClaudeWatchPhase.reading;
@@ -628,7 +632,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         )) {
       return claudeUnavailable(id, ref, subtype, 'sessionBusy');
     }
-    return _controlRequest(ref, watch, run, id, subtype, params, retry: false);
+    return controlRequest(ref, watch, run, id, subtype, params, retry: false);
   }
 
   /// Sends a user prompt. The message UUID derives from [id], so a retry of
@@ -695,6 +699,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         watch.readOnly ||
         watch.ownershipUnknown) {
       return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    if (run != null && !await settlePermissions(ref)) {
+      return claudeUnavailable(id, ref, 'session.send', 'permissionsUnsettled');
     }
     if (run == null || watch.run != run) {
       final refusal = watch.launchRefusal;
@@ -905,7 +912,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       case ClaudeSendOutcome.written:
         return claudeAccepted(commandId, ref, nativeRef: open.requestId);
       case ClaudeSendOutcome.alreadyAnswered:
-        _resolveElsewhere(ref, watch, open, response);
+        resolveElsewhere(ref, watch, open, response);
         return claudeRejected(
           commandId,
           ref,
@@ -1004,14 +1011,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         'The current model does not support auto mode',
       );
     }
-    final receipt = await _controlRequest(
-      ref,
-      watch,
-      attached,
-      id,
-      'set_permission_mode',
-      {'mode': mode},
-    );
+    final receipt = await applyPermissionMode(ref, watch, attached, mode, id);
     if (receipt.state.known == ReceiptState.accepted) {
       updateSelection(ref, watch, permissionMode: mode);
     }
@@ -1054,7 +1054,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       updateSelection(ref, watch, modelId: model);
       return claudeAccepted(id, ref);
     }
-    final receipt = await _controlRequest(
+    final receipt = await controlRequest(
       ref,
       watch,
       attached,
@@ -1231,47 +1231,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   bool isCurrentWatch(SessionRef ref, ClaudeWatch watch) =>
       !closed && identical(watches[ref], watch);
 
-  void _resolveElsewhere(
-    SessionRef ref,
-    ClaudeWatch watch,
-    PermissionRequest request,
-    InteractionResponse? response,
-  ) {
-    final owner =
-        interaction(ref, InteractionId(request.requestId))?.owner ??
-        SessionOwner(ref);
-    watch.requests.remove(request.requestId);
-    watch.resolved.add(request.requestId);
-    reduceEvent(
-      ref,
-      InteractionResolved(
-        meta: meta(ref, 'answer.elsewhere'),
-        resolution: InteractionResolution(
-          id: InteractionId(request.requestId),
-          owner: owner,
-          kind: const OpenValue.known(InteractionResolutionKind.elsewhere),
-          response: response,
-          resolvedAt: now(),
-        ),
-      ),
-    );
-    // A sub-agent's wait never was the conversation's own.
-    if (watch.requests.isEmpty && owner == SessionOwner(ref)) {
-      reduceEvent(
-        ref,
-        ExecutionChanged(
-          meta: meta(ref, 'answer.elsewhere'),
-          state: ExecutionState(
-            kind: const OpenValue.known(ExecutionKind.running),
-            lastOutcome: store.peek(ref)?.execution?.lastOutcome,
-          ),
-        ),
-      );
-    }
-    mark(ref);
-  }
-
-  Future<CommandReceipt> _controlRequest(
+  @override
+  Future<CommandReceipt> controlRequest(
     SessionRef ref,
     ClaudeWatch watch,
     ClaudeRun run,
@@ -1467,6 +1428,7 @@ final class ClaudeWatch {
   int systemInitsSinceStop = 0;
   bool relaunchPending = false;
   bool keptRelaunch = false;
+  final native = ClaudeNativeMode();
   bool diedNeedsResync = false;
   String? launchRefusal;
   Future<void>? pendingContextUsage;

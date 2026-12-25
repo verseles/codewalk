@@ -9,6 +9,7 @@ import 'claude_runs.dart';
 import 'claude_session_core.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
+import 'claude_session_unattended.dart';
 
 /// Follows the live sessions of one Claude Code server: hydrates each watched
 /// session from its transcript, attaches and follows CodeWalk's live run and
@@ -35,6 +36,7 @@ final class ClaudeSessions {
     Duration ownershipInterval = const Duration(seconds: 60),
     Duration runCheckInterval = const Duration(seconds: 5),
     bool startTimers = true,
+    bool Function(SessionRef ref)? skipPermissions,
   }) : _core = ClaudeSessionsCore(
          runs: runs,
          harness: harness,
@@ -56,7 +58,9 @@ final class ClaudeSessions {
          ownershipInterval: ownershipInterval,
          runCheckInterval: runCheckInterval,
          startTimers: startTimers,
-       );
+       ) {
+    _core.skipPermissions = skipPermissions;
+  }
 
   final ClaudeSessionsCore _core;
 
@@ -109,6 +113,11 @@ final class ClaudeSessions {
   );
 
   bool isWatched(SessionRef ref) => _core.watches.containsKey(ref);
+
+  /// Puts a live run in the mode the user's Allow all asks for, after it
+  /// changed here.
+  Future<bool> settlePermissions(SessionRef ref) =>
+      _core.settlePermissions(ref);
 
   /// Whether the choices of [ref] still wait for its next launch.
   bool relaunchPending(SessionRef ref) => switch (_core.watches[ref]) {

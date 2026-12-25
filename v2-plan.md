@@ -1777,8 +1777,8 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | A saved server records the origins it left (`formerOrigins` in its item and in the removal intent), so removing it also forgets their credentials on native backends (#712). Kept until removal, not erased on edit, since a return to the earlier address still finds its sign-in. No capability. |
 | 2026-12-25 | An untitled Claude Code conversation is named by its first message instead of its last one, unlike the Agent SDK's own listing, so its title does not change at each message (#716). No capability. |
 | 2026-12-25 | The model, effort and agent chosen in a Claude Code conversation are kept on the device (`cw2.claude.choices.<profile>`, 200 per server), and dropped when another model answered there since; the permission mode is not kept, so a restore never widens it, since Claude Code records no effort with a conversation (#717). A full model id is shown as the catalog entry whose `resolvedModel` it is. No new capability. |
-| 2026-12-25 | The model, effort, mode and agent chosen in a Claude Code conversation are kept on the device (`cw2.claude.selections.<profile>`, 200 per server), since Claude Code records no effort with a conversation (#717). A full model id is shown as the catalog entry whose `resolvedModel` it is. No new capability. |
 | 2026-12-25 | A Claude Code sub-agent's permission request is answered in the conversation it works for (#715): owned by the sub-agent, with that conversation as `origin`, and sent on the same run. `permission.reply` as before; no new capability. |
+| 2026-12-25 | Allow all runs Claude Code in its own `bypassPermissions` mode, except in Plan (#719, ADR-073 amended). It follows the existing local policy, is not a mode the user picks, and falls back to the app's answers where refused. Harnesses without an equivalent keep those answers. No new capability. |
 
 ---
 

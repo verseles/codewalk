@@ -13,6 +13,7 @@ import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
+import 'claude_session_unattended.dart';
 import 'claude_session_core.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_owners.dart';
@@ -71,6 +72,19 @@ mixin ClaudeSessionEngine {
   void rememberInput(ClaudeWatch watch, String line);
   void failPendingControls(ClaudeWatch watch);
   List<SessionRef> orderedWatches();
+
+  Future<CommandReceipt> controlRequest(
+    SessionRef ref,
+    ClaudeWatch watch,
+    ClaudeRun run,
+    CommandId id,
+    String subtype,
+    ClaudeJson params, {
+    bool retry = true,
+  });
+
+  /// Whether the user wants nothing asked in [ref] (#719).
+  bool Function(SessionRef ref)? skipPermissions;
 
   ClaudeInitialize? lastCatalog;
 
@@ -372,13 +386,10 @@ mixin ClaudeSessionEngine {
       watch.requests[request.requestId] = request;
       watch.resolved.remove(request.requestId);
     }
-    if (initialize.currentPermissionMode != null) {
-      updateSelection(
-        ref,
-        watch,
-        permissionMode: initialize.currentPermissionMode,
-      );
+    if (initialize.currentPermissionMode case final mode?) {
+      noteNativeMode(ref, watch, mode, answered: true);
     }
+    settleOwedPermissions(ref, watch);
     initialized(initialize);
     mark(ref);
   }
@@ -693,12 +704,15 @@ mixin ClaudeSessionEngine {
           projectDirs[ref.nativeId] = frame.cwd!;
         }
       }
+      if (frame.permissionMode case final mode?) {
+        noteInitMode(ref, watch, mode);
+      }
       if (frame.model != null && watch.selection.modelId == null) {
         updateSelection(ref, watch, modelId: frame.model);
       }
     }
     if (frame is SystemStatus && frame.permissionMode != null) {
-      updateSelection(ref, watch, permissionMode: frame.permissionMode);
+      noteNativeMode(ref, watch, frame.permissionMode!);
       lists.add(ClaudeListChange.activity);
     }
     final beforeKind = store.peek(ref)?.execution?.kind.known;
@@ -987,6 +1001,7 @@ mixin ClaudeSessionEngine {
     String projectDir,
   ) async {
     final chosen = watch.selection;
+    final skips = skipPermissions?.call(ref) ?? false;
     ClaudeRun? launched;
     var alreadyLive = false;
     watch
@@ -1000,6 +1015,7 @@ mixin ClaudeSessionEngine {
         runId: claudeNewId(),
         resume: true,
         permissionMode: chosen.permissionMode ?? 'default',
+        skipPermissions: skips,
         model: claudeLaunchModel(chosen.modelId),
         effort: chosen.effort,
         agent: chosen.agentId,
@@ -1029,6 +1045,7 @@ mixin ClaudeSessionEngine {
       }
       if (other == null) {
         _placeRun(ref, watch, launched);
+        noteLaunch(ref, watch, launched, chosen.permissionMode, skip: skips);
       } else if (other.runId != launched.runId) {
         await _stopDiscardedRun(ref, launched);
       }
@@ -1268,6 +1285,7 @@ mixin ClaudeSessionEngine {
         }
         final next = await ensureRun(ref, watch);
         if (next == null) return ClaudeSendOutcome.dead;
+        if (!await settlePermissions(ref)) return ClaudeSendOutcome.dead;
         currentRun = next;
         rememberInput(watch, line);
         outcome = await currentRun.sendLine(line);

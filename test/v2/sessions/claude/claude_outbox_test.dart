@@ -172,6 +172,12 @@ final class _LiveShell implements ClaudeShell {
     scripts.add(script);
     final process = _FakeProcess();
     processes.add(process);
+    // As Claude Code does, it says how it treats permissions.
+    process._out.add(
+      utf8.encode(
+        '${jsonEncode({'type': 'system', 'subtype': 'status', 'session_id': sessionId, 'permissionMode': 'default'})}\n',
+      ),
+    );
     return process;
   }
 }

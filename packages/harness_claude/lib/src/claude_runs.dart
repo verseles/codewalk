@@ -390,6 +390,7 @@ final class ClaudeRuns {
     required String runId,
     bool resume = false,
     String permissionMode = 'default',
+    bool skipPermissions = false,
     String? model,
     String? effort,
     String? agent,
@@ -432,6 +433,7 @@ final class ClaudeRuns {
       effort ?? '',
       agent ?? '',
       projectDir,
+      skipPermissions ? 'skip' : '',
     ]);
     final exitCode = result.exitCode;
     if (exitCode == null) {

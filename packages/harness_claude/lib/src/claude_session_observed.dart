@@ -24,6 +24,55 @@ String? claudeGoalObjective(String text) {
 /// What a watched session learns besides its live run: the goal its
 /// transcript reports and what the session list read for it.
 extension ClaudeSessionObserved on ClaudeSessionEngine {
+  /// Settles a request another client answered first.
+  void resolveElsewhere(
+    SessionRef ref,
+    ClaudeWatch watch,
+    PermissionRequest request,
+    InteractionResponse? response,
+  ) {
+    final owner =
+        store
+            .peek(ref)
+            ?.interactions
+            .where((open) => open.id.value == request.requestId)
+            .firstOrNull
+            ?.owner ??
+        SessionOwner(ref);
+    watch.requests.remove(request.requestId);
+    watch.resolved.add(request.requestId);
+    reduceEvent(
+      ref,
+      InteractionResolved(
+        meta: meta(ref, 'answer.elsewhere'),
+        resolution: InteractionResolution(
+          id: InteractionId(request.requestId),
+          owner: owner,
+          kind: const OpenValue.known(InteractionResolutionKind.elsewhere),
+          response: response,
+          resolvedAt: now(),
+        ),
+      ),
+    );
+    // A sub-agent's wait never was the conversation's own.
+    final own = SessionOwner(ref);
+    final waits =
+        store.peek(ref)?.interactions.any((open) => open.owner == own) ?? false;
+    if (owner == own && !waits) {
+      reduceEvent(
+        ref,
+        ExecutionChanged(
+          meta: meta(ref, 'answer.elsewhere'),
+          state: ExecutionState(
+            kind: const OpenValue.known(ExecutionKind.running),
+            lastOutcome: store.peek(ref)?.execution?.lastOutcome,
+          ),
+        ),
+      );
+    }
+    mark(ref);
+  }
+
   void forgetChoice(SessionRef ref, String? reported) {
     final watch = watches[ref];
     if (watch == null || closed) return;

@@ -85,6 +85,9 @@ final class ClaudeSlot {
 
   /// Opened with a kept choice not yet compared with what happened since.
   final _restored = <SessionRef>{};
+
+  /// The Allow all of each open conversation, as last seen here.
+  final _skipped = <SessionRef, bool>{};
   final _settling = <SessionRef>{};
   final _retries = <SessionRef, Timer>{};
   final turnActions = <SessionRef>{};
@@ -138,6 +141,7 @@ final class ClaudeSlot {
         }
       },
       now: now,
+      skipPermissions: _skips,
     );
     data.liveSessions = sessions;
     if (payloads case final store?) {
@@ -167,7 +171,7 @@ final class ClaudeSlot {
       ..add(sessions.changed.listen(_changed))
       ..add(sessions.listChanges.listen(_listChanged))
       ..add(server.changes.listen(_connectionChanged));
-    permissionModes?.addListener(considerAutoApproval);
+    permissionModes?.addListener(_policyChanged);
   }
 
   String? _directory(SessionRef ref) =>
@@ -299,6 +303,13 @@ final class ClaudeSlot {
       relaunch: choice?.pending ?? false,
     );
     ensureGoalObserved(ref);
+    if (permissionModes?.loaded == true) {
+      // Its run may have been left skipping them, by an earlier run of the app
+      // too.
+      if (!(_skipped[ref] = _skips(ref))) {
+        unawaited(sessions.settlePermissions(ref));
+      }
+    }
     considerAutoApproval();
     // A row persisted by an earlier run is discovered once; after an idle
     // settle no retry remains.
@@ -399,6 +410,7 @@ final class ClaudeSlot {
       _older.remove(ref);
       _selections.remove(ref);
       _restored.remove(ref);
+      _skipped.remove(ref);
       _replies.removeWhere((key, _) => key.$1 == ref);
       _autoAttempted.removeWhere((key) => key.$1 == ref);
       turnActions.remove(ref);
@@ -748,6 +760,29 @@ final class ClaudeSlot {
       permissionModes!.effectiveFor(ref).answering &&
       handles.any((handle) => handle.session == ref && handle.watching);
 
+  /// Whether this device wants nothing asked in [ref]: its runs then skip
+  /// permissions, open here or not (#719).
+  bool _skips(SessionRef ref) =>
+      permissionModes?.loaded == true &&
+      permissionModes!.effectiveFor(ref).answering;
+
+  /// Only a change made here reaches a live run: another device may want
+  /// otherwise, and each settles it again when it sends.
+  void _policyChanged() {
+    if (!closed && _started && permissionModes?.loaded == true) {
+      for (final ref in _watched) {
+        final skips = _skips(ref);
+        final before = _skipped[ref];
+        _skipped[ref] = skips;
+        // Off already, as learned only now, counts as on opening.
+        if (before == null ? !skips : before != skips) {
+          unawaited(sessions.settlePermissions(ref));
+        }
+      }
+    }
+    considerAutoApproval();
+  }
+
   void considerAutoApproval() {
     if (closed || !_started) return;
     for (final ref in _watched.where(_autoAllowed)) {
@@ -888,7 +923,7 @@ final class ClaudeSlot {
     }
     _retries.clear();
     unawaited(terminals.close());
-    permissionModes?.removeListener(considerAutoApproval);
+    permissionModes?.removeListener(_policyChanged);
     for (final handle in handles) {
       handle.detach();
     }

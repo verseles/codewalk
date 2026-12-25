@@ -39,6 +39,40 @@ void main() {
         return (harness: harness, history: history, sessions: sessions);
       }
 
+      test('Allow all turned off while a run starts leaves it asking, with '
+          'nothing sent (#719)', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        var reads = 0;
+        final sessions = makeSessions(
+          harness,
+          history,
+          // Off right after the launch read it.
+          skipPermissions: (_) => ++reads == 1,
+        );
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final ref = (await sessions.create(
+          project: projectRef(harness),
+          selection: const Selection(permissionMode: 'default'),
+        )).ref;
+        String? told() => [
+          for (final file in Directory(
+            harness.stateRoot,
+          ).listSync(recursive: true).whereType<File>())
+            if (file.path.endsWith('out.jsonl'))
+              for (final match in RegExp(
+                r'"permissionMode": ?"(\w+)"',
+              ).allMatches(file.readAsStringSync()))
+                match[1],
+        ].lastOrNull;
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        await waitFor(() => told() == 'default');
+      });
+
       test(
         'create, watch, send streams text and completes with usage',
         () async {

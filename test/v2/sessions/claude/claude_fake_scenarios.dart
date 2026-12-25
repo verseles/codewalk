@@ -15,6 +15,7 @@ import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_permission_reply.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -202,6 +203,28 @@ void defineFakeClaudeScenarios() {
 
     Future<void> waitAnswer(ClaudeLiveHandle handle, {int count = 1}) =>
         until(() => answers(handle) >= count, 'answer $count');
+
+    /// The permission requests the runs of [ref] wrote.
+    Future<List<String>> asked(SessionRef ref) async => [
+      for (final file in Directory(
+        target.environment['XDG_STATE_HOME']!,
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.contains(ref.nativeId) && file.path.endsWith('out.jsonl'))
+          for (final line in file.readAsLinesSync())
+            if (line.contains('"can_use_tool"')) line,
+    ];
+
+    /// The mode the run of [ref] said last that it is in.
+    String? told(SessionRef ref) => [
+      for (final file in Directory(
+        target.environment['XDG_STATE_HOME']!,
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.contains(ref.nativeId) && file.path.endsWith('out.jsonl'))
+          for (final match in RegExp(
+            r'"permissionMode": ?"(\w+)"',
+          ).allMatches(file.readAsStringSync()))
+            match[1]!,
+    ].lastOrNull;
 
     Future<InteractionRequest> waitPermission(ClaudeLiveHandle handle) async {
       InteractionRequest? found;
@@ -418,6 +441,184 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test('Allow all makes Claude Code itself ask for nothing, and turning it '
+        'off is asked about again (#719)', () async {
+      final h = await env();
+      h.mode.mode = PermissionMode.allowAll;
+      final (ref, handle) = await create(h);
+      final mode = handle.selectionState.selection?.permissionMode;
+      expect(mode, isNot('bypassPermissions'));
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle);
+      expect(await asked(ref), isEmpty);
+      // The mode picked by the user is what shows.
+      expect(handle.selectionState.selection?.permissionMode, mode);
+      expect(
+        handle.selectionState.modes.map((entry) => entry.id),
+        isNot(contains('bypassPermissions')),
+      );
+
+      h.mode.mode = PermissionMode.ask;
+      await send(handle, 'SCRIPT:sh');
+      final request = await waitPermission(handle);
+      expect(await asked(ref), hasLength(1));
+      h.mode.mode = PermissionMode.allowAll;
+      await waitAnswer(handle, count: 2);
+      expect(handle.current.state!.interactions, isEmpty);
+      expect(request.autoApprovable, isTrue);
+
+      // A plan is still planned.
+      await handle.selectAgent(agentId: 'plan', id: mintCommandId());
+      expect(handle.selectionState.selection?.permissionMode, 'plan');
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle, count: 3);
+      expect(await asked(ref), hasLength(2));
+    });
+
+    test('a run left skipping permissions asks again after the app reopens '
+        'with Allow all off (#719)', () async {
+      final h = await env();
+      h.mode.mode = PermissionMode.allowAll;
+      final (ref, handle) = await create(h);
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle);
+      expect(await asked(ref), isEmpty);
+      final pids = target.runPids;
+      await h.directory.close();
+
+      expect(told(ref), 'bypassPermissions');
+      final again = await open(await env(), ref);
+      // Opening it is enough.
+      await until(() => told(ref) != 'bypassPermissions', 'a run that asks');
+      await send(again, 'SCRIPT:sh');
+      await waitPermission(again);
+      expect(target.runPids, pids);
+      expect(await asked(ref), hasLength(1));
+    });
+
+    test('a plan left before the app closed is not shown when it reopens '
+        '(#719)', () async {
+      final h = await env();
+      h.mode.mode = PermissionMode.allowAll;
+      final (ref, handle) = await create(h);
+      await handle.selectAgent(agentId: 'plan', id: mintCommandId());
+      // At once, before the run told how it started.
+      expect(handle.selectionState.selection?.permissionMode, 'plan');
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      expect(handle.selectionState.selection?.permissionMode, 'plan');
+      await handle.selectAgent(agentId: 'default', id: mintCommandId());
+      await until(() => told(ref) == 'bypassPermissions', 'the plan left');
+      await h.directory.close();
+
+      final after = await env();
+      after.mode.mode = PermissionMode.allowAll;
+      final again = await open(after, ref);
+      await send(again, 'SCRIPT:text');
+      await waitAnswer(again, count: 2);
+      expect(again.selectionState.selection?.permissionMode, isNot('plan'));
+      expect(told(ref), 'bypassPermissions');
+    });
+
+    test('approving a plan leaves the run as Allow all wants (#719)', () async {
+      final h = await env();
+      h.mode.mode = PermissionMode.allowAll;
+      final (ref, handle) = await create(h);
+      await handle.selectAgent(agentId: 'plan', id: mintCommandId());
+      await send(handle, 'SCRIPT:plan');
+      InteractionRequest? plan;
+      await until(() {
+        plan = handle.current.state?.interactions.firstOrNull;
+        return plan != null;
+      }, 'plan approval');
+      await handle.reply(
+        request: plan!,
+        response: ApprovalResponse('allow'),
+        id: mintCommandId(),
+      );
+      await waitAnswer(handle);
+      expect(handle.selectionState.selection?.permissionMode, isNot('plan'));
+      final before = (await asked(ref)).length;
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle, count: 2);
+      expect(await asked(ref), hasLength(before));
+    });
+
+    test('Allow all switched on and off at once ends off, and off while the '
+        'conversation was closed counts when it opens (#719)', () async {
+      final h = await env();
+      final (ref, handle) = await create(h);
+      await until(() => handle.selectionState.models.isNotEmpty, 'catalog');
+      h.mode
+        ..mode = PermissionMode.allowAll
+        ..mode = PermissionMode.ask;
+      await send(handle, 'SCRIPT:sh');
+      final request = await waitPermission(handle);
+      await handle.reply(
+        request: request,
+        response: ApprovalResponse('allow'),
+        id: mintCommandId(),
+      );
+      await waitAnswer(handle);
+
+      h.mode.mode = PermissionMode.allowAll;
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle, count: 2);
+      expect(await asked(ref), hasLength(1));
+      final other = await create(h);
+      handle.close();
+      h.mode.mode = PermissionMode.ask;
+      final again = await open(h, ref);
+      await send(again, 'SCRIPT:sh');
+      await waitPermission(again);
+      expect(await asked(ref), hasLength(2));
+      other.$2.close();
+    });
+
+    test('a new conversation keeps its picked mode where skipping is refused '
+        '(#719)', () async {
+      target.environment['FAKE_CLAUDE_NO_BYPASS'] = '1';
+      final h = await env();
+      h.mode.mode = PermissionMode.allowAll;
+      final made = await h.directory
+          .creationFor(claudeProfile, claudeCredential)
+          .create(
+            directory: target.project,
+            title: 'Picked',
+            initialSelection: const Selection(modeId: 'acceptEdits'),
+          );
+      final handle = await open(h, made.session!);
+      await send(handle, 'SCRIPT:sh');
+      await waitAnswer(handle);
+      expect(handle.selectionState.selection?.permissionMode, 'acceptEdits');
+    });
+
+    test(
+      'where Claude Code refuses it, Allow all answers as before (#719)',
+      () async {
+        target.environment['FAKE_CLAUDE_NO_BYPASS'] = '1';
+        final h = await env();
+        h.mode.mode = PermissionMode.allowAll;
+        final (ref, handle) = await create(h);
+        await send(handle, 'SCRIPT:sh');
+        await waitAnswer(handle);
+        expect(await asked(ref), hasLength(1));
+        // The mode picked is the one used and shown, also by a new run.
+        await handle.selectAgent(agentId: 'acceptEdits', id: mintCommandId());
+        for (final pid in target.runPids) {
+          Process.killPid(pid, ProcessSignal.sigkill);
+        }
+        await send(handle, 'SCRIPT:sh');
+        // The run that died took its answer from this fake's history.
+        for (var tries = 0; tries < 200; tries++) {
+          if ((await asked(ref)).length == 2 && answers(handle) >= 1) break;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        expect(await asked(ref), hasLength(2));
+        expect(handle.selectionState.selection?.permissionMode, 'acceptEdits');
+      },
+    );
+
     test('a request of a sub-agent is answered in the conversation, by hand '
         'or by Allow all (#715)', () async {
       final h = await env();
@@ -429,11 +630,17 @@ void defineFakeClaudeScenarios() {
       expect(owner.session, isNot(ref));
       expect(owner.origin, ref);
       expect(handle.canReply(request), isTrue);
-      await handle.reply(
+      final reply = handle.reply(
         request: request,
         response: ApprovalResponse('allow'),
         id: mintCommandId(),
       );
+      // Its card tells that the answer is on its way.
+      expect(
+        handle.replyState(request.id, owner: owner.session).phase,
+        SessionPermissionReplyPhase.requesting,
+      );
+      await reply;
       await waitAnswer(handle);
       expect(made.existsSync(), isTrue);
       expect(handle.current.state!.interactions, isEmpty);

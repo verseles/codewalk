@@ -112,9 +112,18 @@ final class ClaudeLiveHandle
   SessionPermissionReplyState replyState(
     InteractionId id, {
     SessionRef? owner,
-  }) => _closed || (owner != null && owner != session)
-      ? const SessionPermissionReplyState()
-      : _slot.replyState(session, id);
+  }) {
+    // A sub-agent's request is answered in its conversation (#715).
+    final known =
+        owner == null ||
+        owner == session ||
+        _slot.sessions.interaction(session, id)?.owner ==
+            SessionOwner(owner, origin: session);
+    return _closed || !known
+        ? const SessionPermissionReplyState()
+        : _slot.replyState(session, id);
+  }
+
   @override
   bool canReply(InteractionRequest request) =>
       _mutable && _slot.canReply(session, request);

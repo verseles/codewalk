@@ -14,8 +14,8 @@ const claudeMinimumVersion = '2.1.322';
 /// stay fixed sets.
 const claudeLaunchEfforts = {'low', 'medium', 'high', 'xhigh', 'max'};
 
-/// Native permission modes offered by CodeWalk. `bypassPermissions` stays
-/// hidden in this release.
+/// Native permission modes the user picks from. `bypassPermissions` is not one:
+/// it follows Allow all (`claude_session_unattended.dart`).
 const claudeLaunchModes = {'default', 'acceptEdits', 'plan', 'auto'};
 
 /// What the server probe reports before a connection is accepted.
@@ -152,7 +152,8 @@ printf '}\n'
 ///
 /// Arguments: claude path, session uuid, run uuid, `session-id` or `resume`,
 /// permission mode, model (empty: none), effort (empty: none), agent (empty:
-/// none), project directory.
+/// none), project directory, and `skip` to run without permission prompts,
+/// which plan mode and root keep.
 const claudeLaunchScript = r'''set -u
 umask 077
 if [ "$#" -lt 9 ]; then
@@ -168,6 +169,7 @@ model=$6
 effort=$7
 agent=$8
 project=$9
+skip=${10-}
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 
 is_uuid() {
@@ -227,6 +229,12 @@ case "$mode" in
   default|acceptEdits|plan|auto) ;;
   *) echo 'invalid permission mode' >&2; exit 64 ;;
 esac
+# Claude Code refuses to start as root with either of the flags below.
+skippable=yes
+[ "$(id -u)" != 0 ] || skippable=no
+if [ "$skip" = skip ] && [ "$skippable" = yes ] && [ "$mode" != plan ]; then
+  mode=bypassPermissions
+fi
 case "$model" in
   '') ;;
   *) is_token "$model" || { echo 'invalid model' >&2; exit 64; } ;;
@@ -438,6 +446,10 @@ if [ "$flag" = session-id ]; then
   set -- "$@" --session-id "$session"
 else
   set -- "$@" --resume "$session"
+fi
+# Lets the app's Allow all be turned on later in a live run.
+if [ "$skippable" = yes ]; then
+  set -- "$@" --allow-dangerously-skip-permissions
 fi
 if [ -n "$model" ]; then
   set -- "$@" --model "$model"

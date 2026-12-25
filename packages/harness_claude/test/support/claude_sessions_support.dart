@@ -59,6 +59,7 @@ ClaudeSessions makeSessions(
   Duration ownershipInterval = const Duration(milliseconds: 100),
   Duration runCheckInterval = const Duration(milliseconds: 100),
   bool startTimers = true,
+  bool Function(SessionRef ref)? skipPermissions,
 }) => ClaudeSessions(
   runs: runs ?? sessionsRuns(harness, extraEnv: extraEnv),
   harness: sessionHarnessRef,
@@ -79,6 +80,7 @@ ClaudeSessions makeSessions(
   ownershipInterval: ownershipInterval,
   runCheckInterval: runCheckInterval,
   startTimers: startTimers,
+  skipPermissions: skipPermissions,
 );
 
 SessionRef sessionRef(String nativeId) =>

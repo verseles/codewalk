@@ -159,7 +159,11 @@ def parse_stream_args(args: list[str]) -> dict:
         elif arg == "--output-format" and i + 1 < len(args):
             i += 1
             opts["output_format"] = args[i]
-        elif arg == "--verbose" or arg == "--fork-session":
+        elif arg in (
+            "--verbose",
+            "--fork-session",
+            "--allow-dangerously-skip-permissions",
+        ):
             pass
         elif arg == "--include-partial-messages" or arg == "--replay-user-messages":
             pass
@@ -256,6 +260,8 @@ class FakeSession:
         self.session_id = opts.get("resume") or opts.get("session_id") or new_id()
         self.model = resolve_model(opts.get("model"))
         self.permission_mode = opts.get("permission_mode") or "default"
+        if self.skips_permissions() and os.environ.get("FAKE_CLAUDE_NO_BYPASS"):
+            self.permission_mode = "default"
         self.effort = opts.get("effort")
         self.agent = opts.get("agent")
         self.cwd = os.getcwd()
@@ -847,6 +853,20 @@ class FakeSession:
             return
         if subtype == "set_permission_mode":
             mode = request.get("mode")
+            if mode == "bypassPermissions" and os.environ.get(
+                "FAKE_CLAUDE_NO_BYPASS"
+            ):
+                self.emit_control(
+                    {
+                        "type": "control_response",
+                        "response": {
+                            "subtype": "error",
+                            "request_id": request_id,
+                            "error": "bypassPermissions is disabled",
+                        },
+                    }
+                )
+                return
             if isinstance(mode, str) and mode:
                 self.permission_mode = mode
             self.emit_control(
@@ -1532,6 +1552,9 @@ class FakeSession:
             },
         )
 
+    def skips_permissions(self) -> bool:
+        return self.permission_mode == "bypassPermissions"
+
     def run_tool(self, command_uuid: str, behavior: str) -> None:
         tool_name, display_name, tool_input = self.tool_spec(behavior)
         self.begin_model_call()
@@ -1620,10 +1643,18 @@ class FakeSession:
         else:
             self.emit_stream_block_stop(message_id)
             self.emit_stream_message_delta(message_id, "tool_use")
-            self.emit_control(request_frame)
+            if not self.skips_permissions():
+                self.emit_control(request_frame)
             self.emit_stream_message_stop(message_id)
-        self.open_permissions[request_id] = request_frame
-        outcome = self.wait_for_answer(request_id)
+        if tool_name == "Bash" and self.skips_permissions():
+            outcome = {
+                "response": {
+                    "response": {"behavior": "allow", "updatedInput": tool_input}
+                }
+            }
+        else:
+            self.open_permissions[request_id] = request_frame
+            outcome = self.wait_for_answer(request_id)
         self.open_permissions.pop(request_id, None)
         if outcome == "interrupt":
             self.emit_user_tool_result(
