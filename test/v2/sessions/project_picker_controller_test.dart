@@ -113,6 +113,34 @@ void main() {
     expect(picker.results.last.source, ProjectPickerSource.found);
   });
 
+  test('choosing a folder opens no project (#677)', () async {
+    await open();
+    final chosen = <String>[];
+    final choosing = ProjectPickerController(
+      catalog: rig.sessions,
+      contexts: contexts,
+      choose: chosen.add,
+      excluded: '/work/web',
+    );
+    addTearDown(choosing.dispose);
+    Future<bool> pick(String asked, String answered) async {
+      final before = source().locationReads.length;
+      final done = choosing.openPath(asked);
+      await settle();
+      final (directory, read) = source().locationReads[before];
+      expect(directory, asked);
+      read.completion.complete(ProjectRef(_host, answered));
+      return done;
+    }
+
+    // The folder the conversation is in, also under another name.
+    expect(await pick('/link', '/work/web'), isFalse);
+    expect(choosing.failure, ProjectPickerFailure.excluded);
+    expect(await pick('/work/api/', '/work/api'), isTrue);
+    expect(chosen, ['/work/api']);
+    expect(contexts.open, ['/work/web']);
+  });
+
   test('a late search reply never replaces a newer one', () async {
     await open();
     picker.setQuery('alp');

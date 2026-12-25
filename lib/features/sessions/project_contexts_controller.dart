@@ -273,6 +273,89 @@ class ProjectContextsController extends ChangeNotifier {
     return _report(result);
   }
 
+  /// Takes what this device keeps of a moved conversation to its new folder
+  /// (#677), which opens as a project: its pin and, when it is the one shown,
+  /// the view. False when the project could not be opened; the move stands.
+  Future<bool> followMove(SessionSummary before, SessionSummary after) async {
+    final profile = catalog.selectedProfile?.id;
+    final ref = after.info.ref;
+    final from = before.info.project?.canonicalDirectory;
+    final to = after.info.project?.canonicalDirectory;
+    if (_disposed ||
+        profile == null ||
+        ref.host.value != profile ||
+        to == null ||
+        !available) {
+      return false;
+    }
+    if (from == to) return true;
+    await _tabs?.moved(after);
+    if (_disposed) return false;
+    // Another server chosen meanwhile does not leave the pin behind.
+    final shown =
+        catalog.selectedProfile?.id == profile &&
+        from != null &&
+        from == active &&
+        _views[from] == ref;
+    final result = await _store.open(
+      profile,
+      to,
+      activate: shown,
+      nowMs: _nowMs,
+    );
+    final opened =
+        result == ProjectStoreResult.saved ||
+        result == ProjectStoreResult.unchanged;
+    if (opened && from != null) {
+      await _store.movePin(profile, from, to, ref.storageKey);
+    }
+    if (_disposed || catalog.selectedProfile?.id != profile) return opened;
+    if (opened) {
+      if (_views[from] == ref) _views.remove(from);
+      if (_lastViews[from] == ref) _lastViews.remove(from);
+      _lastViews[to] = ref;
+      if (shown) _views[to] = ref;
+      _notify();
+    }
+    return _report(result);
+  }
+
+  bool _followingPins = false;
+
+  /// A conversation moved elsewhere keeps its pin (#677): once the rows of
+  /// another open project hold it, and those of the project it is pinned in
+  /// do not, the pin goes along.
+  Future<void> _followPins(String profile) async {
+    if (_followingPins) return;
+    final state = _store.workspace(profile);
+    if (state.pins.isEmpty || state.open.length < 2) return;
+    Set<String> keys(String directory) => {
+      for (final row in catalog.contextRows(directory) ?? const [])
+        if (!catalog.moves.outdated(row)) row.info.ref.storageKey,
+    };
+    final read = {
+      for (final directory in state.open)
+        if (catalog.contextRead(directory)) directory: keys(directory),
+    };
+    final moves = <(String, String, String)>[
+      for (final MapEntry(key: from, value: pins) in state.pins.entries)
+        if (read[from] case final listed?)
+          for (final key in pins)
+            if (!listed.contains(key))
+              for (final MapEntry(key: to, value: rows) in read.entries)
+                if (to != from && rows.contains(key)) (from, to, key),
+    ];
+    if (moves.isEmpty) return;
+    _followingPins = true;
+    try {
+      for (final (from, to, key) in moves) {
+        await _store.movePin(profile, from, to, key);
+      }
+    } finally {
+      _followingPins = false;
+    }
+  }
+
   /// Saves what the list shows.
   Future<bool> setPreferences(SessionListPreferences next) async {
     if (_disposed) return false;
@@ -439,6 +522,7 @@ class ProjectContextsController extends ChangeNotifier {
     if (active == null) return _start(profile);
     catalog.setOpenDirectories(saved.open);
     if (catalog.directory != active) catalog.setDirectory(active);
+    unawaited(_followPins(profile));
     _draftEmpty(active);
   }
 

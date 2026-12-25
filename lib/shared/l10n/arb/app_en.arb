@@ -2164,6 +2164,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Move to…",
+  "sessionMoveTitle": "Move this conversation?",
+  "sessionMoveBody": "It continues in {folder}. No files are moved, and an open terminal stays in the old folder.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Move",
+  "sessionMoveChoose": "Use this folder",
+  "sessionMoveSame": "The conversation is already in this folder.",
+  "sessionMoveProgress": "Moving the conversation…",
+  "sessionMoveDone": "Conversation moved to {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "The conversation or one of its sub-agents is running. Wait for it to finish, then move it.",
+  "sessionMoveQueued": "A message is still waiting on the server. Move the conversation after it is delivered.",
+  "sessionMoveMoving": "This conversation is already being moved.",
+  "sessionMoveUnsent": "A message from this device is not confirmed yet. Check it again before moving the conversation.",
+  "sessionMoveUnchecked": "Couldn’t check whether the conversation can move. Nothing was changed.",
+  "sessionMoveRefused": "The server can’t use this folder. The conversation was not moved.",
+  "sessionMoveNotYet": "The server accepted the move but hasn’t applied it yet.",
+  "sessionMoveUnconfirmed": "Couldn’t confirm the move. Check the conversation’s folder before you try again.",
   "sessionsActionFork": "Fork from here",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

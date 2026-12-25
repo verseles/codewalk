@@ -326,6 +326,42 @@ final class OpenCodeSessionLifecycleClient {
     cancellation: cancellation,
   );
 
+  /// Moves the session to [directory] (#677). Its files stay where they are.
+  ///
+  /// `queue` keeps the move out of a turn that starts between the caller's
+  /// checks and this request: an idle session applies it at once, a running
+  /// one only after its turn. The receipt never proves the move, which the
+  /// session's record tells; an uncertain one is never repeated.
+  Future<OpenCodeSessionLifecycleAttempt> move({
+    required SessionRef session,
+    required CommandId id,
+    required String directory,
+    RequestCancellation? cancellation,
+  }) async {
+    if (session.harnessRef != harness) {
+      throw ArgumentError('Session belongs to another harness.');
+    }
+    if (!_absolutePath(directory) || !_boundedText(directory, _idLimit)) {
+      // A relative path would be resolved against the session's old folder.
+      throw ArgumentError('The move body carries an absolute directory');
+    }
+    return _send(
+      id: id,
+      operation: MutationOperation.move,
+      owner: SessionOwner(session),
+      intent: CanonicalValue({
+        'sessionID': session.nativeId,
+        'directory': directory,
+      }),
+      method: 'POST',
+      pathSegments: ['api', 'session', session.nativeId, 'move'],
+      body: {'directory': directory, 'delivery': 'queue'},
+      expectedStatus: 204,
+      session: session,
+      cancellation: cancellation,
+    );
+  }
+
   /// Switches the model of the session's next provider turns: the whole
   /// reference, so a reference without a variant clears it.
   ///

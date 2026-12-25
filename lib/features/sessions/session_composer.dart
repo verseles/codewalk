@@ -45,6 +45,7 @@ import 'session_composer_controller.dart';
 import 'session_composer_controls.dart';
 import 'session_composer_status.dart';
 import 'session_input_history.dart';
+import 'session_move.dart';
 import 'session_shell_mode.dart';
 import 'session_stop_button.dart';
 
@@ -172,8 +173,7 @@ class _SessionComposerState extends State<SessionComposer> {
       !_shellMode.active &&
       !slashLike(text) &&
       widget.controller.canSend &&
-      (text.trim().isNotEmpty ||
-          widget.controller.live.attachments.isNotEmpty);
+      (text.trim().isNotEmpty || widget.controller.live.attachments.isNotEmpty);
 
   /// The mode's reading waits while the mic listens or a spoken send counts
   /// down (#667); told late when it ends, since that can happen in a build.
@@ -1092,6 +1092,8 @@ class _SessionComposerState extends State<SessionComposer> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (notice != null) Text(notice),
+                    if (c.notice == ComposerNotice.folderMissing)
+                      SessionMoveButton(live: c.live),
                     if (c.live.endpointOffline && c.live.health != null)
                       EndpointHealthRecovery(
                         profile: c.live.profile,

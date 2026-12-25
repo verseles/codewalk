@@ -3233,6 +3233,102 @@ abstract class V2Localizations {
   /// **'Rename'**
   String get sessionsActionRename;
 
+  /// No description provided for @sessionMoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to…'**
+  String get sessionMoveAction;
+
+  /// No description provided for @sessionMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move this conversation?'**
+  String get sessionMoveTitle;
+
+  /// No description provided for @sessionMoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It continues in {folder}. No files are moved, and an open terminal stays in the old folder.'**
+  String sessionMoveBody(String folder);
+
+  /// No description provided for @sessionMoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get sessionMoveConfirm;
+
+  /// No description provided for @sessionMoveChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder'**
+  String get sessionMoveChoose;
+
+  /// No description provided for @sessionMoveSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation is already in this folder.'**
+  String get sessionMoveSame;
+
+  /// No description provided for @sessionMoveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving the conversation…'**
+  String get sessionMoveProgress;
+
+  /// No description provided for @sessionMoveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation moved to {folder}.'**
+  String sessionMoveDone(String folder);
+
+  /// No description provided for @sessionMoveBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation or one of its sub-agents is running. Wait for it to finish, then move it.'**
+  String get sessionMoveBusy;
+
+  /// No description provided for @sessionMoveQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'A message is still waiting on the server. Move the conversation after it is delivered.'**
+  String get sessionMoveQueued;
+
+  /// No description provided for @sessionMoveMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is already being moved.'**
+  String get sessionMoveMoving;
+
+  /// No description provided for @sessionMoveUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'A message from this device is not confirmed yet. Check it again before moving the conversation.'**
+  String get sessionMoveUnsent;
+
+  /// No description provided for @sessionMoveUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check whether the conversation can move. Nothing was changed.'**
+  String get sessionMoveUnchecked;
+
+  /// No description provided for @sessionMoveRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server can’t use this folder. The conversation was not moved.'**
+  String get sessionMoveRefused;
+
+  /// No description provided for @sessionMoveNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The server accepted the move but hasn’t applied it yet.'**
+  String get sessionMoveNotYet;
+
+  /// No description provided for @sessionMoveUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm the move. Check the conversation’s folder before you try again.'**
+  String get sessionMoveUnconfirmed;
+
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:

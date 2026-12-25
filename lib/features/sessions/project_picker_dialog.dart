@@ -61,14 +61,18 @@ Future<void> showProjectPicker(
   BuildContext context, {
   required SessionsController catalog,
   required ProjectContextsController contexts,
-}) {
+}) => _showPicker(
+  context,
+  ProjectPickerDialog(catalog: catalog, contexts: contexts),
+);
+
+Future<void> _showPicker(BuildContext context, ProjectPickerDialog picker) {
   final compact = WindowSizeClass.fromWidth(
     MediaQuery.sizeOf(context).width,
   ).isCompact;
   return showDialog<void>(
     context: context,
     builder: (context) {
-      final picker = ProjectPickerDialog(catalog: catalog, contexts: contexts);
       if (compact) return Dialog.fullscreen(child: picker);
       return Dialog(
         child: ConstrainedBox(
@@ -80,6 +84,27 @@ Future<void> showProjectPicker(
   );
 }
 
+/// Asks for a folder of the selected server without opening it (#677). The
+/// folder [excluded] cannot be chosen. Null when nothing was chosen.
+Future<String?> chooseProjectFolder(
+  BuildContext context, {
+  required SessionsController catalog,
+  required ProjectContextsController contexts,
+  String? excluded,
+}) async {
+  String? chosen;
+  await _showPicker(
+    context,
+    ProjectPickerDialog(
+      catalog: catalog,
+      contexts: contexts,
+      choose: (directory) => chosen = directory,
+      excluded: excluded,
+    ),
+  );
+  return chosen;
+}
+
 /// The picker's content: one search field over the known projects and the
 /// server's folders, a directory browser in the same dialog and an explicit
 /// Open folder action for any absolute path.
@@ -88,10 +113,17 @@ class ProjectPickerDialog extends StatefulWidget {
     super.key,
     required this.catalog,
     required this.contexts,
+    this.choose,
+    this.excluded,
   });
 
   final SessionsController catalog;
   final ProjectContextsController contexts;
+
+  /// Takes the chosen folder instead of opening it; see
+  /// [ProjectPickerController.choose].
+  final ValueChanged<String>? choose;
+  final String? excluded;
 
   @override
   State<ProjectPickerDialog> createState() => _ProjectPickerDialogState();
@@ -111,6 +143,8 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
     _picker = ProjectPickerController(
       catalog: widget.catalog,
       contexts: widget.contexts,
+      choose: widget.choose,
+      excluded: widget.excluded,
     )..addListener(_changed);
     _picker.start();
   }
@@ -203,6 +237,7 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
           ProjectPickerFailure.none => null,
           ProjectPickerFailure.search ||
           ProjectPickerFailure.browse => l10n.chatFailedToLoadDirectories,
+          ProjectPickerFailure.excluded => l10n.sessionMoveSame,
           ProjectPickerFailure.open => switch (_picker.refusal) {
             ProjectContextNotice.capacity => l10n.projectsCapacity,
             ProjectContextNotice.unavailable => l10n.projectsUnavailable,
@@ -229,7 +264,9 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        l10n.chatChooseDirectory,
+                        widget.choose == null
+                            ? l10n.chatChooseDirectory
+                            : l10n.sessionMoveAction,
                         style: theme.textTheme.titleLarge,
                       ),
                     ),
@@ -285,7 +322,11 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
                       onPressed: !_picker.opening && _picker.canOpenPath
                           ? () => _openPath(_picker.query, typed: true)
                           : null,
-                      child: Text(l10n.workspaceOpenFolder),
+                      child: Text(
+                        widget.choose == null
+                            ? l10n.workspaceOpenFolder
+                            : l10n.sessionMoveChoose,
+                      ),
                     ),
                   ],
                 ),
@@ -367,7 +408,9 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
             entry.directory,
             style: theme.textTheme.bodySmall,
           ),
-          trailing: entry.source == ProjectPickerSource.closed
+          trailing:
+              entry.source == ProjectPickerSource.closed &&
+                  widget.choose == null
               ? IconButton(
                   key: ValueKey('project-picker-forget-${entry.directory}'),
                   tooltip: l10n.workspaceRemoveFromHistory(entry.name),
@@ -404,7 +447,11 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
             child: TextButton(
               key: const ValueKey('project-picker-open-browsed'),
               onPressed: _picker.opening ? null : () => _openPath(directory),
-              child: Text(l10n.workspaceOpenFolder),
+              child: Text(
+                widget.choose == null
+                    ? l10n.workspaceOpenFolder
+                    : l10n.sessionMoveChoose,
+              ),
             ),
           ),
         ],

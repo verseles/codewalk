@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Переместить в…",
+  "sessionMoveTitle": "Переместить этот разговор?",
+  "sessionMoveBody": "Он продолжится в {folder}. Файлы не перемещаются, а открытый терминал останется в старой папке.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Переместить",
+  "sessionMoveChoose": "Использовать эту папку",
+  "sessionMoveSame": "Разговор уже находится в этой папке.",
+  "sessionMoveProgress": "Перемещение разговора…",
+  "sessionMoveDone": "Разговор перемещён в {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "Разговор или один из его субагентов выполняется. Дождитесь завершения и затем переместите его.",
+  "sessionMoveQueued": "Сообщение ещё ожидает на сервере. Переместите разговор после его доставки.",
+  "sessionMoveMoving": "Этот разговор уже перемещается.",
+  "sessionMoveUnsent": "Сообщение с этого устройства ещё не подтверждено. Проверьте его снова, прежде чем перемещать разговор.",
+  "sessionMoveUnchecked": "Не удалось проверить, можно ли переместить разговор. Ничего не изменено.",
+  "sessionMoveRefused": "Сервер не может использовать эту папку. Разговор не перемещён.",
+  "sessionMoveNotYet": "Сервер принял перемещение, но ещё не выполнил его.",
+  "sessionMoveUnconfirmed": "Не удалось подтвердить перемещение. Проверьте папку разговора, прежде чем повторить попытку.",
   "sessionsActionFork": "Форкнуть отсюда",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

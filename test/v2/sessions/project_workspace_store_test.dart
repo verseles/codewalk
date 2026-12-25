@@ -110,6 +110,36 @@ void main() {
     expect((await _open(backend)).workspace(_a).pins, isEmpty);
   });
 
+  test('a moved conversation keeps its pin in the new folder (#677)', () async {
+    final backend = _MemoryBackend();
+    final store = await _open(backend);
+    await store.open(_a, '/work/one');
+    await store.setPinned(_a, '/work/one', 's1', pinned: true);
+    await store.setPinned(_a, '/work/one', 's2', pinned: true);
+    expect(
+      await store.movePin(_a, '/work/one', '/work/two', 's1'),
+      ProjectStoreResult.notOpen,
+    );
+    expect(store.workspace(_a).isPinned('/work/one', 's1'), isTrue);
+    await store.open(_a, '/work/two', activate: false);
+    final writes = backend.writes;
+    expect(
+      await store.movePin(_a, '/work/one', '/work/two', 's1'),
+      ProjectStoreResult.saved,
+    );
+    expect(backend.writes, writes + 1);
+    expect(
+      await store.movePin(_a, '/work/one', '/work/two', 's3'),
+      ProjectStoreResult.unchanged,
+    );
+    await store.movePin(_a, '/work/one', '/work/two', 's2');
+    final reloaded = (await _open(backend)).workspace(_a);
+    expect(reloaded.pins, {
+      '/work/two': {'s1', 's2'},
+    });
+    expect(reloaded.active, '/work/one');
+  });
+
   test('a bound refuses the change instead of dropping a choice', () async {
     final store = await _open(_MemoryBackend());
     for (var i = 0; i < ProjectWorkspaceStore.maxOpen; i++) {

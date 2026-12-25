@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "이동…",
+  "sessionMoveTitle": "이 대화를 이동할까요?",
+  "sessionMoveBody": "대화는 {folder}에서 계속됩니다. 파일은 이동되지 않으며, 열려 있는 터미널은 이전 폴더에 남습니다.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "이동",
+  "sessionMoveChoose": "이 폴더 사용",
+  "sessionMoveSame": "대화가 이미 이 폴더에 있습니다.",
+  "sessionMoveProgress": "대화를 이동하는 중…",
+  "sessionMoveDone": "대화를 {folder}(으)로 이동했습니다.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "대화 또는 하위 에이전트가 실행 중입니다. 끝난 후 이동하세요.",
+  "sessionMoveQueued": "서버에서 대기 중인 메시지가 있습니다. 전달된 후 대화를 이동하세요.",
+  "sessionMoveMoving": "이 대화는 이미 이동 중입니다.",
+  "sessionMoveUnsent": "이 기기에서 보낸 메시지가 아직 확인되지 않았습니다. 다시 확인한 후 대화를 이동하세요.",
+  "sessionMoveUnchecked": "대화를 이동할 수 있는지 확인하지 못했습니다. 변경된 내용은 없습니다.",
+  "sessionMoveRefused": "서버가 이 폴더를 사용할 수 없습니다. 대화가 이동되지 않았습니다.",
+  "sessionMoveNotYet": "서버가 이동을 수락했지만 아직 적용하지 않았습니다.",
+  "sessionMoveUnconfirmed": "이동을 확인하지 못했습니다. 다시 시도하기 전에 대화의 폴더를 확인하세요.",
   "sessionsActionFork": "여기서 분기",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

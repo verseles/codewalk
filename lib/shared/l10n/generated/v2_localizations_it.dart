@@ -1785,6 +1785,66 @@ class V2LocalizationsIt extends V2Localizations {
   String get sessionsActionRename => 'Rinomina';
 
   @override
+  String get sessionMoveAction => 'Sposta in…';
+
+  @override
+  String get sessionMoveTitle => 'Spostare questa conversazione?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Continua in $folder. Nessun file viene spostato e un terminale aperto resta nella vecchia cartella.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Sposta';
+
+  @override
+  String get sessionMoveChoose => 'Usa questa cartella';
+
+  @override
+  String get sessionMoveSame => 'La conversazione è già in questa cartella.';
+
+  @override
+  String get sessionMoveProgress => 'Spostamento della conversazione…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Conversazione spostata in $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'La conversazione o uno dei suoi sub-agenti è in esecuzione. Attendi che finisca, poi spostala.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Un messaggio è ancora in attesa sul server. Sposta la conversazione dopo la consegna.';
+
+  @override
+  String get sessionMoveMoving =>
+      'Questa conversazione è già in fase di spostamento.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Un messaggio di questo dispositivo non è ancora confermato. Ricontrollalo prima di spostare la conversazione.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Impossibile verificare se la conversazione può essere spostata. Non è stato modificato nulla.';
+
+  @override
+  String get sessionMoveRefused =>
+      'Il server non può usare questa cartella. La conversazione non è stata spostata.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'Il server ha accettato lo spostamento ma non lo ha ancora applicato.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Impossibile confermare lo spostamento. Controlla la cartella della conversazione prima di riprovare.';
+
+  @override
   String get sessionsActionFork => 'Fork da qui';
 
   @override

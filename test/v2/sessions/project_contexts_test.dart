@@ -226,23 +226,26 @@ void main() {
       },
     );
 
-    test('legacy saved filter and sort keys never break server start', () async {
-      rig = _Rig();
-      rig.backend.values[ProjectWorkspaceStore.key] = jsonEncode({
-        'v': 1,
-        'list': {'query': 'saved', 'filter': 'hidden', 'sort': 'title'},
-      });
-      await rig.open(
-        (source) => [
-          source.row('q1', directory: '/q'),
-          source.row('p1', directory: '/p'),
-        ],
-      );
-      expect(rig.contexts.available, isTrue);
-      expect(rig.contexts.query, 'saved');
-      expect(rig.contexts.active, '/q');
-      expect(rig.source.locationReads, isEmpty);
-    });
+    test(
+      'legacy saved filter and sort keys never break server start',
+      () async {
+        rig = _Rig();
+        rig.backend.values[ProjectWorkspaceStore.key] = jsonEncode({
+          'v': 1,
+          'list': {'query': 'saved', 'filter': 'hidden', 'sort': 'title'},
+        });
+        await rig.open(
+          (source) => [
+            source.row('q1', directory: '/q'),
+            source.row('p1', directory: '/p'),
+          ],
+        );
+        expect(rig.contexts.available, isTrue);
+        expect(rig.contexts.query, 'saved');
+        expect(rig.contexts.active, '/q');
+        expect(rig.source.locationReads, isEmpty);
+      },
+    );
 
     test('the project the user left starts even without its rows', () async {
       rig = _Rig();
@@ -537,6 +540,27 @@ void main() {
       expect(rig.contexts.notice, ProjectContextNotice.soleContext);
       rig.contexts.clearNotice();
       expect(rig.contexts.notice, ProjectContextNotice.none);
+    });
+
+    test('a pin follows a conversation moved elsewhere (#677)', () async {
+      rig = _Rig();
+      await rig.open(
+        (s) => [s.row('one', directory: '/p'), s.row('two', directory: '/q')],
+      );
+      final one = rig.source.row('one', directory: '/p');
+      await rig.contexts.openContext('/p');
+      await rig.contexts.openContext('/q');
+      await settle();
+      expect(await rig.contexts.setPinned(one, pinned: true), isTrue);
+      rig.source.serve([
+        rig.source.row('one', directory: '/q'),
+        rig.source.row('two', directory: '/q'),
+      ]);
+      await rig.catalog.sessions.refresh();
+      await settle();
+      expect(rig.contexts.workspace.pins, {
+        '/q': {one.info.ref.storageKey},
+      });
     });
 
     test(

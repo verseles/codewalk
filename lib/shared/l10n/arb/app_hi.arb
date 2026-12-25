@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "यहाँ ले जाएँ…",
+  "sessionMoveTitle": "इस बातचीत को ले जाएँ?",
+  "sessionMoveBody": "यह {folder} में जारी रहेगी। कोई फ़ाइल नहीं ले जाई जाती, और खुला टर्मिनल पुराने फ़ोल्डर में रहता है।",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "ले जाएँ",
+  "sessionMoveChoose": "इस फ़ोल्डर का उपयोग करें",
+  "sessionMoveSame": "बातचीत पहले से इसी फ़ोल्डर में है।",
+  "sessionMoveProgress": "बातचीत ले जाई जा रही है…",
+  "sessionMoveDone": "बातचीत {folder} में ले जाई गई।",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "बातचीत या उसका कोई सब-एजेंट चल रहा है। उसके समाप्त होने के बाद ले जाएँ।",
+  "sessionMoveQueued": "सर्वर पर एक संदेश अभी प्रतीक्षा में है। उसके पहुँचने के बाद बातचीत ले जाएँ।",
+  "sessionMoveMoving": "यह बातचीत पहले से ले जाई जा रही है।",
+  "sessionMoveUnsent": "इस डिवाइस का एक संदेश अभी पुष्ट नहीं हुआ है। बातचीत ले जाने से पहले उसे फिर से जाँचें।",
+  "sessionMoveUnchecked": "यह जाँचा नहीं जा सका कि बातचीत ले जाई जा सकती है या नहीं। कुछ नहीं बदला।",
+  "sessionMoveRefused": "सर्वर इस फ़ोल्डर का उपयोग नहीं कर सकता। बातचीत नहीं ले जाई गई।",
+  "sessionMoveNotYet": "सर्वर ने अनुरोध स्वीकार किया, पर अभी लागू नहीं किया है।",
+  "sessionMoveUnconfirmed": "पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले बातचीत का फ़ोल्डर जाँचें।",
   "sessionsActionFork": "यहाँ से फ़ोर्क करें",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

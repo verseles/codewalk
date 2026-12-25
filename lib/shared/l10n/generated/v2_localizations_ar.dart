@@ -1743,6 +1743,64 @@ class V2LocalizationsAr extends V2Localizations {
   String get sessionsActionRename => 'إعادة تسمية';
 
   @override
+  String get sessionMoveAction => 'نقل إلى…';
+
+  @override
+  String get sessionMoveTitle => 'هل تريد نقل هذه المحادثة؟';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'ستستمر في $folder. لا تُنقل أي ملفات، وتبقى الطرفية المفتوحة في المجلد القديم.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'نقل';
+
+  @override
+  String get sessionMoveChoose => 'استخدام هذا المجلد';
+
+  @override
+  String get sessionMoveSame => 'المحادثة موجودة بالفعل في هذا المجلد.';
+
+  @override
+  String get sessionMoveProgress => 'جارٍ نقل المحادثة…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'نُقلت المحادثة إلى $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'المحادثة أو أحد وكلائها الفرعيين قيد التشغيل. انتظر حتى ينتهي ثم انقلها.';
+
+  @override
+  String get sessionMoveQueued =>
+      'لا تزال هناك رسالة تنتظر على الخادم. انقل المحادثة بعد تسليمها.';
+
+  @override
+  String get sessionMoveMoving => 'يجري نقل هذه المحادثة بالفعل.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'رسالة من هذا الجهاز لم تُؤكَّد بعد. تحقق منها مجددًا قبل نقل المحادثة.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'تعذّر التحقق من إمكانية نقل المحادثة. لم يتغير شيء.';
+
+  @override
+  String get sessionMoveRefused =>
+      'لا يمكن للخادم استخدام هذا المجلد. لم تُنقل المحادثة.';
+
+  @override
+  String get sessionMoveNotYet => 'قبل الخادم النقل لكنه لم يطبّقه بعد.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'تعذّر تأكيد النقل. تحقق من مجلد المحادثة قبل المحاولة مجددًا.';
+
+  @override
   String get sessionsActionFork => 'تفرع من هنا';
 
   @override

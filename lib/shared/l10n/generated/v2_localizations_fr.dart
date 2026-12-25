@@ -1783,6 +1783,66 @@ class V2LocalizationsFr extends V2Localizations {
   String get sessionsActionRename => 'Renommer';
 
   @override
+  String get sessionMoveAction => 'Déplacer vers…';
+
+  @override
+  String get sessionMoveTitle => 'Déplacer cette conversation ?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Elle continue dans $folder. Aucun fichier n’est déplacé, et un terminal ouvert reste dans l’ancien dossier.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Déplacer';
+
+  @override
+  String get sessionMoveChoose => 'Utiliser ce dossier';
+
+  @override
+  String get sessionMoveSame => 'La conversation est déjà dans ce dossier.';
+
+  @override
+  String get sessionMoveProgress => 'Déplacement de la conversation…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Conversation déplacée vers $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'La conversation ou l’un de ses sous-agents est en cours d’exécution. Attendez la fin, puis déplacez-la.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Un message attend encore sur le serveur. Déplacez la conversation une fois qu’il est remis.';
+
+  @override
+  String get sessionMoveMoving =>
+      'Cette conversation est déjà en cours de déplacement.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Un message de cet appareil n’est pas encore confirmé. Vérifiez-le à nouveau avant de déplacer la conversation.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Impossible de vérifier si la conversation peut être déplacée. Rien n’a été modifié.';
+
+  @override
+  String get sessionMoveRefused =>
+      'Le serveur ne peut pas utiliser ce dossier. La conversation n’a pas été déplacée.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'Le serveur a accepté le déplacement, mais ne l’a pas encore appliqué.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Impossible de confirmer le déplacement. Vérifiez le dossier de la conversation avant de réessayer.';
+
+  @override
   String get sessionsActionFork => 'Forker à partir d\'ici';
 
   @override

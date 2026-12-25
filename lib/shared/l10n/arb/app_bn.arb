@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "এখানে সরান…",
+  "sessionMoveTitle": "এই কথোপকথনটি সরাবেন?",
+  "sessionMoveBody": "এটি {folder}-এ চলবে। কোনো ফাইল সরানো হয় না, আর খোলা টার্মিনাল পুরোনো ফোল্ডারেই থাকে।",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "সরান",
+  "sessionMoveChoose": "এই ফোল্ডার ব্যবহার করুন",
+  "sessionMoveSame": "কথোপকথনটি ইতিমধ্যে এই ফোল্ডারে আছে।",
+  "sessionMoveProgress": "কথোপকথন সরানো হচ্ছে…",
+  "sessionMoveDone": "কথোপকথন {folder}-এ সরানো হয়েছে।",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "কথোপকথন বা এর কোনো সাব-এজেন্ট চলছে। শেষ হলে তারপর সরান।",
+  "sessionMoveQueued": "সার্ভারে একটি বার্তা এখনও অপেক্ষায় আছে। সেটি পৌঁছানোর পর কথোপকথন সরান।",
+  "sessionMoveMoving": "এই কথোপকথনটি ইতিমধ্যে সরানো হচ্ছে।",
+  "sessionMoveUnsent": "এই ডিভাইসের একটি বার্তা এখনও নিশ্চিত হয়নি। কথোপকথন সরানোর আগে সেটি আবার যাচাই করুন।",
+  "sessionMoveUnchecked": "কথোপকথন সরানো যাবে কি না যাচাই করা যায়নি। কিছুই বদলায়নি।",
+  "sessionMoveRefused": "সার্ভার এই ফোল্ডার ব্যবহার করতে পারে না। কথোপকথন সরানো হয়নি।",
+  "sessionMoveNotYet": "সার্ভার অনুরোধ গ্রহণ করেছে, তবে এখনও প্রয়োগ করেনি।",
+  "sessionMoveUnconfirmed": "সরানো নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে কথোপকথনের ফোল্ডার দেখে নিন।",
   "sessionsActionFork": "এখান থেকে ফর্ক",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

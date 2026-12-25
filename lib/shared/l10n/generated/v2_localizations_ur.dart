@@ -1756,6 +1756,65 @@ class V2LocalizationsUr extends V2Localizations {
   String get sessionsActionRename => 'نام بدلیں';
 
   @override
+  String get sessionMoveAction => 'یہاں منتقل کریں…';
+
+  @override
+  String get sessionMoveTitle => 'یہ گفتگو منتقل کریں؟';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'یہ $folder میں جاری رہے گی۔ کوئی فائل منتقل نہیں ہوتی، اور کھلا ٹرمینل پرانے فولڈر میں رہتا ہے۔';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'منتقل کریں';
+
+  @override
+  String get sessionMoveChoose => 'یہ فولڈر استعمال کریں';
+
+  @override
+  String get sessionMoveSame => 'گفتگو پہلے ہی اس فولڈر میں ہے۔';
+
+  @override
+  String get sessionMoveProgress => 'گفتگو منتقل ہو رہی ہے…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'گفتگو $folder میں منتقل ہو گئی۔';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'گفتگو یا اس کا کوئی ذیلی ایجنٹ چل رہا ہے۔ ختم ہونے کے بعد منتقل کریں۔';
+
+  @override
+  String get sessionMoveQueued =>
+      'سرور پر ایک پیغام ابھی منتظر ہے۔ اس کے پہنچنے کے بعد گفتگو منتقل کریں۔';
+
+  @override
+  String get sessionMoveMoving => 'یہ گفتگو پہلے ہی منتقل ہو رہی ہے۔';
+
+  @override
+  String get sessionMoveUnsent =>
+      'اس آلے کا ایک پیغام ابھی تصدیق شدہ نہیں۔ گفتگو منتقل کرنے سے پہلے اسے دوبارہ چیک کریں۔';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'یہ چیک نہیں ہو سکا کہ گفتگو منتقل ہو سکتی ہے یا نہیں۔ کچھ نہیں بدلا۔';
+
+  @override
+  String get sessionMoveRefused =>
+      'سرور یہ فولڈر استعمال نہیں کر سکتا۔ گفتگو منتقل نہیں ہوئی۔';
+
+  @override
+  String get sessionMoveNotYet =>
+      'سرور نے منتقلی قبول کر لی مگر ابھی لاگو نہیں کی۔';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'منتقلی کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے گفتگو کا فولڈر دیکھ لیں۔';
+
+  @override
   String get sessionsActionFork => 'یہاں سے کاپی';
 
   @override

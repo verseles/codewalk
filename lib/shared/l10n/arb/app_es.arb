@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Mover a…",
+  "sessionMoveTitle": "¿Mover esta conversación?",
+  "sessionMoveBody": "Continúa en {folder}. No se mueve ningún archivo y un terminal abierto se queda en la carpeta anterior.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Mover",
+  "sessionMoveChoose": "Usar esta carpeta",
+  "sessionMoveSame": "La conversación ya está en esta carpeta.",
+  "sessionMoveProgress": "Moviendo la conversación…",
+  "sessionMoveDone": "Conversación movida a {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "La conversación o uno de sus subagentes está en ejecución. Espera a que termine y luego muévela.",
+  "sessionMoveQueued": "Un mensaje aún espera en el servidor. Mueve la conversación cuando se haya entregado.",
+  "sessionMoveMoving": "Esta conversación ya se está moviendo.",
+  "sessionMoveUnsent": "Un mensaje de este dispositivo aún no está confirmado. Compruébalo de nuevo antes de mover la conversación.",
+  "sessionMoveUnchecked": "No se pudo comprobar si la conversación se puede mover. No se cambió nada.",
+  "sessionMoveRefused": "El servidor no puede usar esta carpeta. La conversación no se movió.",
+  "sessionMoveNotYet": "El servidor aceptó el cambio, pero aún no lo ha aplicado.",
+  "sessionMoveUnconfirmed": "No se pudo confirmar el cambio. Comprueba la carpeta de la conversación antes de volver a intentarlo.",
   "sessionsActionFork": "Bifurcar desde aquí",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

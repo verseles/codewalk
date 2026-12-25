@@ -114,6 +114,34 @@ final class SessionCreateResult {
   String toString() => 'SessionCreateResult($outcome, $session)';
 }
 
+/// Whether a conversation can change its folder now (#677).
+enum SessionMoveReadiness {
+  ready,
+
+  /// It or one of its sub-agents is running.
+  busy,
+
+  /// A message waits on the server.
+  queued,
+
+  /// An earlier move waits on the server.
+  moving,
+
+  /// The checks could not be read, which proves nothing.
+  unknown,
+}
+
+/// Moving a conversation to another project folder (#677). Its files stay
+/// where they are.
+abstract interface class SessionMoveSource {
+  /// Read right before a move, never kept.
+  Future<SessionMoveReadiness> readiness(SessionSummary row);
+
+  /// Asks once for the move to the absolute [directory]. The conversation's
+  /// own record tells whether it happened, not this answer.
+  Future<SessionActionOutcome> move(SessionSummary row, String directory);
+}
+
 /// The actions the platform can perform on the loaded session rows.
 ///
 /// The ownership of a session is not consulted: it is evidence, not
@@ -171,6 +199,10 @@ abstract interface class SessionActionSource {
   /// on request, which is when [actionCapabilities] has no
   /// [SessionTitleCapabilities.regenerate].
   SessionTitleSource? get titleSource;
+
+  /// Moves conversations between folders (#677); null when the harness cannot,
+  /// which is when [actionCapabilities] has no [SessionMoveCapabilities.move].
+  SessionMoveSource? get moveSource;
 
   void close();
 }

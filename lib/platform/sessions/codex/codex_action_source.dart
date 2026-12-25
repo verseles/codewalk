@@ -235,6 +235,9 @@ final class CodexActionSource
   @override
   SessionTitleSource get titleSource => this;
 
+  @override
+  SessionMoveSource? get moveSource => null;
+
   /// One sample of the thread, which costs quota and enters no history, and a
   /// rename with its answer.
   @override

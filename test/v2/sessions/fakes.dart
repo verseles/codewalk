@@ -85,6 +85,9 @@ class CatalogSource
   /// The rows of the whole-server answers so far.
   List<SessionSummary> get served => _served;
 
+  /// Changes what the project reads answer, as another client would.
+  void serve(List<SessionSummary> rows) => _served = rows;
+
   @override
   CatalogTask list(SessionQuery query) {
     if (autoContexts && query.project != null) {
@@ -463,6 +466,10 @@ final class FakeActionSource implements SessionActionSource {
       forked,
     );
   }
+
+  /// Who moves conversations for this harness; nobody unless a test says so.
+  @override
+  SessionMoveSource? moveSource;
 
   /// Who writes titles for this harness; nobody unless a test says so.
   @override

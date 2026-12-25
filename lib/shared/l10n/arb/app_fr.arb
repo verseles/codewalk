@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Déplacer vers…",
+  "sessionMoveTitle": "Déplacer cette conversation ?",
+  "sessionMoveBody": "Elle continue dans {folder}. Aucun fichier n’est déplacé, et un terminal ouvert reste dans l’ancien dossier.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Déplacer",
+  "sessionMoveChoose": "Utiliser ce dossier",
+  "sessionMoveSame": "La conversation est déjà dans ce dossier.",
+  "sessionMoveProgress": "Déplacement de la conversation…",
+  "sessionMoveDone": "Conversation déplacée vers {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "La conversation ou l’un de ses sous-agents est en cours d’exécution. Attendez la fin, puis déplacez-la.",
+  "sessionMoveQueued": "Un message attend encore sur le serveur. Déplacez la conversation une fois qu’il est remis.",
+  "sessionMoveMoving": "Cette conversation est déjà en cours de déplacement.",
+  "sessionMoveUnsent": "Un message de cet appareil n’est pas encore confirmé. Vérifiez-le à nouveau avant de déplacer la conversation.",
+  "sessionMoveUnchecked": "Impossible de vérifier si la conversation peut être déplacée. Rien n’a été modifié.",
+  "sessionMoveRefused": "Le serveur ne peut pas utiliser ce dossier. La conversation n’a pas été déplacée.",
+  "sessionMoveNotYet": "Le serveur a accepté le déplacement, mais ne l’a pas encore appliqué.",
+  "sessionMoveUnconfirmed": "Impossible de confirmer le déplacement. Vérifiez le dossier de la conversation avant de réessayer.",
   "sessionsActionFork": "Forker à partir d''ici",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

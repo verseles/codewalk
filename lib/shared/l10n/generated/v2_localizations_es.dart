@@ -1781,6 +1781,65 @@ class V2LocalizationsEs extends V2Localizations {
   String get sessionsActionRename => 'Renombrar';
 
   @override
+  String get sessionMoveAction => 'Mover a…';
+
+  @override
+  String get sessionMoveTitle => '¿Mover esta conversación?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Continúa en $folder. No se mueve ningún archivo y un terminal abierto se queda en la carpeta anterior.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Mover';
+
+  @override
+  String get sessionMoveChoose => 'Usar esta carpeta';
+
+  @override
+  String get sessionMoveSame => 'La conversación ya está en esta carpeta.';
+
+  @override
+  String get sessionMoveProgress => 'Moviendo la conversación…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Conversación movida a $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'La conversación o uno de sus subagentes está en ejecución. Espera a que termine y luego muévela.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Un mensaje aún espera en el servidor. Mueve la conversación cuando se haya entregado.';
+
+  @override
+  String get sessionMoveMoving => 'Esta conversación ya se está moviendo.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Un mensaje de este dispositivo aún no está confirmado. Compruébalo de nuevo antes de mover la conversación.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'No se pudo comprobar si la conversación se puede mover. No se cambió nada.';
+
+  @override
+  String get sessionMoveRefused =>
+      'El servidor no puede usar esta carpeta. La conversación no se movió.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'El servidor aceptó el cambio, pero aún no lo ha aplicado.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'No se pudo confirmar el cambio. Comprueba la carpeta de la conversación antes de volver a intentarlo.';
+
+  @override
   String get sessionsActionFork => 'Bifurcar desde aquí';
 
   @override

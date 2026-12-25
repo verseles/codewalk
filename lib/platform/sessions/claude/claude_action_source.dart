@@ -335,6 +335,9 @@ final class ClaudeActionSource implements SessionActionSource {
   SessionTitleSource? get titleSource => null;
 
   @override
+  SessionMoveSource? get moveSource => null;
+
+  @override
   void close() {
     if (_closed) return;
     _closed = true;

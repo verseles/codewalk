@@ -1768,6 +1768,65 @@ class V2LocalizationsRu extends V2Localizations {
   String get sessionsActionRename => 'Переименовать';
 
   @override
+  String get sessionMoveAction => 'Переместить в…';
+
+  @override
+  String get sessionMoveTitle => 'Переместить этот разговор?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Он продолжится в $folder. Файлы не перемещаются, а открытый терминал останется в старой папке.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Переместить';
+
+  @override
+  String get sessionMoveChoose => 'Использовать эту папку';
+
+  @override
+  String get sessionMoveSame => 'Разговор уже находится в этой папке.';
+
+  @override
+  String get sessionMoveProgress => 'Перемещение разговора…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Разговор перемещён в $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'Разговор или один из его субагентов выполняется. Дождитесь завершения и затем переместите его.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Сообщение ещё ожидает на сервере. Переместите разговор после его доставки.';
+
+  @override
+  String get sessionMoveMoving => 'Этот разговор уже перемещается.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Сообщение с этого устройства ещё не подтверждено. Проверьте его снова, прежде чем перемещать разговор.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Не удалось проверить, можно ли переместить разговор. Ничего не изменено.';
+
+  @override
+  String get sessionMoveRefused =>
+      'Сервер не может использовать эту папку. Разговор не перемещён.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'Сервер принял перемещение, но ещё не выполнил его.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Не удалось подтвердить перемещение. Проверьте папку разговора, прежде чем повторить попытку.';
+
+  @override
   String get sessionsActionFork => 'Форкнуть отсюда';
 
   @override

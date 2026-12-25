@@ -1776,6 +1776,65 @@ class V2LocalizationsPt extends V2Localizations {
   String get sessionsActionRename => 'Renomear';
 
   @override
+  String get sessionMoveAction => 'Mover para…';
+
+  @override
+  String get sessionMoveTitle => 'Mover esta conversa?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Ela continua em $folder. Nenhum arquivo é movido, e um terminal aberto fica na pasta antiga.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Mover';
+
+  @override
+  String get sessionMoveChoose => 'Usar esta pasta';
+
+  @override
+  String get sessionMoveSame => 'A conversa já está nesta pasta.';
+
+  @override
+  String get sessionMoveProgress => 'Movendo a conversa…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Conversa movida para $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'A conversa ou um dos subagentes dela está em execução. Espere terminar e depois mova.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Uma mensagem ainda espera no servidor. Mova a conversa depois que ela for entregue.';
+
+  @override
+  String get sessionMoveMoving => 'Esta conversa já está sendo movida.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Uma mensagem deste aparelho ainda não foi confirmada. Verifique-a de novo antes de mover a conversa.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Não foi possível verificar se a conversa pode ser movida. Nada foi alterado.';
+
+  @override
+  String get sessionMoveRefused =>
+      'O servidor não pode usar esta pasta. A conversa não foi movida.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'O servidor aceitou a mudança, mas ainda não a aplicou.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Não foi possível confirmar a mudança. Confira a pasta da conversa antes de tentar de novo.';
+
+  @override
   String get sessionsActionFork => 'Bifurcar a partir daqui';
 
   @override

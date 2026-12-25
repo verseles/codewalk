@@ -1679,6 +1679,60 @@ class V2LocalizationsJa extends V2Localizations {
   String get sessionsActionRename => '名前を変更';
 
   @override
+  String get sessionMoveAction => '移動先を選択…';
+
+  @override
+  String get sessionMoveTitle => 'この会話を移動しますか？';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return '会話は $folder で続きます。ファイルは移動されず、開いているターミナルは元のフォルダーに残ります。';
+  }
+
+  @override
+  String get sessionMoveConfirm => '移動';
+
+  @override
+  String get sessionMoveChoose => 'このフォルダーを使用';
+
+  @override
+  String get sessionMoveSame => '会話はすでにこのフォルダーにあります。';
+
+  @override
+  String get sessionMoveProgress => '会話を移動中…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return '会話を $folder に移動しました。';
+  }
+
+  @override
+  String get sessionMoveBusy => '会話またはそのサブエージェントが実行中です。終了してから移動してください。';
+
+  @override
+  String get sessionMoveQueued => 'サーバーで待機中のメッセージがあります。配信されてから会話を移動してください。';
+
+  @override
+  String get sessionMoveMoving => 'この会話はすでに移動中です。';
+
+  @override
+  String get sessionMoveUnsent =>
+      'この端末からのメッセージがまだ確認されていません。もう一度確認してから会話を移動してください。';
+
+  @override
+  String get sessionMoveUnchecked => '会話を移動できるか確認できませんでした。何も変更されていません。';
+
+  @override
+  String get sessionMoveRefused => 'サーバーはこのフォルダーを使用できません。会話は移動されませんでした。';
+
+  @override
+  String get sessionMoveNotYet => 'サーバーは移動を受け付けましたが、まだ適用していません。';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      '移動を確認できませんでした。再試行する前に会話のフォルダーを確認してください。';
+
+  @override
   String get sessionsActionFork => 'ここからフォーク';
 
   @override

@@ -1748,6 +1748,65 @@ class V2LocalizationsBn extends V2Localizations {
   String get sessionsActionRename => 'নাম বদলান';
 
   @override
+  String get sessionMoveAction => 'এখানে সরান…';
+
+  @override
+  String get sessionMoveTitle => 'এই কথোপকথনটি সরাবেন?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'এটি $folder-এ চলবে। কোনো ফাইল সরানো হয় না, আর খোলা টার্মিনাল পুরোনো ফোল্ডারেই থাকে।';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'সরান';
+
+  @override
+  String get sessionMoveChoose => 'এই ফোল্ডার ব্যবহার করুন';
+
+  @override
+  String get sessionMoveSame => 'কথোপকথনটি ইতিমধ্যে এই ফোল্ডারে আছে।';
+
+  @override
+  String get sessionMoveProgress => 'কথোপকথন সরানো হচ্ছে…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'কথোপকথন $folder-এ সরানো হয়েছে।';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'কথোপকথন বা এর কোনো সাব-এজেন্ট চলছে। শেষ হলে তারপর সরান।';
+
+  @override
+  String get sessionMoveQueued =>
+      'সার্ভারে একটি বার্তা এখনও অপেক্ষায় আছে। সেটি পৌঁছানোর পর কথোপকথন সরান।';
+
+  @override
+  String get sessionMoveMoving => 'এই কথোপকথনটি ইতিমধ্যে সরানো হচ্ছে।';
+
+  @override
+  String get sessionMoveUnsent =>
+      'এই ডিভাইসের একটি বার্তা এখনও নিশ্চিত হয়নি। কথোপকথন সরানোর আগে সেটি আবার যাচাই করুন।';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'কথোপকথন সরানো যাবে কি না যাচাই করা যায়নি। কিছুই বদলায়নি।';
+
+  @override
+  String get sessionMoveRefused =>
+      'সার্ভার এই ফোল্ডার ব্যবহার করতে পারে না। কথোপকথন সরানো হয়নি।';
+
+  @override
+  String get sessionMoveNotYet =>
+      'সার্ভার অনুরোধ গ্রহণ করেছে, তবে এখনও প্রয়োগ করেনি।';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'সরানো নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে কথোপকথনের ফোল্ডার দেখে নিন।';
+
+  @override
   String get sessionsActionFork => 'এখান থেকে ফর্ক';
 
   @override

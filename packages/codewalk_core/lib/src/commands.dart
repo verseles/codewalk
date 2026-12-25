@@ -33,6 +33,9 @@ enum MutationOperation {
   /// Marks the observed idle transition of a session as viewed.
   markViewed,
 
+  /// Changes the folder a session works in (#677).
+  move,
+
   /// Terminates a running harness-observed shell command.
   shellStop,
 

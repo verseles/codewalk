@@ -868,7 +868,8 @@ class SessionTabsController extends ChangeNotifier {
     // counting as opened.
     final stale = {
       for (final tab in tabs)
-        if (rowOf(tab.ref) case final row? when _snapshot(tab, row) != tab)
+        if (rowOf(tab.ref) case final row?
+            when !catalog.moves.outdated(row) && _snapshot(tab, row) != tab)
           tab.ref: _snapshot(tab, row),
     };
     if (stale.isNotEmpty) {
@@ -925,6 +926,9 @@ class SessionTabsController extends ChangeNotifier {
             // A read that proves the session archived ends its tab (#609).
             if (row.archivedAt != null) {
               unawaited(_remove({tab.ref}, keepWarm: true));
+            } else if (!catalog.moves.outdated(row) &&
+                _snapshot(tab, row).project != tab.project) {
+              unawaited(moved(row));
             }
           }
           _notify();
@@ -945,6 +949,20 @@ class SessionTabsController extends ChangeNotifier {
         },
       );
     }
+  }
+
+  /// The tab of a moved conversation takes the folder its [row] names (#677),
+  /// so closing the old project leaves it open.
+  Future<void> moved(SessionSummary row) async {
+    if (_disposed || !tabs.any((tab) => tab.ref == row.info.ref)) return;
+    await _store.update(
+      (state) => state.copyWith(
+        tabs: [
+          for (final tab in state.tabs)
+            tab.ref == row.info.ref ? _snapshot(tab, row) : tab,
+        ],
+      ),
+    );
   }
 
   /// [tab] with the title, project and update of its [row].
@@ -1084,7 +1102,7 @@ class SessionTabsController extends ChangeNotifier {
       if (rows == null || !catalog.contextRead(directory)) continue;
       for (final row in rows) {
         final ref = row.info.ref;
-        if (ref.host != host) continue;
+        if (ref.host != host || catalog.moves.outdated(row)) continue;
         candidates.putIfAbsent(
           ref,
           () => SessionTabCandidate(

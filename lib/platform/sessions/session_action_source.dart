@@ -98,6 +98,9 @@ final class _CreationActions implements SessionActionSource {
       _source.markViewed(row);
   @override
   SessionTitleSource? get titleSource => _source.titleSource;
+
+  @override
+  SessionMoveSource? get moveSource => _source.moveSource;
   @override
   void close() {
     _closed = true;
@@ -143,6 +146,9 @@ final class _NoSshActions implements SessionActionSource {
   Future<SessionActionOutcome> markViewed(SessionSummary row) async => _none;
   @override
   SessionTitleSource? get titleSource => null;
+
+  @override
+  SessionMoveSource? get moveSource => null;
   @override
   void close() {}
 }

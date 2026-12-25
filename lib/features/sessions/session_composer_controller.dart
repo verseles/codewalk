@@ -229,6 +229,7 @@ class SessionComposerController extends ChangeNotifier {
   /// Whether [entries] were read from the current outbox: until then a
   /// missing entry proves nothing.
   bool _ledgerRead = false;
+  bool get ledgerRead => _ledgerRead;
 
   /// The prompts of [_sentInGrace] the harness took but [state] does not
   /// show yet, as waiting prompts; the ones it shows, or that did not go,
@@ -280,8 +281,19 @@ class SessionComposerController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// The conversation's folder last told, to see it move (#677).
+  String? _folder;
+
   void _liveChanged() {
     _findCommandMessages();
+    final folder = live.projectDirectory;
+    if (folder != _folder) {
+      // It left the missing folder: the text stays, for the user to send.
+      if (_folder != null && notice == ComposerNotice.folderMissing) {
+        notice = ComposerNotice.none;
+      }
+      _folder = folder;
+    }
     final outbox = live.outbox;
     if (identical(outbox, _outbox)) {
       // The saved draft may just have been read.

@@ -1789,6 +1789,66 @@ class V2LocalizationsDe extends V2Localizations {
   String get sessionsActionRename => 'Umbenennen';
 
   @override
+  String get sessionMoveAction => 'Verschieben nach…';
+
+  @override
+  String get sessionMoveTitle => 'Diese Unterhaltung verschieben?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'Sie wird in $folder fortgesetzt. Es werden keine Dateien verschoben, und ein offenes Terminal bleibt im alten Ordner.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Verschieben';
+
+  @override
+  String get sessionMoveChoose => 'Diesen Ordner verwenden';
+
+  @override
+  String get sessionMoveSame =>
+      'Die Unterhaltung ist bereits in diesem Ordner.';
+
+  @override
+  String get sessionMoveProgress => 'Unterhaltung wird verschoben…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Unterhaltung nach $folder verschoben.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'Die Unterhaltung oder einer ihrer Sub-Agents läuft. Warte, bis alles fertig ist, und verschiebe sie dann.';
+
+  @override
+  String get sessionMoveQueued =>
+      'Eine Nachricht wartet noch auf dem Server. Verschiebe die Unterhaltung, nachdem sie zugestellt wurde.';
+
+  @override
+  String get sessionMoveMoving => 'Diese Unterhaltung wird bereits verschoben.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'Eine Nachricht von diesem Gerät ist noch nicht bestätigt. Prüfe sie erneut, bevor du die Unterhaltung verschiebst.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Es konnte nicht geprüft werden, ob die Unterhaltung verschoben werden kann. Nichts wurde geändert.';
+
+  @override
+  String get sessionMoveRefused =>
+      'Der Server kann diesen Ordner nicht verwenden. Die Unterhaltung wurde nicht verschoben.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'Der Server hat das Verschieben angenommen, aber noch nicht ausgeführt.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Das Verschieben konnte nicht bestätigt werden. Prüfe den Ordner der Unterhaltung, bevor du es erneut versuchst.';
+
+  @override
   String get sessionsActionFork => 'Von hier abzweigen';
 
   @override

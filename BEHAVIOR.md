@@ -334,7 +334,7 @@ description of this code.
 
 - **Given** the v2 session catalog shows a row
 - **When** the row's overflow control is opened, or the menu of its Recent row, which has no overflow control (long press, secondary click, Menu key, Shift+F10 or semantic action; #666)
-- **Then** it offers mark as viewed (only on a row the endpoint reports as unread), rename, suggest new title, fork from here and delete
+- **Then** it offers mark as viewed (only on a row the endpoint reports as unread), rename, suggest new title, fork from here, move to another folder (#677) and delete
 - **Then** an action the connected endpoint's own version does not define is disabled and shows the reason, and a command already running for that row disables its server actions; the control itself stays open for the mute entry (#701), and is disabled where there is none
 - **Then** rename and delete are left out where the harness has no such action, in the list, in Recent, in a tab's menu and in the title's, also while its server cannot be reached
 - **Then** the unread marker is the endpoint's own: the session went idle and that transition was not seen yet
@@ -350,6 +350,21 @@ description of this code.
 - **Then** a command whose answer was lost is reconciled by the next authoritative read of its session's project and never sent again, that session takes no other command until then (#666), and the list says that the command did not go through
 - **Then** a command that was refused or not sent also says that it did not go through in a message over the page, wherever the menu was opened
 - **Then** the unread marker follows the endpoint's own idle transitions: a session that finishes while the list is open is marked unread without a manual refresh
+
+### V2 moving a conversation to another folder (#677)
+
+- **Given** a primary conversation of a harness with `sessions.move` (OpenCode today; Codex, Claude Code and Antigravity show no control)
+- **When** the user chooses Move to… in its actions menu (its row, Recent, its tab or its title, wherever the other server actions show), or in the notice that its folder no longer exists
+- **Then** the project folder picker opens to choose a folder without opening it as a project, and the folder the conversation is in is refused there; then a confirmation names the new folder and says that no files are moved and that an open terminal stays in the old one
+- **Then** right before the request the conversation's record, the running sessions, its direct sub-agents and its server inbox are read again, and nothing is sent, with the reason told, while it or a direct sub-agent runs, a message or another move waits on the server, a message of its open view is being sent or not confirmed, or one of the reads fails (this device's own messages are looked at last, with nothing awaited before the request); an unconfirmed message of a conversation that is not open here is not looked for
+- **Then** one request asks for the move after the current work, so a turn that starts meanwhile is never cut; it is never sent again
+- **Then** it is said to have moved only when the conversation's own record names another folder, read for up to 15 seconds, or a minute while the server lists the move as waiting; after that an accepted move says that the server has not applied it yet, and one whose answer was lost says that it could not be confirmed
+- **Then** a refused folder and a conversation that no longer exists say so; a refused login or a rate limit only says that the action did not go through, and choosing another server meanwhile says nothing
+- **Then** rows read before the move never bring the old folder back to its tab, its pin or its open view, and closing the old project keeps its tab
+- **Then** the new folder opens as a project, shown only when the conversation is the one its old project shows; its pin goes along, its draft, attachments, mute, tab and icon stay with it, and Files and `@` use the new folder; with no room for another project the move stands and the limit is told
+- **Then** the notice of the missing folder clears, the text stays in the field and nothing is sent by itself
+- **Then** a pinned conversation moved by another client keeps its pin once the rows of another open project hold it and those of the old one do not
+- **Then** OpenCode 2.6.7 takes the sub-agents of the same folder along; 2.0.20 leaves them in the old one
 
 ### V2 session titles
 

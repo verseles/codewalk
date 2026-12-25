@@ -281,6 +281,35 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
     );
   });
 
+  /// Takes the pin of a moved conversation from [from] to [to] (#677) in one
+  /// write. Without a pin in [from] nothing changes; [to] must be open.
+  Future<ProjectStoreResult> movePin(
+    String profile,
+    String from,
+    String to,
+    String storageKey,
+  ) => _change(profile, (state) {
+    if (from == to || !state.isPinned(from, storageKey)) {
+      return ProjectStoreResult.unchanged;
+    }
+    if (!state.open.contains(to)) return ProjectStoreResult.notOpen;
+    final left = {...state.pins[from]!}..remove(storageKey);
+    final pins = Map.of(state.pins);
+    if (left.isEmpty) {
+      pins.remove(from);
+    } else {
+      pins[from] = left;
+    }
+    pins[to] = {...?pins[to], storageKey};
+    return ProjectWorkspace(
+      open: state.open,
+      active: state.active,
+      closed: state.closed,
+      pins: pins,
+      shown: state.shown,
+    );
+  });
+
   /// Saves what the session list shows.
   Future<ProjectStoreResult> setListPreferences(SessionListPreferences next) {
     if (next.query.length > maxQueryChars) {

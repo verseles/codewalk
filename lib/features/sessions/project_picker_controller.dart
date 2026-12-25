@@ -22,7 +22,15 @@ final class ProjectPickerEntry {
 }
 
 /// What the picker could not do, for the dialog to say.
-enum ProjectPickerFailure { none, search, browse, open }
+enum ProjectPickerFailure {
+  none,
+  search,
+  browse,
+  open,
+
+  /// The folder is the one the choice excludes.
+  excluded,
+}
 
 /// The project picker of one server: the known projects (open, closed and
 /// the server's own) ranked against the query, a bounded directory search
@@ -37,6 +45,8 @@ class ProjectPickerController extends ChangeNotifier {
     required this.contexts,
     this.debounce = const Duration(milliseconds: 250),
     this.maxResults = 50,
+    this.choose,
+    this.excluded,
   }) : _profile = catalog.selectedProfile?.id {
     catalog.addListener(_catalogChanged);
   }
@@ -45,6 +55,12 @@ class ProjectPickerController extends ChangeNotifier {
   final ProjectContextsController contexts;
   final Duration debounce;
   final int maxResults;
+
+  /// Takes the chosen folder instead of opening it as a project (#677).
+  final ValueChanged<String>? choose;
+
+  /// The folder [choose] cannot take: the one the conversation is in.
+  final String? excluded;
   final String? _profile;
 
   bool _disposed = false;
@@ -72,6 +88,9 @@ class ProjectPickerController extends ChangeNotifier {
   SessionCatalogRead<Object?>? _browseRead;
 
   bool _opening = false;
+
+  /// The folder just asked for is the excluded one.
+  bool _same = false;
 
   /// The server changed: the dialog closes.
   bool get dismissed => _dismissed;
@@ -253,7 +272,8 @@ class ProjectPickerController extends ChangeNotifier {
   /// The directory searches and browsing start from: the shown project, or
   /// the server's default location.
   Future<String?> _baseDirectory() {
-    final active = contexts.active;
+    // The shown project may be the missing folder a conversation leaves.
+    final active = choose == null ? contexts.active : null;
     if (active != null) return Future.value(active);
     return _base ??= () async {
       final source = catalog.directorySource;
@@ -338,6 +358,8 @@ class ProjectPickerController extends ChangeNotifier {
   /// Opens [entry]: an open project is shown, a closed or known one is
   /// reopened, and a found folder is first resolved by the server.
   Future<bool> open(ProjectPickerEntry entry) => switch (entry.source) {
+    // The server says whether a chosen folder still exists.
+    _ when choose != null => openPath(entry.directory),
     ProjectPickerSource.open => _run(
       () => contexts.activate(entry.directory),
       target: entry.directory,
@@ -359,7 +381,12 @@ class ProjectPickerController extends ChangeNotifier {
       if (source == null || !isAbsoluteServerPath(target)) return false;
       final location = await source.location(directory: target).result;
       if (_disposed || _dismissed) return false;
-      return contexts.openContext(location.canonicalDirectory);
+      final directory = location.canonicalDirectory;
+      final choose = this.choose;
+      if (choose == null) return contexts.openContext(directory);
+      if (directory == excluded) return _same = true;
+      choose(directory);
+      return true;
     }, target: target);
   }
 
@@ -374,12 +401,13 @@ class ProjectPickerController extends ChangeNotifier {
   }) async {
     if (_disposed || _dismissed || _opening) return false;
     _opening = true;
+    _same = false;
     _failure = ProjectPickerFailure.none;
     _notify();
     final submitted = _query;
     var done = false;
     try {
-      done = await action();
+      done = await action() && !_same;
     } on Object {
       done = false;
     } finally {
@@ -389,7 +417,9 @@ class ProjectPickerController extends ChangeNotifier {
       // A failure is only shown for the query that was submitted, with the
       // project it was for and the contexts' refusal, if any.
       if (!done && closes && _query == submitted) {
-        _failure = ProjectPickerFailure.open;
+        _failure = _same
+            ? ProjectPickerFailure.excluded
+            : ProjectPickerFailure.open;
         _failedPath = target;
         _refusal = contexts.notice;
       }

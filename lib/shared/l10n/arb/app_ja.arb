@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "移動先を選択…",
+  "sessionMoveTitle": "この会話を移動しますか？",
+  "sessionMoveBody": "会話は {folder} で続きます。ファイルは移動されず、開いているターミナルは元のフォルダーに残ります。",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "移動",
+  "sessionMoveChoose": "このフォルダーを使用",
+  "sessionMoveSame": "会話はすでにこのフォルダーにあります。",
+  "sessionMoveProgress": "会話を移動中…",
+  "sessionMoveDone": "会話を {folder} に移動しました。",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "会話またはそのサブエージェントが実行中です。終了してから移動してください。",
+  "sessionMoveQueued": "サーバーで待機中のメッセージがあります。配信されてから会話を移動してください。",
+  "sessionMoveMoving": "この会話はすでに移動中です。",
+  "sessionMoveUnsent": "この端末からのメッセージがまだ確認されていません。もう一度確認してから会話を移動してください。",
+  "sessionMoveUnchecked": "会話を移動できるか確認できませんでした。何も変更されていません。",
+  "sessionMoveRefused": "サーバーはこのフォルダーを使用できません。会話は移動されませんでした。",
+  "sessionMoveNotYet": "サーバーは移動を受け付けましたが、まだ適用していません。",
+  "sessionMoveUnconfirmed": "移動を確認できませんでした。再試行する前に会話のフォルダーを確認してください。",
   "sessionsActionFork": "ここからフォーク",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

@@ -145,6 +145,18 @@ abstract final class SessionActionCapabilities {
   static const keys = <String>[rename, delete, countChildren, deleteRunning];
 }
 
+/// Canonical capability key for moving a conversation to another project
+/// folder (v2-plan §6.7, #677). Apart from [SessionActionCapabilities], whose
+/// keys an adapter may declare as a whole.
+abstract final class SessionMoveCapabilities {
+  /// Changing the folder a conversation works in, also when that folder is
+  /// gone; its files stay where they are. Without it the action is not
+  /// offered.
+  static const move = 'sessions.move';
+
+  static const keys = <String>[move];
+}
+
 /// Canonical capability keys for the titles a harness writes for its
 /// sessions (v2-plan §6.7, #670).
 abstract final class SessionTitleCapabilities {

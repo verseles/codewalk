@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "یہاں منتقل کریں…",
+  "sessionMoveTitle": "یہ گفتگو منتقل کریں؟",
+  "sessionMoveBody": "یہ {folder} میں جاری رہے گی۔ کوئی فائل منتقل نہیں ہوتی، اور کھلا ٹرمینل پرانے فولڈر میں رہتا ہے۔",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "منتقل کریں",
+  "sessionMoveChoose": "یہ فولڈر استعمال کریں",
+  "sessionMoveSame": "گفتگو پہلے ہی اس فولڈر میں ہے۔",
+  "sessionMoveProgress": "گفتگو منتقل ہو رہی ہے…",
+  "sessionMoveDone": "گفتگو {folder} میں منتقل ہو گئی۔",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "گفتگو یا اس کا کوئی ذیلی ایجنٹ چل رہا ہے۔ ختم ہونے کے بعد منتقل کریں۔",
+  "sessionMoveQueued": "سرور پر ایک پیغام ابھی منتظر ہے۔ اس کے پہنچنے کے بعد گفتگو منتقل کریں۔",
+  "sessionMoveMoving": "یہ گفتگو پہلے ہی منتقل ہو رہی ہے۔",
+  "sessionMoveUnsent": "اس آلے کا ایک پیغام ابھی تصدیق شدہ نہیں۔ گفتگو منتقل کرنے سے پہلے اسے دوبارہ چیک کریں۔",
+  "sessionMoveUnchecked": "یہ چیک نہیں ہو سکا کہ گفتگو منتقل ہو سکتی ہے یا نہیں۔ کچھ نہیں بدلا۔",
+  "sessionMoveRefused": "سرور یہ فولڈر استعمال نہیں کر سکتا۔ گفتگو منتقل نہیں ہوئی۔",
+  "sessionMoveNotYet": "سرور نے منتقلی قبول کر لی مگر ابھی لاگو نہیں کی۔",
+  "sessionMoveUnconfirmed": "منتقلی کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے گفتگو کا فولڈر دیکھ لیں۔",
   "sessionsActionFork": "یہاں سے کاپی",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

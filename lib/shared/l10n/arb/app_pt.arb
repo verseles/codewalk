@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Mover para…",
+  "sessionMoveTitle": "Mover esta conversa?",
+  "sessionMoveBody": "Ela continua em {folder}. Nenhum arquivo é movido, e um terminal aberto fica na pasta antiga.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Mover",
+  "sessionMoveChoose": "Usar esta pasta",
+  "sessionMoveSame": "A conversa já está nesta pasta.",
+  "sessionMoveProgress": "Movendo a conversa…",
+  "sessionMoveDone": "Conversa movida para {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "A conversa ou um dos subagentes dela está em execução. Espere terminar e depois mova.",
+  "sessionMoveQueued": "Uma mensagem ainda espera no servidor. Mova a conversa depois que ela for entregue.",
+  "sessionMoveMoving": "Esta conversa já está sendo movida.",
+  "sessionMoveUnsent": "Uma mensagem deste aparelho ainda não foi confirmada. Verifique-a de novo antes de mover a conversa.",
+  "sessionMoveUnchecked": "Não foi possível verificar se a conversa pode ser movida. Nada foi alterado.",
+  "sessionMoveRefused": "O servidor não pode usar esta pasta. A conversa não foi movida.",
+  "sessionMoveNotYet": "O servidor aceitou a mudança, mas ainda não a aplicou.",
+  "sessionMoveUnconfirmed": "Não foi possível confirmar a mudança. Confira a pasta da conversa antes de tentar de novo.",
   "sessionsActionFork": "Bifurcar a partir daqui",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Sposta in…",
+  "sessionMoveTitle": "Spostare questa conversazione?",
+  "sessionMoveBody": "Continua in {folder}. Nessun file viene spostato e un terminale aperto resta nella vecchia cartella.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Sposta",
+  "sessionMoveChoose": "Usa questa cartella",
+  "sessionMoveSame": "La conversazione è già in questa cartella.",
+  "sessionMoveProgress": "Spostamento della conversazione…",
+  "sessionMoveDone": "Conversazione spostata in {folder}.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "La conversazione o uno dei suoi sub-agenti è in esecuzione. Attendi che finisca, poi spostala.",
+  "sessionMoveQueued": "Un messaggio è ancora in attesa sul server. Sposta la conversazione dopo la consegna.",
+  "sessionMoveMoving": "Questa conversazione è già in fase di spostamento.",
+  "sessionMoveUnsent": "Un messaggio di questo dispositivo non è ancora confermato. Ricontrollalo prima di spostare la conversazione.",
+  "sessionMoveUnchecked": "Impossibile verificare se la conversazione può essere spostata. Non è stato modificato nulla.",
+  "sessionMoveRefused": "Il server non può usare questa cartella. La conversazione non è stata spostata.",
+  "sessionMoveNotYet": "Il server ha accettato lo spostamento ma non lo ha ancora applicato.",
+  "sessionMoveUnconfirmed": "Impossibile confermare lo spostamento. Controlla la cartella della conversazione prima di riprovare.",
   "sessionsActionFork": "Fork da qui",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

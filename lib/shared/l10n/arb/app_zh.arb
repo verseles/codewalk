@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "移动到…",
+  "sessionMoveTitle": "移动此对话？",
+  "sessionMoveBody": "对话将在 {folder} 中继续。不会移动任何文件，已打开的终端仍留在原文件夹。",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "移动",
+  "sessionMoveChoose": "使用此文件夹",
+  "sessionMoveSame": "对话已在此文件夹中。",
+  "sessionMoveProgress": "正在移动对话…",
+  "sessionMoveDone": "对话已移动到 {folder}。",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "对话或其某个子代理正在运行。请等待其完成后再移动。",
+  "sessionMoveQueued": "服务器上仍有一条消息在等待。请在其送达后再移动对话。",
+  "sessionMoveMoving": "此对话已在移动中。",
+  "sessionMoveUnsent": "此设备的一条消息尚未确认。请先重新检查，再移动对话。",
+  "sessionMoveUnchecked": "无法检查对话是否可以移动。未做任何更改。",
+  "sessionMoveRefused": "服务器无法使用此文件夹。对话未移动。",
+  "sessionMoveNotYet": "服务器已接受移动，但尚未应用。",
+  "sessionMoveUnconfirmed": "无法确认移动。重试前请检查对话所在的文件夹。",
   "sessionsActionFork": "从此处分支",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

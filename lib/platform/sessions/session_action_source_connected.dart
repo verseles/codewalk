@@ -22,7 +22,7 @@ SessionActionSource createSessionActionSource(
 /// row belongs to the current authoritative read. The ownership of a session
 /// is evidence, not permission, and the OpenCode endpoint reports it as
 /// unknown, so it is never consulted here.
-final class _NativeSource implements SessionActionSource {
+final class _NativeSource implements SessionActionSource, SessionMoveSource {
   _NativeSource(
     EndpointProfile profile,
     EndpointCredential credential,
@@ -85,6 +85,7 @@ final class _NativeSource implements SessionActionSource {
     for (final key in [
       ...SessionActionCapabilities.keys,
       ...SessionTitleCapabilities.keys,
+      ...SessionMoveCapabilities.keys,
     ])
       key: Capability(
         support: const OpenValue.known(Support.native),
@@ -231,6 +232,46 @@ final class _NativeSource implements SessionActionSource {
 
   @override
   SessionTitleSource get titleSource => _titles;
+
+  @override
+  SessionMoveSource get moveSource => this;
+
+  @override
+  Future<SessionMoveReadiness> readiness(SessionSummary row) async =>
+      switch (await readOpenCodeMoveReadiness(_reader, row.info.ref)) {
+        OpenCodeMoveReadiness.ready => SessionMoveReadiness.ready,
+        OpenCodeMoveReadiness.busy => SessionMoveReadiness.busy,
+        OpenCodeMoveReadiness.queued => SessionMoveReadiness.queued,
+        OpenCodeMoveReadiness.moving => SessionMoveReadiness.moving,
+        OpenCodeMoveReadiness.unknown => SessionMoveReadiness.unknown,
+      };
+
+  @override
+  Future<SessionActionOutcome> move(
+    SessionSummary row,
+    String directory,
+  ) async {
+    final client = _client();
+    if (client == null) return SessionActionOutcome.unavailable;
+    try {
+      final attempt = await client.move(
+        session: row.info.ref,
+        id: mintCommandId(),
+        directory: directory,
+      );
+      final outcome = _outcome(attempt.receipt);
+      // A refused login or a rate limit says nothing about the folder.
+      return outcome == SessionActionOutcome.rejected &&
+              !const {
+                'InvalidRequestError',
+                'SessionNotFoundError',
+              }.contains(attempt.receipt.error?.rawType)
+          ? SessionActionOutcome.unavailable
+          : outcome;
+    } on ArgumentError {
+      return SessionActionOutcome.unavailable;
+    }
+  }
 
   @override
   Future<SessionActionOutcome> delete(SessionSummary row) async {

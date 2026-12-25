@@ -1757,6 +1757,65 @@ class V2LocalizationsHi extends V2Localizations {
   String get sessionsActionRename => 'नाम बदलें';
 
   @override
+  String get sessionMoveAction => 'यहाँ ले जाएँ…';
+
+  @override
+  String get sessionMoveTitle => 'इस बातचीत को ले जाएँ?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'यह $folder में जारी रहेगी। कोई फ़ाइल नहीं ले जाई जाती, और खुला टर्मिनल पुराने फ़ोल्डर में रहता है।';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'ले जाएँ';
+
+  @override
+  String get sessionMoveChoose => 'इस फ़ोल्डर का उपयोग करें';
+
+  @override
+  String get sessionMoveSame => 'बातचीत पहले से इसी फ़ोल्डर में है।';
+
+  @override
+  String get sessionMoveProgress => 'बातचीत ले जाई जा रही है…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'बातचीत $folder में ले जाई गई।';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'बातचीत या उसका कोई सब-एजेंट चल रहा है। उसके समाप्त होने के बाद ले जाएँ।';
+
+  @override
+  String get sessionMoveQueued =>
+      'सर्वर पर एक संदेश अभी प्रतीक्षा में है। उसके पहुँचने के बाद बातचीत ले जाएँ।';
+
+  @override
+  String get sessionMoveMoving => 'यह बातचीत पहले से ले जाई जा रही है।';
+
+  @override
+  String get sessionMoveUnsent =>
+      'इस डिवाइस का एक संदेश अभी पुष्ट नहीं हुआ है। बातचीत ले जाने से पहले उसे फिर से जाँचें।';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'यह जाँचा नहीं जा सका कि बातचीत ले जाई जा सकती है या नहीं। कुछ नहीं बदला।';
+
+  @override
+  String get sessionMoveRefused =>
+      'सर्वर इस फ़ोल्डर का उपयोग नहीं कर सकता। बातचीत नहीं ले जाई गई।';
+
+  @override
+  String get sessionMoveNotYet =>
+      'सर्वर ने अनुरोध स्वीकार किया, पर अभी लागू नहीं किया है।';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले बातचीत का फ़ोल्डर जाँचें।';
+
+  @override
   String get sessionsActionFork => 'यहाँ से फ़ोर्क करें';
 
   @override

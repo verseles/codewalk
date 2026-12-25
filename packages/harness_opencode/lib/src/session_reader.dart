@@ -17,6 +17,7 @@ import 'interaction_projection.dart';
 import 'model_catalog.dart';
 import 'plan_projection.dart';
 import 'revert_projection.dart';
+import 'session_move_readiness.dart' show openCodeInboxKinds;
 import 'session_projection.dart';
 import 'session_read_failure.dart';
 import 'session_rules.dart';
@@ -506,6 +507,18 @@ final class OpenCodeSessionReader {
   Future<Set<String>> readActiveSessions({RequestCancellation? cancellation}) {
     _checkOpen();
     return _read(_activePath, openCodeActiveSessions, cancellation);
+  }
+
+  /// The kinds of the items waiting in [session]'s inbox, oldest first.
+  Future<List<String>> readInboxKinds(SessionRef session) async {
+    _checkOpen();
+    if (session.harnessRef != harness) {
+      throw const OpenCodeSessionReadException(
+        OpenCodeSessionReadFailure.invalidScope,
+      );
+    }
+    final id = openCodeSessionId(session.nativeId);
+    return _read('api/session/$id/inbox', openCodeInboxKinds, null);
   }
 
   /// The sessions that wait for the user at one location, each with its

@@ -14,6 +14,7 @@ import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_title.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_contexts_controller.dart';
+import 'session_move.dart';
 import 'session_mute.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
@@ -30,6 +31,7 @@ enum SessionRowAction {
   rename,
   suggestTitle,
   fork,
+  move,
   delete,
   changeIcon,
   closeProject,
@@ -314,6 +316,24 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         label: _label(l10n.sessionsActionFork, reason),
         enabled: enabled,
       ),
+      if (row.info.lineage.parent == null &&
+          offersSessionMove(
+            widget.controller,
+            context.read<ProjectContextsController?>(),
+            row.info.ref,
+          ))
+        _ActionItem(
+          key: ValueKey('session-move-${row.info.ref.storageKey}'),
+          action: SessionRowAction.move,
+          icon: Symbols.drive_file_move,
+          label: _label(
+            l10n.sessionMoveAction,
+            widget.controller.moves.moving(row.info.ref)
+                ? l10n.sessionMoveMoving
+                : reason,
+          ),
+          enabled: enabled && !widget.controller.moves.moving(row.info.ref),
+        ),
       if (widget.controller.offersAction(SessionActionCapabilities.delete))
         _ActionItem(
           action: SessionRowAction.delete,
@@ -459,6 +479,15 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         }
       case SessionRowAction.fork:
         outcome = await controller.fork(row);
+      case SessionRowAction.move:
+        // It says how it ended by itself.
+        await moveSession(
+          context,
+          catalog: controller,
+          contexts: context.read<ProjectContextsController>(),
+          ref: row.info.ref,
+          from: row.info.project?.canonicalDirectory,
+        );
       case SessionRowAction.delete:
         final tabs = context.read<SessionTabsController?>();
         final contexts = context.read<ProjectContextsController?>();

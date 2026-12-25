@@ -16,6 +16,7 @@ import 'session_commands.dart';
 import 'session_context_refresh.dart';
 import 'session_kept.dart';
 import 'session_list_projection.dart';
+import 'session_move_actions.dart';
 import 'session_ownership.dart';
 import 'session_pages.dart';
 import 'session_title_actions.dart';
@@ -140,6 +141,14 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// The titles the harness writes for the listed sessions (#670).
   late final titles = SessionTitleActions(
     actions: _actionsApi,
+    notify: _notify,
+  );
+
+  /// Moves conversations to another folder (#677).
+  late final moves = SessionMoveActions(
+    actions: _actionsApi,
+    read: read,
+    ready: () => _ready(createSource: false),
     notify: _notify,
   );
 

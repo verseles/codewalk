@@ -1581,6 +1581,36 @@
   "@sessionsActionRename": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionMoveAction": "Verschieben nach…",
+  "sessionMoveTitle": "Diese Unterhaltung verschieben?",
+  "sessionMoveBody": "Sie wird in {folder} fortgesetzt. Es werden keine Dateien verschoben, und ein offenes Terminal bleibt im alten Ordner.",
+  "@sessionMoveBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveConfirm": "Verschieben",
+  "sessionMoveChoose": "Diesen Ordner verwenden",
+  "sessionMoveSame": "Die Unterhaltung ist bereits in diesem Ordner.",
+  "sessionMoveProgress": "Unterhaltung wird verschoben…",
+  "sessionMoveDone": "Unterhaltung nach {folder} verschoben.",
+  "@sessionMoveDone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionMoveBusy": "Die Unterhaltung oder einer ihrer Sub-Agents läuft. Warte, bis alles fertig ist, und verschiebe sie dann.",
+  "sessionMoveQueued": "Eine Nachricht wartet noch auf dem Server. Verschiebe die Unterhaltung, nachdem sie zugestellt wurde.",
+  "sessionMoveMoving": "Diese Unterhaltung wird bereits verschoben.",
+  "sessionMoveUnsent": "Eine Nachricht von diesem Gerät ist noch nicht bestätigt. Prüfe sie erneut, bevor du die Unterhaltung verschiebst.",
+  "sessionMoveUnchecked": "Es konnte nicht geprüft werden, ob die Unterhaltung verschoben werden kann. Nichts wurde geändert.",
+  "sessionMoveRefused": "Der Server kann diesen Ordner nicht verwenden. Die Unterhaltung wurde nicht verschoben.",
+  "sessionMoveNotYet": "Der Server hat das Verschieben angenommen, aber noch nicht ausgeführt.",
+  "sessionMoveUnconfirmed": "Das Verschieben konnte nicht bestätigt werden. Prüfe den Ordner der Unterhaltung, bevor du es erneut versuchst.",
   "sessionsActionFork": "Von hier abzweigen",
   "@sessionsActionFork": {
     "description": "V2 bounded read-only session catalog"

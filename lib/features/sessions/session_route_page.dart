@@ -284,7 +284,11 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
     }
     if (_live?.disposed ?? false) _live = null;
     final live = _live;
-    final row = catalog.findSession(_ref);
+    final listed = catalog.findSession(_ref);
+    // A row read before a move would put the old folder back (#677).
+    final row = listed == null || catalog.moves.outdated(listed)
+        ? null
+        : listed;
     // A kept view shows the newest row, a rename say, even while it stays
     // on screen.
     if (live != null && row != null && !identical(live.summary, row)) {

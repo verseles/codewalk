@@ -1756,6 +1756,65 @@ class V2LocalizationsEn extends V2Localizations {
   String get sessionsActionRename => 'Rename';
 
   @override
+  String get sessionMoveAction => 'Move to…';
+
+  @override
+  String get sessionMoveTitle => 'Move this conversation?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return 'It continues in $folder. No files are moved, and an open terminal stays in the old folder.';
+  }
+
+  @override
+  String get sessionMoveConfirm => 'Move';
+
+  @override
+  String get sessionMoveChoose => 'Use this folder';
+
+  @override
+  String get sessionMoveSame => 'The conversation is already in this folder.';
+
+  @override
+  String get sessionMoveProgress => 'Moving the conversation…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return 'Conversation moved to $folder.';
+  }
+
+  @override
+  String get sessionMoveBusy =>
+      'The conversation or one of its sub-agents is running. Wait for it to finish, then move it.';
+
+  @override
+  String get sessionMoveQueued =>
+      'A message is still waiting on the server. Move the conversation after it is delivered.';
+
+  @override
+  String get sessionMoveMoving => 'This conversation is already being moved.';
+
+  @override
+  String get sessionMoveUnsent =>
+      'A message from this device is not confirmed yet. Check it again before moving the conversation.';
+
+  @override
+  String get sessionMoveUnchecked =>
+      'Couldn’t check whether the conversation can move. Nothing was changed.';
+
+  @override
+  String get sessionMoveRefused =>
+      'The server can’t use this folder. The conversation was not moved.';
+
+  @override
+  String get sessionMoveNotYet =>
+      'The server accepted the move but hasn’t applied it yet.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      'Couldn’t confirm the move. Check the conversation’s folder before you try again.';
+
+  @override
   String get sessionsActionFork => 'Fork from here';
 
   @override

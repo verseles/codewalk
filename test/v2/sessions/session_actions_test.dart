@@ -856,6 +856,7 @@ void main() {
         unorderedEquals([
           ...SessionActionCapabilities.keys,
           ...SessionTitleCapabilities.keys,
+          ...SessionMoveCapabilities.keys,
         ]),
       );
       expect(source.titleSource, isA<SessionTitleRenewalSource>());

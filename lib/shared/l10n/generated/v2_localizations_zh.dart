@@ -1647,6 +1647,58 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsActionRename => '重命名';
 
   @override
+  String get sessionMoveAction => '移动到…';
+
+  @override
+  String get sessionMoveTitle => '移动此对话？';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return '对话将在 $folder 中继续。不会移动任何文件，已打开的终端仍留在原文件夹。';
+  }
+
+  @override
+  String get sessionMoveConfirm => '移动';
+
+  @override
+  String get sessionMoveChoose => '使用此文件夹';
+
+  @override
+  String get sessionMoveSame => '对话已在此文件夹中。';
+
+  @override
+  String get sessionMoveProgress => '正在移动对话…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return '对话已移动到 $folder。';
+  }
+
+  @override
+  String get sessionMoveBusy => '对话或其某个子代理正在运行。请等待其完成后再移动。';
+
+  @override
+  String get sessionMoveQueued => '服务器上仍有一条消息在等待。请在其送达后再移动对话。';
+
+  @override
+  String get sessionMoveMoving => '此对话已在移动中。';
+
+  @override
+  String get sessionMoveUnsent => '此设备的一条消息尚未确认。请先重新检查，再移动对话。';
+
+  @override
+  String get sessionMoveUnchecked => '无法检查对话是否可以移动。未做任何更改。';
+
+  @override
+  String get sessionMoveRefused => '服务器无法使用此文件夹。对话未移动。';
+
+  @override
+  String get sessionMoveNotYet => '服务器已接受移动，但尚未应用。';
+
+  @override
+  String get sessionMoveUnconfirmed => '无法确认移动。重试前请检查对话所在的文件夹。';
+
+  @override
   String get sessionsActionFork => '从此处分支';
 
   @override

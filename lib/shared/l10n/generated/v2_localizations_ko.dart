@@ -1684,6 +1684,60 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsActionRename => '이름 바꾸기';
 
   @override
+  String get sessionMoveAction => '이동…';
+
+  @override
+  String get sessionMoveTitle => '이 대화를 이동할까요?';
+
+  @override
+  String sessionMoveBody(String folder) {
+    return '대화는 $folder에서 계속됩니다. 파일은 이동되지 않으며, 열려 있는 터미널은 이전 폴더에 남습니다.';
+  }
+
+  @override
+  String get sessionMoveConfirm => '이동';
+
+  @override
+  String get sessionMoveChoose => '이 폴더 사용';
+
+  @override
+  String get sessionMoveSame => '대화가 이미 이 폴더에 있습니다.';
+
+  @override
+  String get sessionMoveProgress => '대화를 이동하는 중…';
+
+  @override
+  String sessionMoveDone(String folder) {
+    return '대화를 $folder(으)로 이동했습니다.';
+  }
+
+  @override
+  String get sessionMoveBusy => '대화 또는 하위 에이전트가 실행 중입니다. 끝난 후 이동하세요.';
+
+  @override
+  String get sessionMoveQueued => '서버에서 대기 중인 메시지가 있습니다. 전달된 후 대화를 이동하세요.';
+
+  @override
+  String get sessionMoveMoving => '이 대화는 이미 이동 중입니다.';
+
+  @override
+  String get sessionMoveUnsent =>
+      '이 기기에서 보낸 메시지가 아직 확인되지 않았습니다. 다시 확인한 후 대화를 이동하세요.';
+
+  @override
+  String get sessionMoveUnchecked => '대화를 이동할 수 있는지 확인하지 못했습니다. 변경된 내용은 없습니다.';
+
+  @override
+  String get sessionMoveRefused => '서버가 이 폴더를 사용할 수 없습니다. 대화가 이동되지 않았습니다.';
+
+  @override
+  String get sessionMoveNotYet => '서버가 이동을 수락했지만 아직 적용하지 않았습니다.';
+
+  @override
+  String get sessionMoveUnconfirmed =>
+      '이동을 확인하지 못했습니다. 다시 시도하기 전에 대화의 폴더를 확인하세요.';
+
+  @override
   String get sessionsActionFork => '여기서 분기';
 
   @override

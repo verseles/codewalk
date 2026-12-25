@@ -313,6 +313,27 @@ void main() {
       }
     });
 
+    test('leaving a missing folder clears its notice (#677)', () async {
+      final outbox = FakeOutbox()
+        ..submitState = SubmissionKind.rejected
+        ..submitReason = 'LocationNotFoundError';
+      await open(outbox);
+      final live = composer.live;
+      SessionSummary at(String folder) => SessionSummary(
+        info: SessionInfo(
+          ref: live.session,
+          title: 'One',
+          ownership: const OwnershipInfo.unknown(reason: 'not observed'),
+          project: ProjectRef(live.session.host, folder),
+        ),
+      );
+      live.updateSummary(at('/old'));
+      await composer.send('hi');
+      expect(composer.notice, ComposerNotice.folderMissing);
+      live.updateSummary(at('/new'));
+      expect(composer.notice, ComposerNotice.none);
+    });
+
     test('a check that ends rejected keeps the draft', () async {
       final outbox = FakeOutbox()
         ..submitState = SubmissionKind.uncertain
