@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.96.0 - 2026-12-25
+
+> 📣 Claude Code: see a project's MCP servers and turn them on or off from the app.
+
+### Claude Code
+
+- **MCP servers:** the project's menu now has "MCP servers" on Claude Code too, with each server's state and error. Turn one off or on, or try again one that failed. Claude Code keeps the choice for the project. Signing in to a server is still done in Claude Code itself.
+
 ## v2.95.0 - 2026-12-25
 
 > 📣 Claude Code: tap a command running in the background to see what it prints.
