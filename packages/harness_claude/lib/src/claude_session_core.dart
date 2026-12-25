@@ -1237,6 +1237,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     PermissionRequest request,
     InteractionResponse? response,
   ) {
+    final owner =
+        interaction(ref, InteractionId(request.requestId))?.owner ??
+        SessionOwner(ref);
     watch.requests.remove(request.requestId);
     watch.resolved.add(request.requestId);
     reduceEvent(
@@ -1245,14 +1248,15 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         meta: meta(ref, 'answer.elsewhere'),
         resolution: InteractionResolution(
           id: InteractionId(request.requestId),
-          owner: SessionOwner(ref),
+          owner: owner,
           kind: const OpenValue.known(InteractionResolutionKind.elsewhere),
           response: response,
           resolvedAt: now(),
         ),
       ),
     );
-    if (watch.requests.isEmpty) {
+    // A sub-agent's wait never was the conversation's own.
+    if (watch.requests.isEmpty && owner == SessionOwner(ref)) {
       reduceEvent(
         ref,
         ExecutionChanged(

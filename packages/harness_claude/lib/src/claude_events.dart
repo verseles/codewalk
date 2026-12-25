@@ -681,16 +681,27 @@ final class ClaudeEvents {
   ) {
     final id = frame.requestId;
     if (_requests.containsKey(id) || _resolved.contains(id)) return;
-    final toolOwner = _tools[frame.toolUseId]?.owner;
-    if (toolOwner != null) p = p.forOwner(toolOwner);
+    // Its tool names the sub-agent; the request itself does when the tool was
+    // not seen. Whatever its depth, it is answered in this conversation, so
+    // the event is this conversation's and only the request is the sub-agent's.
+    final asker =
+        _tools[frame.toolUseId]?.owner.session ??
+        switch (frame.agentId) {
+          final id? => _childSession(id),
+          null => session,
+        };
+    p = p.forOwner(SessionOwner(session));
     final request = claudeInteraction(
       frame,
-      p.owner,
+      asker == session ? p.owner : SessionOwner(asker, origin: session),
       plan: _plans[frame.toolUseId],
     );
     _requests[id] = request;
     events.add(InteractionOpened(meta: p.meta(), request: request));
-    events.add(p.execution(_waitingKind(p.owner)!));
+    // While a sub-agent waits, the conversation itself may go on.
+    if (_waitingKind(p.owner) case final kind? when asker == session) {
+      events.add(p.execution(kind));
+    }
   }
 
   void _resolve(
@@ -703,13 +714,13 @@ final class ClaudeEvents {
     if (!_resolved.add(id)) return;
     final request = _requests.remove(id);
     final owner = request?.owner;
-    if (owner is SessionOwner) p = p.forOwner(owner);
+    p = p.forOwner(SessionOwner(session));
     events.add(
       InteractionResolved(
         meta: p.meta(),
         resolution: InteractionResolution(
           id: InteractionId(id),
-          owner: p.owner,
+          owner: owner ?? p.owner,
           kind: OpenValue.known(
             cancelled
                 ? InteractionResolutionKind.cancelled
@@ -722,7 +733,7 @@ final class ClaudeEvents {
         ),
       ),
     );
-    if (request != null) {
+    if (request != null && owner == p.owner) {
       events.add(
         p.execution(
           _waitingKind(p.owner) ??

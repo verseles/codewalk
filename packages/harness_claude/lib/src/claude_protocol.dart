@@ -269,6 +269,10 @@ final class PermissionRequest extends ClaudeFrame {
   final String toolName;
   ClaudeJson get input => object(request['input']);
   String? get toolUseId => nonempty(request['tool_use_id']);
+
+  /// The sub-agent that asks, when it is not the conversation itself.
+  @override
+  String? get agentId => nonempty(request['agent_id']);
   bool get requiresUserInteraction =>
       request['requires_user_interaction'] == true;
   List<Object?> get permissionSuggestions =>

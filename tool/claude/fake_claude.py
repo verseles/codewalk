@@ -1111,6 +1111,8 @@ class FakeSession:
             self.run_file_tool(command_uuid, behavior)
         elif behavior in ("taskcreate", "taskupdate"):
             self.run_task_tool(command_uuid, behavior)
+        elif behavior == "subask":
+            self.run_subagent_permission(command_uuid)
         elif behavior == "background":
             self.run_background_task(command_uuid)
         elif behavior == "compact":
@@ -1220,6 +1222,68 @@ class FakeSession:
             is_error=False,
             tool_use_result=details,
         )
+        self.run_plain_text(command_uuid, status=True)
+
+    def run_subagent_permission(self, command_uuid: str) -> None:
+        """A sub-agent that asks before running a command."""
+        agent_id = uuid.uuid4().hex[:17]
+        parent = f"toolu_{uuid.uuid4().hex}"
+        tool_use_id = f"toolu_{uuid.uuid4().hex}"
+        request_id = new_id()
+        tool_input = {"command": "touch sub.txt", "description": "Make a file"}
+
+        def message(owner, name: str, use_id: str, content: dict) -> dict:
+            frame = {
+                "type": "assistant",
+                "message": {
+                    "id": f"msg_{uuid.uuid4().hex}",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": self.model,
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": use_id,
+                            "name": name,
+                            "input": content,
+                        }
+                    ],
+                    "usage": {"input_tokens": 1000, "output_tokens": 1},
+                },
+                "parent_tool_use_id": owner,
+            }
+            if owner is not None:
+                frame["agent_id"] = agent_id
+            return frame
+
+        self.begin_model_call()
+        task = {"description": "Make it", "prompt": "Make a file"}
+        self.emit_written(message(None, "Task", parent, task), timestamp=True)
+        self.emit_written(
+            message(parent, "Bash", tool_use_id, tool_input), timestamp=True
+        )
+        request_frame = {
+            "type": "control_request",
+            "request_id": request_id,
+            "request": {
+                "subtype": "can_use_tool",
+                "tool_name": "Bash",
+                "display_name": "Bash",
+                "input": tool_input,
+                "tool_use_id": tool_use_id,
+                "description": tool_input["description"],
+                "agent_id": agent_id,
+            },
+        }
+        self.emit_control(request_frame)
+        self.open_permissions[request_id] = request_frame
+        outcome = self.wait_for_answer(request_id)
+        self.open_permissions.pop(request_id, None)
+        envelope = outcome.get("response", {}) if isinstance(outcome, dict) else {}
+        allowed = (envelope.get("response") or {}).get("behavior") == "allow"
+        if allowed:
+            Path(self.cwd, "sub.txt").touch()
+        self.emit_user_tool_result(parent, "Done", is_error=not allowed)
         self.run_plain_text(command_uuid, status=True)
 
     def run_background_task(self, command_uuid: str) -> None:

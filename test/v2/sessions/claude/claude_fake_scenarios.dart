@@ -418,6 +418,33 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test('a request of a sub-agent is answered in the conversation, by hand '
+        'or by Allow all (#715)', () async {
+      final h = await env();
+      final (ref, handle) = await create(h);
+      final made = File('${target.project}/sub.txt');
+      await send(handle, 'SCRIPT:subask');
+      final request = await waitPermission(handle);
+      final owner = request.owner as SessionOwner;
+      expect(owner.session, isNot(ref));
+      expect(owner.origin, ref);
+      expect(handle.canReply(request), isTrue);
+      await handle.reply(
+        request: request,
+        response: ApprovalResponse('allow'),
+        id: mintCommandId(),
+      );
+      await waitAnswer(handle);
+      expect(made.existsSync(), isTrue);
+      expect(handle.current.state!.interactions, isEmpty);
+
+      made.deleteSync();
+      h.mode.mode = PermissionMode.allowAll;
+      await send(handle, 'SCRIPT:subask');
+      await waitAnswer(handle, count: 2);
+      expect(made.existsSync(), isTrue);
+    });
+
     test('initialize catalog is saved under the probed version for the next '
         'draft', () async {
       target.environment['FAKE_CLAUDE_INIT_VERSION'] = '9.9.9';

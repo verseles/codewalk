@@ -697,7 +697,7 @@ final class ClaudeSlot {
   bool canReply(SessionRef ref, InteractionRequest request) =>
       _mutable(ref) &&
       sessions.isAttached(ref) &&
-      request.owner == SessionOwner(ref) &&
+      // A sub-agent's request is answered here too, on the same run (#715).
       sessions.interaction(ref, request.id)?.identityKey ==
           request.identityKey &&
       !replyState(ref, request.id).busy;
