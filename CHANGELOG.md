@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.86.0 - 2026-12-25
+
+> 📣 Your last message stays in sight at the top of the conversation while you read a long answer.
+
+### Conversation
+
+- **Last message at the top:** when the last message you sent is off the screen, it shows on one line at the top. Tap it to go back to it.
+
 ## v2.85.1 - 2026-12-25
 
 > 📣 Small fixes for adding servers over SSH and for the model shown in new Claude Code conversations.
