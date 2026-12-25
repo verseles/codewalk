@@ -246,10 +246,38 @@
     {
       "at": "2026-12-25T16:22:52Z",
       "text": "#731 CI green; landing v2.86.0 (log /tmp/opencode/land-2.86.0.log). CI queue mcp:722 trava:648 s720:720 (/tmp/opencode/redo-mcp.out), balao:721 (/tmp/opencode/redo-balao.out). #648 r1 done (Opus, Sonnet, Helium, Neon approve; umask in BEHAVIOR, test waits), Haiku pending. #720 written with 3 tests in lane s720, notes/close/check 2.90.0 written, review dispatched. Stack: topo, balao, mcp, trava, s720."
+    },
+    {
+      "at": "2026-12-25T16:28:21Z",
+      "text": "v2.86.0 released (#731 closed). #720 r1 judged (~/cw/reviews/s720/r1.md), fixed and amended; Haiku and Neon pending. #723+#657: packages done and UI left, wip commit in lane s723, plan in ~/cw/plans/723-desenho.md. CI: balao:721 (/tmp/opencode/redo-balao.out), queue mcp:722 trava:648 s720:720 (/tmp/opencode/redo-mcp.out). #648 r1 complete with Haiku: approve."
+    },
+    {
+      "at": "2026-12-25T16:28:47Z",
+      "text": "#723+#657: l10n keys and package imports done and backed up in lane s723; UI, fake CLI, docs and tests left, listed in ~/cw/plans/723-desenho.md."
+    },
+    {
+      "at": "2026-12-25T16:31:31Z",
+      "text": "#723+#657 UI written in lane s723 (wip backed up). #720 Neon report unread: /tmp/opencode/helper-out/native/ses_d51fcba86ffe6LwkUTy7d2qKWR/18ae7b995592.md; Haiku pending."
+    },
+    {
+      "at": "2026-12-25T16:33:15Z",
+      "text": "#720 Neon judged and fixed, lane s720 amended (tests rerun); Haiku pending. #723+#657 UI in lane s723: 98 plan/permission/projection tests pass."
+    },
+    {
+      "at": "2026-12-25T16:33:22Z",
+      "text": "#721 CI green (run 51810510234, b47537016); check-2.87.0.md filled; landing v2.87.0 in background, log /tmp/opencode/land-2.87.0.log."
+    },
+    {
+      "at": "2026-12-25T16:33:30Z",
+      "text": "Lane s723 rebased onto the fixed lane-s720 and backed up. v2.87.0 landing in background."
+    },
+    {
+      "at": "2026-12-25T16:33:43Z",
+      "text": "s723: fake CLI applies setMode on plan approval, backed up. Next there: tests, docs, notes 2.91.0, review (~/cw/plans/723-desenho.md). v2.87.0 landing: log /tmp/opencode/land-2.87.0.log."
     }
   ],
-  "generation": 18,
-  "next_action": "After v2.86.0: fill check-2.87.0 and land balao 721 when its CI is green, then mcp 2.88.0 '722 656', trava 2.89.0 648, s720 2.90.0 720; cwpublish after the batch. Next stage S6 #723 + #657 in a new lane on lane-s720.",
+  "generation": 26,
+  "next_action": "Check /tmp/opencode/land-2.87.0.log. In lane s723 write tests (claude_sessions_test near 'tool-plan'; session_plan_card_test; plan row), docs, notes 2.91.0, close-723, close-657, check, five reviewers. Judge #720 Haiku. When /tmp/opencode/redo-mcp.out is green land mcp 2.88.0 '722 656', trava 2.89.0 '648', s720 2.90.0 '720', then cwpublish.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -263,6 +291,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T16:22:52Z",
+  "updated_at": "2026-12-25T16:33:50Z",
   "validations": []
 }
