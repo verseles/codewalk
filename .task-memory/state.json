@@ -1169,9 +1169,13 @@
     {
       "at": "2026-12-25T13:14:24Z",
       "text": "All six late reviews judged. ajustes dd962040c. CI 715 failed only on flaky test 'wake re-attaches' (fails on main under load too; fixed in ajustes): cwredo reruns run 51786239234 into /tmp/opencode/redo715.out; cwauto2 lands 2.83.0, 2.84.0, 2.85.0 in order. Then cwci ajustes 709 and CWBUMP=patch cwland for 2.85.1."
+    },
+    {
+      "at": "2026-12-25T14:14:05Z",
+      "text": "v2.83.0 (#715) and v2.84.0 (#719) tagged, issues closed. CI of ajustes green (dd962040c). A background script lands 2.85.1 with CWBUMP=patch once tag v2.85.0 exists (cwauto2 sh_2ad56a2b3001u3WuUmfbN6rAzT lands 2.85.0). Then: cwpublish, delete check/* branches, report S46."
     }
   ],
-  "generation": 266,
+  "generation": 267,
   "next_action": "Judge Haiku A (ses_d52bd8620ffeNrgxQsJNIwT8vj); start cwauto2 2.84.0:livre:719 2.85.0:filhos:713 once v2.83.0 is tagged; cwci ajustes 709; land 2.85.1; cwpublish; delete check/* branches; report S46 with ~/cw/plans/opcoes-705-714.md, passagem.md, #722-#730, ROADMAP lines.",
   "pending_operation": null,
   "queued_followups": [],
@@ -1203,7 +1207,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T13:14:24Z",
+  "updated_at": "2026-12-25T14:14:05Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
