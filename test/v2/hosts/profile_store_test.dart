@@ -133,6 +133,47 @@ void main() {
     },
   );
 
+  test(
+    'a backend that files nothing by profile forgets every origin too (#712)',
+    () async {
+      final other = profile('endpoint_other');
+      await store.save(other, 'other-secret');
+      var moving = profile('endpoint_moves');
+      await store.save(moving, 'first-secret');
+      Future<void> move(String url) async {
+        moving = await store.updateProfile(
+          moving,
+          label: 'Moved',
+          endpoint: Uri.parse(url),
+        );
+      }
+
+      await move('http://127.0.0.1:4097/proxy/');
+      await store.replaceCredential(
+        moving,
+        EndpointCredential(
+          kind: EndpointAuthKind.password,
+          secret: 'second-secret',
+        ),
+        expected: null,
+      );
+      await move('http://127.0.0.1:4097/other/');
+      await move('https://example.test/');
+      expect(secrets.values.values, hasLength(3));
+      // A damaged entry does not hold the removal.
+      final key = EndpointProfileStore.itemKey(moving.id);
+      final item = jsonDecode(backend.values[key]! as String) as Map;
+      (item['formerOrigins'] as List).insertAll(0, ['', 'http://[', 'abc', 7]);
+      backend.values[key] = jsonEncode(item);
+      // Interrupted after the server was hidden: the retry finishes it.
+      secrets.failRemove = true;
+      await expectLater(store.remove(moving), throwsStateError);
+      secrets.failRemove = false;
+      expect((await store.load()).single.id, other.id);
+      expect(secrets.values.values, ['other-secret']);
+    },
+  );
+
   test('the harness kind is stored and kept on edit and removal', () async {
     final original = EndpointProfile(
       id: 'endpoint_kind',

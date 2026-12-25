@@ -100,6 +100,26 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     );
   }
 
+  /// The origins this profile left behind, in its [raw] record: their
+  /// credentials are kept until the profile is removed (#712).
+  static List<String> _formerOrigins(Object? raw) => [
+    if ((jsonDecode(raw! as String) as Map)['formerOrigins']
+        case final List<Object?> origins)
+      ...origins.whereType<String>(),
+  ];
+
+  /// Null for a damaged entry, which names no credential and must not hold
+  /// the removal, and with it the whole catalog.
+  static EndpointCredentialScope? _formerScope(String origin, String id) {
+    final uri = Uri.tryParse(origin);
+    if (uri == null) return null;
+    try {
+      return EndpointCredentialScope(endpoint: uri, profileId: id);
+    } on ArgumentError {
+      return null;
+    }
+  }
+
   @override
   Future<List<EndpointProfile>> load() => _run(() async {
     await _finishCreation();
@@ -141,6 +161,10 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     patch['label'] = next.label;
     patch['url'] = next.endpoint.toString();
     patch['bindingRevision'] = next.bindingRevision;
+    final left = _scope(stored).origin;
+    if (left != _scope(next).origin) {
+      patch['formerOrigins'] = {..._formerOrigins(raw), '$left'}.toList();
+    }
     final payload = jsonEncode(patch);
     if (payload.length > 8192) {
       throw const FormatException('Profile is too large; data preserved.');
@@ -374,8 +398,9 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     if (!stored.sameBinding(profile)) {
       throw const FormatException('Profile changed.');
     }
+    final former = _formerOrigins(await metadata.read(_itemKey(stored.id)));
     // Persist explicit intent before hiding the row. A restart can retry only
-    // this known identity and origin, without scanning or guessing vault keys.
+    // this known identity and its origins, without scanning or guessing vault keys.
     await metadata.write(
       _removalKey,
       jsonEncode({
@@ -383,6 +408,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
         'label': stored.label,
         'url': stored.endpoint.toString(),
         'bindingRevision': stored.bindingRevision,
+        if (former.isNotEmpty) 'formerOrigins': former,
       }),
     );
     await _finishRemoval();
@@ -470,8 +496,14 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       _indexKey,
       index.where((id) => id != pending.id).toList(),
     );
-    for (final kind in EndpointCredentialKind.values) {
-      await credentials.remove(_scope(pending), kind);
+    for (final scope in [
+      _scope(pending),
+      for (final origin in _formerOrigins(raw))
+        ?_formerScope(origin, pending.id),
+    ]) {
+      for (final kind in EndpointCredentialKind.values) {
+        await credentials.remove(scope, kind);
+      }
     }
     await credentials.removeProfile(pending.id);
     await metadata.remove(_itemKey(pending.id));
