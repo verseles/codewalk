@@ -234,6 +234,37 @@ void main() {
     expect(rig.port.onScreen, isEmpty);
   });
 
+  testWidgets('a turn whose end only the activity tells notifies once (#729)', (
+    tester,
+  ) async {
+    final rig = await start(
+      tester,
+      rows: (rig) => [
+        rig.row('one', idleMinute: null),
+        rig.row('two', idleMinute: null),
+      ],
+    );
+    final (one, two) = (_ref('one'), _ref('two'));
+    await rig.activity(running: {one, two});
+    await rig.wait();
+    expect(rig.port.shown, isEmpty);
+    final ends = {
+      one: (at: DateTime.utc(2026, 2), outcome: SessionOutcome.succeeded),
+      two: (at: DateTime.utc(2026, 2), outcome: SessionOutcome.interrupted),
+    };
+    await rig.activity(ends: ends);
+    await rig.wait();
+    expect(rig.port.shown.single.kind, AttentionKind.finished);
+    await rig.activity(ends: ends);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+    await rig.activity(
+      ends: {one: (at: DateTime.utc(2026, 3), outcome: SessionOutcome.failed)},
+    );
+    await rig.wait();
+    expect(rig.port.shown.last.kind, AttentionKind.failed);
+  });
+
   testWidgets('a finished conversation waits for its sub-agents', (
     tester,
   ) async {

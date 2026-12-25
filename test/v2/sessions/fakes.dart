@@ -175,6 +175,7 @@ class CatalogSource
       waiting: activityAnswer.waiting,
       parents: activityAnswer.parents,
       asks: activityAnswer.asks,
+      ends: activityAnswer.ends,
     );
   }
 

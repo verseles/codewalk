@@ -19,6 +19,7 @@ export 'src/claude_mcp.dart';
 export 'src/claude_mutations.dart';
 export 'src/claude_probe.dart';
 export 'src/claude_protocol.dart';
+export 'src/claude_run_work.dart';
 export 'src/claude_runs.dart';
 export 'src/claude_scripts.dart';
 export 'src/claude_session_cut.dart' show ClaudeCut, ClaudeCutPoint;

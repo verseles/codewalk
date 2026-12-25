@@ -217,6 +217,7 @@ final class ClaudeCatalogSource
     }
     final ownership = <String, OwnershipInfo>{};
     final running = <SessionRef>{};
+    final own = <SessionRef>{};
     final ids = {
       for (final run in infos) run.sessionId,
       for (final agent in agents)
@@ -227,7 +228,10 @@ final class ClaudeCatalogSource
       final ownPids = claudeOwnPids(ref, infos);
       final external = claudeExternalOwner(ref, agents, ownPids);
       final live = claudeFindLiveRunInfo(ref, infos);
-      if (live != null) running.add(ref);
+      if (live != null) {
+        running.add(ref);
+        if (external == null) own.add(ref);
+      }
       if (external != null || live != null) {
         ownership[ref.nativeId] = claudeOwnership(
           now: readAt,
@@ -258,6 +262,7 @@ final class ClaudeCatalogSource
       },
       ownership: ownership,
       running: running,
+      own: own,
       runningKnown: runsKnown && agentsKnown,
       revision: revision,
     );
@@ -450,10 +455,42 @@ final class ClaudeCatalogSource
     try {
       final snapshot = await _load();
       if (_closed) return const SessionActivity();
+      final server = _server();
+      final work = await server.data.readWork(server.runs, _now);
+      if (_closed) return const SessionActivity();
+      SessionRef ref(String id) =>
+          SessionRef(harness.host, harness.harness, id);
+      final asking = {
+        for (final run in work?.values ?? const <ClaudeRunWork>[])
+          if (run.asks.isNotEmpty) ref(run.sessionId): run.asks.values,
+      };
       return SessionActivity(
-        running: snapshot.runningKnown ? snapshot.running : null,
+        // The process of a run stays up long after its turn: only its log
+        // tells that it works. Other processes tell it themselves.
+        running: !snapshot.runningKnown
+            ? null
+            : work == null
+            ? snapshot.running
+            : {
+                for (final session in snapshot.running)
+                  if (!snapshot.own.contains(session) ||
+                      (work[session.nativeId]?.busy ?? false))
+                    session,
+                for (final run in work.values)
+                  if (run.busy) ref(run.sessionId),
+              },
         directories: directories,
-        waiting: snapshot.runningKnown ? const <SessionRef>{} : null,
+        waiting: work == null ? null : asking.keys.toSet(),
+        asks: work == null
+            ? null
+            : {
+                for (final MapEntry(:key, :value) in asking.entries)
+                  key: [for (final kind in value) SessionAsk(kind)],
+              },
+        ends: {
+          for (final id in work?.keys ?? const <String>[])
+            ref(id): ?server.data.endOf(id),
+        },
       );
     } on Object {
       return const SessionActivity();
@@ -893,6 +930,7 @@ final class _ClaudeSnapshot {
     required this.transcriptFound,
     required this.ownership,
     required this.running,
+    required this.own,
     required this.runningKnown,
     required this.revision,
   });
@@ -902,6 +940,9 @@ final class _ClaudeSnapshot {
   final void Function(SessionSummary row, bool keepCreated) transcriptFound;
   final Map<String, OwnershipInfo> ownership;
   final Set<SessionRef> running;
+
+  /// Those of [running] whose process CodeWalk started.
+  final Set<SessionRef> own;
   final bool runningKnown;
   final int revision;
 

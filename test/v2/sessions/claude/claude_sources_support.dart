@@ -194,6 +194,7 @@ Map<String, String> scriptNamesOf(String command) {
     'state': claudeStateScript,
     'stop': claudeStopScript,
     'runs': claudeRunsScript,
+    'work': claudeRunWorkScript,
     'prune': claudePruneScript,
     'agents': claudeAgentsScript,
     'sessions': claudeSessionsScript,

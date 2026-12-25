@@ -15,6 +15,10 @@ final class SessionAsk {
   final String? directory;
 }
 
+/// The last turn of a session that the endpoint saw end, and how, for a harness
+/// whose rows do not tell it (#729).
+typedef SessionTurnEnd = ({DateTime at, SessionOutcome outcome});
+
 /// What one read observed about the sessions' activity on an endpoint.
 ///
 /// Each part is null when it was not observed: the read failed, the platform
@@ -26,6 +30,7 @@ final class SessionActivity {
     this.waiting,
     this.parents = const {},
     this.asks,
+    this.ends = const {},
   });
 
   /// The sessions the endpoint runs now.
@@ -43,6 +48,9 @@ final class SessionActivity {
   /// sub-agents' own included (#309). Null when they were not read, or the
   /// endpoint does not report them here.
   final Map<SessionRef, List<SessionAsk>>? asks;
+
+  /// The last end seen of the sessions whose rows say nothing of it.
+  final Map<SessionRef, SessionTurnEnd> ends;
 
   /// The parent of each sub-agent this read names, for a harness whose lists
   /// omit them (#685).
@@ -93,6 +101,7 @@ final class SessionActivity {
       ),
       parents: parents,
       asks: asks,
+      ends: ends,
     );
   }
 

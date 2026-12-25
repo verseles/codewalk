@@ -599,13 +599,14 @@ final class AttentionController extends ChangeNotifier {
               session: row.info.ref,
               directory: directory,
               title: row.info.title,
-              idleAt: row.view?.idleAt,
+              idleAt: activity.ends[row.info.ref]?.at ?? row.view?.idleAt,
               unread: switch (catalog.viewState(row)) {
+                _ when activity.ends.containsKey(row.info.ref) => true,
                 SessionViewState.unread => true,
                 SessionViewState.read => false,
                 SessionViewState.unknown => null,
               },
-              outcome: row.outcome,
+              outcome: activity.ends[row.info.ref]?.outcome ?? row.outcome,
               running: activity.running?.contains(row.info.ref),
             ),
     ];

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import '../../../shared/sessions/session_activity.dart';
 import '../../storage/metadata_store.dart';
 import 'claude_choices.dart';
 
@@ -59,6 +60,81 @@ final class ClaudeLiveData {
   /// The prompts taken back and not replaced yet (#724), kept while the app
   /// runs. Claude Code itself knows nothing of them.
   final cuts = <SessionRef, ClaudeCut>{};
+
+  /// What the live runs did when last read, by session (#729), and when.
+  Map<String, ClaudeRunWork> work = const {};
+  DateTime? workAt;
+
+  /// A conversation was closed since, or the last read failed: the next look is
+  /// not left for later, and what it sees is told.
+  bool workOwed = false;
+
+  /// The conversations closed with no turn under way since the last read: their
+  /// end was on the screen, so it is no news.
+  final seenEnded = <String>{};
+  final _ends = <String, (String, SessionTurnEnd?)>{};
+
+  /// The last turn of session [id] seen to end while its run lives, with the
+  /// time of the first read that saw it. What had ended before the first read
+  /// of all is no news.
+  SessionTurnEnd? endOf(String id) =>
+      work.containsKey(id) ? _ends[id]?.$2 : null;
+
+  Future<Map<String, ClaudeRunWork>?>? _reading;
+
+  /// Reads what the live runs do; null when the server did not tell. A read
+  /// under way may predate what the caller heard, so another follows it.
+  Future<Map<String, ClaudeRunWork>?> readWork(
+    ClaudeRuns runs,
+    DateTime Function() now,
+  ) async {
+    while (_reading != null) {
+      await _reading;
+    }
+    final reading = _reading = _readWork(runs, now);
+    try {
+      return await reading;
+    } finally {
+      _reading = null;
+    }
+  }
+
+  Future<Map<String, ClaudeRunWork>?> _readWork(
+    ClaudeRuns runs,
+    DateTime Function() now,
+  ) async {
+    final at = workAt;
+    workOwed = false;
+    final seen = Set.of(seenEnded);
+    final List<ClaudeRunWork> read;
+    try {
+      read = await readClaudeRunWork(runs);
+    } on Object {
+      workOwed = true;
+      return null;
+    }
+    for (final run in read) {
+      if (run.end case final end? when _ends[run.sessionId]?.$1 != end.id) {
+        _ends[run.sessionId] = (
+          end.id,
+          at == null || seen.contains(run.sessionId)
+              ? null
+              : (at: _after(run), outcome: end.outcome),
+        );
+      }
+    }
+    seenEnded.removeAll(seen);
+    workAt = now();
+    return work = {for (final run in read) run.sessionId: run};
+  }
+
+  /// Two ends within a second of the server's clock are still two.
+  DateTime _after(ClaudeRunWork run) {
+    final last = _ends[run.sessionId]?.$2?.at;
+    return last == null || run.grewAt.isAfter(last)
+        ? run.grewAt
+        : last.add(const Duration(milliseconds: 1));
+  }
 
   late final choices = ClaudeChoices(store: catalogStore, key: choicesKey);
 

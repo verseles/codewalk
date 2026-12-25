@@ -175,6 +175,7 @@ final class ClaudeSlot {
       );
     }
     _started = true;
+    _followWork();
     _subscriptions
       ..add(sessions.changed.listen(_changed))
       ..add(sessions.listChanges.listen(_listChanged))
@@ -456,8 +457,12 @@ final class ClaudeSlot {
   void release(ClaudeLiveHandle handle) {
     if (!handles.remove(handle)) return;
     final ref = handle.session;
+    final idle = view(ref).state?.execution?.kind.known == ExecutionKind.idle;
     sessions.unwatch(ref);
     if (!_watched.contains(ref)) {
+      // The list speaks for it from now on.
+      data.workOwed = true;
+      if (idle) data.seenEnded.add(ref.nativeId);
       _retries.remove(ref)?.cancel();
       _stops.remove(ref);
       _older.remove(ref);
@@ -712,6 +717,44 @@ final class ClaudeSlot {
     _feeds.add(feed);
     return feed;
   }
+
+  Timer? _workTimer;
+  var _workTold = '';
+
+  /// Follows the runs of the conversations that are not open (#729), which no
+  /// stream tells of: every 10 s while one works or waits, else once a minute.
+  void _followWork() {
+    _workTimer = Timer(const Duration(seconds: 10), () async {
+      if (closed) return;
+      if (_feeds.isNotEmpty && server.phase == ClaudeServerPhase.live) {
+        final open = {for (final ref in _watched) ref.nativeId};
+        final at = data.workAt;
+        final owed = data.workOwed;
+        if (at == null ||
+            owed ||
+            now().difference(at).abs() >= const Duration(minutes: 1) ||
+            data.work.values.any(
+              (run) => run.busy && !open.contains(run.sessionId),
+            )) {
+          await data.readWork(server.runs, now);
+          if (closed) return;
+        }
+        final seen = _workSeen();
+        if (!data.workOwed && (owed || seen != _workTold)) {
+          _workTold = seen;
+          _listChanged(ClaudeListChange.activity);
+        }
+      }
+      _followWork();
+    });
+  }
+
+  /// What a change of is worth telling. An open conversation counts too: once
+  /// it closes, the list speaks for it.
+  String _workSeen() => [
+    for (final MapEntry(key: id, value: run) in data.work.entries)
+      '$id ${run.busy} ${run.end?.id} ${run.asks.keys.join(',')}',
+  ].join('\n');
 
   void _listChanged(ClaudeListChange change) {
     for (final feed in _feeds) {
@@ -1005,6 +1048,7 @@ final class ClaudeSlot {
     _retries.clear();
     unawaited(terminals.close());
     _subagentTimer?.cancel();
+    _workTimer?.cancel();
     permissionModes?.removeListener(_policyChanged);
     for (final handle in handles) {
       handle.detach();

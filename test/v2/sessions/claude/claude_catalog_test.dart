@@ -945,13 +945,14 @@ void main() {
 
     final activity = await source.activity(directories: {'/recording/project'});
     expect(activity.running, isNotNull);
-    expect(activity.running, contains(claudeTestRef(taskSessionId)));
+    // Its process is up, with no turn under way (#729).
+    expect(activity.running, isNot(contains(claudeTestRef(taskSessionId))));
     expect(activity.running, contains(claudeTestRef(textSessionId)));
     expect(
       activity.running,
       isNot(contains(claudeTestRef(writeEditSessionId))),
     );
-    expect(activity.runs(own), isTrue);
+    expect(activity.runs(own), isFalse);
     expect(activity.runs(foreign), isTrue);
     expect(activity.runs(idleForeign), isFalse);
     expect(activity.waiting, isEmpty);

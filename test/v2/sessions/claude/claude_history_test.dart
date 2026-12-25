@@ -341,6 +341,7 @@ void main() {
             'locate',
             'read',
             'runs',
+            'work',
             'agents',
             'icons',
           }),

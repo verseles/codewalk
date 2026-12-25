@@ -14,6 +14,8 @@ import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
+import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_permission_reply.dart';
 import 'package:codewalk/shared/sessions/session_side_question.dart';
@@ -1593,6 +1595,80 @@ void defineFakeClaudeScenarios() {
         expect(visible, 1);
       },
     );
+
+    test('what a conversation that is not open waits for, and its end, are '
+        'told by the list (#729)', () async {
+      final h = await env();
+      h.mode.mode = PermissionMode.ask;
+      final (ref, handle) = await create(h);
+      final source = ClaudeCatalogSource(
+        claudeProfile,
+        claudeCredential,
+        servers: h.servers,
+        refreshInterval: Duration.zero,
+      );
+      addTearDown(source.close);
+      Future<SessionActivity> activity() =>
+          source.activity(directories: {target.project});
+
+      expect((await activity()).running, isNot(contains(ref)));
+      await send(handle, 'SCRIPT:sh');
+      Iterable<InteractionRequest> asks() =>
+          handle.current.state?.interactions ?? const [];
+      await until(() => asks().isNotEmpty, 'the request');
+      final waits = await activity();
+      expect(waits.running, contains(ref));
+      expect(waits.waiting, {ref});
+      expect(waits.asks![ref]!.single.kind, InteractionKind.permission);
+      expect(waits.ends, isEmpty);
+      await handle.reply(
+        request: asks().first,
+        response: ApprovalResponse('allow'),
+        id: mintCommandId(),
+      );
+      await waitAnswer(handle);
+      await waitSettled(handle);
+      final after = await activity();
+      expect(after.running, isNot(contains(ref)));
+      expect(after.waiting, isEmpty);
+      expect(after.ends[ref]?.outcome, SessionOutcome.succeeded);
+
+      // Closed while it works: what it asks for later is signalled, though no
+      // stream tells of it (one look every 10 s).
+      final changes = await h.directory.catalogChanges(
+        profile: claudeProfile,
+        credential: claudeCredential,
+      );
+      addTearDown(changes.close);
+      await send(handle, 'SCRIPT:sh');
+      handle.close();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await changes.signals
+          .firstWhere((signal) => signal is SessionActivityChanged)
+          .timeout(const Duration(seconds: 25));
+      expect((await activity()).waiting, {ref});
+    });
+
+    test('an end that was on the screen when the conversation closed is no '
+        'news (#729)', () async {
+      final h = await env();
+      final (ref, handle) = await create(h);
+      final source = ClaudeCatalogSource(
+        claudeProfile,
+        claudeCredential,
+        servers: h.servers,
+        refreshInterval: Duration.zero,
+      );
+      addTearDown(source.close);
+      Future<SessionActivity> activity() =>
+          source.activity(directories: {target.project});
+      await activity();
+      await send(handle, 'hello');
+      await waitAnswer(handle);
+      await waitSettled(handle);
+      handle.close();
+      expect((await activity()).ends, isEmpty);
+    });
 
     group('undo takes the message out of the conversation (#724)', () {
       List<String> said(SessionLiveHandle handle) {

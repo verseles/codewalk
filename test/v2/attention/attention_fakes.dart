@@ -276,6 +276,7 @@ final class AttentionRig {
     Map<SessionRef, List<SessionAsk>>? asks = const {},
     Set<String> directories = const {},
     Map<SessionRef, SessionRef> parents = const {},
+    Map<SessionRef, SessionTurnEnd> ends = const {},
   }) async {
     source.activityAnswer = SessionActivity(
       running: running,
@@ -283,6 +284,7 @@ final class AttentionRig {
       asks: asks,
       directories: directories,
       parents: parents,
+      ends: ends,
     );
     catalog.feed.emit(const SessionActivityChanged());
     await tester.pump(const Duration(milliseconds: 10));
