@@ -1025,10 +1025,46 @@
     {
       "at": "2026-12-25T10:11:53Z",
       "text": "Reviews of #709 (reviews/modelo) and #711 (reviews/reuso) dispatched to Opus low and Sonnet low only, on f480cd694 and the reuso commit. Haiku, Helium and Neon have no quota until 12:50 UTC: send them payload-claude.md / payload-gemini.md (already written) after that, before landing 2.78.0 and 2.79.0. cwland voz 2.74.0 is sh_2acaf3df6001GpQphOgsgXC7Pn."
+    },
+    {
+      "at": "2026-12-25T10:12:34Z",
+      "text": "v2.74.0 (#706) tagged on the remote (93387104); check that issue #706 closed. #710 fake Claude tests still running (sh_2acae6369001HgYcRgOTo9ZAdS, /tmp/opencode/a710.log); when green: amend lane anexos, then cwstack main gemini openrouter anexos modelo reuso and cwci anexos 710. Reviews running: #709 Opus ses_d5350929dffegQJqC68fY77Ifn, Sonnet ses_d53508e49ffeVJNXa4ssdajbTO; #711 Opus ses_d535089cefferqpGDaQUOMpGX4, Sonnet ses_d53508589ffeMSnTtRqs5FKDdq. cwpublish started after the tag."
+    },
+    {
+      "at": "2026-12-25T10:13:07Z",
+      "text": "v2.74.0 (#706) released, issue closed. #709 and #711 r1 of Opus and Sonnet judged, all accepted, listed in ~/cw/reviews/modelo/r1.md and ~/cw/reviews/reuso/r1.md, none fixed yet."
+    },
+    {
+      "at": "2026-12-25T10:13:50Z",
+      "text": "#711 r1 fixed with test, lane reuso cadde82bc. NOW: fix #709 in ~/cw/modelo per ~/cw/reviews/modelo/r1.md (7 items, none fixed); check /tmp/opencode/a710.log and amend lane anexos."
+    },
+    {
+      "at": "2026-12-25T10:18:19Z",
+      "text": "All lanes restacked on v2.74.0 and backed up on coolify: gemini c5aa412f2 (#707), openrouter 56320529f (#708), anexos 7d77be59d (#710, r2 fixed), modelo 5b4a1dec5 (#709, r1's 7 items fixed with tests), reuso d7067ee94 (#711, r1 fixed). CI started for 710, 709, 711; 707 runs on f6592c30d (differs by release files only)."
+    },
+    {
+      "at": "2026-12-25T10:20:25Z",
+      "text": "#709 r2: Opus found HIGH (bash 3.2 on macOS cannot parse case without '(' inside $( )), fixed with test. #712 done in lane segredo 7276e638a (notes v2.80.0, close-712), in review by Opus and Sonnet. CI restarted for 709, 711 and started for 712. Next lane: titulos (#716): title order custom/ai, summary records, FIRST prompt, then last prompt."
+    },
+    {
+      "at": "2026-12-25T10:26:52Z",
+      "text": "#712 r1 fixed (lane segredo 7682618fa, CI running). #716 in lane titulos 3e9fe54a4 (CI running, notes v2.81.0). #717 in lane escolha 2163ce838 (notes v2.82.0, close-717 written). #716+#717 reviewed together: ~/cw/reviews/escolha, Opus and Sonnet dispatched; Haiku, Helium, Neon after 12:50 UTC (payloads ready), also owed for 709, 711, 712."
+    },
+    {
+      "at": "2026-12-25T10:35:51Z",
+      "text": "#716 (titulos) and #717 (escolha) r1+r2 closed and fixed; CI restarted for both. #715 in lane pedidos (~/cw/pedidos), code done, uncommitted, on an OLD escolha: fix @override agentId, reply(response: ApprovalResponse('allow')) in its test, commit, cwstack lane-escolha pedidos; notes v2.83.0 and close-715 written; needs review. #719 design: app policy Allow all -> native bypassPermissions (launch flag --allow-dangerously-skip-permissions unless root; not in plan mode; keep the selected mode in the chip; sync at launch, before a send, on local policy change and on leaving plan; if it cannot leave bypass, do not send), app auto-approve stays as fallback."
+    },
+    {
+      "at": "2026-12-25T10:40:40Z",
+      "text": "#715 lane pedidos d9122c051 (notes v2.83.0) and #719 lane livre 68b6a5a9f (notes v2.84.0, ADR-073 amended) committed, backed up, in review together (~/cw/reviews/livre) by Opus and Sonnet; Haiku, Helium, Neon after 12:50 UTC. Local package tests running (/tmp/opencode/livre-pkg.log)."
+    },
+    {
+      "at": "2026-12-25T10:48:29Z",
+      "text": "#719 lane livre: r1 (Opus+Sonnet) all fixed with tests, r2 dispatched on baf57b158. cwqueue 1 running for 711 712 716 717 715 (sh_2accbf6480018r8cQIiUzF8Q8D); cwci 707, 709, 710 running apart. cwci now reruns a cancelled run of the same commit. #713 design in ~/cw/plans/713-desenho.md, lane filhos created (on old livre, no code). v2.73.0 Release failed by a Gradle network error; v2.74.0 contains it, not rerun."
     }
   ],
-  "generation": 230,
-  "next_action": "Confirm cwland voz 2.74.0 (tag on remote). Then: anexos test log /tmp/opencode/a710.log ok -> commit amend; cwstack main gemini openrouter anexos modelo reuso; cwci gemini 707 running (sh_2acae9aad001O6a8JioNOaL765, f6592c30d) -> check-2.75.0.md, cwland gemini 2.75.0 707; openrouter 2.76.0 708 (CI green 956fa3446); cwci anexos 710 -> 2.77.0; review and cwci modelo 709 -> 2.78.0; review and cwci reuso 711 -> 2.79.0. cwpublish after. Gemini/Haiku reviewers had no quota until 12:50 UTC: try, and record failures. Then #712, #713, #715 to #719; #705, #714 need the owner's choice. HB single-use, never recreate. Senior = claude-agent/opus#low. Report S46 owed.",
+  "generation": 239,
+  "next_action": "Judge the livre review, cwci pedidos 715, cwci livre 719. Land in order as CI turns green: gemini 2.75.0 707, openrouter 2.76.0 708, anexos 2.77.0 710, modelo 2.78.0 709, reuso 2.79.0 711, segredo 2.80.0 712, titulos 2.81.0 716, escolha 2.82.0 717, pedidos 2.83.0 715, livre 2.84.0 719. Then #713, #718. #705, #714 need the owner's choice. HB single-use. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1059,7 +1095,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T10:11:53Z",
+  "updated_at": "2026-12-25T10:48:29Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
