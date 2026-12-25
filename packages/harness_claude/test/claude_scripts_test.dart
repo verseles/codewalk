@@ -336,6 +336,84 @@ exit 0
         },
       );
 
+      for (final path in ['setsid', 'perl', 'systemd-run']) {
+        test('[${shell.name}] claude keeps the umask of the user through '
+            '$path (#648)', () async {
+          final temp = claudeTestTemp('cc-umask-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          final unit = path == 'systemd-run';
+          _writeExecutable(
+            File('${shim.path}/loginctl'),
+            '#!/bin/sh\nprintf "Linger=${unit ? 'yes' : 'no'}\\n"\n',
+          );
+          _writeExecutable(
+            File('${shim.path}/busctl'),
+            '#!/bin/sh\nprintf "b ${unit ? 'true' : 'false'}\\n"\n',
+          );
+          if (unit) {
+            final real = File('${shim.path}/real-systemd-run');
+            _writeFaithfulSystemdRun(real);
+            // A unit does not inherit the umask of who asked for it.
+            _writeExecutable(
+              File('${shim.path}/systemd-run'),
+              '#!/bin/sh\numask 027\nexec ${real.path} "\$@"\n',
+            );
+          }
+          var system = '/usr/bin:/bin';
+          if (path == 'perl') {
+            final bin = Directory('${temp.path}/system')..createSync();
+            Process.runSync('sh', [
+              '-c',
+              r'ln -s /usr/bin/* "$1"; rm "$1/setsid"',
+              'sh',
+              bin.path,
+            ]);
+            system = bin.path;
+          }
+          final harness = TestHarness.create(
+            shell,
+            extraEnv: {'PATH': '${shim.path}:$system'},
+          );
+          addTearDown(harness.dispose);
+          final runId = claudeUuid();
+          final session = claudeUuid();
+          final launched = await harness
+              .runs()
+              .shell
+              .run('umask 022\n$claudeLaunchScript', [
+                harness.claudePath,
+                session,
+                runId,
+                'session-id',
+                'default',
+                '',
+                '',
+                '',
+                harness.project.path,
+              ]);
+          expect(launched.exitCode, 0, reason: launched.stderrText);
+          final pid = (jsonDecode(launched.stdoutText) as Map)['pid'] as int;
+          addTearDown(() => Process.killPid(pid, ProcessSignal.sigkill));
+          // The pid is known a moment before the umask is set.
+          await waitFor(
+            () => File(
+              '/proc/$pid/status',
+            ).readAsStringSync().contains(RegExp(r'Umask:\s+0022')),
+            reason: 'umask of the user',
+          );
+          final kept = Directory('${harness.stateRoot}/$session/$runId');
+          final entries = kept.listSync(recursive: true);
+          expect(
+            entries.map((entry) => entry.path.split('/').last),
+            containsAll(['out.jsonl', 'in.jsonl', 'err.log', 'meta', 'in']),
+          );
+          for (final entry in [kept, ...entries]) {
+            expect(entry.statSync().mode & 0x3F, 0, reason: entry.path);
+          }
+        });
+      }
+
       test('[${shell.name}] systemd detach forwards env by name and keeps '
           'arguments literal', () async {
         final temp = claudeTestTemp('cc-shim-');

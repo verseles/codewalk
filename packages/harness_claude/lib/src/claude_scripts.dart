@@ -154,7 +154,12 @@ printf '}\n'
 /// permission mode, model (empty: none), effort (empty: none), agent (empty:
 /// none), project directory, and `skip` to run without permission prompts,
 /// which plan mode and root keep.
+///
+/// `claude` works in the user's project, so it runs with the umask this was
+/// called with (#648); what CodeWalk keeps stays private. A systemd unit has
+/// another umask, so the value travels as an argument.
 const claudeLaunchScript = r'''set -u
+mask=$(umask)
 umask 077
 if [ "$#" -lt 9 ]; then
   echo 'usage: launch claude session run flag mode model effort agent project' >&2
@@ -463,7 +468,7 @@ fi
 
 export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true
 export CLAUDE_CODE_ENABLE_TODO_TOOLS=1
-runner='p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; exec "$@" <&3 >>"$out" 2>>"$err"'
+runner='mask=$1; shift; p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; case "$mask" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "$mask" ;; esac; exec "$@" <&3 >>"$out" 2>>"$err"'
 pidfile="$rdir/.pid"
 
 detach=
@@ -521,7 +526,7 @@ launch_with_systemd() {
     fail_run 'systemd-run lacks --expand-environment=no; systemd 254 or newer is required'
   fi
   names=$(systemd_env_names || true)
-  set -- sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@"
+  set -- sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@"
   set -- sh -c "$runner" "$@"
   oldifs=$IFS
   set -f
@@ -541,12 +546,12 @@ if [ "$detach" = systemd ]; then
   launch_with_systemd "$@"
 elif [ "$detach" = setsid ]; then
   if command -v nohup >/dev/null 2>&1; then
-    setsid nohup sh -c "$runner" sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    setsid nohup sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
   else
-    setsid sh -c "$runner" sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    setsid sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
   fi
 else
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
 fi
 
 i=0
