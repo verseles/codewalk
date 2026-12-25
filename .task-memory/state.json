@@ -857,10 +857,90 @@
     {
       "at": "2026-12-25T03:04:43Z",
       "text": "Gemini helpers answer from mercury (READY). Review sessions for WORK ITEM codewalk-review-arvores: helperGemini-helium-xhigh ses_d54d7d65affeicLNao6IbcIG5M, helperGemini-4-neon-high ses_d54d7d2bfffezV41oAlbANQMzs (native subagent tool). The prompt must begin exactly 'ROLE: INDEPENDENT CODE REVIEW HELPER' then 'WORK ITEM: codewalk-review-arvores'."
+    },
+    {
+      "at": "2026-12-25T04:29:36Z",
+      "text": "#691 review round 1 sessions (WORK ITEM codewalk-review-botoes): Haiku max ses_d548a09eaffeSnjgMXmjnd56UV, Sonnet low ses_d548a0550ffeL2yBoTl3ERs6ov, Opus low ses_d548a0123ffe0crNJT6Huo3BN3, Helium ses_d5489fbc0ffepUrGlHnhIBYa2E, Neon ses_d5489f709ffeMyN5E8gogisV7n. Gemini reports arrive as a DELIVERABLE file path to cat."
+    },
+    {
+      "at": "2026-12-25T04:29:47Z",
+      "text": "#691 Kotlin and manifest cannot be compiled here (mercury and coolify are arm64, no Android SDK). Proof before the tag: push main with the #691 commit, then 'gh workflow run release.yml --ref main -f dry_run_version=2.69.0' and wait for the Android job in one background command; only then tag. cwland tags at once, so for 2.69.0 push the commit first and run the dry run before cwland."
+    },
+    {
+      "at": "2026-12-25T04:31:47Z",
+      "text": "#691 round 1: Opus and Sonnet judged, all accepted, listed in ~/cw/reviews/botoes/opus-r1.md, none fixed yet. Awaiting Haiku, Helium, Neon."
+    },
+    {
+      "at": "2026-12-25T04:38:24Z",
+      "text": "Probe branches on GitHub, delete when done: check/691 (CI builds the Android debug APK: proves Kotlin and manifest of #691) and check/688 (workflow Probe builds debug and release APK with unifiedpush_android 3.5.1 and Tink substituted; lane ~/cw/empurra on botoes 8b4777b79, probe commit to be dropped). If the package fails to build, fallback for #688: speak the UnifiedPush broadcast protocol in own Kotlin, without the connector or Tink."
+    },
+    {
+      "at": "2026-12-25T04:40:40Z",
+      "text": "#691 r1: Neon judged too; fixes in eaf8f63d2. Rejected: isKeyguardLocked (swipe and Smart Lock ask no authentication; the launch races it), two-way ack of background refuse (window microscopic, main withdraws after), 'sent' for ready+gone. Codex permissions get no Allow (no command/input). Only Haiku r1 (ses_d548a09eaffeSnjgMXmjnd56UV) pending, then round 2. #688 stage A begun in ~/cw/empurra: codewalk_core/lib/src/attention_push.dart, harness_opencode/lib/src/push_box.dart; Node fixtures via /tmp/opencode/fix.mjs."
+    },
+    {
+      "at": "2026-12-25T05:19:48Z",
+      "text": "Probe 51725840326 green: unifiedpush_android 3.5.1 with Tink substituted builds debug and release, on top of #691's Kotlin and manifest (so #691 native code is proven too; dry run before the 2.69.0 tag still planned). check/* branches deleted. Haiku quota out until 2026-12-25 09:10 UTC (session ses_d548a09eaffeSnjgMXmjnd56UV, its r1 of #691 never finished). #691 round 2 on eaf8f63d2 dispatched to Sonnet, Opus, Helium, Neon in their r1 sessions (payload-r2-claude.md, payload-r2-gemini.md). #688 lane empurra: store and ledger done (4 tests)."
+    },
+    {
+      "at": "2026-12-25T06:00:38Z",
+      "text": "#688 lane empurra (rebased on 13de08165): written shared/push/push_ports, platform/push (opencode, distributor io/stub, secrets, store, ledger), features/push (controller, receiver), app/push_background, CodeWalkPushService.kt, manifest, wiring in composition_root/bootstrap/main_v2. Simpler than plan: no removal queue (the address dies at the distributor, server drops on 404/410), no background renewal, a missed clear leaves the notice until tapped. Left: controller/receiver tests, settings card, l10n 14 languages, BEHAVIOR, ADR-081 (ADR-076 note), v2-plan 5.13/D07/17, README, real OpenCode probe of register+push, probe APK build on GitHub, review by five."
+    },
+    {
+      "at": "2026-12-25T06:08:21Z",
+      "text": "#688 squashed as 45d9d501d (~/cw/empurra on 13de08165, backed up): code, 142 focused tests, 14 languages, BEHAVIOR, ADR-081, v2-plan, README done. Real OpenCode 2.6.7 probe (~/cw/probe/scripts/push.sh BIN PORT NAME) proves register, permission, clear, finished, remove. Next: APK probe build of the service on GitHub (branch check/688 with probe.yml from commit history), review by five (WORK ITEM codewalk-review-empurra), notes v2.70.0, close-688.md. Haiku on #691 running: ses_d5433220effekrX1WWBPKk1zsn."
+    },
+    {
+      "at": "2026-12-25T06:08:49Z",
+      "text": "#688 review round 1 on 45d9d501d (WORK ITEM codewalk-review-empurra, ~/cw/reviews/empurra): Haiku max ses_d542f3991ffe0qzyNTQUwWiHWV, Sonnet low ses_d542f3516ffeMyYTYueH0qhm8Y, Opus low ses_d542f309bffe18lDvZjvHShekk, Helium ses_d542f2b2cffem6yYpqv2WGWkAe, Neon ses_d542f26b4ffeC74WABFRczPQeF. Branch check/688 builds the APK (delete after). v2.70.0-notes.md and close-688.md written."
+    },
+    {
+      "at": "2026-12-25T06:14:49Z",
+      "text": "#688 r1: Sonnet, Opus, Helium judged and fixed in ad5b7fe38 (notes in ~/cw/reviews/empurra/r1.md). Pending: Haiku ses_d542f3991ffe0qzyNTQUwWiHWV, Neon ses_d542f26b4ffeC74WABFRczPQeF, then rebuild check/688 (Kotlin changed), round 2."
+    },
+    {
+      "at": "2026-12-25T06:20:22Z",
+      "text": "#688 r1: Neon also judged and fixed; lane empurra at 07a943bba (r1.md has all verdicts). Only Haiku (ses_d542f3991ffe0qzyNTQUwWiHWV) pending. Then: push check/688 again (Kotlin changed since the green build 51737107141), round 2 in the five sessions."
+    },
+    {
+      "at": "2026-12-25T06:24:26Z",
+      "text": "#691 Haiku r1 (on 13de08165) judged; fixes in the uncommitted tree of ~/cw/botoes: Claude decision_reason/blocked_path and Codex cwd reach the approval subject, failed launch answer keeps its notice (tracker.adopt), bounded spend/locked, 512 presses. Rejected: clock step of the background refusal, keeping nonces until settled. Left: codex_sessions.dart:655 null fix, claude_recordings_test approval-allow expectations, amend, rebase empurra on it, gate botoes native, check-2.69.0.md (sha, add Haiku)."
+    },
+    {
+      "at": "2026-12-25T06:26:29Z",
+      "text": "#688 at 45039baca: attention_notices_test 'only shown ones are removed' fails since withdraw() on Android now cancels also what a push showed; fix the Android expectation, amend. Also two curly_braces infos: attention_controller.dart:147 and attention_responder.dart:79 (latter in #691 lane botoes too, info only). User asked what is slow: answered (gate, one at a time, 4 cores)."
+    },
+    {
+      "at": "2026-12-25T06:26:43Z",
+      "text": "#688 lane empurra now 1e7971435: notices test fixed. Next: branch check/688 APK build, round 2 of five reviewers."
+    },
+    {
+      "at": "2026-12-25T06:27:11Z",
+      "text": "#688 round 2 on 1e7971435 dispatched to all five in their r1 sessions (payload-r2-*.md in ~/cw/reviews/empurra). Next step free: when gate #699 ends, land v2.68.0, then cwgate botoes native."
+    },
+    {
+      "at": "2026-12-25T06:27:52Z",
+      "text": "#688 r2 Sonnet judged: 4 accepted, listed in ~/cw/reviews/empurra/r2.md, not fixed yet; Opus, Haiku, Helium, Neon r2 pending."
+    },
+    {
+      "at": "2026-12-25T06:30:44Z",
+      "text": "#688 r2: Sonnet, Opus, Helium judged and fixed, lane empurra at 039d9bc6b (r2.md); Haiku and Neon r2 pending. No Kotlin change since 1e7971435, so the APK probe run 51739497024 covers it."
+    },
+    {
+      "at": "2026-12-25T06:32:31Z",
+      "text": "#688 r2: Neon also judged and fixed, lane empurra at 551486e56 (r2.md); only Haiku r2 (ses_d542f3991ffe0qzyNTQUwWiHWV) pending. No Kotlin change since 1e7971435, APK probe run 51739497024 covers it."
+    },
+    {
+      "at": "2026-12-25T06:45:29Z",
+      "text": "User asked how to speed up. Finding: coolify gate (4 cores, one at a time, 50+ min) duplicates the GitHub CI, which runs on every branch in parallel (public repo). Started CI on branches check/691 and check/688 (main 692f22b1d + the stacked commits); delete both after. Proposed to the user: count the branch CI as the gate instead of coolify; awaiting the answer (coolify rule stands until then)."
+    },
+    {
+      "at": "2026-12-25T06:47:04Z",
+      "text": "USER DECIDED 'a e c' (25/12): (A) the GitHub CI on a check/<issue> branch IS the gate, coolify only a fallback if GitHub fails, for #691, #688 and #702-#719, several in parallel; (C) review round 1 keeps all five reviewers, round 2 only with those that found something serious and only when the fix touches something delicate (concurrency, security, interfaces, persistence, architecture)."
     }
   ],
-  "generation": 168,
-  "next_action": "#699 lane ~/cw/arvores: round 1 of Sonnet, Opus, Helium and Neon judged and fixed (Neon: known=directory half rejected, it would silence the first ask of a new worktree; empty /api/project half rejected, impossible in practice). Waiting only for Haiku max (ses_d54b42ce2ffeSGv0xB1sH8oACV); then round 2 over the fixup diff (8d7bd4251..HEAD), squash, land after #677, cwgate arvores native, check-2.68.0.md. #677: when cwgate pastas2 native reports 'gate exit=0 sha=18a5addb7': fill the PENDENTE line of ~/cw/plans/check-2.67.0.md, cwland pastas2 2.67.0 ~/cw/plans/v2.67.0-notes.md 677, cwpublish in background.",
+  "generation": 207,
+  "next_action": "RUNNING: gate #699 2b1a64a19 (shell sh_2abc3620a001atQgU07moqGsdg, last on coolify), CI of main 692f22b1d (sh_2abebaf50001zRWGznBf43lZmV), CI of check/691 46a130b59 = main+#699+#691 and check/688 9e165d7eb = +#688 (sh_2abf2314d001ZQ4MDHg4Vl0A5z). #699 gate + main CI green -> fill 2 PENDENTE in check-2.68.0.md, cwland arvores 2.68.0 ~/cw/plans/v2.68.0-notes.md 699, cwpublish; Issue with passagem.md follow-ups. check/691 green -> rebase botoes --onto main 2b1a64a19, tree must equal the tested one apart from release files, fill check-2.69.0.md, cwland botoes 2.69.0 ... 691. Same for #688/2.70.0 with check/688 (rebase --onto main 3016dbe4c). No dry run: the release APK was built by Probe 51739497024. Next units: ~/cw/bin/cwci LANE ISSUE is the gate. Delete check/* after landing. Then final report S46, #702-#719.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -891,7 +971,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T03:53:07Z",
+  "updated_at": "2026-12-25T06:47:21Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
