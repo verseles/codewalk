@@ -114,7 +114,7 @@ def ui_state_matches(words, required, absent=()):
 def smoke(archive_path, evidence):
     checksum = preview.digest(archive_path)
     evidence.mkdir(parents=True, exist_ok=True)
-    for program in ("xdotool", "import", "convert", "tesseract", "secret-tool"):
+    for program in ("xdotool", "import", "convert", "compare", "tesseract", "secret-tool"):
         if shutil.which(program) is None:
             raise RuntimeError(f"Missing native smoke runtime: {program}")
     report = {
@@ -162,6 +162,14 @@ def smoke(archive_path, evidence):
             run(["import", "-silent", "-window", window, str(filename)])
             return recognize_screenshot(filename, evidence)
 
+        def unchanged(window):
+            now = evidence / "now.png"
+            run(["import", "-silent", "-window", window, str(now)])
+            same = subprocess.run(["compare", "-metric", "AE", str(snapshot), str(now), "null:"],
+                                  capture_output=True, timeout=15).returncode == 0
+            now.unlink(missing_ok=True)
+            return same
+
         def expect(window, labels, name, *, absent=(), clicking=None):
             # The X server can drop a synthetic click under load (CI on
             # 93cc9cdc stayed on App Logs), so the control that opens this
@@ -169,6 +177,7 @@ def smoke(archive_path, evidence):
             # missing.
             deadline = time.monotonic() + (15 if clicking is None else 30)
             again = time.monotonic() + 8
+            repeats = 0
             while time.monotonic() < deadline:
                 if process is None or process.poll() is not None:
                     raise RuntimeError(f"Native preview exited while verifying {name}.")
@@ -181,13 +190,20 @@ def smoke(archive_path, evidence):
                 # Some of the state was read, so the click did land: another one
                 # would close the dialog it opened.
                 opened = any(ui_state_matches(words, [label], ()) for label in labels)
-                if position is not None and not opened and time.monotonic() >= again:
+                # Reading a capture takes seconds, in which a slow click may open
+                # it: only a window still as it was read is clicked again.
+                if (position is not None and not opened and time.monotonic() >= again
+                        and unchanged(window)):
                     report["repeated_clicks"] = report.get("repeated_clicks", []) + [name]
                     # Not synced: a synced move to where the pointer already is never returns.
                     run(["xdotool", "mousemove", "--window", window, str(position[0]), str(position[1])])
                     time.sleep(0.1)
                     run(["xdotool", "click", "--clearmodifiers", "1"])
                     again = time.monotonic() + 8
+                    # This click gets the time to open it as well.
+                    if repeats < 2:
+                        repeats += 1
+                        deadline = max(deadline, time.monotonic() + 15)
                 time.sleep(0.2)
             shutil.copyfile(snapshot, evidence / f"{name}-failure.png")
             raise RuntimeError(f"Expected native UI state absent: {name}, {labels}")
