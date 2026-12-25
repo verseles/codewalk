@@ -338,10 +338,14 @@
     {
       "at": "2026-12-25T19:07:59Z",
       "text": "CI of s723 green (run 51829931097); landing v2.91.0 in background, log /tmp/opencode/land-2.91.0.log. #724: CLI flags --resume-session-at and --resume-drops-turn recorded and designed (~/cw/plans/724-desenho.md), no code yet in lane s724."
+    },
+    {
+      "at": "2026-12-25T19:11:00Z",
+      "text": "v2.91.0 released, #723 and #657 closed. s727 CI green (51829931165), landing v2.92.0 (log /tmp/opencode/land-2.92.0.log). #725 Opus and Sonnet fixes committed in lane s725 084d38326; Neon pending. CI of s726 s728 s730 s725 queued, output /tmp/opencode/redo-q5.out. #724 fully designed (~/cw/plans/724-desenho.md), lane s724 reset to lane-s725, code not started."
     }
   ],
-  "generation": 43,
-  "next_action": "Confirm v2.91.0 landed; when s727 CI is green (/tmp/opencode/redo-q4.out) fill check-2.92.0 and land '727'. Queue CI s726:726 s728:728 s730:730 s725:725 with cwqueue 2, land 2.93.0 to 2.96.0; judge #725 r1 into ~/cw/reviews/s725/r1.md; write #724; then #729, #646, #705+#714 (owner), report.",
+  "generation": 44,
+  "next_action": "When /tmp/opencode/redo-q5.out tells a lane is green: fill its check-2.9X.0.md and land (2.93.0 '726', 2.94.0 '728', 2.95.0 '730', 2.96.0 '725'), in order; do not touch these lanes meanwhile. Judge Neon #725. Write #724 per its plan file; then #729, #646, #705+#714 (owner), report. Run cwpublish and delete check/* branches at the end.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -355,6 +359,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T19:07:59Z",
+  "updated_at": "2026-12-25T19:11:00Z",
   "validations": []
 }
