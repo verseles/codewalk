@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.89.0 - 2026-12-25
+
+> 📣 Files Claude Code creates in your project get your server's normal permissions, so web servers and teammates can read them.
+
+### Claude Code
+
+- **File permissions:** files and folders created by the agent were readable only by you. They now follow your own umask, as when you run Claude Code yourself. CodeWalk's own files on the server stay private. This applies to conversations started or resumed from now on.
+
 ## v2.88.0 - 2026-12-25
 
 > 📣 Answer the forms MCP servers open in Claude Code; before, they left the conversation waiting for ever.
