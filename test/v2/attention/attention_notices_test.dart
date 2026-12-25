@@ -43,6 +43,12 @@ final class _Plugin implements FlutterLocalNotificationsPlugin {
   Future<void> cancelAll() async => calls.add('cancelAll');
 
   @override
+  Future<List<ActiveNotification>> getActiveNotifications() async => const [
+    ActiveNotification(id: 1, tag: 'old'),
+    ActiveNotification(id: 2, tag: 'pushed'),
+  ];
+
+  @override
   T? resolvePlatformSpecificImplementation<
     T extends FlutterLocalNotificationsPlatform
   >() => null;
@@ -191,6 +197,27 @@ void main() {
     expect((android.answers, linux.answers), (true, false));
   });
 
+  test(
+    'what a server pushed stays over a start and a change of server',
+    () async {
+      final plugin = _Plugin();
+      final port = PluginAttentionNotices(
+        plugin: plugin,
+        platform: TargetPlatform.linux,
+      );
+      addTearDown(port.dispose);
+      await port.prepare(_labels);
+      await port.launchTap(keep: {'pushed'});
+      expect(plugin.calls, ['initialize', 'cancel 1 old']);
+      plugin.calls.clear();
+      await port.showPushed(_notice('a'));
+      await port.withdrawAll();
+      expect(plugin.calls, ['show ${attentionSlot('a')}']);
+      await port.cancelPushed('a');
+      expect(plugin.calls.last, 'cancel ${attentionSlot('a')} a');
+    },
+  );
+
   test('what an earlier run left goes, and a tap raises the window', () async {
     final plugin = _Plugin();
     var raised = 0;
@@ -241,7 +268,11 @@ void main() {
         'cancel ${slots['a']} a',
         'cancel ${slots['b']} b',
       ];
-      expect(await calls(TargetPlatform.android), each);
+      // On Android a push may have shown one that is not known here.
+      expect(await calls(TargetPlatform.android), [
+        'cancel ${attentionSlot('never shown')} never shown',
+        ...each,
+      ]);
       expect(await calls(TargetPlatform.windows), [...each, 'cancelAll']);
     },
   );

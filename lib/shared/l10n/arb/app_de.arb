@@ -3785,5 +3785,29 @@
   "manageMcpNotBegun": "Die Anmeldung konnte nicht beginnen.",
   "manageMcpBeginUnknown": "Es ist nicht bekannt, ob die Anmeldung begonnen hat. Warte einige Minuten, bevor du es erneut versuchst.",
   "manageMcpExpired": "Die Zeit für die Anmeldung ist abgelaufen. Versuche es erneut.",
-  "manageMcpSignInFailed": "Die Anmeldung wurde nicht abgeschlossen. Prüfe den Zustand in der Liste und versuche es erneut."
+  "manageMcpSignInFailed": "Die Anmeldung wurde nicht abgeschlossen. Prüfe den Zustand in der Liste und versuche es erneut.",
+  "pushTitle": "Benachrichtigungen bei geschlossenem CodeWalk",
+  "pushDescription": "Eine andere App deiner Wahl, etwa ntfy, bringt sie verschlüsselt von deinem Server. Auch auf dem Server experimentell.",
+  "pushOn": "Ein",
+  "pushLastAt": "Ein. Letzte Nachricht: {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "Wird geprüft…",
+  "pushPaused": "Auf dem Server pausiert",
+  "pushNeedsSignIn": "Melde dich erneut bei diesem Server an",
+  "pushUnsupported": "Diese Serverversion kann sie nicht senden",
+  "pushUnreachable": "Server nicht erreichbar. CodeWalk versucht es bei deiner Rückkehr erneut.",
+  "pushNoDistributor": "Keine App zum Empfangen. Installiere eine, etwa ntfy, und schalte dies wieder ein.",
+  "pushUnfit": "Die Empfangs-App überträgt diese Art von Benachrichtigung nicht",
+  "pushTestFailed": "Die Empfangs-App hat eine Testnachricht nicht zugestellt",
+  "pushRefused": "Der Server hat die Registrierung dieses Telefons abgelehnt",
+  "pushNone": "Keiner deiner Server kann sie senden",
+  "pushApps": "Apps, die sie empfangen können",
+  "pushLimitAndroid": "Bei geschlossenem CodeWalk kommen sie nur von den unter Experimentell aufgeführten Servern und können sich verspäten oder ausbleiben."
 }

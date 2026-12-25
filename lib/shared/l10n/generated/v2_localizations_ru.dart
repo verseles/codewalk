@@ -5660,4 +5660,59 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'Вход не завершён. Проверьте состояние в списке и повторите попытку.';
+
+  @override
+  String get pushTitle => 'Уведомления при закрытом CodeWalk';
+
+  @override
+  String get pushDescription =>
+      'Их доставляет с вашего сервера в зашифрованном виде другое приложение по вашему выбору, например ntfy. На сервере это тоже эксперимент.';
+
+  @override
+  String get pushOn => 'Включено';
+
+  @override
+  String pushLastAt(String time) {
+    return 'Включено. Последнее сообщение: $time';
+  }
+
+  @override
+  String get pushWorking => 'Проверка…';
+
+  @override
+  String get pushPaused => 'Приостановлено на сервере';
+
+  @override
+  String get pushNeedsSignIn => 'Войдите на этот сервер снова';
+
+  @override
+  String get pushUnsupported => 'Эта версия сервера не может их отправлять';
+
+  @override
+  String get pushUnreachable =>
+      'Сервер недоступен. CodeWalk попробует снова, когда вы вернётесь.';
+
+  @override
+  String get pushNoDistributor =>
+      'Нет приложения для их получения. Установите его, например ntfy, и включите снова.';
+
+  @override
+  String get pushUnfit => 'Приложение-получатель не передаёт такие уведомления';
+
+  @override
+  String get pushTestFailed =>
+      'Приложение-получатель не доставило тестовое сообщение';
+
+  @override
+  String get pushRefused => 'Сервер отказался зарегистрировать этот телефон';
+
+  @override
+  String get pushNone => 'Ни один из ваших серверов не может их отправлять';
+
+  @override
+  String get pushApps => 'Приложения, которые могут их получать';
+
+  @override
+  String get pushLimitAndroid =>
+      'При закрытом CodeWalk они приходят только от серверов из раздела «Экспериментально» и могут опоздать или не прийти.';
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../push/push_settings_card.dart';
 
 /// Opt-out experimental controls and their safety boundaries (#290, ADR-067).
 class ExperimentalSettingsPage extends StatelessWidget {
@@ -36,6 +37,7 @@ class ExperimentalSettingsPage extends StatelessWidget {
                 onChanged: preferences.setFileWrites,
               ),
             ),
+            const PushSettingsCard(),
           ],
         ),
       ),

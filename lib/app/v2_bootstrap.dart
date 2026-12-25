@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/hosts/endpoint_health_controller.dart';
+import '../features/push/push_controller.dart';
 import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
@@ -98,6 +99,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
     widget.dependencies.liveWake?.lifecycle(state);
     widget.dependencies.endpointHealth?.setForeground(_visible(state));
     widget.dependencies.attention?.lifecycle(state);
+    if (state == AppLifecycleState.resumed) {
+      widget.dependencies.push?.refresh();
+    }
     // The app may be killed once it leaves the foreground: what was typed
     // and not yet written is written now.
     if (state != AppLifecycleState.resumed) {
@@ -144,6 +148,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ListenableProvider<AttentionController?>.value(
           value: dependencies.attention,
         ),
+        ListenableProvider<PushController?>.value(value: dependencies.push),
         Provider<SessionHistoryFactory?>.value(
           value: dependencies.historyFactory,
         ),
@@ -203,9 +208,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ListenableProvider<QuickReplyStore?>.value(
           value: dependencies.quickReplies,
         ),
-        ListenableProvider<GoalSeenStore?>.value(
-          value: dependencies.goalsSeen,
-        ),
+        ListenableProvider<GoalSeenStore?>.value(value: dependencies.goalsSeen),
         if (dependencies.permissionModes case final modes?)
           ChangeNotifierProvider<EditablePermissionModePolicy>.value(
             value: modes,

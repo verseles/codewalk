@@ -9687,6 +9687,102 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The sign-in did not finish. Check the state in the list and try again.'**
   String get manageMcpSignInFailed;
+
+  /// Setting for notifications while the app is closed
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications while CodeWalk is closed'**
+  String get pushTitle;
+
+  /// What it needs
+  ///
+  /// In en, this message translates to:
+  /// **'Another app you choose, such as ntfy, brings them from your server, encrypted on the way. Experimental on the server too.'**
+  String get pushDescription;
+
+  /// A server that notifies
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get pushOn;
+
+  /// A server that notifies, with the time of its last message
+  ///
+  /// In en, this message translates to:
+  /// **'On. Last message: {time}'**
+  String pushLastAt(String time);
+
+  /// A server being checked
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get pushWorking;
+
+  /// A server that paused them
+  ///
+  /// In en, this message translates to:
+  /// **'Paused on the server'**
+  String get pushPaused;
+
+  /// A server that refused the credentials
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this server again'**
+  String get pushNeedsSignIn;
+
+  /// A server too old for them
+  ///
+  /// In en, this message translates to:
+  /// **'This server version can\'\'t send them'**
+  String get pushUnsupported;
+
+  /// A server that did not answer
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t reach the server. CodeWalk tries again when you return.'**
+  String get pushUnreachable;
+
+  /// No receiving app is installed
+  ///
+  /// In en, this message translates to:
+  /// **'No app to receive them. Install one, such as ntfy, then turn this on again.'**
+  String get pushNoDistributor;
+
+  /// The receiving app supports only another kind
+  ///
+  /// In en, this message translates to:
+  /// **'The receiving app doesn\'\'t carry this kind of notification'**
+  String get pushUnfit;
+
+  /// The test message did not come back
+  ///
+  /// In en, this message translates to:
+  /// **'The receiving app didn\'\'t deliver a test message'**
+  String get pushTestFailed;
+
+  /// The server said no
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused to register this phone'**
+  String get pushRefused;
+
+  /// No saved server supports them
+  ///
+  /// In en, this message translates to:
+  /// **'None of your servers can send them'**
+  String get pushNone;
+
+  /// Link to a list of receiving apps
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that can receive them'**
+  String get pushApps;
+
+  /// When notifications arrive with this setting on
+  ///
+  /// In en, this message translates to:
+  /// **'With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.'**
+  String get pushLimitAndroid;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

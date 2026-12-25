@@ -31,7 +31,8 @@ final class _BrowserNotices implements AttentionNoticePort {
   Future<void> prepare(AttentionLabels labels) async {}
 
   @override
-  Future<AttentionResponse?> launchTap() async => null;
+  Future<AttentionResponse?> launchTap({Set<String> keep = const {}}) async =>
+      null;
 
   // A page's own notifications have no buttons.
   @override

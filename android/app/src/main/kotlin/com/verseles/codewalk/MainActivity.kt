@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        CodeWalkPushService.appStarted(flutterEngine)
         capturePairingIntent(intent)
         pairingChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
             "com.verseles.codewalk/v2-pairing").also { channel ->
@@ -101,6 +102,11 @@ class MainActivity : FlutterActivity() {
                 FileSaveBridge.CHANNEL_NAME,
             ),
         )
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        CodeWalkPushService.appStopped(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onResume() {

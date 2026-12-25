@@ -5620,4 +5620,58 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'साइन इन पूरा नहीं हुआ। सूची में स्थिति देखें और फिर कोशिश करें।';
+
+  @override
+  String get pushTitle => 'CodeWalk बंद होने पर सूचनाएँ';
+
+  @override
+  String get pushDescription =>
+      'आपका चुना हुआ दूसरा ऐप, जैसे ntfy, इन्हें आपके सर्वर से एन्क्रिप्ट करके लाता है। सर्वर पर भी यह प्रायोगिक है।';
+
+  @override
+  String get pushOn => 'चालू';
+
+  @override
+  String pushLastAt(String time) {
+    return 'चालू। पिछला संदेश: $time';
+  }
+
+  @override
+  String get pushWorking => 'जाँच हो रही है…';
+
+  @override
+  String get pushPaused => 'सर्वर पर रोका गया';
+
+  @override
+  String get pushNeedsSignIn => 'इस सर्वर में फिर से साइन इन करें';
+
+  @override
+  String get pushUnsupported => 'सर्वर का यह संस्करण इन्हें नहीं भेज सकता';
+
+  @override
+  String get pushUnreachable =>
+      'सर्वर तक पहुँच नहीं हुई। आपके लौटने पर CodeWalk फिर कोशिश करेगा।';
+
+  @override
+  String get pushNoDistributor =>
+      'इन्हें पाने के लिए कोई ऐप नहीं है। ntfy जैसा कोई ऐप इंस्टॉल करें, फिर इसे दोबारा चालू करें।';
+
+  @override
+  String get pushUnfit => 'पाने वाला ऐप इस तरह की सूचना नहीं पहुँचाता';
+
+  @override
+  String get pushTestFailed => 'पाने वाले ऐप ने परीक्षण संदेश नहीं पहुँचाया';
+
+  @override
+  String get pushRefused => 'सर्वर ने इस फ़ोन को पंजीकृत करने से मना कर दिया';
+
+  @override
+  String get pushNone => 'आपका कोई सर्वर इन्हें नहीं भेज सकता';
+
+  @override
+  String get pushApps => 'इन्हें पाने वाले ऐप';
+
+  @override
+  String get pushLimitAndroid =>
+      'CodeWalk बंद होने पर ये केवल प्रयोगात्मक में दिखाए गए सर्वरों से आती हैं, और देर से आ सकती हैं या नहीं भी आ सकतीं।';
 }

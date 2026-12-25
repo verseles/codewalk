@@ -16,6 +16,7 @@ AttentionNotice attentionNotice(
   AttentionItem item, {
   required SessionRef target,
   bool sound = true,
+  bool alerted = false,
   String? detail,
   bool hidden = false,
   AttentionAskRef? ask,
@@ -42,6 +43,7 @@ AttentionNotice attentionNotice(
         : l.attentionWithDetail(_said(l, item), text),
     route: attentionRoute(target),
     sound: sound,
+    alerted: alerted,
     actions: offered?.actions ?? const [],
     ask: ask,
   );

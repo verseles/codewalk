@@ -103,7 +103,7 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 | D04 | App identity and legacy | Same app ID; real native v1.266 cohort before MVP; full stable transition after MVP; routine maintenance freezes at acceptance with finite transition-completion exception; legacy stays downloadable | Product owner (option C; split-transition amendment 2026-10-08) |
 | D05 | Allow-all | ON by default for all sessions; automatic one-time approval; switchable modes per harness capability | Product owner (refined) |
 | D06 | Quotas and usage | Native signals first; per-provider quota readers in the app, on for each detected login until turned off, fed by OpenCode's credential API (ADR-066); host connectors in v2.1 | Product owner (baseline kept, narrowed; amended 2026-11-29 and 2026-12-01) |
-| D07 | Notifications | v2.0 local while connected + one Android monitor; v2.1 host attention inbox + user-chosen push sinks + Web Push; no CodeWalk-operated push | Delegated → orchestrator |
+| D07 | Notifications | v2.0 local while connected + one Android monitor; v2.1 host attention inbox + user-chosen push sinks + Web Push; no CodeWalk-operated push. Android with the app closed from OpenCode's own push already in v2.x, without the Host (#688) | Delegated → orchestrator |
 | D08 | Networking | User-managed LAN, VPN/Tailscale, TLS reverse proxy, SSH tunnel; no CodeWalk relay | Product owner (baseline kept) |
 | D09 | Platforms | Android/Linux-only MVP; macOS, Windows, Web/Chrome/Safari and iOS post-MVP; six-platform full GA with explicit capability tiers | Product owner (amendment 2026-10-08) |
 | D10 | Managed OpenCode install | Desktop downloads the official v2 binary, verifies SHA-256, uses `opencode service` (port 49374, password, pairing) | Product owner (baseline kept, refined) |
@@ -514,10 +514,10 @@ Chips show the harness's own catalog and labels ("variant", "effort", "thinking"
 - One **attention model** feeds in-app badges, tabs, tray, local notifications, and (v2.1) push sinks.
 - Categories: needs approval, question/form, error, finished (root sessions), background work needs attention. Child completion updates the tray quietly.
 - Suppressed for the focused session; deduplicated by cause; a tap deep-links to the exact session and re-validates the request before enabling an approval button.
-- A push payload carries no conversation content by default; titles only when the user opts in. A notification the client itself raises shows the title and the content it already has, private on Android's lock screen; **Hide content** removes both everywhere (#700, option A).
+- A push payload carries no conversation content by default; titles only when the user opts in. One the harness itself seals for the phone may carry it (#688), and Hide content then applies when it is shown. A notification the client itself raises shows the title and the content it already has, private on Android's lock screen; **Hide content** removes both everywhere (#700, option A).
 - Settings state the limits plainly ("iOS: alerts arrive only while CodeWalk is open, or through your notifier app").
 
-**Built (#309, ADR-076).** The first four categories, from a client that is running; a child's request is raised under its root conversation. See `BEHAVIOR.md` (V2 notifications) and §17.
+**Built (#309, ADR-076; #688, ADR-081).** The first four categories, from a client that is running; a child's request is raised under its root conversation. See `BEHAVIOR.md` (V2 notifications) and §17.
 
 ### 5.14 App-local features kept
 
@@ -1766,6 +1766,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-25 | Move a conversation to another folder (#677, its recommended option A: only while idle with nothing pending). Add canonical `SessionMoveCapabilities.move` (`sessions.move`), native on OpenCode through `POST /api/session/{id}/move` with `delivery: queue`, and absent elsewhere, where no control shows. The session's own record, never the receipt, proves the move. |
 | 2026-12-25 | Conversations in Git worktrees (#699, its recommended options 1A and 2A: inside the origin project with a mark; list and remove with confirmation), which delivers the worktree part of BL-07 (#351). Add canonical `WorktreeCapabilities.manage` (`worktrees.manage`), `CheckoutInfo`, `Worktree`, `BranchChoices`, `WorktreeUse` and the optional `SessionQuery.family`, native on OpenCode and absent elsewhere, where no control shows and the lists read as before (ADR-080). |
 | 2026-12-25 | Answer from the notification on Android (#691): Refuse, Allow once and simple questions. Add canonical `InteractionRequest.oneTimeAllow` and `refusal`, from which `automaticChoice` now derives; no new capability, since a request without those choices shows no button (ADR-076 amended). |
+| 2026-12-25 | Notifications while the app is closed (#688, its recommended options 1A and 2A), ahead of the Host in D07. Add canonical `AttentionPush` (`AttentionPushNotice`, `AttentionPushClear`) and the capability `attention.push`: OpenCode 2.4.5 or later with its experimental route; the other harnesses notify only while the app runs and show no control. ADR-081. |
 
 ---
 

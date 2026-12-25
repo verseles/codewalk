@@ -425,6 +425,17 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('quotaShowRemaining');
   }
 
+  /// Whether servers may notify this phone while the app is closed (#688,
+  /// ADR-081); off by default, absent in storage while off.
+  bool _attentionPush = false;
+  bool get attentionPush => _attentionPush;
+
+  void setAttentionPush(bool value) {
+    if (_disposed || _attentionPush == value) return;
+    _attentionPush = value;
+    _changed('attentionPush');
+  }
+
   /// Whether guarded experimental file writes in the Files browser are enabled
   /// (#290, ADR-067); on by default, absent in storage while on.
   bool _fileWrites = true;
@@ -686,6 +697,7 @@ class AppPreferencesController extends ChangeNotifier {
     'quotaBarBlocks': _quotaBarBlocks ? null : false,
     'quotaShowRemaining': _quotaShowRemaining ? true : null,
     'fileWrites': _fileWrites ? null : false,
+    'attentionPush': _attentionPush ? true : null,
     'fileAutosave': _fileAutosave ? true : null,
     'markdownSource': _markdownSource ? true : null,
     'composerTips': _composerTips ? null : false,
@@ -885,6 +897,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (quotaShowRemaining is bool) _quotaShowRemaining = quotaShowRemaining;
       final fileWrites = value('fileWrites');
       if (fileWrites is bool) _fileWrites = fileWrites;
+      final attentionPush = value('attentionPush');
+      if (attentionPush is bool) _attentionPush = attentionPush;
       final fileAutosave = value('fileAutosave');
       if (fileAutosave is bool) _fileAutosave = fileAutosave;
       final markdownSource = value('markdownSource');

@@ -1576,6 +1576,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
+  unifiedpush_android:
+    dependency: "direct main"
+    description:
+      name: unifiedpush_android
+      sha256: "16046225b30840aa2584aa695a684dfb6dccb85c96fd29c8024bd68640befeba"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.5.1"
+  unifiedpush_platform_interface:
+    dependency: "direct main"
+    description:
+      name: unifiedpush_platform_interface
+      sha256: fef734ee537098bf9b187c2c00cd1a57a12645ebe0322ee1465b8d74daffb405
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.1.0"
+  unifiedpush_storage_interface:
+    dependency: transitive
+    description:
+      name: unifiedpush_storage_interface
+      sha256: b8d423a4695efc616aa21d8ab48fb5ef99d6288c68b56282b8faac1579ceabd9
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
   uri:
     dependency: transitive
     description:

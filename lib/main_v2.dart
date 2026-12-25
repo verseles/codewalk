@@ -1,13 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import 'app/composition_root.dart';
+import 'app/push_background.dart';
 import 'app/v2_bootstrap.dart';
 import 'platform/notifications/attention_notices.dart';
+import 'platform/push/push_distributor.dart';
 import 'platform/window/desktop_window.dart';
 
 /// Temporary explicit entry point while the legacy reference is retained.
 Future<void> main([List<String> args = const []]) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A push arrived while the app is closed: nothing is drawn.
+  if (args.contains('--unifiedpush-bg')) return runPushBackground();
   Uri? link;
   for (final argument in args.take(8)) {
     if (argument.length <= 4096) {
@@ -26,6 +30,7 @@ Future<void> main([List<String> args = const []]) async {
         listenNetwork: true,
         desktopWindow: platformDesktopWindow(),
         attentionNotices: platformAttentionNotices(),
+        pushDistributor: platformPushDistributor(),
       ),
     ),
   );

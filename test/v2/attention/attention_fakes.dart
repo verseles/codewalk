@@ -42,6 +42,7 @@ final class FakeNoticePort implements AttentionNoticePort {
   bool failShow = false;
   String? launch;
   AttentionResponse? launchResponse;
+  Set<String>? kept;
 
   /// Holds the answer about [launch], as a slow system does.
   Completer<void>? launchGate;
@@ -70,7 +71,8 @@ final class FakeNoticePort implements AttentionNoticePort {
   @override
   Future<void> prepare(AttentionLabels labels) async => this.labels = labels;
   @override
-  Future<AttentionResponse?> launchTap() async {
+  Future<AttentionResponse?> launchTap({Set<String> keep = const {}}) async {
+    kept = keep;
     await launchGate?.future;
     return launchResponse ??
         (launch == null ? null : AttentionResponse(launch!));

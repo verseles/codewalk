@@ -38,7 +38,11 @@ class VoiceInputSettingsPage extends StatelessWidget {
     final sendWords = context.read<VoiceSendWords?>();
     final sections = [
       if (c != null)
-        ('recognition', l10n.voiceInputRecognition, _Recognition(controller: c)),
+        (
+          'recognition',
+          l10n.voiceInputRecognition,
+          _Recognition(controller: c),
+        ),
       if (dictionary != null)
         (
           'dictionary',

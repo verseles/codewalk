@@ -361,7 +361,24 @@ description of this code.
 - **Then** Hide content (`cw2.settings.attentionHideContent`, off by default, #700) leaves in every notification only "CodeWalk" and the kind ("A conversation needs your approval"), with no title or text, and removes the ones on screen when it is turned on; a tap still opens the conversation, and a notification with hidden content never offers an answer
 - **Then** without it, what a locked screen shows follows the system: on Android every notification is private, so a device set to hide sensitive content shows none of it, and one set to show everything does
 - **Then** Android 13 and macOS ask for the permission once by themselves, when a conversation kept open is first seen running with the app in front, or with the first notification due then; one due while the user is away waits, and shows after the answer if it still holds; a browser asks only from the button here. A refusal is never asked again by itself: the page says so and opens the system's settings, or names the browser's. Without a notification service, and in a phone's browser, the page says that nothing can be shown
-- **Then** the page states the limits: on Android notifications arrive only while CodeWalk is open, since the system may pause it soon after the user leaves and they stop until the return; on a computer while it runs, also minimized; in a browser while a tab is open
+- **Then** the page states the limits: on Android, unless the notifications while the app is closed are on (#688), notifications arrive only while CodeWalk is open, since the system may pause it soon after the user leaves and they stop until the return; on a computer while it runs, also minimized; in a browser while a tab is open
+
+### V2 notifications while the app is closed
+
+- **Given** Android, **Settings > Experimental > Notifications while CodeWalk is closed** (off by default, `cw2.settings.attentionPush`) and another app that carries UnifiedPush messages, such as ntfy (#688, ADR-081)
+- **When** it is turned on
+- **Then** the system's permission to notify is asked for, and a refused one is said there with the way to its settings; the system's choice of that app opens when there are several, and each saved server whose harness has `attention.push` is listed with where it stands: checking, on (with the time of its last message), paused on the server, sign in again, this version cannot, could not be reached, no receiving app, an app that carries only browser push, a test message that did not come back, or refused. The other harnesses are not listed, and other systems show no control
+- **Then** support is only read, never tried: OpenCode 2.4.5 or later whose `GET /api/experimental/push` answers
+- **Then** before the server is told the address, the phone posts one sealed message of the largest size to itself and waits 15 s for it; an address that is not `https` is not used
+- **Then** a registration lasts 30 days and is renewed when the app starts or returns with 15 days or less left, when the address changes or when the server no longer lists the phone; with both Finished and Failed off the server is asked only for what needs the user
+- **Given** a server that is on
+- **When** it sends a message, with the app closed, in the background or open
+- **Then** the message is opened with that server's own key; one that does not open, of an unknown type or format, or from a plugin shows nothing
+- **Then** a permission, a question, a failed and a finished turn show as those of the running app do: same words, title, 200-character detail without secrets, sounds, Hide content and muted conversations, and one notification for each cause whichever of the two tells it. The conversation in front and what the app already told are not repeated. What the user turned off, muted or had in front does not come back later either. A tap opens the conversation; there are no buttons
+- **Then** a newer message replaces the one with its name, and one that is older, repeated, older than 48 hours or already taken back never shows; the server takes a notification back once it was answered or seen anywhere
+- **When** it is turned off, a server is removed or its address changes
+- **Then** its key and address are deleted, its notifications leave and the receiving app stops delivering for it; the server is told when it answers, and otherwise forgets the phone at its next message
+- **Then** messages may be late or never come, and one whose removal was missed stays until it is tapped or dismissed
 
 ### V2 session row actions
 

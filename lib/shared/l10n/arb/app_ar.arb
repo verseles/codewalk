@@ -3784,5 +3784,29 @@
   "manageMcpNotBegun": "تعذر بدء تسجيل الدخول.",
   "manageMcpBeginUnknown": "من غير المعروف إن كان تسجيل الدخول قد بدأ. انتظر بضع دقائق قبل المحاولة مجددًا.",
   "manageMcpExpired": "انتهى وقت تسجيل الدخول. حاول مرة أخرى.",
-  "manageMcpSignInFailed": "لم يكتمل تسجيل الدخول. تحقق من الحالة في القائمة وحاول مرة أخرى."
+  "manageMcpSignInFailed": "لم يكتمل تسجيل الدخول. تحقق من الحالة في القائمة وحاول مرة أخرى.",
+  "pushTitle": "الإشعارات أثناء إغلاق CodeWalk",
+  "pushDescription": "يجلبها من خادمك تطبيق آخر تختاره، مثل ntfy، مشفرةً في الطريق. وهي تجريبية على الخادم أيضًا.",
+  "pushOn": "مفعّل",
+  "pushLastAt": "مفعّل. آخر رسالة: {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "جارٍ التحقق…",
+  "pushPaused": "متوقفة مؤقتًا على الخادم",
+  "pushNeedsSignIn": "سجّل الدخول إلى هذا الخادم مجددًا",
+  "pushUnsupported": "لا يستطيع هذا الإصدار من الخادم إرسالها",
+  "pushUnreachable": "تعذّر الوصول إلى الخادم. سيحاول CodeWalk مجددًا عند عودتك.",
+  "pushNoDistributor": "لا يوجد تطبيق لاستقبالها. ثبّت واحدًا، مثل ntfy، ثم فعّل هذا الخيار مجددًا.",
+  "pushUnfit": "لا ينقل التطبيق المستقبِل هذا النوع من الإشعارات",
+  "pushTestFailed": "لم يسلّم التطبيق المستقبِل رسالة اختبار",
+  "pushRefused": "رفض الخادم تسجيل هذا الهاتف",
+  "pushNone": "لا يستطيع أي من خوادمك إرسالها",
+  "pushApps": "تطبيقات يمكنها استقبالها",
+  "pushLimitAndroid": "عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل."
 }

@@ -42,6 +42,7 @@ NotificationDetails attentionNoticeDetails(
           : Priority.high,
       playSound: notice.sound,
       enableVibration: notice.sound,
+      silent: notice.alerted,
       styleInformation: BigTextStyleInformation(notice.body),
       // A locked screen that hides sensitive content shows only the app.
       visibility: NotificationVisibility.private,
@@ -93,7 +94,8 @@ Importance _importance(AttentionKind kind) => kind == AttentionKind.finished
     : Importance.high;
 
 /// flutter_local_notifications behind the port.
-final class PluginAttentionNotices implements AttentionNoticePort {
+final class PluginAttentionNotices
+    implements AttentionNoticePort, PushNoticePort {
   PluginAttentionNotices({
     FlutterLocalNotificationsPlugin? plugin,
     TargetPlatform? platform,
@@ -249,7 +251,7 @@ final class PluginAttentionNotices implements AttentionNoticePort {
   }
 
   @override
-  Future<AttentionResponse?> launchTap() async {
+  Future<AttentionResponse?> launchTap({Set<String> keep = const {}}) async {
     await _ready;
     AttentionResponse? tap;
     if (answers && !_taps.isClosed) {
@@ -263,7 +265,15 @@ final class PluginAttentionNotices implements AttentionNoticePort {
     }
     // Nothing of an earlier run is followed any more, so an answered request
     // would stay on screen.
-    await _plugin.cancelAll();
+    if (keep.isEmpty) {
+      await _plugin.cancelAll();
+    } else {
+      for (final active in await _plugin.getActiveNotifications()) {
+        final id = active.id;
+        if (id == null || keep.contains(active.tag)) continue;
+        await _plugin.cancel(id: id, tag: active.tag);
+      }
+    }
     return tap;
   }
 
@@ -320,6 +330,12 @@ final class PluginAttentionNotices implements AttentionNoticePort {
 
   @override
   Future<void> show(AttentionNotice notice) async {
+    await showPushed(notice);
+    _shown.add(notice.id);
+  }
+
+  @override
+  Future<void> showPushed(AttentionNotice notice) async {
     await _ready;
     await _plugin.show(
       id: attentionSlot(notice.id),
@@ -330,12 +346,18 @@ final class PluginAttentionNotices implements AttentionNoticePort {
       notificationDetails: attentionNoticeDetails(notice, _labels, _platform),
       payload: attentionPayload(notice),
     );
-    _shown.add(notice.id);
+  }
+
+  @override
+  Future<void> cancelPushed(String id) async {
+    _shown.remove(id);
+    await _plugin.cancel(id: attentionSlot(id), tag: id);
   }
 
   @override
   Future<void> withdraw(String id) async {
-    if (!_shown.remove(id)) return;
+    // On Android a push may have shown it (#688).
+    if (!_shown.remove(id) && _platform != TargetPlatform.android) return;
     await _plugin.cancel(id: attentionSlot(id), tag: id);
     // Windows removes a single one only for an app with a package.
     if (_platform == TargetPlatform.windows && _shown.isEmpty) {

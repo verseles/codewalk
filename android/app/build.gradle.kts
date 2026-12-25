@@ -179,6 +179,15 @@ flutter {
     source = "../.."
 }
 
+// The push connector asks for the JVM build of Tink, whose classes the Android
+// build that keeps the saved sign-ins already has (#688).
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("com.google.crypto.tink:tink"))
+            .using(module("com.google.crypto.tink:tink-android:1.24.0"))
+    }
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     // Physical activity, to notice a car (#667, ADR-077). The version

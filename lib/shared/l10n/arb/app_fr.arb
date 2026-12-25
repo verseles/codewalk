@@ -3785,5 +3785,29 @@
   "manageMcpNotBegun": "La connexion n’a pas pu commencer.",
   "manageMcpBeginUnknown": "On ne sait pas si la connexion a commencé. Attendez quelques minutes avant de réessayer.",
   "manageMcpExpired": "Le délai de connexion est écoulé. Réessayez.",
-  "manageMcpSignInFailed": "La connexion n’a pas abouti. Vérifiez l’état dans la liste et réessayez."
+  "manageMcpSignInFailed": "La connexion n’a pas abouti. Vérifiez l’état dans la liste et réessayez.",
+  "pushTitle": "Notifications quand CodeWalk est fermé",
+  "pushDescription": "Une autre application de votre choix, comme ntfy, les apporte depuis votre serveur, chiffrées en chemin. C’est aussi expérimental côté serveur.",
+  "pushOn": "Activé",
+  "pushLastAt": "Activé. Dernier message : {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "Vérification…",
+  "pushPaused": "En pause sur le serveur",
+  "pushNeedsSignIn": "Reconnectez-vous à ce serveur",
+  "pushUnsupported": "Cette version du serveur ne peut pas les envoyer",
+  "pushUnreachable": "Serveur injoignable. CodeWalk réessaiera à votre retour.",
+  "pushNoDistributor": "Aucune application pour les recevoir. Installez-en une, comme ntfy, puis réactivez ce réglage.",
+  "pushUnfit": "L’application de réception ne prend pas en charge ce type de notification",
+  "pushTestFailed": "L’application de réception n’a pas remis un message de test",
+  "pushRefused": "Le serveur a refusé d’enregistrer ce téléphone",
+  "pushNone": "Aucun de vos serveurs ne peut les envoyer",
+  "pushApps": "Applications pouvant les recevoir",
+  "pushLimitAndroid": "Quand CodeWalk est fermé, elles ne viennent que des serveurs indiqués dans Expérimental et peuvent tarder ou ne pas arriver."
 }

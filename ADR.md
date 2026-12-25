@@ -78,6 +78,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-078: MCP Sign-In Finished with a Pasted Return Address
 - ADR-079: Reading Around an Old Prompt with a Typed Cursor
 - ADR-080: Worktree Conversations inside the Project They Came From
+- ADR-081: Notifications while the App Is Closed, through OpenCode's Push and UnifiedPush
 
 ---
 
@@ -4915,3 +4916,38 @@ OpenCode gives every checkout of a repository, clones included, one project id. 
 - ⚠️ On a new device a worktree already removed is unknown, so its conversations are not in the project's list; a link or the server's search still finds them.
 - ⚠️ A server whose Git answers in another language may not say that force is needed; its reason shows and nothing is forced.
 - **Rollback:** drop `WorktreeCapabilities.manage` from the OpenCode source; lists go back to one folder each, and the saved map is ignored.
+
+## ADR-081: Notifications while the App Is Closed, through OpenCode's Push and UnifiedPush (2026-12-25)
+
+**Status**: Accepted (product owner decision on #688, options 1A and 2A). ADR-023 exception: the route is experimental
+
+**Related**: #688, #309, #691, #331; ADR-058, ADR-076; `v2-plan.md` D07, §5.13, §6.7, §17. Files: `packages/harness_opencode/lib/src/push_*.dart`, `lib/shared/push`, `lib/platform/push`, `lib/features/push`, `lib/app/push_background.dart`, `CodeWalkPushService.kt`
+
+### Context
+
+Android pauses the app soon after the user leaves, so ADR-076's notifications stop. OpenCode 2.4.5 and later posts sealed messages to an address a phone gives it, under `/api/experimental/push`, "may change without compatibility guarantees". CodeWalk runs no service of its own (D07, D08).
+
+### Decision
+
+1. **UnifiedPush carries them.** The user picks the receiving app. No Firebase, no relay, no foreground service. `unifiedpush_android` (Apache-2.0) stays on an exact version, reviewed at each change.
+2. **Off by default, under Experimental**, and only where version and a `GET` say that the route exists.
+3. **One key pair for each server**, in secure storage with the shared secret and the address. P-256, HKDF-SHA256 and AES-256-GCM as in OpenCode's `push/crypto.ts`, in Dart with `pointycastle`, which has no formal audit; a point off the curve is refused.
+4. **The phone tests the way before it registers**, as distributors differ in the size and kind of body they carry.
+5. **A ledger orders the messages**, since they come late, twice or out of order and to two processes. The ids are those of ADR-076, so the app and a push write over one notification.
+6. **Messages of a type or version CodeWalk does not know, and plugins' own, are not shown**, although upstream suggests their plain title and body: nothing of an unknown kind goes on a lock screen.
+7. **The background engine only shows and removes.** It never signs in to a server. Buttons (#691) stay out: the message is not the whole request.
+8. **Turning off drops the address at the receiving app first.** A server that cannot be told gets 404 or 410 at its next message and forgets the phone, so no removal is kept to retry.
+
+### Rationale
+
+- Checked against a disposable OpenCode 2.6.7 (2026-12-25): registration, a permission, its clear after the answer and a finished turn arrived and opened with this code. The box also matches fixtures made by `node:crypto`.
+- Rejected: Firebase (an account, a hosted relay); a permanent connection of our own (battery, a constant notification); waiting for a stable route.
+
+### Consequences
+
+- ✅ The user hears from the server with CodeWalk closed, and nobody between reads it.
+- ⚠️ The relay sees sizes, times, the server's address and which messages are silent. No forward secrecy is claimed.
+- ⚠️ Whoever holds the phone's address can send bytes to it; only boxes sealed with the server's key show.
+- ⚠️ `tink` of the connector is replaced by `tink-android` 1.24.0, which secure storage also uses: an update has to keep saved sign-ins readable. Not yet verified on a device, nor are the delivery with the app killed and each receiving app.
+- ⚠️ A phone that is not opened for 30 days stops being notified.
+- **Rollback:** pass no distributor in `main_v2.dart`; without it nothing registers and no control shows.

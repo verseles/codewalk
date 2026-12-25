@@ -159,6 +159,7 @@ final class AttentionNotice {
     required this.body,
     required this.route,
     this.sound = true,
+    this.alerted = false,
     this.actions = const [],
     this.ask,
   });
@@ -168,6 +169,10 @@ final class AttentionNotice {
   final String body;
   final String route;
   final bool sound;
+
+  /// The user was alerted of it already: it takes its place as loud as it
+  /// is, but in silence (Android).
+  final bool alerted;
 
   /// Its buttons, each about [ask]; only where the port answers.
   final List<AttentionAction> actions;
@@ -284,6 +289,15 @@ final class AttentionLabels {
   final String open;
 }
 
+/// The notifications a server pushed (#688). They follow that server alone, so
+/// a change of the shown server leaves them.
+abstract interface class PushNoticePort {
+  Future<void> showPushed(AttentionNotice notice);
+
+  /// Removes the one with [id], whoever showed it.
+  Future<void> cancelPushed(String id);
+}
+
 /// The notifications of the system or the browser. Only a platform
 /// implementation talks to them; tests stand in for it.
 abstract interface class AttentionNoticePort {
@@ -299,8 +313,9 @@ abstract interface class AttentionNoticePort {
   Future<bool> locked();
 
   /// The notification, or its button, that opened the app, asked once at the
-  /// start. The ones an earlier run left are removed after it.
-  Future<AttentionResponse?> launchTap();
+  /// start. The ones an earlier run left are removed after it, but for [keep]:
+  /// what was pushed stays until its server takes it back (#688).
+  Future<AttentionResponse?> launchTap({Set<String> keep = const {}});
 
   /// The notifications tapped while the app runs; the app was brought to the
   /// front already, except for a button that does not open it.

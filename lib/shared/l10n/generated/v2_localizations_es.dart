@@ -5688,4 +5688,60 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'El inicio de sesión no se completó. Comprueba el estado en la lista e inténtalo de nuevo.';
+
+  @override
+  String get pushTitle => 'Notificaciones con CodeWalk cerrado';
+
+  @override
+  String get pushDescription =>
+      'Otra app que elijas, como ntfy, las trae desde tu servidor, cifradas en el camino. También es experimental en el servidor.';
+
+  @override
+  String get pushOn => 'Activado';
+
+  @override
+  String pushLastAt(String time) {
+    return 'Activado. Último mensaje: $time';
+  }
+
+  @override
+  String get pushWorking => 'Comprobando…';
+
+  @override
+  String get pushPaused => 'En pausa en el servidor';
+
+  @override
+  String get pushNeedsSignIn => 'Vuelve a iniciar sesión en este servidor';
+
+  @override
+  String get pushUnsupported => 'Esta versión del servidor no puede enviarlas';
+
+  @override
+  String get pushUnreachable =>
+      'No se pudo contactar con el servidor. CodeWalk lo intentará de nuevo cuando vuelvas.';
+
+  @override
+  String get pushNoDistributor =>
+      'No hay ninguna app para recibirlas. Instala una, como ntfy, y vuelve a activarlo.';
+
+  @override
+  String get pushUnfit =>
+      'La app receptora no admite este tipo de notificación';
+
+  @override
+  String get pushTestFailed =>
+      'La app receptora no entregó un mensaje de prueba';
+
+  @override
+  String get pushRefused => 'El servidor rechazó registrar este teléfono';
+
+  @override
+  String get pushNone => 'Ninguno de tus servidores puede enviarlas';
+
+  @override
+  String get pushApps => 'Apps que pueden recibirlas';
+
+  @override
+  String get pushLimitAndroid =>
+      'Con CodeWalk cerrado, solo llegan de los servidores indicados en Experimental y pueden retrasarse o no llegar.';
 }

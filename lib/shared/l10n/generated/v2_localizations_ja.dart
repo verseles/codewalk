@@ -5370,4 +5370,57 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get manageMcpSignInFailed => 'サインインは完了しませんでした。一覧で状態を確認し、もう一度お試しください。';
+
+  @override
+  String get pushTitle => 'CodeWalk を閉じている間の通知';
+
+  @override
+  String get pushDescription =>
+      'ntfy など、選んだ別のアプリがサーバーから暗号化して届けます。サーバー側でも試験的な機能です。';
+
+  @override
+  String get pushOn => 'オン';
+
+  @override
+  String pushLastAt(String time) {
+    return 'オン。最後のメッセージ: $time';
+  }
+
+  @override
+  String get pushWorking => '確認中…';
+
+  @override
+  String get pushPaused => 'サーバーで一時停止中';
+
+  @override
+  String get pushNeedsSignIn => 'このサーバーに再度サインインしてください';
+
+  @override
+  String get pushUnsupported => 'このサーバーのバージョンでは送信できません';
+
+  @override
+  String get pushUnreachable => 'サーバーに接続できません。戻ったときに CodeWalk が再試行します。';
+
+  @override
+  String get pushNoDistributor =>
+      '受信するアプリがありません。ntfy などをインストールしてから、もう一度オンにしてください。';
+
+  @override
+  String get pushUnfit => '受信アプリはこの種類の通知に対応していません';
+
+  @override
+  String get pushTestFailed => '受信アプリがテストメッセージを届けませんでした';
+
+  @override
+  String get pushRefused => 'サーバーがこの電話の登録を拒否しました';
+
+  @override
+  String get pushNone => '送信できるサーバーがありません';
+
+  @override
+  String get pushApps => '受信できるアプリ';
+
+  @override
+  String get pushLimitAndroid =>
+      'CodeWalk を閉じている間は、「実験的機能」に表示されたサーバーからのみ届き、遅れたり届かなかったりすることがあります。';
 }

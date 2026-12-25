@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/push/push_controller.dart';
 import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
@@ -105,6 +106,7 @@ class AppDependencies {
     this.projectContexts,
     this.desktopWindow,
     this.attention,
+    this.push,
   }) {
     // Track the settled route from routerDelegate (including system back /
     // Navigator pops that do not notify routeInformationProvider, #569),
@@ -150,6 +152,10 @@ class AppDependencies {
 
   /// The system notifications (#309); null where nothing can show them.
   final AttentionController? attention;
+
+  /// The notifications while the app is closed (#688); null where no
+  /// distributor carries them.
+  final PushController? push;
 
   final AppPreferencesController preferences;
   final AppNavigationController navigation;
@@ -264,6 +270,7 @@ class AppDependencies {
     router.routerDelegate.removeListener(_routeConfigChanged);
     workspaceChrome?.dispose();
     // It listens to the tabs, the list and the preferences.
+    push?.dispose();
     attention?.dispose();
     // It listens to the list and drives the drafts, so it leaves first.
     projectContexts?.dispose();

@@ -20,6 +20,7 @@ import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
+import '../push/push_controller.dart';
 import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
 import '../sessions/session_timeline_width.dart';
@@ -428,7 +429,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       l.settingsExperimentalTitle,
       '${l.settingsExperimentalDescription} '
       '${l.settingsExperimentalFileWrites} '
-      '${l.settingsExperimentalFileWritesWarning}',
+      '${l.settingsExperimentalFileWritesWarning}'
+      '${context.read<PushController?>() == null ? '' : ' ${l.pushTitle} ${l.pushDescription}'}',
       l.settingsExperimentalTitle,
     );
     return ListView(

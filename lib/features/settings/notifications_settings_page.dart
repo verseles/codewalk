@@ -10,6 +10,7 @@ import '../../shared/attention/attention.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../attention/attention_text.dart';
+import '../push/push_controller.dart';
 
 /// Which notifications arrive and how (#309), with the permission they need
 /// and what this platform cannot do.
@@ -87,6 +88,7 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   '${switch (surface) {
+                    AttentionSurface.android when context.watch<PushController?>()?.enabled ?? false => l.pushLimitAndroid,
                     AttentionSurface.android => l.attentionLimitAndroid,
                     AttentionSurface.browser => l.attentionLimitBrowser,
                     _ => l.attentionLimitDesktop,

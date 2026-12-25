@@ -3785,5 +3785,29 @@
   "manageMcpNotBegun": "无法开始登录。",
   "manageMcpBeginUnknown": "不确定登录是否已开始。请等待几分钟后再试。",
   "manageMcpExpired": "登录时间已过。请重试。",
-  "manageMcpSignInFailed": "登录未完成。请在列表中查看状态后重试。"
+  "manageMcpSignInFailed": "登录未完成。请在列表中查看状态后重试。",
+  "pushTitle": "CodeWalk 关闭时的通知",
+  "pushDescription": "由你选择的另一个应用（例如 ntfy）从服务器送达，途中加密。该功能在服务器端也属于实验性质。",
+  "pushOn": "已开启",
+  "pushLastAt": "已开启。上一条消息：{time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "正在检查…",
+  "pushPaused": "已在服务器上暂停",
+  "pushNeedsSignIn": "请重新登录此服务器",
+  "pushUnsupported": "此服务器版本无法发送",
+  "pushUnreachable": "无法连接服务器。你返回时 CodeWalk 会重试。",
+  "pushNoDistributor": "没有可接收通知的应用。请安装一个（例如 ntfy），然后重新开启。",
+  "pushUnfit": "接收应用不支持此类通知",
+  "pushTestFailed": "接收应用未送达测试消息",
+  "pushRefused": "服务器拒绝注册此手机",
+  "pushNone": "你的服务器都无法发送",
+  "pushApps": "可接收通知的应用",
+  "pushLimitAndroid": "CodeWalk 关闭时，通知仅来自“实验性”中列出的服务器，可能延迟或无法送达。"
 }

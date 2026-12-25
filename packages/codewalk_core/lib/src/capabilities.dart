@@ -168,6 +168,16 @@ abstract final class WorktreeCapabilities {
   static const keys = <String>[manage];
 }
 
+/// Canonical capability keys for how a harness tells that it needs the user
+/// (v2-plan §6.7, #688).
+abstract final class AttentionCapabilities {
+  /// Telling a phone while the app is closed, sealed for it. Without it
+  /// notifications come only while the app runs, and no control shows.
+  static const push = 'attention.push';
+
+  static const keys = <String>[push];
+}
+
 /// Canonical capability keys for the titles a harness writes for its
 /// sessions (v2-plan §6.7, #670).
 abstract final class SessionTitleCapabilities {

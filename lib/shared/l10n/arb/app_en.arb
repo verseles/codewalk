@@ -6707,5 +6707,74 @@
   "manageMcpSignInFailed": "The sign-in did not finish. Check the state in the list and try again.",
   "@manageMcpSignInFailed": {
     "description": "The sign-in ended without an account"
+  },
+  "pushTitle": "Notifications while CodeWalk is closed",
+  "@pushTitle": {
+    "description": "Setting for notifications while the app is closed"
+  },
+  "pushDescription": "Another app you choose, such as ntfy, brings them from your server, encrypted on the way. Experimental on the server too.",
+  "@pushDescription": {
+    "description": "What it needs"
+  },
+  "pushOn": "On",
+  "@pushOn": {
+    "description": "A server that notifies"
+  },
+  "pushLastAt": "On. Last message: {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "Checking…",
+  "@pushWorking": {
+    "description": "A server being checked"
+  },
+  "pushPaused": "Paused on the server",
+  "@pushPaused": {
+    "description": "A server that paused them"
+  },
+  "pushNeedsSignIn": "Sign in to this server again",
+  "@pushNeedsSignIn": {
+    "description": "A server that refused the credentials"
+  },
+  "pushUnsupported": "This server version can''t send them",
+  "@pushUnsupported": {
+    "description": "A server too old for them"
+  },
+  "pushUnreachable": "Couldn''t reach the server. CodeWalk tries again when you return.",
+  "@pushUnreachable": {
+    "description": "A server that did not answer"
+  },
+  "pushNoDistributor": "No app to receive them. Install one, such as ntfy, then turn this on again.",
+  "@pushNoDistributor": {
+    "description": "No receiving app is installed"
+  },
+  "pushUnfit": "The receiving app doesn''t carry this kind of notification",
+  "@pushUnfit": {
+    "description": "The receiving app supports only another kind"
+  },
+  "pushTestFailed": "The receiving app didn''t deliver a test message",
+  "@pushTestFailed": {
+    "description": "The test message did not come back"
+  },
+  "pushRefused": "The server refused to register this phone",
+  "@pushRefused": {
+    "description": "The server said no"
+  },
+  "pushNone": "None of your servers can send them",
+  "@pushNone": {
+    "description": "No saved server supports them"
+  },
+  "pushApps": "Apps that can receive them",
+  "@pushApps": {
+    "description": "Link to a list of receiving apps"
+  },
+  "pushLimitAndroid": "With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.",
+  "@pushLimitAndroid": {
+    "description": "When notifications arrive with this setting on"
   }
 }

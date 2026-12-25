@@ -5283,4 +5283,55 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get manageMcpSignInFailed => '登录未完成。请在列表中查看状态后重试。';
+
+  @override
+  String get pushTitle => 'CodeWalk 关闭时的通知';
+
+  @override
+  String get pushDescription =>
+      '由你选择的另一个应用（例如 ntfy）从服务器送达，途中加密。该功能在服务器端也属于实验性质。';
+
+  @override
+  String get pushOn => '已开启';
+
+  @override
+  String pushLastAt(String time) {
+    return '已开启。上一条消息：$time';
+  }
+
+  @override
+  String get pushWorking => '正在检查…';
+
+  @override
+  String get pushPaused => '已在服务器上暂停';
+
+  @override
+  String get pushNeedsSignIn => '请重新登录此服务器';
+
+  @override
+  String get pushUnsupported => '此服务器版本无法发送';
+
+  @override
+  String get pushUnreachable => '无法连接服务器。你返回时 CodeWalk 会重试。';
+
+  @override
+  String get pushNoDistributor => '没有可接收通知的应用。请安装一个（例如 ntfy），然后重新开启。';
+
+  @override
+  String get pushUnfit => '接收应用不支持此类通知';
+
+  @override
+  String get pushTestFailed => '接收应用未送达测试消息';
+
+  @override
+  String get pushRefused => '服务器拒绝注册此手机';
+
+  @override
+  String get pushNone => '你的服务器都无法发送';
+
+  @override
+  String get pushApps => '可接收通知的应用';
+
+  @override
+  String get pushLimitAndroid => 'CodeWalk 关闭时，通知仅来自“实验性”中列出的服务器，可能延迟或无法送达。';
 }

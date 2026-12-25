@@ -5373,4 +5373,56 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       '로그인이 완료되지 않았습니다. 목록에서 상태를 확인하고 다시 시도하세요.';
+
+  @override
+  String get pushTitle => 'CodeWalk이 닫혀 있을 때의 알림';
+
+  @override
+  String get pushDescription =>
+      'ntfy처럼 직접 고른 다른 앱이 서버에서 암호화된 알림을 가져옵니다. 서버에서도 실험적인 기능입니다.';
+
+  @override
+  String get pushOn => '켜짐';
+
+  @override
+  String pushLastAt(String time) {
+    return '켜짐. 마지막 메시지: $time';
+  }
+
+  @override
+  String get pushWorking => '확인 중…';
+
+  @override
+  String get pushPaused => '서버에서 일시 중지됨';
+
+  @override
+  String get pushNeedsSignIn => '이 서버에 다시 로그인하세요';
+
+  @override
+  String get pushUnsupported => '이 서버 버전은 알림을 보낼 수 없습니다';
+
+  @override
+  String get pushUnreachable => '서버에 연결할 수 없습니다. 돌아오면 CodeWalk이 다시 시도합니다.';
+
+  @override
+  String get pushNoDistributor => '알림을 받을 앱이 없습니다. ntfy 같은 앱을 설치한 뒤 다시 켜세요.';
+
+  @override
+  String get pushUnfit => '수신 앱이 이 종류의 알림을 지원하지 않습니다';
+
+  @override
+  String get pushTestFailed => '수신 앱이 테스트 메시지를 전달하지 못했습니다';
+
+  @override
+  String get pushRefused => '서버가 이 휴대전화의 등록을 거부했습니다';
+
+  @override
+  String get pushNone => '알림을 보낼 수 있는 서버가 없습니다';
+
+  @override
+  String get pushApps => '알림을 받을 수 있는 앱';
+
+  @override
+  String get pushLimitAndroid =>
+      'CodeWalk이 닫혀 있으면 실험적 기능에 표시된 서버의 알림만 오며, 늦거나 오지 않을 수 있습니다.';
 }

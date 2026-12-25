@@ -3785,5 +3785,29 @@
   "manageMcpNotBegun": "No se pudo comenzar el inicio de sesión.",
   "manageMcpBeginUnknown": "No se sabe si el inicio de sesión comenzó. Espera unos minutos antes de volver a intentarlo.",
   "manageMcpExpired": "Se acabó el tiempo para iniciar sesión. Inténtalo de nuevo.",
-  "manageMcpSignInFailed": "El inicio de sesión no se completó. Comprueba el estado en la lista e inténtalo de nuevo."
+  "manageMcpSignInFailed": "El inicio de sesión no se completó. Comprueba el estado en la lista e inténtalo de nuevo.",
+  "pushTitle": "Notificaciones con CodeWalk cerrado",
+  "pushDescription": "Otra app que elijas, como ntfy, las trae desde tu servidor, cifradas en el camino. También es experimental en el servidor.",
+  "pushOn": "Activado",
+  "pushLastAt": "Activado. Último mensaje: {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "Comprobando…",
+  "pushPaused": "En pausa en el servidor",
+  "pushNeedsSignIn": "Vuelve a iniciar sesión en este servidor",
+  "pushUnsupported": "Esta versión del servidor no puede enviarlas",
+  "pushUnreachable": "No se pudo contactar con el servidor. CodeWalk lo intentará de nuevo cuando vuelvas.",
+  "pushNoDistributor": "No hay ninguna app para recibirlas. Instala una, como ntfy, y vuelve a activarlo.",
+  "pushUnfit": "La app receptora no admite este tipo de notificación",
+  "pushTestFailed": "La app receptora no entregó un mensaje de prueba",
+  "pushRefused": "El servidor rechazó registrar este teléfono",
+  "pushNone": "Ninguno de tus servidores puede enviarlas",
+  "pushApps": "Apps que pueden recibirlas",
+  "pushLimitAndroid": "Con CodeWalk cerrado, solo llegan de los servidores indicados en Experimental y pueden retrasarse o no llegar."
 }

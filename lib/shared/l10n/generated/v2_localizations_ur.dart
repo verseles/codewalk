@@ -5613,4 +5613,59 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'سائن ان مکمل نہیں ہوا۔ فہرست میں حالت دیکھیں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get pushTitle => 'CodeWalk بند ہونے پر اطلاعات';
+
+  @override
+  String get pushDescription =>
+      'آپ کی منتخب کردہ دوسری ایپ، جیسے ntfy، انہیں آپ کے سرور سے خفیہ شکل میں لاتی ہے۔ سرور پر بھی یہ تجرباتی ہے۔';
+
+  @override
+  String get pushOn => 'آن';
+
+  @override
+  String pushLastAt(String time) {
+    return 'آن۔ آخری پیغام: $time';
+  }
+
+  @override
+  String get pushWorking => 'جانچ ہو رہی ہے…';
+
+  @override
+  String get pushPaused => 'سرور پر موقوف';
+
+  @override
+  String get pushNeedsSignIn => 'اس سرور میں دوبارہ سائن ان کریں';
+
+  @override
+  String get pushUnsupported => 'سرور کا یہ ورژن انہیں نہیں بھیج سکتا';
+
+  @override
+  String get pushUnreachable =>
+      'سرور تک رسائی نہیں ہوئی۔ آپ کی واپسی پر CodeWalk دوبارہ کوشش کرے گا۔';
+
+  @override
+  String get pushNoDistributor =>
+      'انہیں وصول کرنے کے لیے کوئی ایپ نہیں۔ ntfy جیسی کوئی ایپ انسٹال کریں، پھر اسے دوبارہ آن کریں۔';
+
+  @override
+  String get pushUnfit => 'وصول کرنے والی ایپ اس قسم کی اطلاع نہیں پہنچاتی';
+
+  @override
+  String get pushTestFailed =>
+      'وصول کرنے والی ایپ نے آزمائشی پیغام نہیں پہنچایا';
+
+  @override
+  String get pushRefused => 'سرور نے اس فون کو رجسٹر کرنے سے انکار کر دیا';
+
+  @override
+  String get pushNone => 'آپ کا کوئی سرور انہیں نہیں بھیج سکتا';
+
+  @override
+  String get pushApps => 'انہیں وصول کرنے والی ایپس';
+
+  @override
+  String get pushLimitAndroid =>
+      'CodeWalk بند ہونے پر یہ صرف تجرباتی میں درج سرورز سے آتی ہیں، اور دیر سے آ سکتی ہیں یا نہیں بھی آ سکتیں۔';
 }

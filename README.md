@@ -204,11 +204,12 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 - **Phone and desktop layouts.** Material 3 themes, and keyboard shortcuts you can change.
 - **Notifications.** The system tells you when a conversation needs your approval, has a question, stops with an error or finishes, while CodeWalk runs. On Android, refuse, allow a short request once or answer a simple question right there.
+- **Notifications with the app closed (experimental, Android).** An OpenCode 2.4.5+ server can reach your phone while CodeWalk is closed. Messages are encrypted for your phone and travel through a UnifiedPush app you choose, such as [ntfy](https://ntfy.sh). Turn it on in Settings > Experimental.
 - **14 languages.** English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layouts.
 
 ### Not available yet
 
-iOS, notifications while CodeWalk is not running, session export, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
+iOS, session export, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
 
 ## Tell Your Agent What CodeWalk Shows
 

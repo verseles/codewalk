@@ -3785,5 +3785,29 @@
   "manageMcpNotBegun": "サインインを開始できませんでした。",
   "manageMcpBeginUnknown": "サインインが開始されたかどうか分かりません。数分待ってからもう一度お試しください。",
   "manageMcpExpired": "サインインの時間が切れました。もう一度お試しください。",
-  "manageMcpSignInFailed": "サインインは完了しませんでした。一覧で状態を確認し、もう一度お試しください。"
+  "manageMcpSignInFailed": "サインインは完了しませんでした。一覧で状態を確認し、もう一度お試しください。",
+  "pushTitle": "CodeWalk を閉じている間の通知",
+  "pushDescription": "ntfy など、選んだ別のアプリがサーバーから暗号化して届けます。サーバー側でも試験的な機能です。",
+  "pushOn": "オン",
+  "pushLastAt": "オン。最後のメッセージ: {time}",
+  "@pushLastAt": {
+    "description": "A server that notifies, with the time of its last message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pushWorking": "確認中…",
+  "pushPaused": "サーバーで一時停止中",
+  "pushNeedsSignIn": "このサーバーに再度サインインしてください",
+  "pushUnsupported": "このサーバーのバージョンでは送信できません",
+  "pushUnreachable": "サーバーに接続できません。戻ったときに CodeWalk が再試行します。",
+  "pushNoDistributor": "受信するアプリがありません。ntfy などをインストールしてから、もう一度オンにしてください。",
+  "pushUnfit": "受信アプリはこの種類の通知に対応していません",
+  "pushTestFailed": "受信アプリがテストメッセージを届けませんでした",
+  "pushRefused": "サーバーがこの電話の登録を拒否しました",
+  "pushNone": "送信できるサーバーがありません",
+  "pushApps": "受信できるアプリ",
+  "pushLimitAndroid": "CodeWalk を閉じている間は、「実験的機能」に表示されたサーバーからのみ届き、遅れたり届かなかったりすることがあります。"
 }

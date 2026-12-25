@@ -40,6 +40,7 @@ final class AttentionController extends ChangeNotifier {
     required this.open,
     this.responder,
     this.tell,
+    this.pushed,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     _taps = port.taps.listen(_tapped);
@@ -69,6 +70,9 @@ final class AttentionController extends ChangeNotifier {
 
   /// Says in the app how a button that opened it ended.
   final void Function(String message)? tell;
+
+  /// The notifications a server pushed that are still up (#688).
+  final Future<Set<String>> Function()? pushed;
   final DateTime Function() _now;
 
   /// The shortest time between two passes.
@@ -163,7 +167,13 @@ final class AttentionController extends ChangeNotifier {
 
   Future<AttentionResponse?> _launch() async {
     await _prepare();
-    return port.launchTap();
+    var keep = const <String>{};
+    try {
+      keep = await pushed?.call() ?? keep;
+    } on Object {
+      // They leave with the ones of an earlier run.
+    }
+    return port.launchTap(keep: keep);
   }
 
   Future<void> _prepare() async {
@@ -690,6 +700,51 @@ final class AttentionController extends ChangeNotifier {
 
   bool isMuted(SessionRef session) => mutes.isMuted(session);
 
+  /// Whether the conversation that [item] is about is in front (#688).
+  bool shows(AttentionItem item) {
+    final shown = _shown;
+    return _attended &&
+        shown != null &&
+        (shown == item.session || _answers(shown, item));
+  }
+
+  /// Whether a push of [at] tells what [item] told here already. A request has
+  /// an id of its own; the end of a turn has its conversation's, so one that
+  /// came after it was shown is another.
+  bool told(AttentionItem item, DateTime at) {
+    if (!_tracker.isRaised(item.id)) return false;
+    final shown = _shownAt[item.id];
+    return _asks(item) || shown != null && !at.isAfter(shown.add(_clockSkew));
+  }
+
+  static const _clockSkew = Duration(seconds: 5);
+
+  /// A push showed the notification [id].
+  void pushShown(String id) => _pushedAt[id] = _now();
+
+  static const _sameEnd = Duration(minutes: 1);
+  final _shownAt = <String, DateTime>{};
+  final _pushedAt = <String, DateTime>{};
+
+  static bool _asks(AttentionItem item) =>
+      item.kind == AttentionKind.approval ||
+      item.kind == AttentionKind.question;
+
+  bool _recent(DateTime? at) =>
+      at != null && _now().difference(at).abs() < _sameEnd;
+
+  /// Whether a push alerted the user of [item] already.
+  Future<bool> _pushed(AttentionItem item) async {
+    // Once: the end of the next turn has the same id.
+    if (_recent(_pushedAt.remove(item.id))) return true;
+    try {
+      return _asks(item) &&
+          (await pushed?.call() ?? const {}).contains(item.id);
+    } on Object {
+      return false;
+    }
+  }
+
   /// Silences every notification of [session] and its sub-agents, or lets it
   /// notify again without repeating anything; false when it was not saved.
   Future<bool> setMuted(SessionRef session, {required bool muted}) =>
@@ -743,6 +798,8 @@ final class AttentionController extends ChangeNotifier {
       await requestPermission();
     }
     await _guard(() async {
+      // Read first: the item may be settled meanwhile.
+      final pushed = await _pushed(item);
       if (permission != AttentionPermission.granted ||
           !_tracker.isRaised(item.id)) {
         return;
@@ -755,10 +812,14 @@ final class AttentionController extends ChangeNotifier {
         hidden: preferences.attentionHideContent,
         ask: _ask(item),
         sound: preferences.attentionMode(item.kind) == AttentionMode.sound,
+        alerted: pushed,
       );
       try {
+        // Before it is up, for a push that comes at the same time.
+        _shownAt[item.id] = _now();
         await port.show(notice);
       } on Object {
+        _shownAt.remove(item.id);
         // The service may be gone: Settings says so, a return asks again.
         unawaited(refreshPermission());
       }

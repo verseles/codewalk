@@ -5607,4 +5607,59 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'সাইন ইন শেষ হয়নি। তালিকায় অবস্থা দেখে আবার চেষ্টা করুন।';
+
+  @override
+  String get pushTitle => 'CodeWalk বন্ধ থাকলে বিজ্ঞপ্তি';
+
+  @override
+  String get pushDescription =>
+      'আপনার বেছে নেওয়া অন্য একটি অ্যাপ, যেমন ntfy, আপনার সার্ভার থেকে এনক্রিপ্ট করে এগুলো আনে। সার্ভারেও এটি পরীক্ষামূলক।';
+
+  @override
+  String get pushOn => 'চালু';
+
+  @override
+  String pushLastAt(String time) {
+    return 'চালু। শেষ বার্তা: $time';
+  }
+
+  @override
+  String get pushWorking => 'যাচাই করা হচ্ছে…';
+
+  @override
+  String get pushPaused => 'সার্ভারে সাময়িকভাবে বন্ধ';
+
+  @override
+  String get pushNeedsSignIn => 'এই সার্ভারে আবার সাইন ইন করুন';
+
+  @override
+  String get pushUnsupported => 'সার্ভারের এই সংস্করণ এগুলো পাঠাতে পারে না';
+
+  @override
+  String get pushUnreachable =>
+      'সার্ভারে পৌঁছানো যায়নি। আপনি ফিরলে CodeWalk আবার চেষ্টা করবে।';
+
+  @override
+  String get pushNoDistributor =>
+      'এগুলো পাওয়ার মতো কোনো অ্যাপ নেই। ntfy-এর মতো একটি ইনস্টল করে আবার চালু করুন।';
+
+  @override
+  String get pushUnfit => 'গ্রহণকারী অ্যাপ এ ধরনের বিজ্ঞপ্তি পৌঁছায় না';
+
+  @override
+  String get pushTestFailed =>
+      'গ্রহণকারী অ্যাপ একটি পরীক্ষামূলক বার্তা পৌঁছায়নি';
+
+  @override
+  String get pushRefused => 'সার্ভার এই ফোন নিবন্ধন করতে অস্বীকার করেছে';
+
+  @override
+  String get pushNone => 'আপনার কোনো সার্ভার এগুলো পাঠাতে পারে না';
+
+  @override
+  String get pushApps => 'যেসব অ্যাপ এগুলো পেতে পারে';
+
+  @override
+  String get pushLimitAndroid =>
+      'CodeWalk বন্ধ থাকলে এগুলো শুধু পরীক্ষামূলক অংশে দেখানো সার্ভার থেকে আসে, এবং দেরি হতে পারে বা না-ও আসতে পারে।';
 }

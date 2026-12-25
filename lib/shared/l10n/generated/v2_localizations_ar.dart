@@ -5574,4 +5574,58 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get manageMcpSignInFailed =>
       'لم يكتمل تسجيل الدخول. تحقق من الحالة في القائمة وحاول مرة أخرى.';
+
+  @override
+  String get pushTitle => 'الإشعارات أثناء إغلاق CodeWalk';
+
+  @override
+  String get pushDescription =>
+      'يجلبها من خادمك تطبيق آخر تختاره، مثل ntfy، مشفرةً في الطريق. وهي تجريبية على الخادم أيضًا.';
+
+  @override
+  String get pushOn => 'مفعّل';
+
+  @override
+  String pushLastAt(String time) {
+    return 'مفعّل. آخر رسالة: $time';
+  }
+
+  @override
+  String get pushWorking => 'جارٍ التحقق…';
+
+  @override
+  String get pushPaused => 'متوقفة مؤقتًا على الخادم';
+
+  @override
+  String get pushNeedsSignIn => 'سجّل الدخول إلى هذا الخادم مجددًا';
+
+  @override
+  String get pushUnsupported => 'لا يستطيع هذا الإصدار من الخادم إرسالها';
+
+  @override
+  String get pushUnreachable =>
+      'تعذّر الوصول إلى الخادم. سيحاول CodeWalk مجددًا عند عودتك.';
+
+  @override
+  String get pushNoDistributor =>
+      'لا يوجد تطبيق لاستقبالها. ثبّت واحدًا، مثل ntfy، ثم فعّل هذا الخيار مجددًا.';
+
+  @override
+  String get pushUnfit => 'لا ينقل التطبيق المستقبِل هذا النوع من الإشعارات';
+
+  @override
+  String get pushTestFailed => 'لم يسلّم التطبيق المستقبِل رسالة اختبار';
+
+  @override
+  String get pushRefused => 'رفض الخادم تسجيل هذا الهاتف';
+
+  @override
+  String get pushNone => 'لا يستطيع أي من خوادمك إرسالها';
+
+  @override
+  String get pushApps => 'تطبيقات يمكنها استقبالها';
+
+  @override
+  String get pushLimitAndroid =>
+      'عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل.';
 }

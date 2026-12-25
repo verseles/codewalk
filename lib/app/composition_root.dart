@@ -15,6 +15,8 @@ import '../features/attention/attention_responder.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/push/push_controller.dart';
+import '../features/push/push_receiver.dart';
 import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
@@ -44,6 +46,11 @@ import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
 import '../platform/profiles/profile_catalogs.dart';
+import '../platform/push/push_distributor.dart';
+import '../platform/push/push_ledger.dart';
+import '../platform/push/push_opencode.dart';
+import '../platform/push/push_secrets.dart';
+import '../platform/push/push_store.dart';
 import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
@@ -88,6 +95,7 @@ import '../shared/media/cue_sound.dart';
 import '../shared/media/file_export.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
+import '../shared/push/push_ports.dart';
 import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
@@ -157,6 +165,7 @@ AppDependencies createAppDependencies({
   ExternalImageFetcher? externalImageFetcher,
   MarkdownImageCache? markdownImages,
   AttentionNoticePort? attentionNotices,
+  PushDistributor? pushDistributor,
 }) {
   WidgetsFlutterBinding.ensureInitialized();
   final locator = GetIt.asNewInstance();
@@ -437,6 +446,80 @@ AppDependencies createAppDependencies({
     cues: CuePlayer(playback, reading: () => readAloud.active != null),
   );
   final voiceDictionary = VoiceDictionary(metadata: metadata);
+  final mutes = SessionMuteStore(store: metadata);
+  final ledger = PushLedger(store: metadata);
+  final attention = attentionNotices == null
+      ? null
+      : AttentionController(
+          port: attentionNotices,
+          mutes: mutes,
+          health: endpointHealth,
+          catalog: locator<SessionsController>(),
+          tabs: sessionTabs,
+          preferences: preferences,
+          localizations: l10nBridge,
+          open: (route) =>
+              locator<GoRouter>().go(navigation.prepareLink(Uri.parse(route))),
+          pushed: ledger.shown,
+          responder: liveDirectory == null
+              ? null
+              : AttentionResponder(
+                  hosts: locator<HostsController>(),
+                  directory: liveDirectory,
+                  spent: AttentionAnswerStore(store: metadata),
+                  locked: attentionNotices.locked,
+                  commandIds: mintCommandId,
+                ),
+          tell: (message) async {
+            // A button that opens the app may end before its first screen.
+            for (var i = 0; i < 40; i++) {
+              final context = navigator.currentContext;
+              final messenger = context == null || !context.mounted
+                  ? null
+                  : ScaffoldMessenger.maybeOf(context);
+              if (messenger != null) {
+                showAppSnackBar(messenger, message);
+                return;
+              }
+              await Future<void>.delayed(const Duration(milliseconds: 250));
+            }
+          },
+          now: sessionClock,
+        );
+  final PushController? push;
+  if (pushDistributor != null &&
+      attention != null &&
+      attentionNotices is PushNoticePort) {
+    final store = PushStore(SecurePushSecrets());
+    push = PushController(
+      distributor: pushDistributor,
+      servers: createPushServer,
+      opener: const OpenCodePushOpener(),
+      post: postPush,
+      // Refused before, the settings of the system are the way.
+      permit: () async {
+        if (attention.permission != AttentionPermission.askable) return;
+        await attention.requestPermission();
+      },
+      store: store,
+      hosts: locator<HostsController>(),
+      preferences: preferences,
+      receiver: PushReceiver(
+        store: store,
+        ledger: ledger,
+        opener: const OpenCodePushOpener(),
+        port: attentionNotices as PushNoticePort,
+        preferences: preferences,
+        mutes: mutes,
+        localizations: l10nBridge,
+        shows: attention.shows,
+        told: attention.told,
+        shown: attention.pushShown,
+      ),
+    );
+  } else {
+    push = null;
+  }
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
@@ -476,44 +559,8 @@ AppDependencies createAppDependencies({
             preferences: locator<AppPreferencesController>(),
             quit: AppShell.closeApp,
           ),
-    attention: attentionNotices == null
-        ? null
-        : AttentionController(
-            port: attentionNotices,
-            mutes: SessionMuteStore(store: metadata),
-            health: endpointHealth,
-            catalog: locator<SessionsController>(),
-            tabs: sessionTabs,
-            preferences: preferences,
-            localizations: l10nBridge,
-            open: (route) => locator<GoRouter>().go(
-              navigation.prepareLink(Uri.parse(route)),
-            ),
-            responder: liveDirectory == null
-                ? null
-                : AttentionResponder(
-                    hosts: locator<HostsController>(),
-                    directory: liveDirectory,
-                    spent: AttentionAnswerStore(store: metadata),
-                    locked: attentionNotices.locked,
-                    commandIds: mintCommandId,
-                  ),
-            tell: (message) async {
-              // A button that opens the app may end before its first screen.
-              for (var i = 0; i < 40; i++) {
-                final context = navigator.currentContext;
-                final messenger = context == null || !context.mounted
-                    ? null
-                    : ScaffoldMessenger.maybeOf(context);
-                if (messenger != null) {
-                  showAppSnackBar(messenger, message);
-                  return;
-                }
-                await Future<void>.delayed(const Duration(milliseconds: 250));
-              }
-            },
-            now: sessionClock,
-          ),
+    attention: attention,
+    push: push,
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
@@ -587,6 +634,7 @@ Future<AppDependencies> loadAppDependencies({
   bool listenNetwork = false,
   DesktopWindowPort? desktopWindow,
   AttentionNoticePort? attentionNotices,
+  PushDistributor? pushDistributor,
 }) async {
   final dependencies = createAppDependencies(
     initialLink: initialLink,
@@ -595,6 +643,7 @@ Future<AppDependencies> loadAppDependencies({
     networkChanges: listenNetwork ? platformNetworkChanges() : null,
     desktopWindow: desktopWindow,
     attentionNotices: attentionNotices,
+    pushDistributor: pushDistributor,
   );
   await dependencies.preferences.initialize();
   // The saved title bar choice is applied before the first frame shows the
@@ -626,6 +675,8 @@ Future<AppDependencies> loadAppDependencies({
     );
     final route = await attention.start();
     if (route != null) dependencies.openDeepLink(Uri.parse(route));
+    // The channels exist by now, and what an earlier run left was sorted.
+    dependencies.push?.start();
   }
   if (listenNativeLinks) {
     final links = dependencies.links = NativePairingLinks((uri) {
