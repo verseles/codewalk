@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.70.0 - 2026-12-25
+
+> 📣 Your phone can now hear from OpenCode while CodeWalk is closed.
+
+### Notifications with the app closed (experimental, Android)
+
+- Turn it on in **Settings > Experimental**. It needs an OpenCode server on 2.4.5 or later and a UnifiedPush app of your choice, such as ntfy.
+- Approvals, questions, failures and finished turns arrive **encrypted for your phone**: the app in between cannot read them.
+- A notification leaves by itself once you answered or saw it on another device.
+- Each server shows where it stands, with the time of its last message.
+- Your sounds, muted conversations and **Hide content** apply as before.
+- It is off by default, and messages may be late.
+
 ## v2.69.0 - 2026-12-25
 
 > 📣 Answer your agent straight from the notification on Android.
