@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.80.0 - 2026-12-25
+
+> 📣 Removing a server now also erases the sign-ins of the addresses it had before.
+
+### Servers
+
+- **Removing a server** on Android and desktop also erases the password or key saved for each address it had before an edit. Addresses left before this version are not known to the app, so their sign-ins stay in the system's secure storage.
+
 ## v2.79.0 - 2026-12-25
 
 > 📣 Add another agent on the same machine without typing its SSH access again.
