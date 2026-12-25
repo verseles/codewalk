@@ -957,10 +957,58 @@
     {
       "at": "2026-12-25T07:21:35Z",
       "text": "#703 done in lane dicionario (on top of instrucoes), ADR-082, notes v2.73.0-notes.md, close-703.md; round 1 of five dispatched (~/cw/reviews/dicionario). ~/cw/bin/cwarb resolves ARB conflicts in stacked rebases. Never tested on the real kv.helio.me (say so)."
+    },
+    {
+      "at": "2026-12-25T07:32:55Z",
+      "text": "v2.69.0 (#691) and v2.70.0 (#688) cut on 25/12. Stack now on main: carro(#704) < instrucoes(#702) < dicionario(#703, round 1 of five judged and fixed). cwstack replays the stack (one commit per lane). Research for #706-#708 in ~/cw/plans/voz-pesquisa.md."
+    },
+    {
+      "at": "2026-12-25T07:42:03Z",
+      "text": "#706 decided: the owner says STT for text-to-speech too, so #706-#708 serve BOTH dictation and Read aloud. #706 in lane ~/cw/voz (e695b308e wip, on dicionario): NVIDIA model table (nvidiaSttModels) + picker in voice_api_section, per-service models map in SttApiSettings; Read aloud NIM uses NVIDIA's hosted Magpie address by default with a key alone; readAloudBaseUrlRequired removed. Left: fix the failing page test in api_stt_test.dart (tap/scroll of voice-api-models?), BEHAVIOR lines 993 and 1175, ADR-071 amendment, README 168/170, v2-plan row, notes v2.74.0, close-706, commit, review of five, cwci voz 706."
+    },
+    {
+      "at": "2026-12-25T07:43:07Z",
+      "text": "#703 round 2: Neon's five points fixed with tests, lane dicionario now 4a683ca56 (the running cwci dicionario tests the older 55e8e4ac9: rerun it for this one); lane voz (#706 wip) rebased on it. Haiku round 2 (ses_d53ec5af5ffetGTDXEv2dT8EVh) still pending."
+    },
+    {
+      "at": "2026-12-25T07:44:35Z",
+      "text": "#706 complete in lane voz at a103b9a06: docs, ADR-071 amendment, v2.74.0-notes.md, close-706.md. Payloads for round 1 in ~/cw/reviews/voz; next: dispatch the five reviewers, then cwci voz 706."
+    },
+    {
+      "at": "2026-12-25T07:45:00Z",
+      "text": "Reviews pending: #703 r2 Haiku ses_d53ec5af5ffetGTDXEv2dT8EVh; #706 r1 Haiku ses_d53d74899ffeRBrN1678gSQ9tw, Sonnet ses_d53d74420ffepEBibjlw5wka50, Opus ses_d53d73fd2ffeAu8moSFJIAJxS5, Helium ses_d53d73af7ffezOWdKuuv0NRJd6, Neon ses_d53d73590ffeoYfGUz94ANCKoD."
+    },
+    {
+      "at": "2026-12-25T07:45:13Z",
+      "text": "07:45: GitHub API rate limit hit by parallel gh run watch. cwci now polls every 180 s and tolerates refusals. A cwci that printed 'ci= ' did NOT fail: CI goes on; #706 is run 51749663644 (a103b9a06). Older watchers of #704, #702, #703 and cwpublish may end the same way: check their runs with one gh call after the limit resets."
+    },
+    {
+      "at": "2026-12-25T07:45:21Z",
+      "text": "~/cw/bin/cwwait RUN... waits quietly (3 min polls); running for #704 run 51747558892 (sh_2ac294f5600182BV9bXGmRqIiQ). #706 run 51749663644. Next code: #707 in ~/cw/gemini."
+    },
+    {
+      "at": "2026-12-25T07:49:44Z",
+      "text": "#703 round 2 closed at 514c93feb (Neon 5, Haiku 3 fixed; no round 3). #706 round 1: Sonnet, Opus, Helium, Neon judged and fixed, lane voz 43685c61d; Haiku ses_d53d74899ffeRBrN1678gSQ9tw pending. Kept the 7 CTC/Conformer models: NVIDIA's support matrix says all are streaming and offline; stated as untried in ADR and close-706. GitHub core limit really resets 07:53:48; only cwwait/cwci with 3 min polls from now on."
+    },
+    {
+      "at": "2026-12-25T07:56:16Z",
+      "text": "#707 written in ~/cw/gemini (uncommitted, on 43685c61d): gemini_voice_io.dart, picker in both settings pages, tests, docs, v2.75.0-notes.md, close-707.md. Test log /tmp/opencode/g707.log. Owner asked who is the best helper (answered: Opus low; Haiku max the one to cut, owner to decide). v2.69.0 published. Next: commit, payloads in ~/cw/reviews/gemini, five reviewers, cwci gemini 707; cwci voz 706 (43685c61d) not started yet."
+    },
+    {
+      "at": "2026-12-25T08:04:23Z",
+      "text": "#706 r1 closed (NIM limit 1200: 4 MB answers) lane voz e12c2902c; #707 lane gemini 2cece4db5, r1 Sonnet/Opus/Helium fixed, pending Haiku ses_d53cb2fd9ffeIRlRrIgtODLmus and Neon ses_d53cb1d30ffeXNYF1WyjwnVWDE; #708 lane openrouter 8bbec08c8 complete with docs, v2.76.0-notes.md, close-708.md, not reviewed yet."
+    },
+    {
+      "at": "2026-12-25T08:04:43Z",
+      "text": "#708 review round 1 dispatched to the five (~/cw/reviews/openrouter, WORK ITEM codewalk-review-openrouter) on 8bbec08c8; results arrive by notification. #707 Neon judged, only Haiku pending. cwci voz 706 on e12c2902c running (sh_2ac3ae68a001NsZ3CKaJnNxuPN). NOW: read #709 to #713 and start the next one."
+    },
+    {
+      "at": "2026-12-25T08:07:34Z",
+      "text": "Owner 25/12 05:07 BRT went to sleep (no pause, no questions). (1) 14 single-use HB subagents (junior, opencode-go/beam-contributor) at 05:40, then each 30 min to 11:40 and 12:00 BRT: never recreate them; they only wake me after an account quota error. (2) When a senior is needed, dispatch it with model claude-agent/opus#low (replaces 'senior = main agent'). #704 CI green, cwland 2.71.0 running (sh_2ac3d824d001OPsf7wB63zq39h; check the tag, it had a 115 s limit). #708 r1: Sonnet, Opus, Helium in ~/cw/reviews/openrouter/r1.md, accepted, not fixed. #710 half done in ~/cw/anexos (uncommitted): attachment_notes.dart in codewalk_core, Claude and Antigravity use it; tests left. #721 is new, outside #705-#719."
     }
   ],
-  "generation": 212,
-  "next_action": "RUNNING: cwpublish v2.68.0; CI 51742483543 of check/691 (f4488a7c3: counts as #691's gate if every job but v2_web_checks passes) and check/688 run (24bd3f930, same rule). Then land #691 (fill check-2.69.0.md; cwland botoes 2.69.0 ~/cw/plans/v2.69.0-notes.md 691), then #688 (rebase --onto main ce410346a; check-2.70.0.md; cwland empurra 2.70.0 ...), then #704 (goldens from the Goldens run on check/702: commit only PNGs whose RGB pixels differ; cwci carro 704; v2.71.0), then #702 (v2.72.0). Delete origin check/* after. Then #703 on. Report S46 owed: propose AGENTS.md updates (CI as gate, instructions file moved to docs/agent-instructions.md).",
+  "generation": 225,
+  "next_action": "Wait: cwwait #704 51747558892, #702 51747558665, cwci dicionario 703 (51750879488), cwpublish v2.70.0. Success -> check-<v>.md, cwland carro 2.71.0 704; instrucoes 2.72.0 702; dicionario 2.73.0 703; voz 2.74.0 706; gemini 2.75.0 707; openrouter 2.76.0 708. Rerun cwci voz 706 on e12c2902c; cwci gemini 707 after its last reviewers. Review #708 with the five (payloads in ~/cw/reviews/openrouter). Then #709 to #719; #705, #714 need the owner's choice. Report S46 owed.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -991,7 +1039,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-25T07:21:35Z",
+  "updated_at": "2026-12-25T08:07:34Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
