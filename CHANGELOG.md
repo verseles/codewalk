@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.99.0 - 2026-12-26
+
+> 📣 New fonts for conversations: Roboto Flex for text and Monaspace Neon for code.
+
+### Appearance
+
+- **New fonts:** conversations now use Roboto Flex, which adjusts its shapes to the text size, and Monaspace Neon with Nerd Font icons for code. They look the same on every device and work offline.
+- **Your choice:** Settings > Appearance > Fonts has separate options for text and code. Pick "System font" to go back to how it was.
+
 ## v2.98.0 - 2026-12-25
 
 > 📣 Claude Code: know when a conversation you left needs you or has finished.
