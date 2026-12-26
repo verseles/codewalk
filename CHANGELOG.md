@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.101.0 - 2026-12-26
+
+> 📣 Read aloud with NVIDIA: pick the model and the voice, and see why when something fails.
+
+### Voice
+
+- **Models and voices:** in Settings > Read aloud, NVIDIA now lists its hosted models, Magpie and Chatterbox, and the voices of each. The documented voices show even when NVIDIA does not send its list.
+- **Clear reasons:** when NVIDIA refuses, CodeWalk says whether it is the key, your account's access, a limit or the connection. NVIDIA no longer marks these voices as free, so some accounts may not have them.
+
 ## v2.100.0 - 2026-12-26
 
 > 📣 CodeWalk has a new look: a renewed Classic theme, six more palettes, and themes inspired by Claude and Codex.
