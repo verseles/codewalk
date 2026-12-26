@@ -502,10 +502,118 @@
     {
       "at": "2026-12-26T06:52:27Z",
       "text": "v2.99.0 cut, #714 closed. The environment's GITHUB_TOKEN expired (401): prefix gh with 'unset GITHUB_TOKEN;' so it uses the login saved in ~/.config/gh (insign, admin); the cw* scripts do it already. Landing 2.100.0 now (/tmp/opencode/land-2.100.0.log)."
+    },
+    {
+      "at": "2026-12-26T06:55:32Z",
+      "text": "v2.100.0 cut, #705 and #714 closed. The agent rules (.md opens formatted) and the README line (themes, fonts) go into lane s732 after its senior ends, because it edits the neighbouring lines. cwpublish runs in background for the installers."
+    },
+    {
+      "at": "2026-12-26T06:56:08Z",
+      "text": "#734 (owner 26/12: let SVG blocks use stroke-dasharray safely) started in lane s734 on main v2.100.0, version 2.103.0; also check whether agent rules should mention dashes. Queue: #732 2.101.0, #733 2.102.0, #734 2.103.0, #644, #642."
+    },
+    {
+      "at": "2026-12-26T07:03:51Z",
+      "text": "#733 fixes committed eea2fa793; review round 2 running with all 7 helpers (manifest /tmp/opencode/rev733/m2.json, same job key). Do not restack s733 until it ends."
+    },
+    {
+      "at": "2026-12-26T07:07:12Z",
+      "text": "OWNER 26/12 07:07 UTC, going to sleep: 14 single-use HB (every 30 min up to 420 min), junior subagents on opencode-go/beam-contributor#max, to wake this session after quota errors (another system swaps accounts in about 1 minute). On each HB: check what is stuck (failed subagents, helper waves, CI, landings), resume it, continue the queue. When ALL work is done, interrupt the remaining HB sessions. Supersedes 'never recreate the heartbeats'."
+    },
+    {
+      "at": "2026-12-26T07:07:57Z",
+      "text": "14 HB running, sessions listed in ~/cw/plans/hb.txt (script /tmp/opencode/hb.sh). Running now: #732 fixes (senior ses_d4f3066d9ffeOV4PqidEg894hQ, lane s732), #733 review round 2 (7 helpers, /tmp/opencode/rev733/m2.json), #734 implementation (senior ses_d4edd40b3ffekD7q2pjRH13543, lane s734), cwpublish for v2.100.0, issue watcher automation aut_2b0ab59970012QtX4GZkL8oQ6R."
+    },
+    {
+      "at": "2026-12-26T07:08:04Z",
+      "text": "OWNER 26/12: if neo goes down, use coolify ('cool') for gates and tests. Today neo is not used (hung); final gate = GitHub CI on check/<issue>, local tests on mercury, coolify when mercury is overloaded or CI is unavailable (tests only, in ~/cw/gate, never its production services)."
+    },
+    {
+      "at": "2026-12-26T07:08:18Z",
+      "text": "neo answers SSH again (07:08 UTC 26/12), so the owner's order is: neo first for gates and tests, coolify (~/cw/gate, 4 cores, Flutter 3.50.1, tests only) if neo is down. Before using neo check load and that ~/flutter is 3.50.1; work in a temporary clone outside ~/MEGA, delete after. GitHub CI on check/<issue> stays the final gate for a release."
+    },
+    {
+      "at": "2026-12-26T07:11:35Z",
+      "text": "#734 committed b792de5e2 in lane s734; review round 1 with all helpers running: key in /tmp/opencode/rev734/key, WORK ITEM codewalk-734-svg-dashes. Notes 2.103.0, close-734, check-2.103.0 written."
+    },
+    {
+      "at": "2026-12-26T07:11:51Z",
+      "text": "#644 + #642 started together by a senior in lane s644 on main v2.100.0 (version 2.104.0); tests on neo first. #734 review round 1 with all helpers still running (/tmp/opencode/rev734)."
+    },
+    {
+      "at": "2026-12-26T07:12:28Z",
+      "text": "#644+#642: senior ses_d4ecefadaffe62jcYELIoHVfuA in lane s644. HB sessions in ~/cw/plans/hb.txt. All lanes and reviews run in background; wait for their notifications."
+    },
+    {
+      "at": "2026-12-26T07:13:57Z",
+      "text": "#733 round 2 delivered by all 7 helpers (002.md for five, 001.md for Neon and Helium, in /tmp/opencode/helper-out/<key of rev733>); judge into ~/cw/reviews/s733/r1.md, reviewer-metrics record round 2 (rereview), fix, no round 3 unless critical, restack, CI, cwchain 2.102.0."
+    },
+    {
+      "at": "2026-12-26T07:14:18Z",
+      "text": "#733 r2 judged: I-M accepted (~/cw/reviews/s733/r1.md), no round 3. Senior ses_d4f02ff4bffeZ2k58n7KmuQRRB applies them in lane s733; then restack on s732 (or main), CI, cwchain s733:2.102.0:733."
+    },
+    {
+      "at": "2026-12-26T07:15:11Z",
+      "text": "OWNER on the HB: only Opus (this session, the seniors, helperCC-*) runs out of quota; a system swaps between two accounts in about 1 minute. When BOTH are exhausted everything on Opus stops until quota returns; the HBs run on Beam (free, unlimited), so they still fire and wake this session. On every HB: resume, by the same sessionID, each senior or helper that died of quota, then continue the queue. Never move the HBs to Opus."
+    },
+    {
+      "at": "2026-12-26T07:15:55Z",
+      "text": "Watcher: owner opened #736 (and maybe #735: check it too). Full text saved in ~/cw/plans/736-issue.md and 735-issue.md; queue after #644/#642, same process, all helpers in the review."
+    },
+    {
+      "at": "2026-12-26T07:16:03Z",
+      "text": "#735 is closed by the owner (nothing to do). #736 (inline video player, local and online) queued after #732 lands, because it reuses its code; design in ~/cw/plans/736-desenho.md, version 2.105.0."
+    },
+    {
+      "at": "2026-12-26T07:24:06Z",
+      "text": "v2.99.0 installers published. v2.100.0 Release FAILED only in build-android (run 51912060204): find the cause in its log (v2.93.0 failed the same way), rerun with 'gh run rerun 51912060204 --failed' if transient, fix if real, then cwpublish."
+    },
+    {
+      "at": "2026-12-26T07:24:15Z",
+      "text": "v2.100.0 build-android failed on a transient Maven 429; rerun started (run 51912060204), cwpublish in background. If 429 repeats, consider an Issue: Gradle cache or retry in release.yml."
+    },
+    {
+      "at": "2026-12-26T07:24:22Z",
+      "text": "OWNER 26/12: Flutter/Dart CPU peaks on mercury are not acceptable. No test suite, analyze, build or make v2-architecture here: run them on neo (temporary clone outside ~/MEGA), else cool (~/cw/gate, tests only), else GitHub CI. Only edits, format and git stay on mercury. Tell every senior in its prompt; told the #732 and #733 seniors now. cwland still runs analyze here once per landing: move it to neo."
+    },
+    {
+      "at": "2026-12-26T07:25:35Z",
+      "text": "Owner paused Syncthing on mercury (CPU). Work does not use it: neo/cool get code by git bundle over SSH. Never restart it; remind the owner in the final report that ~/MEGA here is not syncing until re-enabled."
+    },
+    {
+      "at": "2026-12-26T07:26:29Z",
+      "text": "#733 FINAL 41f8abc3a in lane s733 (I-M fixed, neo green). Left: restack on s732 final (or main), CI, cwchain s733:2.102.0:733. #732 fixes 4c00bd62d, neo gate running; then docs, round 2."
+    },
+    {
+      "at": "2026-12-26T07:27:01Z",
+      "text": "ORDER SWAPPED: #733 now goes first as v2.101.0 (lane s733 rebased on main v2.100.0 without #732, one commit), #732 becomes v2.102.0; plan files (notes, check, close) renamed accordingly. cwland's analyzer moved to neo with coolify as fallback (backup /tmp/opencode/cwland.bak). Next: cwqueue 1 s733:733, then cwchain s733:2.101.0:733."
+    },
+    {
+      "at": "2026-12-26T07:28:23Z",
+      "text": "#733 at 841e60aac in lane s733: CI then automatic landing of v2.101.0 running in background (/tmp/opencode/q101.out, /tmp/opencode/land-2.101.0.log). Do not touch lane s733."
+    },
+    {
+      "at": "2026-12-26T07:29:44Z",
+      "text": "#734 r1 judged: A-I accepted (3 critical), J rejected (~/cw/reviews/s734/r1.md). Senior ses_d4edd40b3ffekD7q2pjRH13543 fixes in lane s734 as a second commit, tests on neo; then round 2 with all 7 (Neon and Helium start)."
+    },
+    {
+      "at": "2026-12-26T07:42:02Z",
+      "text": "#732 lane s732 rebased on main: 4dd01e707 feature + 57138d5e8 fixes and docs (.md rule, README themes). Review round 2 with all 7 running (/tmp/opencode/rev732/m2.json). HB 30 came fine at 07:37. Then judge, squash, rebase on main after v2.101.0, CI, cwchain s732:2.102.0:732."
+    },
+    {
+      "at": "2026-12-26T07:46:39Z",
+      "text": "#734 fixes committed 460501f6f (neo green); review round 2 with all 7 running (/tmp/opencode/rev734/m2.json). Notes 2.103.0/close-734 must also say: too large drawings (nested copies) show as code; project icons use the same protection."
+    },
+    {
+      "at": "2026-12-26T07:57:57Z",
+      "text": "#732 r2 judged: O-V accepted, M4A rejected again (~/cw/reviews/s732/r1.md). Senior ses_d4f3066d9ffeOV4PqidEg894hQ fixes in lane s732 as a THIRD commit. Then short round 3 (playback ordering is concurrency) in parallel with CI of the squashed commit."
+    },
+    {
+      "at": "2026-12-26T08:05:34Z",
+      "text": "#734 r2 judged: K-Q accepted (~/cw/reviews/s734/r1.md). Senior ses_d4edd40b3ffekD7q2pjRH13543 fixes as a THIRD commit in lane s734; round 3 afterwards, because K is critical."
     }
   ],
-  "generation": 84,
-  "next_action": "#714: senior applying round 1 fixes; Haiku pending; then CI and cwland s714 2.99.0 '714'. #705: owner's approval of the colours, restack on s714, review, CI, 2.100.0. Then new Issues as they appear, #644 and #642.",
+  "generation": 111,
+  "next_action": "On any wake-up: resume what failed for quota (same sessionID). #732: when its senior ends, add the .md rule to docs/agent-instructions.md and the themes/fonts line to README, round 2 with all helpers (continue, key /tmp/opencode/rev732/key), restack on main, CI (cwqueue), cwchain s732:2.101.0:732. #733: judge round 2, restack on s732, CI, cwchain 2.102.0. #734: review with all helpers (new job), CI, 2.103.0. Then #644, #642, new Issues. Notes, close and check files are in ~/cw/plans. At the end interrupt the HBs and report.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -519,6 +627,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-26T06:52:27Z",
+  "updated_at": "2026-12-26T08:05:34Z",
   "validations": []
 }
