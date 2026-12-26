@@ -3,9 +3,12 @@ import 'dart:typed_data';
 
 /// Small, uncredentialed presentation images; never workspace files.
 final class ProjectIconData {
-  const ProjectIconData(this.bytes, {required this.svg});
+  ProjectIconData(this.bytes, {required this.svg});
   final Uint8List bytes;
   final bool svg;
+
+  /// The text of an SVG, read once however often the icon is built.
+  late final svgSource = utf8.decode(bytes, allowMalformed: true);
 
   static const maxBytes = 256 * 1024;
   static const maxSvgBytes = 64 * 1024;

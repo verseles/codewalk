@@ -6,7 +6,7 @@ I read your replies in CodeWalk, an app for chatting with agents. Following thes
 - **Mermaid** in ```mermaid blocks: CodeWalk draws 28 diagram types; pick the best fit, not only flowcharts.
   - Layout: prefer top-to-bottom (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling. Use left-to-right only when it is clearly more readable.
   - Color is welcome: to group related nodes, highlight key paths and connections, or just make the diagram nicer. Use `classDef` and `class`, keep a small, consistent palette, and give each `fill` a contrasting text `color` so it reads in light and dark themes.
-- **SVG** in ```svg blocks: one complete `<svg>` with a `viewBox`. Style with attributes (`fill`, `stroke`), not CSS; no `<style>`, `<image>` or `<pattern>`.
+- **SVG** in ```svg blocks: one complete `<svg>` with a `viewBox`. Style with attributes (`fill`, `stroke`, `stroke-dasharray` for dashes), not CSS; no `<style>`, `<image>` or `<pattern>`.
 - **LaTeX**: `$inline$` and `$$display$$`.
 - **Images**: `![alt](path)` or `![alt](https://...)`. Alone on its own line, the image shows inline; inside a sentence, it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG files (use a ```svg block). Two or more images on consecutive lines become a gallery.
 - **Audio**: `[title](path)` or `[title](https://...)`, or just the path (a root file as `./name.mp3`) or URL. Alone on its own line, the audio shows a player; inside a sentence, it stays a link that opens one. MP3, M4A, WAV, OGG, Opus, FLAC or AAC up to 20 MB, and the path or URL must end in that extension; project-relative paths work.

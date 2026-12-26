@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../platform/sessions/project_icon_loader.dart';
+import '../../shared/rendering/svg_dashes.dart';
 import '../../shared/sessions/project_icon_data.dart';
 
 /// The same fixed icon slot in project rows, pickers and session tabs.
@@ -58,8 +59,8 @@ class _ProjectIconViewState extends State<ProjectIconView> {
             final data = snapshot.data;
             if (data == null) return _fallback();
             if (data.svg) {
-              return SvgPicture.memory(
-                data.bytes,
+              return SvgPicture(
+                SafeSvgLoader(data.svgSource),
                 width: widget.size,
                 height: widget.size,
                 fit: BoxFit.contain,

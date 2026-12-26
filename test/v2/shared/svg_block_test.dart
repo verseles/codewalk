@@ -61,7 +61,6 @@ void main() {
       '<svg viewBox="0 0 10 10"><image href="data:image/png;base64,AA"/></svg>',
       '<svg viewBox="0 0 10 10"><pattern id="p" width="9e9"/></svg>',
       '<svg viewBox="0 0 10 10"><style>.a{fill:red}</style></svg>',
-      '<svg viewBox="0 0 10 10"><path d="M0 0H9" stroke-dasharray="0.001"/></svg>',
       '<svg viewBox="0 0 10 10"><path style="stroke-dasharray: 1"/></svg>',
       // CSS and character references could hide a refused property.
       '<svg viewBox="0 0 10 10"><path style="fill:red"/></svg>',

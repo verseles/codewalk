@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../l10n/l10n_context.dart';
 import 'svg_block_guard.dart';
+import 'svg_dashes.dart';
 
 /// A ```svg block drawn as its picture (#619), straight on the message like
 /// a Mermaid diagram, with its actions on a thin row above it. A drawing is
@@ -169,7 +170,7 @@ class _DrawingState extends State<_Drawing> {
     if (_failed) return widget.fallback;
     final picture = SvgPicture(
       key: const ValueKey('svg-block-picture'),
-      SvgStringLoader(widget.code),
+      SafeSvgLoader(widget.code),
       width: widget.width,
       height: widget.height,
       semanticsLabel: widget.label,
@@ -256,7 +257,7 @@ class SvgFullscreenPage extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: SvgPicture(
-                          SvgStringLoader(code),
+                          SafeSvgLoader(code),
                           fit: BoxFit.contain,
                           semanticsLabel: l10n.svgImageLabel,
                           allowDrawingOutsideViewBox: false,

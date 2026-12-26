@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:codewalk/features/sessions/project_icon_view.dart';
 import 'package:codewalk/features/sessions/session_tab_icon_picker.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/rendering/svg_dashes.dart';
 import 'package:codewalk/shared/sessions/project_icon_data.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -104,6 +105,23 @@ void main() {
     expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.byIcon(Symbols.folder_open), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an SVG icon loads with its dashes bounded (#734)', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      Uri.dataFromString(
+        '<svg viewBox="0 0 9 9"><path stroke="red" d="M0 0H9" '
+        'style="stroke-dasharray:1"/></svg>',
+        mimeType: 'image/svg+xml',
+      ),
+    );
+    expect(
+      tester.widget<SvgPicture>(find.byType(SvgPicture)).bytesLoader,
+      isA<SafeSvgLoader>(),
+    );
   });
 
   testWidgets('wide images preserve their aspect ratio at decode time', (

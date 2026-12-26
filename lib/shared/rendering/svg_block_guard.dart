@@ -11,14 +11,15 @@
 ///   which the parser would otherwise take as infinite;
 /// - `<image>` and `<pattern>`, which decode or allocate pictures of any size
 ///   on the UI thread;
-/// - `stroke-dasharray`, whose dashes the parser expands one command each and
-///   would never finish for a tiny or negative interval;
 /// - `<style>`, whose CSS the parser ignores, drawing everything black, and
 ///   inline `style` attributes, where CSS could hide a refused property;
 /// - character references (`&#…;`) and declarations (`<!DOCTYPE`,
 ///   `<!ENTITY`), which could spell a refused name the checks above miss;
 /// - a drawing more than 20 times as tall as it is wide, or the reverse, or
 ///   sized beyond what a screen shows.
+///
+/// Dashed lines are drawn, with their number bounded, and a drawing its
+/// copies make too large fails to draw (`svg_dashes.dart`).
 library;
 
 /// The size of the drawing a ```svg block holds, or null when it shows as
@@ -75,15 +76,18 @@ const _refused = [
   '<image',
   '<pattern',
   '<style',
-  'stroke-dasharray',
   // Some writers spell the namespace prefix out.
   ':image',
   ':pattern',
   ':style',
 ];
 
-/// An inline `style` attribute, with any prefix (`svg:style=`).
-final _styleAttribute = RegExp(r'[\s:]style\s*=', caseSensitive: false);
+/// An inline `style` attribute, with any prefix (`svg:style=`). U+0085 is the
+/// one space the XML parser takes and `\s` does not.
+final _styleAttribute = RegExp(
+  r'[\s\x85:]style[\s\x85]*=',
+  caseSensitive: false,
+);
 
 /// The root element's attributes, after an XML declaration and comments:
 /// nothing else may come first. Read by hand, one pass, so malformed input
