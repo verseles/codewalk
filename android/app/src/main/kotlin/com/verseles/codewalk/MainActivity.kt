@@ -60,13 +60,7 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        ApkInstallBridge.attach(
-            this,
-            MethodChannel(
-                flutterEngine.dartExecutor.binaryMessenger,
-                ApkInstallBridge.CHANNEL_NAME,
-            ),
-        )
+        AppUpdates.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         SpeechBridge.attach(
             this,
             MethodChannel(
@@ -111,11 +105,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
-        ApkInstallBridge.onActivityResume(this)
+        AppUpdates.onResume(this)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (ApkInstallBridge.onActivityResult(requestCode)) {
+        if (AppUpdates.onActivityResult(requestCode)) {
             return
         }
         if (FileSaveBridge.onActivityResult(this, requestCode, resultCode, data)) {
@@ -129,7 +123,7 @@ class MainActivity : FlutterActivity() {
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
-        if (ApkInstallBridge.onRequestPermissionsResult(requestCode)) {
+        if (AppUpdates.onRequestPermissionsResult(requestCode)) {
             return
         }
         if (DrivingBridge.onRequestPermissionsResult(this, requestCode, grantResults)) {
@@ -139,7 +133,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        ApkInstallBridge.detach(this)
+        AppUpdates.detach(this)
         SpeechBridge.detach(this)
         SpeechFocusBridge.detach(this)
         VoiceModeBridge.detach(this)

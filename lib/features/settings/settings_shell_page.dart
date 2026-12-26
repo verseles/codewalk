@@ -15,6 +15,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/releases/apk_update.dart';
+import '../../shared/releases/play_build.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
@@ -61,13 +62,21 @@ enum SettingsSection {
 }
 
 class SettingsShellPage extends StatefulWidget {
-  const SettingsShellPage({super.key, this.initial, this.initialTab});
+  const SettingsShellPage({
+    super.key,
+    this.initial,
+    this.initialTab,
+    this.playBuild = kPlayBuild,
+  });
 
   /// The section a link opens, as `/settings?section=readAloud`.
   final SettingsSection? initial;
 
   /// The part of that section it opens at, where the section has parts.
   final String? initialTab;
+
+  /// The Google Play build checks for no updates.
+  final bool playBuild;
 
   @override
   State<SettingsShellPage> createState() => _SettingsShellPageState();
@@ -219,6 +228,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.updates => UpdatesSettingsPage(
           request: _request,
           history: _history,
+          playBuild: widget.playBuild,
         ),
         SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
         SettingsSection.experimental => const ExperimentalSettingsPage(),
@@ -416,9 +426,12 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       l.logsEnableLoggingDescription,
       l.settingsGroupHelp,
     );
+    final updatesDescription = widget.playBuild
+        ? l.releaseHistoryDescription
+        : l.updatesDescription;
     final updates = matches(
       '${l.settingsGroupVersionUpdates} ${l.releaseHistoryTitle}',
-      '${l.updatesDescription} ${l.releaseHistoryDescription}',
+      '$updatesDescription ${l.releaseHistoryDescription}',
       l.settingsGroupHelp,
     );
     final about = matches(
@@ -577,7 +590,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           _destination(
             SettingsSection.updates,
             l.settingsGroupVersionUpdates,
-            l.updatesDescription,
+            updatesDescription,
             Symbols.system_update_alt,
           ),
         if (about)

@@ -53,6 +53,8 @@ Download the signed APK from the [Releases page](https://github.com/verseles/cod
   <img src="assets/images/badge_obtainium.png" alt="Get it on Obtainium" height="72" />
 </a>
 
+Each stable release also builds an Android App Bundle for Google Play, the same app without the in-app updater. It is not in the store yet.
+
 Windows builds are unsigned and macOS builds are ad-hoc signed, so SmartScreen or Gatekeeper may ask for confirmation on first launch.
 
 ### Channels, migration, and uninstall

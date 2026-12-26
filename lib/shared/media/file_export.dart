@@ -80,6 +80,18 @@ bool desktopMayOpen(String name) {
   return dot > 0 && _openable.contains(name.substring(dot + 1).toLowerCase());
 }
 
+final _androidPackage = RegExp(
+  r'\.(?:apk|apks|xapk|apkm)[. ]*$',
+  caseSensitive: false,
+);
+
+/// Whether a file of this [name] or [mimeType] installs an Android app, which
+/// the Google Play build may not start (#737).
+bool isAndroidPackage(String name, {String? mimeType}) =>
+    _androidPackage.hasMatch(name) ||
+    mimeType?.split(';').first.trim().toLowerCase() ==
+        'application/vnd.android.package-archive';
+
 const _maxNameBytes = 200;
 const _maxExtensionBytes = 20;
 final _separators = RegExp(r'[/\\]');

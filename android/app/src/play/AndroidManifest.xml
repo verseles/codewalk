@@ -1,0 +1,34 @@
+<!-- Merged over src/main only in the Google Play build (#737), which Play
+     updates: nothing here may install a package. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+        tools:node="remove" />
+    <!-- From open_filex, which asks for them only to open a file outside the
+         app's folders. CodeWalk opens only its own copies. -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_IMAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_VIDEO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_AUDIO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
+    <application>
+        <receiver
+            android:name="com.verseles.codewalk.ApkInstallStatusReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.verseles.codewalk.SelfUpdateReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>

@@ -186,4 +186,45 @@ void main() {
       );
     },
   );
+
+  test('the Google Play build drops every part of the installer (#737)', () {
+    final overlay = File(
+      'android/app/src/play/AndroidManifest.xml',
+    ).readAsStringSync();
+    final removed = RegExp(
+      r'<(uses-permission|receiver)\s+android:name="([^"]+)"\s+tools:node="remove" />',
+    ).allMatches(overlay).map((match) => match.group(2)).toList();
+    expect(removed, [
+      'android.permission.REQUEST_INSTALL_PACKAGES',
+      'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'com.verseles.codewalk.ApkInstallStatusReceiver',
+      'com.verseles.codewalk.SelfUpdateReceiver',
+    ]);
+    List<String> kotlin(String set) => [
+      for (final file in Directory(
+        'android/app/src/$set/kotlin',
+      ).listSync(recursive: true))
+        if (file is File) file.uri.pathSegments.last,
+    ]..sort();
+    expect(kotlin('github'), [
+      'ApkInstallBridge.kt',
+      'ApkInstallStatusReceiver.kt',
+      'AppUpdates.kt',
+      'SelfUpdateReceiver.kt',
+    ]);
+    expect(kotlin('play'), ['AppUpdates.kt']);
+    for (final file in Directory(
+      'android/app/src/main/kotlin',
+    ).listSync(recursive: true).whereType<File>()) {
+      expect(
+        file.readAsStringSync(),
+        isNot(matches(RegExp('PackageInstaller|ApkInstall|SelfUpdate'))),
+        reason: file.path,
+      );
+    }
+  });
 }

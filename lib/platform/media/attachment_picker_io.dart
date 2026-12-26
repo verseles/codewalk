@@ -12,12 +12,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/media/attachment_picker.dart';
 import '../../shared/media/attachment_sniff.dart';
+import '../../shared/media/file_export.dart' show isAndroidPackage;
+import '../../shared/releases/play_build.dart';
 
 AttachmentPickerPort createAttachmentPickerPort() =>
     const _NativeAttachmentPicker();
 
-AttachmentFileOpener createAttachmentFileOpener() =>
-    const _NativeAttachmentFileOpener();
+AttachmentFileOpener createAttachmentFileOpener({
+  bool playBuild = kPlayBuild,
+}) => _NativeAttachmentFileOpener(playBuild);
 
 MapUriLauncher createMapUriLauncher() => const _NativeMapUriLauncher();
 
@@ -56,7 +59,10 @@ final class _NativeAttachmentPicker implements AttachmentPickerPort {
 }
 
 final class _NativeAttachmentFileOpener implements AttachmentFileOpener {
-  const _NativeAttachmentFileOpener();
+  const _NativeAttachmentFileOpener(this.playBuild);
+
+  /// Google Play's build opens no Android package.
+  final bool playBuild;
 
   @override
   Future<bool> openBytes({
@@ -64,13 +70,19 @@ final class _NativeAttachmentFileOpener implements AttachmentFileOpener {
     required String filename,
     required String mimeType,
   }) async {
+    // Cleaning or cutting the name may end it in another extension.
+    final safeName = sanitizeAttachmentFilename(filename);
+    if (playBuild &&
+        (isAndroidPackage(filename, mimeType: mimeType) ||
+            isAndroidPackage(safeName))) {
+      return false;
+    }
     try {
       final cache = await getTemporaryDirectory();
       final dir = Directory(
         '${cache.path}${Platform.pathSeparator}cw2_open_attachments',
       );
       await dir.create(recursive: true);
-      final safeName = sanitizeAttachmentFilename(filename);
       final rng = Random.secure();
       final tag = List.generate(
         6,

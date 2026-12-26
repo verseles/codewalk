@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/media/file_export.dart';
+import '../../shared/releases/play_build.dart';
 
 FileExportPort? createFileExportPort() => switch (Platform.operatingSystem) {
   'android' || 'linux' || 'macos' || 'windows' => NativeFileExport(),
@@ -61,6 +62,7 @@ final class NativeFileExport implements FileExportPort {
     Future<String?> Function(String name)? pickTarget,
     Future<bool> Function(Uri uri)? launch,
     Future<void> Function(File file, int mode)? setMode,
+    this.playBuild = kPlayBuild,
   }) : _platform = platform ?? Platform.operatingSystem,
        _base = base,
        _pickTarget = pickTarget ?? _saveDialog,
@@ -78,6 +80,9 @@ final class NativeFileExport implements FileExportPort {
   final Future<String?> Function(String name) _pickTarget;
   final Future<bool> Function(Uri uri) _launch;
   final Future<void> Function(File file, int mode) _setMode;
+
+  /// Google Play's build opens no Android package.
+  final bool playBuild;
 
   bool get _android => _platform == 'android';
 
@@ -99,7 +104,10 @@ final class NativeFileExport implements FileExportPort {
     // Linux has no share sheet.
     if (_platform != 'linux') FileExportAction.share,
     // Android asks its own installer about a program; a desktop runs it.
-    if (_android || desktopMayOpen(openFileName(name))) FileExportAction.open,
+    if (_android
+        ? !(playBuild && isAndroidPackage(openFileName(name)))
+        : desktopMayOpen(openFileName(name)))
+      FileExportAction.open,
   };
 
   @override
@@ -389,6 +397,9 @@ final class NativeFileExport implements FileExportPort {
 
   Future<FileExportOutcome> _open(StagedFile staged) async {
     if (_android) {
+      if (playBuild && isAndroidPackage(staged.name)) {
+        return FileExportOutcome.noApp;
+      }
       final result = await OpenFilex.open(staged.file.path);
       return switch (result.type) {
         ResultType.done => FileExportOutcome.handed,

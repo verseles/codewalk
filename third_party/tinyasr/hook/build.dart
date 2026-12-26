@@ -70,6 +70,11 @@ void main(List<String> args) => build(args, (input, output) async {
         '--',
         '-Clink-arg=-Wl,-headerpad_max_install_names',
       ],
+      // Google Play refuses a 64-bit library that cannot load with 16 KB pages.
+      if (code.targetOS == OS.android) ...[
+        '--',
+        '-Clink-arg=-Wl,-z,max-page-size=16384',
+      ],
     ],
     workingDirectory: native.path,
     environment: environment,

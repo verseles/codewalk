@@ -18,8 +18,8 @@ anything.
 
 Usage:
   release_plan.py <event> <ref_type> <ref_name> <pubspec.yaml> [dry_run_version]
-Prints `publish=`, `kind=`, `version=`, `build_number=` and `apk_version_code=`
-lines for $GITHUB_OUTPUT.
+Prints `publish=`, `kind=`, `version=`, `build_number=`, `apk_version_code=` and
+`play_version_code=` lines for $GITHUB_OUTPUT.
 """
 import re
 import sys
@@ -35,6 +35,9 @@ PUBSPEC_VERSION = re.compile(r"^version:\s*([^\s+]+)\+([0-9]+)\s*$", re.M)
 # Flutter's --split-per-abi adds 1000 x the ABI code to versionCode, and
 # arm64-v8a is ABI 2: the published APK carries the pubspec build + 2000.
 ARM64_VERSION_CODE_OFFSET = 2000
+# One above the APK of the same version, so that Google Play takes over an app
+# installed from GitHub (#737). A bundle gets no ABI offset from Flutter.
+PLAY_VERSION_CODE_OFFSET = ARM64_VERSION_CODE_OFFSET + 1
 # Android rejects a versionCode above 2100000000.
 MAX_ANDROID_VERSION_CODE = 2_100_000_000
 
@@ -46,11 +49,19 @@ def pubspec_version(pubspec: str) -> tuple[str, int]:
     return match.group(1), int(match.group(2))
 
 
-def apk_version_code(build_number: int) -> int:
-    code = build_number + ARM64_VERSION_CODE_OFFSET
+def _version_code(build_number: int, offset: int) -> int:
+    code = build_number + offset
     if code > MAX_ANDROID_VERSION_CODE:
         raise ValueError(f"Android versionCode {code} exceeds {MAX_ANDROID_VERSION_CODE}")
     return code
+
+
+def apk_version_code(build_number: int) -> int:
+    return _version_code(build_number, ARM64_VERSION_CODE_OFFSET)
+
+
+def play_version_code(build_number: int) -> int:
+    return _version_code(build_number, PLAY_VERSION_CODE_OFFSET)
 
 
 def plan(event: str, ref_type: str, ref_name: str, pubspec: str,
@@ -74,7 +85,8 @@ def plan(event: str, ref_type: str, ref_name: str, pubspec: str,
         if tag_version != name:
             raise ValueError(f"tag {ref_name} does not match the pubspec version {name}")
         return {"publish": "true", "kind": kind, "version": name, "build_number": str(build),
-                "apk_version_code": str(apk_version_code(build))}
+                "apk_version_code": str(apk_version_code(build)),
+                "play_version_code": str(play_version_code(build))}
     if event == "workflow_dispatch" and ref_type == "branch" and ref_name == "main":
         if BETA_VERSION.match(dry_run_version):
             kind = "beta"
@@ -86,7 +98,8 @@ def plan(event: str, ref_type: str, ref_name: str, pubspec: str,
         # above the pubspec's; the epoch keeps it in the published range.
         build = max(build + 1, int(time.time() if now is None else now))
         return {"publish": "false", "kind": kind, "version": dry_run_version, "build_number": str(build),
-                "apk_version_code": str(apk_version_code(build))}
+                "apk_version_code": str(apk_version_code(build)),
+                "play_version_code": str(play_version_code(build))}
     raise ValueError(f"releases come from v2 tags or a main dry run, not the {ref_type} {ref_name!r}")
 
 

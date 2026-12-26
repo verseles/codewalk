@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/play_build.dart';
 import '../../shared/releases/release_source.dart';
 import '../../shared/releases/update_selector.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
@@ -32,6 +33,7 @@ class UpdatesSettingsPage extends StatefulWidget {
     super.key,
     this.request = 0,
     this.history = false,
+    this.playBuild = kPlayBuild,
   });
 
   /// Each new value is one opening of this section: at the release history
@@ -39,6 +41,9 @@ class UpdatesSettingsPage extends StatefulWidget {
   /// otherwise at the top.
   final int request;
   final bool history;
+
+  /// Google Play updates its build: the page only tells what is installed.
+  final bool playBuild;
 
   @override
   State<UpdatesSettingsPage> createState() => _UpdatesSettingsPageState();
@@ -141,11 +146,21 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
     final linux = context.watch<LinuxUpdateController?>();
     final l = context.v2L10n;
     final theme = Theme.of(context);
+    final installed = switch (controller?.installedVersion) {
+      final version? => Text(
+        '${l.updatesInstalledVersion}: $version${controller!.installedBuild == null ? '' : ' (${controller.installedBuild})'}',
+      ),
+      null => null,
+    };
     final children = <Widget>[
-      Text(l.updatesDescription),
-      const SizedBox(height: 16),
+      if (!widget.playBuild) ...[
+        Text(l.updatesDescription),
+        const SizedBox(height: 16),
+      ],
     ];
-    if (controller == null || !controller.supported) {
+    if (widget.playBuild) {
+      children.addAll([?installed]);
+    } else if (controller == null || !controller.supported) {
       children.add(
         Text(l.updatesUnsupported, key: const ValueKey('updates_unsupported')),
       );
@@ -202,12 +217,7 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
           const SizedBox(height: 8),
           Text(l.updatesBetaHint, style: theme.textTheme.bodySmall),
         ],
-        if (controller.installedVersion case final version?) ...[
-          const SizedBox(height: 16),
-          Text(
-            '${l.updatesInstalledVersion}: $version${controller.installedBuild == null ? '' : ' (${controller.installedBuild})'}',
-          ),
-        ],
+        if (installed != null) ...[const SizedBox(height: 16), installed],
         const SizedBox(height: 16),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -259,7 +269,12 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
     children.addAll([
       const SizedBox(height: 32),
       // A const child skips rebuilds from update progress above it.
-      KeyedSubtree(key: _history, child: const ReleaseHistorySection()),
+      KeyedSubtree(
+        key: _history,
+        child: widget.playBuild
+            ? const ReleaseHistorySection(playBuild: true)
+            : const ReleaseHistorySection(playBuild: false),
+      ),
     ]);
     // One eager scroll: the history heading must exist to be scrolled to.
     return NotificationListener<Notification>(

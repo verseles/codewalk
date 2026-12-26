@@ -172,6 +172,37 @@ def check_read_only(name: str, text: str) -> None:
         assert forbidden not in text, f"{name} contains {forbidden!r}"
 
 
+def check_play(text: str) -> None:
+    check_read_only("play-bundle.yml", text)
+    assert re.fullmatch(r"  push:\n    tags:\n      - \"v2\.\*\"\n      - \"!v2\.\*-\*\"\n  workflow_dispatch:\n(    .*\n)*",
+                        triggers(text)), "the Play bundle follows the v2 stable tags or a dispatch"
+    pinned = re.search(r"^env:\n(  FLUTTER_VERSION:.*?  FLUTTER_REVISION:[^\n]*\n)", read("release.yml"), re.M | re.S)
+    assert pinned.group(1) in text, "the Play bundle uses the SDK of the release"
+    assert "  group: codewalk-play-bundle-${{ github.ref }}\n" in text, "the Play bundle queues apart from the release"
+    job = jobs(text)["play-bundle"]
+    define = "--dart-define=CODEWALK_PLAY=true"
+    order = [job.find(step) for step in (
+        "python3 tool/release/release_plan.py",
+        'test "${{ steps.plan.outputs.kind }}" = stable',
+        f"flutter test --no-pub {define} test/v2/updates/play_build_test.dart",
+        "echo \"$KEYSTORE_BASE64\" | base64 --decode",
+        "flutter build appbundle --release --target lib/main_v2.dart",
+        "sha256sum --check",
+        "python3 tool/release/verify_play_bundle.py --bundle play/codewalk-play.aab",
+        "actions/upload-artifact@v4",
+        "        if: always()\n        run: rm -f android/upload-keystore.jks android/key.properties\n")]
+    assert min(order) >= 0 and order == sorted(order), "plan, test, build, verify, upload, then remove the key"
+    builds = re.findall(r"flutter build [^\n]*(?:\n\s+--[^\n]*)*", job)
+    assert len(builds) == 1 and "--target-platform android-arm64 " + define in builds[0], "one arm64 Play build"
+    assert '--build-number "${{ steps.plan.outputs.play_version_code }}"' in builds[0], "the Play code is the planned one"
+    assert '--version-code "${{ steps.plan.outputs.play_version_code }}"' in job, "the verifier gets the planned code"
+    assert "--signer" not in job, "only the production signer"
+    assert text.count("actions/upload-artifact") == 1, "one upload, after the verifier"
+    assert "steps.plan.outputs.publish != 'true' && 'DRY-RUN-'" in job, "a dry run says so in its name"
+    for forbidden in ("continue-on-error", "|| true", "androidpublisher", "upload-google-play", "gh "):
+        assert forbidden not in text, f"play contains {forbidden!r}"
+
+
 def check_makefile(text: str) -> None:
     for target in ("web", "desktop", "android"):
         assert not re.search(rf"^{target}:", text, re.M), f"{target} would publish a build without a v2 target"
@@ -242,8 +273,37 @@ class PublicationPathTests(unittest.TestCase):
             with self.subTest():
                 self.assert_rejected(check_web, mutated)
 
+    def test_the_play_bundle_is_verified_and_never_published(self):
+        text = read("play-bundle.yml")
+        check_play(text)
+        upload = text[text.index("      - uses: actions/upload-artifact@v4\n"):text.index("      - name: Remove the signing")]
+        for mutated in (
+            text.replace("permissions:\n  contents: read\n", "permissions:\n  contents: write\n"),
+            text.replace('      - "!v2.*-*"\n', ""),
+            text.replace("  workflow_dispatch:\n", "  pull_request:\n  workflow_dispatch:\n", 1),
+            text.replace("group: codewalk-play-bundle-${{ github.ref }}", "group: codewalk-v2-release-publish"),
+            text.replace("python3 tool/release/release_plan.py", "true #"),
+            text.replace('test "${{ steps.plan.outputs.kind }}" = stable', "true"),
+            text.replace("--target-platform android-arm64 --dart-define=CODEWALK_PLAY=true", "--target-platform android-arm64"),
+            text.replace("flutter test --no-pub --dart-define=CODEWALK_PLAY=true", "flutter test --no-pub"),
+            text.replace('--build-number "${{ steps.plan.outputs.play_version_code }}"',
+                         '--build-number "${{ steps.plan.outputs.apk_version_code }}"'),
+            text.replace("python3 tool/release/verify_play_bundle.py", "true #"),
+            text.replace("sha256sum --check", "cat"),
+            text.replace('FLUTTER_VERSION: "3', 'FLUTTER_VERSION: "9'),
+            text.replace("--bundletool \"$RUNNER_TEMP", "--signer abc --bundletool \"$RUNNER_TEMP"),
+            text.replace(upload, "").replace("      - name: Verify the Play bundle\n",
+                                             upload + "      - name: Verify the Play bundle\n"),
+            text.replace("steps.plan.outputs.publish != 'true' && 'DRY-RUN-' || ''", "''"),
+            text.replace("        if: always()\n", ""),
+            text + "\n      - run: gh release upload x y\n",
+        ):
+            with self.subTest():
+                self.assertNotEqual(mutated, text)
+                self.assert_rejected(check_play, mutated)
+
     def test_every_other_workflow_is_read_only(self):
-        names = sorted(path.name for path in WORKFLOWS.glob("*.yml") if path.name not in ("release.yml", "web-pages.yml"))
+        names = sorted(path.name for path in WORKFLOWS.glob("*.yml") if path.name not in ("release.yml", "web-pages.yml", "play-bundle.yml"))
         self.assertEqual(names, ["ci.yml", "goldens.yml", "opencode-smoke.yml", "v2-deferred-web.yml",
                                  "v2-device-reliability.yml", "v2-owner-preview.yml"])
         for name in names:

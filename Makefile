@@ -297,6 +297,10 @@ watch-ci:
 
 watch-release:
 	@setsid nohup bash tool/ci/notify_run.sh release.yml always >/dev/null 2>&1 < /dev/null &
+	@# A beta has no Play bundle to wait for.
+	@if grep -qE '^version: *[0-9.]+\+' pubspec.yaml; then \
+		setsid nohup bash tool/ci/notify_run.sh play-bundle.yml always >/dev/null 2>&1 < /dev/null & \
+	fi
 
 release:
 	@if [ "$(V)" = "beta" ]; then \

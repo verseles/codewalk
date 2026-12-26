@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/app_version.dart';
+import '../../shared/releases/play_build.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'release_history_controller.dart';
 import 'update_check_controller.dart';
@@ -14,7 +15,11 @@ import 'update_check_controller.dart';
 /// The release history under Version and updates (#519): it lays out inside
 /// that page's single scroll and loads when the page opens.
 class ReleaseHistorySection extends StatefulWidget {
-  const ReleaseHistorySection({super.key});
+  const ReleaseHistorySection({super.key, this.playBuild = kPlayBuild});
+
+  /// Google Play may still hold back a version the changelog already names, so
+  /// its build lists only up to the installed one.
+  final bool playBuild;
 
   @override
   State<ReleaseHistorySection> createState() => _ReleaseHistorySectionState();
@@ -44,8 +49,9 @@ class _ReleaseHistorySectionState extends State<ReleaseHistorySection> {
     final controller = context.watch<ReleaseHistoryController?>();
     final l = context.v2L10n;
     final archived = controller?.entries ?? const [];
-    final catalog =
-        context.watch<UpdateCheckController?>()?.catalog ?? const [];
+    final checks = context.watch<UpdateCheckController?>();
+    final catalog = checks?.catalog ?? const [];
+    final installed = AppVersion.tryParse(checks?.installedVersion ?? '');
     final archivedTags = archived.map((entry) => 'v${entry.version}').toSet();
     final entries = [
       for (final entry in archived)
@@ -64,6 +70,11 @@ class _ReleaseHistorySectionState extends State<ReleaseHistorySection> {
             announcement: entry.announcement,
           ),
     ]..sort((a, b) => b.version.compareTo(a.version));
+    if (widget.playBuild) {
+      entries.removeWhere(
+        (entry) => installed == null || entry.version.compareTo(installed) > 0,
+      );
+    }
     return Column(
       key: const ValueKey('settings_release_history'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

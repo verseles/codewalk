@@ -80,6 +80,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-080: Worktree Conversations inside the Project They Came From
 - ADR-081: Notifications while the App Is Closed, through OpenCode's Push and UnifiedPush
 - ADR-082: The Microphone's Dictionary Shared between Devices through a Public Store
+- ADR-083: A Google Play Bundle without the Self-Updater, from One Define
 
 ---
 
@@ -3662,6 +3663,8 @@ This ADR is fully compliant with ADR-023 and is **not** an ADR-023 exception. It
 
 **Status**: Accepted
 
+**Note (2026-12-26, #737)**: Direct APK installation is no longer the only distribution the project builds for: ADR-083 adds a Google Play bundle. This ADR describes CodeWalk 1; CodeWalk 2 carries no automotive descriptor.
+
 **Related**: GitHub issue #99; ADR-054 (superseded — release/debug gating portions), ADR-003 (realtime/background lifecycle), ADR-017 (Android foreground monitoring), ADR-023 (Official OpenCode Contract-First Compatibility Policy), ADR-049 (attention surfaces and background continuity), ADR-053 (client-owned API STT as the speech-backend precedent).
 
 ### Context
@@ -4830,7 +4833,7 @@ The car mode's button should come up by itself while its user drives, with the l
 - ✅ With Android Auto or a chosen car nothing is asked, and no location is used unless the user chooses GPS.
 - ⚠️ A passenger, a bus or a train may bring the button. It costs a glance, never a message.
 - ⚠️ Not verified on a phone: the delay of the first activity, what each car calls itself over Bluetooth, and makers that hide the device's name. microG may accept the request and never answer; "Always show the button" is the way out.
-- ⚠️ Publishing on Google Play, not done today, asks for a declaration about physical activity.
+- ⚠️ Google Play asks for a declaration about physical activity, which the bundle of ADR-083 keeps.
 - ⚠️ A new major version of `geolocator` must be checked against the pinned Play services version.
 - **Rollback:** pass no `DrivingSensors` in `composition_root.dart`; the button then always shows on a phone. The permission, the receiver, the `<queries>` entry and the dependency can go with it.
 
@@ -4997,3 +5000,36 @@ The dictionary (#640) lived on one device, so every phone and computer had to be
 - ⚠️ Of two changes to one word made before either device saw the other's, the later by each device's own clock wins.
 - ⚠️ A device that goes back to an earlier version and then forward again has undated words, which lose to the ones online.
 - **Rollback:** `createVoiceDictionaryRemote` returns null; the words stay on each device, in the record that earlier versions read.
+
+## ADR-083: A Google Play Bundle without the Self-Updater, from One Define (2026-12-26)
+
+**Status**: Accepted (product owner request in #737)
+
+**Related**: #737; ADR-055 and ADR-077 (which assumed that the APK was the only distribution), ADR-070 (tinyasr). Files: `lib/shared/releases/play_build.dart`, `android/app/build.gradle.kts`, `android/app/src/github/`, `android/app/src/play/`, `tool/release/verify_play_bundle.py`, `tool/release/verify_v2_artifacts.py`, `.github/workflows/play-bundle.yml`.
+
+### Context
+
+The Android app updates itself from GitHub releases. Google Play accepts only App Bundles, updates its apps itself, and refuses an app that installs packages or updates by another way. The APK on GitHub must go on exactly as it is.
+
+### Decision
+
+1. **One switch, `--dart-define=CODEWALK_PLAY=true`.** Dart reads it as a constant and Gradle decodes the same `dart-defines` property, so the two halves cannot disagree. A release bundle without it fails, and so does any other Android build with it; other platforms do not take it.
+2. **The installer is left out, not turned off.** Its Kotlin is in `src/github`; the Play build compiles a no-op `AppUpdates` from `src/play`, and a manifest overlay removes the install permissions, the receivers, and the media and storage permissions of `open_filex`, which CodeWalk does not need because it opens only its own copies. In Dart the constant guards the factories, so the AOT compiler drops the updater.
+3. **The absence is proved on the built file**, by traces in the dex, the AOT library and the manifest. The same list is required, whole, in the GitHub APK: a trace that loses its meaning fails the GitHub release instead of passing unseen.
+4. **Same application ID, versionCode one above the APK's** (build + 2001), so the bundle takes over an installed APK of the same version. Equal codes would hide the move until the next version.
+5. **arm64 only**, as the APK, set as an ABI filter so that a plugin's other libraries do not offer the app to devices without `libapp.so`.
+6. **16 KB pages.** The tinyasr build hook asks the linker for them, in both builds; every other library had them already.
+7. **Its own workflow**, which never publishes: a failure there does not hold up a GitHub release.
+
+### Rationale
+
+- Rejected: product flavors (they rename tasks and outputs and need `--flavor` in every existing command); a separate Gradle property (its two halves could disagree); a run-time switch (the code and permissions would still be in the package).
+
+### Consequences
+
+- ✅ The GitHub APK keeps its name, permissions, receivers, code rule and updater.
+- ⚠️ Moving between the two builds in place needs the same signing certificate; with another one, Android asks to uninstall first, which erases the data.
+- ⚠️ Going from the bundle back to the APK needs a newer version, since the code of the same version is one lower.
+- ⚠️ With one certificate, Google Play may take over the updates of an APK installed from GitHub.
+- ⚠️ New code of the updater must stay behind the same constant and source set, and a new trace belongs in the shared list.
+- **Rollback:** delete the workflow; the define, `src/play` and the verifier can go with it, and `src/github` back into `src/main`.

@@ -1,0 +1,139 @@
+name: Play bundle
+
+# Builds the Android App Bundle for Google Play from the same v2 stable tags as
+# release.yml (#737): the app without its own updater, since Play updates it.
+# It is apart from release.yml so that a failure here never holds up a GitHub
+# release. Nothing is published: the verified bundle stays as an artifact of
+# this run. A manual dispatch from main is a dry run, never for Play.
+on:
+  push:
+    tags:
+      - "v2.*"
+      - "!v2.*-*"
+  workflow_dispatch:
+    inputs:
+      dry_run_version:
+        description: "Dry run from main: stable 2.x.y version to build and verify (never upload it to Play)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codewalk-play-bundle-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  # The commit of the FLUTTER_VERSION tag; a moved tag fails the SDK check.
+  FLUTTER_REVISION: "ae9b586f34a8443573f82ef57c3bf914a908cbf7"
+  BUNDLETOOL_VERSION: "1.18.3"
+  BUNDLETOOL_SHA256: "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+
+jobs:
+  play-bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Decide what this ref may build
+        id: plan
+        env:
+          DRY_RUN_VERSION: ${{ inputs.dry_run_version }}
+        run: |
+          python3 tool/release/release_plan.py "$GITHUB_EVENT_NAME" "$GITHUB_REF_TYPE" "$GITHUB_REF_NAME" pubspec.yaml ${DRY_RUN_VERSION:+"$DRY_RUN_VERSION"} >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Require a stable version
+        run: test "${{ steps.plan.outputs.kind }}" = stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Verify the pinned Flutter SDK
+        run: |
+          flutter --version --machine > "$RUNNER_TEMP/flutter-version.json"
+          python3 - <<'PY'
+          import json, os, sys
+          sdk = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "flutter-version.json")))
+          found = (sdk["frameworkVersion"], sdk["frameworkRevision"])
+          if found != (os.environ["FLUTTER_VERSION"], os.environ["FLUTTER_REVISION"]):
+              sys.exit(f"Flutter {found} is not the pinned SDK")
+          PY
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - name: Install project-pinned Android NDK
+        run: bash tool/ci/install_android_ndk.sh
+
+      - run: flutter pub get
+
+      - name: Test the app as the Play build
+        run: flutter test --no-pub --dart-define=CODEWALK_PLAY=true test/v2/updates/play_build_test.dart
+
+      - name: Setup Android signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "Android signing secrets are incomplete. Refusing to build a bundle with a different key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          {
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
+      # Without --no-pub, as release.yml: the registrant then leaves out the
+      # dev-only plugins.
+      - name: Build the Play bundle
+        run: >-
+          flutter build appbundle --release --target lib/main_v2.dart
+          --target-platform android-arm64 --dart-define=CODEWALK_PLAY=true
+          --build-name "${{ steps.plan.outputs.version }}"
+          --build-number "${{ steps.plan.outputs.play_version_code }}"
+
+      - name: Verify the Play bundle
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check
+          mkdir play
+          mv build/app/outputs/bundle/release/app-release.aab play/codewalk-play.aab
+          python3 tool/release/verify_play_bundle.py --bundle play/codewalk-play.aab \
+            --version "${{ steps.plan.outputs.version }}" \
+            --version-code "${{ steps.plan.outputs.play_version_code }}" \
+            --bundletool "$RUNNER_TEMP/bundletool.jar"
+          (cd play && sha256sum codewalk-play.aab > codewalk-play.aab.sha256)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codewalk-play-${{ steps.plan.outputs.publish != 'true' && 'DRY-RUN-' || '' }}${{ steps.plan.outputs.version }}-${{ steps.plan.outputs.play_version_code }}
+          path: play/
+          if-no-files-found: error
+          retention-days: ${{ steps.plan.outputs.publish == 'true' && 90 || 7 }}
+
+      - name: Remove the signing files
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties

@@ -11,6 +11,8 @@ import zipfile
 import verify_v2_artifacts as subject
 
 V2_AOT = b"\0snapshot package:codewalk/main_v2.dart \0"
+UPDATER_AOT = V2_AOT + b"\0".join(subject.UPDATER_AOT_MARKERS)
+UPDATER_DEX = b"dex\n" + b"\0".join(subject.UPDATER_DEX_MARKERS)
 LEGACY_AOT = b"\0snapshot package:codewalk/main.dart \0"
 SIGNER = ("Signer #1 certificate DN: CN=Helio, O=Verseles\n"
           "Signer #1 certificate SHA-256 digest: " + subject.PRODUCTION_SIGNER + "\n")
@@ -59,15 +61,19 @@ class ArtifactFixture:
         self.version = version
         self.badging = (f"package: name='com.verseles.codewalk' versionCode='{CODE}' "
                         f"versionName='{version}' platformBuildVersionName='16'\n")
+        self.manifest = "".join(f'A: name="{name}"\n'
+                                for name in (*subject.UPDATER_PERMISSIONS, *subject.UPDATER_RECEIVERS))
         self.certs = SIGNER
 
-    def apk(self, libs=None):
+    def apk(self, libs=None, dex=(UPDATER_DEX,)):
         path = self.root / "codewalk-android-arm64.apk"
-        libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/arm64-v8a/libflutter.so": b"engine",
+        libs = {"lib/arm64-v8a/libapp.so": UPDATER_AOT, "lib/arm64-v8a/libflutter.so": b"engine",
                 "lib/arm64-v8a/libtinyasr.so": elf(183),
                 "assets/flutter_assets/NativeAssetsManifest.json": NATIVE_ASSETS} if libs is None else libs
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("AndroidManifest.xml", b"manifest")
+            for index, code in enumerate(dex, 1):
+                archive.writestr("classes.dex" if index == 1 else f"classes{index}.dex", code)
             for name, data in libs.items():
                 archive.writestr(name, data)
         return path
@@ -141,7 +147,7 @@ class ArtifactFixture:
         return path
 
     def runner(self, command, **_):
-        output = self.badging if command[1:3] == ["dump", "badging"] else self.certs
+        output = {"badging": self.badging, "xmltree": self.manifest}.get(command[2], self.certs)
         return mock.Mock(stdout=output)
 
     def paths(self, **overrides):
@@ -230,7 +236,7 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
             "macos-arm64": (lambda extra: self.fixture.macos(extra=extra),
                             f"{frameworks}/tinyasr.framework/Versions/A/tinyasr", x64_mac, mac_assets),
             "apk": (lambda extra: self.fixture.apk({
-                "lib/arm64-v8a/libapp.so": V2_AOT, "lib/arm64-v8a/libtinyasr.so": elf(183),
+                "lib/arm64-v8a/libapp.so": UPDATER_AOT, "lib/arm64-v8a/libtinyasr.so": elf(183),
                 "assets/flutter_assets/NativeAssetsManifest.json": NATIVE_ASSETS, **extra}),
                 "lib/arm64-v8a/libtinyasr.so", elf(62), "assets/flutter_assets/NativeAssetsManifest.json"),
         }
@@ -270,6 +276,25 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
         escape_link = self.fixture.macos(symlinks={"codewalk.app/Contents/evil": "../../../../etc/passwd"})
         with self.assertRaisesRegex(ValueError, "unsafe link"):
             self.verify(self.fixture.paths(**{"macos-arm64": escape_link}))
+
+    def test_an_apk_without_a_trace_of_its_updater_is_refused(self):
+        # The same lists prove that the Google Play bundle has no updater, so a
+        # trace that stops being one must not go unseen (#737).
+        split = self.fixture.apk(dex=(b"dex", UPDATER_DEX))
+        self.verify(self.fixture.paths(apk=split))
+        for marker in subject.UPDATER_AOT_MARKERS:
+            libs = {"lib/arm64-v8a/libapp.so": UPDATER_AOT.replace(marker, b"")}
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "lacks the updater"):
+                self.verify(self.fixture.paths(apk=self.fixture.apk(libs)))
+        for marker in subject.UPDATER_DEX_MARKERS:
+            apk = self.fixture.apk(dex=(UPDATER_DEX.replace(marker, b""),))
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "lacks the updater"):
+                self.verify(self.fixture.paths(apk=apk))
+        whole = self.fixture.manifest
+        for name in (*subject.UPDATER_PERMISSIONS, *subject.UPDATER_RECEIVERS):
+            self.fixture.manifest = whole.replace(name, "other")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "manifest lacks"):
+                self.verify()
 
     def test_an_apk_with_other_abis_is_refused(self):
         libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/x86_64/libapp.so": V2_AOT}

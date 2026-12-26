@@ -6,7 +6,8 @@ bundles, Windows x64 zip, and macOS Apple Silicon (arm64) bundle. Each must
 carry the v2 app compiled from lib/main_v2.dart: its AOT library names the v2
 entry library and not the legacy one. The APK must be the production package,
 signed with the production key (never the debug key), arm64-only, with the
-planned versionName and versionCode. Desktop executables must match their
+planned versionName and versionCode, and must hold every trace of the updater
+that verify_play_bundle.py refuses in the Google Play bundle (#737). Desktop executables must match their
 architectures. Every asset carries the tinyasr library (#640) for its
 architecture, named by the bundle's native assets manifest. The manifest and
 SHA256SUMS record what was verified, bound to
@@ -44,6 +45,22 @@ APPLICATION_ID = "com.verseles.codewalk"
 # package:codewalk/main.dart, a v2 build holds main_v2.dart instead.
 V2_MARKER = b"package:codewalk/main_v2.dart"
 LEGACY_MARKER = b"package:codewalk/main.dart"
+# What the self-updater leaves in a build: all of it in the GitHub APK and none
+# in the Google Play bundle (#737). Requiring it here keeps the refusal there
+# honest: a marker that a refactor or R8 makes meaningless fails the release.
+UPDATER_PERMISSIONS = ("android.permission.REQUEST_INSTALL_PACKAGES",
+                       "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION")
+UPDATER_RECEIVERS = ("com.verseles.codewalk.ApkInstallStatusReceiver", "com.verseles.codewalk.SelfUpdateReceiver")
+# Strings and platform names, since R8 may rename the app's own classes.
+UPDATER_DEX_MARKERS = (b"com.verseles.codewalk/v2-apk-install", b"cw2_apk_update", b"canRequestPackageInstalls",
+                       b"Landroid/content/pm/PackageInstaller$SessionParams;",
+                       b"android.settings.MANAGE_UNKNOWN_APP_SOURCES")
+UPDATER_AOT_MARKERS = (b"com.verseles.codewalk/v2-apk-install", b"application/vnd.github+json",
+                       b"package:codewalk/platform/releases/apk_installer_io.dart",
+                       b"package:codewalk/platform/releases/apk_fetcher_io.dart",
+                       b"package:codewalk/platform/releases/apk_file_store_io.dart",
+                       b"package:codewalk/platform/releases/linux_installer_io.dart",
+                       b"releases/tag/v1.265.1")
 TINYASR_ASSET = "package:tinyasr/src/bindings.dart"
 ASSETS = {
     "apk": "codewalk-android-arm64.apk",
@@ -160,7 +177,12 @@ def inspect_apk(path: Path, version: str, version_code: int, runner=subprocess.r
         libapp = read("lib/arm64-v8a/libapp.so")
         tinyasr = read("lib/arm64-v8a/libtinyasr.so")
         native_assets = read("assets/flutter_assets/NativeAssetsManifest.json")
+        dex = [archive.read(name) for name in names if re.fullmatch(r"classes[0-9]*\.dex", name)]
     require_v2_aot(path.name, libapp)
+    absent = [marker for marker in UPDATER_AOT_MARKERS if marker not in libapp]
+    absent += [marker for marker in UPDATER_DEX_MARKERS if not any(marker in code for code in dex)]
+    if absent:
+        raise ValueError(f"APK lacks the updater or its known traces: {absent}")
     require_tinyasr(path.name, tinyasr, lambda data: _is_elf(data, ELF_MACHINE["linux-arm64"]), native_assets,
                     "android_arm64", "libtinyasr.so")
     badging = runner([aapt2(), "dump", "badging", str(path)], check=True, text=True, capture_output=True).stdout
@@ -171,6 +193,11 @@ def inspect_apk(path: Path, version: str, version_code: int, runner=subprocess.r
         raise ValueError(f"APK package is {package.group(1)}, not {APPLICATION_ID}")
     if int(package.group(2)) != version_code or package.group(3) != version:
         raise ValueError(f"APK is {package.group(3)} ({package.group(2)}), planned {version} ({version_code})")
+    manifest = runner([aapt2(), "dump", "xmltree", "--file", "AndroidManifest.xml", str(path)],
+                      check=True, text=True, capture_output=True).stdout
+    undeclared = [name for name in (*UPDATER_PERMISSIONS, *UPDATER_RECEIVERS) if f'"{name}"' not in manifest]
+    if undeclared:
+        raise ValueError(f"APK manifest lacks the updater's {undeclared}")
     certificates = runner([str(Path(aapt2()).with_name("apksigner")), "verify", "--print-certs", str(path)],
                           check=True, text=True, capture_output=True).stdout
     signers = re.findall(r"^.*Signer.*certificate DN: (.*)$", certificates, re.M)

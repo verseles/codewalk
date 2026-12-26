@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/releases/play_build.dart';
 import 'hosts_controller.dart';
 
 String endpointStatusText(
@@ -42,8 +43,10 @@ String endpointStatusText(
 /// outside a browser, where no such permission exists.
 String? browserPageOrigin() => kIsWeb ? Uri.base.origin : null;
 
-const legacyDownloadUrl =
-    'https://github.com/verseles/codewalk/releases/tag/v1.265.1';
+/// Null in the Google Play build, which may not send its user to an APK.
+const String? legacyDownloadUrl = kPlayBuild
+    ? null
+    : 'https://github.com/verseles/codewalk/releases/tag/v1.265.1';
 
 class EndpointStatusView extends StatelessWidget {
   const EndpointStatusView({
@@ -116,19 +119,18 @@ class EndpointStatusView extends StatelessWidget {
 }
 
 class LegacyEndpointPage extends StatefulWidget {
-  const LegacyEndpointPage({super.key});
+  const LegacyEndpointPage({super.key, this.downloadUrl = legacyDownloadUrl});
+  final String? downloadUrl;
+
   @override
   State<LegacyEndpointPage> createState() => _LegacyEndpointPageState();
 }
 
 class _LegacyEndpointPageState extends State<LegacyEndpointPage> {
   bool _instructions = false;
-  Future<void> _download() async {
+  Future<void> _download(String url) async {
     try {
-      await launchUrl(
-        Uri.parse(legacyDownloadUrl),
-        mode: LaunchMode.externalApplication,
-      );
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } on Object {
       // The selectable URL remains available when no external app opens it.
     }
@@ -162,13 +164,15 @@ class _LegacyEndpointPageState extends State<LegacyEndpointPage> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: SelectableText(l.hostsUpgradeInstructions),
                 ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('legacy-download'),
-                onPressed: _download,
-                child: Text(l.hostsLegacyDownload),
-              ),
-              const SelectableText(legacyDownloadUrl),
+              if (widget.downloadUrl case final url?) ...[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  key: const ValueKey('legacy-download'),
+                  onPressed: () => _download(url),
+                  child: Text(l.hostsLegacyDownload),
+                ),
+                SelectableText(url),
+              ],
             ],
           ),
         ),

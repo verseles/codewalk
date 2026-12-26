@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Base64
 import java.util.Properties
 import org.gradle.api.GradleException
 
@@ -26,6 +27,32 @@ val requiresReleaseSigning = requestedTasks.any {
 val codewalkPreview = providers.gradleProperty("codewalkPreview").orNull == "true"
 if (codewalkPreview && requiresReleaseSigning) {
     throw GradleException("The development preview identity cannot be used for a release build.")
+}
+
+// `--dart-define=CODEWALK_PLAY=true` makes the Google Play bundle, which has no
+// updater of its own (#737). Read from the property Flutter hands the Dart
+// compiler, so the two halves of the app cannot disagree.
+val playDefines = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(",").filter { it.isNotBlank() }
+    .map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+    .filter { it.substringBefore("=") == "CODEWALK_PLAY" }
+    .map { it.substringAfter("=", "") }
+    .toSet()
+if (playDefines.size > 1 || playDefines.any { it != "true" && it != "false" }) {
+    throw GradleException("CODEWALK_PLAY must be true or false, once: $playDefines")
+}
+val codewalkPlay = "true" in playDefines
+if (codewalkPlay && codewalkPreview) {
+    throw GradleException("The Google Play build and the development preview cannot be combined.")
+}
+if (codewalkPlay && requestedTasks.any { !it.endsWith("bundlerelease") }) {
+    throw GradleException("CODEWALK_PLAY is only for the release bundle: the APK keeps its updater.")
+}
+if (!codewalkPlay && requestedTasks.any {
+        "bundle" in it && "debug" !in it && "profile" !in it
+    }
+) {
+    throw GradleException("A release bundle is for Google Play: pass --dart-define=CODEWALK_PLAY=true.")
 }
 
 val releaseStoreFile = resolveSigningFile(
@@ -115,6 +142,10 @@ android {
         }
     }
 
+    sourceSets.getByName("main").kotlin.srcDir(
+        if (codewalkPlay) "src/play/kotlin" else "src/github/kotlin",
+    )
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.verseles.codewalk"
@@ -126,6 +157,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Play must not offer the app to a device whose libapp.so it lacks. The
+        // APK chooses its ABI with splits, which refuse a filter.
+        if (codewalkPlay) {
+            ndk {
+                abiFilters.clear()
+                abiFilters += "arm64-v8a"
+            }
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -167,6 +206,14 @@ android {
         }
     }
 
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (codewalkPlay) {
+            variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
+        }
+    }
 }
 
 kotlin {

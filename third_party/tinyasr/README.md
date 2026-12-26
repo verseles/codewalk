@@ -8,7 +8,8 @@ Dart bindings (CodeWalk's own) around an unmodified copy of the `tinyasr` crate.
   <https://github.com/dkaraush/tinyasr>. GPL-3.0-or-later (`native/LICENSE`).
 - `hook/build.dart`: builds it with Cargo for Android arm64, Linux x64 and arm64,
   Windows x64 and macOS arm64. Any other target gets no library, and the app then
-  offers no tinyasr dictation.
+  offers no tinyasr dictation. For Android it asks the linker for 16 KB pages, which
+  Google Play requires (#737); the crate itself is unchanged.
 - `rust-toolchain.toml`: the Rust version, installed by `rustup` on the first build.
 
 The library and the models the app downloads change together: the model URLs in

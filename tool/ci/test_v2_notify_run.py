@@ -3,6 +3,7 @@ import os
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -55,6 +56,21 @@ class NotifyRunTest(unittest.TestCase):
         )
         log = self.dir / "hey.log"
         return result.returncode, log.read_text() if log.exists() else ""
+
+    def test_only_a_stable_release_waits_for_the_play_bundle(self):
+        (self.dir / "Makefile").write_text((ROOT / "Makefile").read_text())
+        script = self.dir / "tool/ci/notify_run.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text('echo "$1 $2" >> watched\n')
+        watched = self.dir / "watched"
+        for version, expected in (("2.106.0+1", ["play-bundle.yml always", "release.yml always"]),
+                                  ("2.0.0-beta.3+1", ["release.yml always"])):
+            with self.subTest(version=version):
+                watched.unlink(missing_ok=True)
+                (self.dir / "pubspec.yaml").write_text(f"name: codewalk\nversion: {version}\n")
+                subprocess.run(["make", "-s", "watch-release"], cwd=self.dir, check=True)
+                time.sleep(1)  # The watchers are detached.
+                self.assertEqual(sorted(watched.read_text().splitlines()), expected)
 
     def test_success_is_silent_when_only_failures_report(self):
         self.assertEqual(self.run_watcher(["completed success"]), (0, ""))

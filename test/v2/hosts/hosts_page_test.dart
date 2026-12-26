@@ -461,7 +461,7 @@ void main() {
       expect(find.text('Download CodeWalk 1'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('legacy-download')));
       await tester.pumpAndSettle();
-      expect(find.text(legacyDownloadUrl), findsOneWidget);
+      expect(find.text(legacyDownloadUrl!), findsOneWidget);
       await tester.tap(find.text('Server upgrade required'));
       await tester.pumpAndSettle();
       expect(find.textContaining('opencode upgrade'), findsOneWidget);

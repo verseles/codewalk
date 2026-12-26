@@ -102,6 +102,7 @@ import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
 import '../shared/push/push_ports.dart';
 import '../shared/quotas/provider_quota_source.dart';
+import '../shared/releases/play_build.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
 import '../shared/rendering/markdown_image_loader.dart';
@@ -399,9 +400,13 @@ AppDependencies createAppDependencies({
     target: currentUpdateTarget(),
     installedBuild: () async => (await PackageInfo.fromPlatform()).buildNumber,
   );
-  final updateScheduler = UpdateScheduler(checks: updates, store: metadata);
+  // Constants, so that the Google Play build leaves the updater out (#737).
+  final updateScheduler = kPlayBuild
+      ? null
+      : UpdateScheduler(checks: updates, store: metadata);
   final l10nBridge = locator<L10nBridge>();
-  final apkUpdates = currentUpdateTarget() == UpdateTarget.androidArm64
+  final apkUpdates =
+      !kPlayBuild && currentUpdateTarget() == UpdateTarget.androidArm64
       ? ApkUpdateController(
           fetcher: createApkFetcher(),
           installer: createApkInstaller(),
@@ -423,7 +428,7 @@ AppDependencies createAppDependencies({
             );
           },
           mayPrefetch: () async {
-            await updateScheduler.start(); // The saved choice is known.
+            await updateScheduler!.start(); // The saved choice is known.
             return updateScheduler.enabled && await onUnmeteredWifi();
           },
         )
@@ -652,19 +657,23 @@ AppDependencies createAppDependencies({
       existingInstallation: existingV2Installation,
     ),
     apkUpdates: apkUpdates,
-    linuxUpdates: LinuxUpdateController(
-      createLinuxInstaller(),
-      checks: updates,
-      beforeRestart: () async {
-        await sessionDrafts.flush();
-        await workspaceDrafts.flush();
-        await locator<AppPreferencesController>().flush();
-        await metadata.flush();
-      },
-      afterRestart: () async {
-        await ServicesBinding.instance.exitApplication(AppExitType.required);
-      },
-    ),
+    linuxUpdates: kPlayBuild
+        ? null
+        : LinuxUpdateController(
+            createLinuxInstaller(),
+            checks: updates,
+            beforeRestart: () async {
+              await sessionDrafts.flush();
+              await workspaceDrafts.flush();
+              await locator<AppPreferencesController>().flush();
+              await metadata.flush();
+            },
+            afterRestart: () async {
+              await ServicesBinding.instance.exitApplication(
+                AppExitType.required,
+              );
+            },
+          ),
   );
 }
 

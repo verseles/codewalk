@@ -13,7 +13,7 @@ class ReleasePlanTests(unittest.TestCase):
             with self.subTest(event=event):
                 self.assertEqual(plan(event, "tag", "v2.0.0-beta.3", BETA), {
                     "publish": "true", "kind": "beta", "version": "2.0.0-beta.3",
-                    "build_number": "1792800000", "apk_version_code": "1792802000",
+                    "build_number": "1792800000", "apk_version_code": "1792802000", "play_version_code": "1792802001",
                 })
 
     def test_a_matching_v2_stable_tag_publishes_as_stable(self):
@@ -23,7 +23,7 @@ class ReleasePlanTests(unittest.TestCase):
                 with self.subTest(tag=tag, event=event):
                     self.assertEqual(plan(event, "tag", tag, pubspec), {
                         "publish": "true", "kind": "stable", "version": version,
-                        "build_number": "1795200000", "apk_version_code": "1795202000",
+                        "build_number": "1795200000", "apk_version_code": "1795202000", "play_version_code": "1795202001",
                     })
 
     def test_every_other_tag_is_refused(self):
@@ -51,10 +51,10 @@ class ReleasePlanTests(unittest.TestCase):
     def test_a_main_dispatch_is_a_dry_run_that_never_publishes(self):
         result = plan("workflow_dispatch", "branch", "main", LEGACY, "2.0.0-beta.1", now=1792775859)
         self.assertEqual(result, {"publish": "false", "kind": "beta", "version": "2.0.0-beta.1",
-                                  "build_number": "1792775859", "apk_version_code": "1792777859"})
+                                  "build_number": "1792775859", "apk_version_code": "1792777859", "play_version_code": "1792777860"})
         stable_dry = plan("workflow_dispatch", "branch", "main", BETA, "2.0.0", now=1795200000)
         self.assertEqual(stable_dry, {"publish": "false", "kind": "stable", "version": "2.0.0",
-                                      "build_number": "1795200000", "apk_version_code": "1795202000"})
+                                      "build_number": "1795200000", "apk_version_code": "1795202000", "play_version_code": "1795202001"})
         # The build number never drops below the pubspec's.
         self.assertEqual(plan("workflow_dispatch", "branch", "main", BETA, "2.0.0-beta.4", now=1)["build_number"],
                          "1792800001")
@@ -78,6 +78,11 @@ class ReleasePlanTests(unittest.TestCase):
     def test_a_code_above_the_android_limit_is_refused(self):
         with self.assertRaisesRegex(ValueError, "exceeds"):
             plan("push", "tag", "v2.0.0-beta.3", "version: 2.0.0-beta.3+2099999000\n")
+        # The Play code, one above the APK's, meets the limit first.
+        with self.assertRaisesRegex(ValueError, "2100000001 exceeds"):
+            plan("push", "tag", "v2.0.0-beta.3", "version: 2.0.0-beta.3+2099998000\n")
+        self.assertEqual(plan("push", "tag", "v2.0.0-beta.3", "version: 2.0.0-beta.3+2099997999\n")
+                         ["play_version_code"], "2100000000")
 
 
 if __name__ == "__main__":
