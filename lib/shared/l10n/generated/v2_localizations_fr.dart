@@ -4370,6 +4370,34 @@ class V2LocalizationsFr extends V2Localizations {
   String get markdownAudioInvalid => 'Ce n’est pas un audio pouvant être lu';
 
   @override
+  String get markdownVideoPause => 'Mettre la vidéo en pause';
+
+  @override
+  String get markdownVideoMute => 'Couper le son';
+
+  @override
+  String get markdownVideoUnmute => 'Rétablir le son';
+
+  @override
+  String get markdownVideoLoadFailed => 'Impossible de charger la vidéo';
+
+  @override
+  String get markdownVideoBlocked =>
+      'Impossible de charger la vidéo. Son site n’autorise peut-être pas les pages web à la lire';
+
+  @override
+  String get markdownVideoInvalid => 'Ce n’est pas une vidéo lisible';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'Cette vidéo est trop volumineuse pour être lue ici ($megabytes Mo au maximum)';
+  }
+
+  @override
+  String get markdownVideoUnplayable =>
+      'Cet appareil n’a pas pu lire cette vidéo';
+
+  @override
   String get settingsExperimentalTitle => 'Expérimental';
 
   @override

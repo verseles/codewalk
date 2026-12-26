@@ -9,10 +9,10 @@ import 'package:codewalk/shared/media/audio_file.dart';
 import 'package:codewalk/shared/media/audio_playback.dart';
 import 'package:codewalk/shared/rendering/canonical_message_body.dart';
 import 'package:codewalk/shared/rendering/file_path_markdown.dart';
-import 'package:codewalk/shared/rendering/markdown_audio_player.dart';
-import 'package:codewalk/shared/rendering/markdown_audio_source.dart';
 import 'package:codewalk/shared/rendering/markdown_image_loader.dart';
 import 'package:codewalk/shared/rendering/markdown_image_scope.dart';
+import 'package:codewalk/shared/rendering/markdown_media_player.dart';
+import 'package:codewalk/shared/rendering/markdown_media_source.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/widgets/audio_player_card.dart';
 // ignore: deprecated_member_use
@@ -26,7 +26,7 @@ import '../files/files_fakes.dart';
 
 final _l = V2LocalizationsEn();
 final _mp3 = Uint8List.fromList([0x49, 0x44, 0x33, ...List.filled(40, 0)]);
-final _player = find.byType(MarkdownAudioPlayer);
+final _player = find.byType(MarkdownMediaPlayer);
 final _retry = find.byKey(const ValueKey('markdown-audio-retry'));
 final _browser = find.byKey(const ValueKey('markdown-audio-open-external'));
 const _url = 'https://example.test/a.mp3';
@@ -450,7 +450,7 @@ void main() {
     expect(rig.playback.current.status, AudioPlaybackStatus.playing);
     // Only the one that plays is kept.
     expect(
-      find.byType(MarkdownAudioPlayer, skipOffstage: false),
+      find.byType(MarkdownMediaPlayer, skipOffstage: false),
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());

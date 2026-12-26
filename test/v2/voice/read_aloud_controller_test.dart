@@ -224,6 +224,37 @@ void main() {
     expect(controller.active, 's|b');
   });
 
+  test('a reading sounds only once a video is quiet (#736)', () async {
+    var quiet = Completer<void>();
+    controller.quieten = () => quiet.future;
+    final read = controller.read('s|a', 'Hello');
+    await pumpEventQueue();
+    expect(player.played, isEmpty);
+    quiet.complete();
+    await read;
+    expect(player.played, hasLength(1));
+    // Paused meanwhile, it waits for Resume.
+    quiet = Completer<void>();
+    final paused = controller.read('s|c', 'Hello');
+    await pumpEventQueue();
+    await controller.pause();
+    quiet.complete();
+    await pumpEventQueue();
+    expect(player.played, hasLength(1));
+    expect(controller.phase, ReadAloudPhase.paused);
+    await controller.resume();
+    await paused;
+    expect(player.played, hasLength(2));
+    // Stopped meanwhile, it never sounds.
+    quiet = Completer<void>();
+    final stopped = controller.read('s|b', 'Hello');
+    await pumpEventQueue();
+    await controller.stop();
+    quiet.complete();
+    await stopped;
+    expect(player.played, hasLength(2));
+  });
+
   test('a reading that plays to its end is over', () async {
     await controller.read('s|a', 'Hello');
     await pumpEventQueue();

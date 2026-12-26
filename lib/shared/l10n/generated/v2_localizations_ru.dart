@@ -4333,6 +4333,35 @@ class V2LocalizationsRu extends V2Localizations {
       'Это не аудио, которое можно воспроизвести';
 
   @override
+  String get markdownVideoPause => 'Приостановить видео';
+
+  @override
+  String get markdownVideoMute => 'Выключить звук';
+
+  @override
+  String get markdownVideoUnmute => 'Включить звук';
+
+  @override
+  String get markdownVideoLoadFailed => 'Не удалось загрузить видео';
+
+  @override
+  String get markdownVideoBlocked =>
+      'Не удалось загрузить видео. Возможно, сайт не разрешает веб-страницам его читать';
+
+  @override
+  String get markdownVideoInvalid =>
+      'Это не видео, которое можно воспроизвести';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'Это видео слишком большое для воспроизведения здесь (не более $megabytes МБ)';
+  }
+
+  @override
+  String get markdownVideoUnplayable =>
+      'Устройству не удалось воспроизвести это видео';
+
+  @override
   String get settingsExperimentalTitle => 'Экспериментально';
 
   @override

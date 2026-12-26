@@ -140,6 +140,7 @@ class ProjectFileEditorController extends ChangeNotifier {
     bool writesEnabled = false,
     bool autosave = false,
     this.playsAudio = false,
+    this.videos = const {},
     this.autosaveDelay = const Duration(seconds: 30),
   }) : _writer = writer,
        _writesEnabled = writesEnabled,
@@ -150,6 +151,9 @@ class ProjectFileEditorController extends ChangeNotifier {
 
   /// Whether this platform plays audio; without it one is a binary file.
   final bool playsAudio;
+
+  /// The videos the app or the device's own player plays, by extension.
+  final Set<String> videos;
   late final bool windows = !files.root.startsWith('/');
 
   ProjectFileWriter? _writer;
@@ -236,6 +240,7 @@ class ProjectFileEditorController extends ChangeNotifier {
       media: projectFileMediaKind(
         projectFileName(path, windows: windows),
         audio: playsAudio,
+        videos: videos,
       ),
       loading: true,
       initialLine: line,
@@ -292,7 +297,8 @@ class ProjectFileEditorController extends ChangeNotifier {
     final key = _canonical(tab.path);
     _reads.remove(key)?.cancel();
     // Audio is read when it is played.
-    if (tab.media == ProjectFileMediaKind.audio) {
+    if (tab.media == ProjectFileMediaKind.audio ||
+        tab.media == ProjectFileMediaKind.video) {
       tab.loading = false;
       _notify();
       return;

@@ -3267,6 +3267,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "Metti in pausa il video",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "Disattiva audio",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "Riattiva audio",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "Impossibile caricare il video",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "Impossibile caricare il video. Il sito potrebbe non consentire alle pagine web di leggerlo",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "Questo non è un video riproducibile",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "Questo video è troppo grande per essere riprodotto qui ({megabytes} MB al massimo)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "Questo dispositivo non è riuscito a riprodurre il video",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "Sperimentale",
   "settingsExperimentalDescription": "Opzioni sperimentali e relativi limiti di sicurezza",
   "settingsExperimentalFileWrites": "Scrittura file",

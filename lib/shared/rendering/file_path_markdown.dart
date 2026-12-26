@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -61,12 +62,20 @@ class FileLinkScope extends InheritedWidget {
     required this.root,
     this.folder,
     this.onMenu,
+    this.onPlay,
+    this.handsOver = const {},
     required super.child,
   });
 
   /// This scope for a [child] outside it, as a window opened from its text.
-  FileLinkScope around(Widget child) =>
-      FileLinkScope(root: root, folder: folder, onMenu: onMenu, child: child);
+  FileLinkScope around(Widget child) => FileLinkScope(
+    root: root,
+    folder: folder,
+    onMenu: onMenu,
+    onPlay: onPlay,
+    handsOver: handsOver,
+    child: child,
+  );
 
   /// The project root, or null when no file can open.
   final String? root;
@@ -78,6 +87,11 @@ class FileLinkScope extends InheritedWidget {
   /// Offers what can be done with the file a link names, at a place of the
   /// window (#692); null when nothing can.
   final void Function(BuildContext context, String path, Offset at)? onMenu;
+
+  /// Hands a video of one of the extensions of [handsOver] to the device's
+  /// own player (#736).
+  final void Function(BuildContext context, String path)? onPlay;
+  final Set<String> handsOver;
 
   bool canOpen(String path) {
     final root = this.root;
@@ -91,7 +105,8 @@ class FileLinkScope extends InheritedWidget {
   bool updateShouldNotify(FileLinkScope oldWidget) =>
       oldWidget.root != root ||
       oldWidget.folder != folder ||
-      (oldWidget.onMenu == null) != (onMenu == null);
+      (oldWidget.onMenu == null) != (onMenu == null) ||
+      !setEquals(oldWidget.handsOver, handsOver);
 }
 
 /// A link whose label names a file goes where the link says: the path in the

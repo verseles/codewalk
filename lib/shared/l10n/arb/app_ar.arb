@@ -3266,6 +3266,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "إيقاف الفيديو مؤقتًا",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "كتم الصوت",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "إلغاء كتم الصوت",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "تعذّر تحميل الفيديو",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "تعذّر تحميل الفيديو. قد لا يسمح موقعه لصفحات الويب بقراءته",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "هذا ليس فيديو يمكن تشغيله",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "هذا الفيديو كبير جدًا لتشغيله هنا ({megabytes} ميغابايت كحد أقصى)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "تعذّر على هذا الجهاز تشغيل الفيديو",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "تجريبي",
   "settingsExperimentalDescription": "إعدادات تجريبية وحدود الأمان الخاصة بها",
   "settingsExperimentalFileWrites": "كتابة الملفات",

@@ -4,11 +4,15 @@ import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/media/audio_file.dart' show fileExtension;
 import '../../shared/media/file_export.dart';
+import '../../shared/media/video_playback.dart';
 import '../../shared/rendering/markdown_image_scope.dart';
 import '../../shared/rendering/markdown_image_source.dart';
+import '../../shared/rendering/markdown_media_player.dart';
 import '../../shared/rendering/render_markdown_image.dart';
 import '../../shared/sessions/session_output_media.dart';
 import '../files/project_file_export.dart';
@@ -169,6 +173,13 @@ class _GeneratedMediaCard extends StatelessWidget {
         ? FileExportAction.save
         : null;
     final images = MarkdownImageScope.maybeOf(context);
+    final playsHere =
+        _video &&
+        file != null &&
+        (context.read<VideoPlaybackPort?>()?.extensions.contains(
+              fileExtension(file.path),
+            ) ??
+            false);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
@@ -198,6 +209,17 @@ class _GeneratedMediaCard extends StatelessWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               )
+            else if (playsHere)
+              MarkdownImageScope(
+                cache: null,
+                projectFiles: file.files,
+                child: MarkdownMediaPlayer(
+                  owner: (PageStorage.maybeOf(context), media.id),
+                  target: LocalMarkdownImage(file.path),
+                  label: media.name ?? '',
+                  bare: true,
+                ),
+              )
             else if (!_video && images?.cache != null)
               MarkdownImageScope(
                 cache: images!.cache,
@@ -218,7 +240,7 @@ class _GeneratedMediaCard extends StatelessWidget {
                 child: Wrap(
                   spacing: 8,
                   children: [
-                    if (play != null)
+                    if (play != null && !playsHere)
                       FilledButton.tonalIcon(
                         key: const ValueKey('generated-play'),
                         onPressed: () => _export(context, file, play),
@@ -226,7 +248,7 @@ class _GeneratedMediaCard extends StatelessWidget {
                         label: Text(l10n.outputMediaPlayVideo),
                       ),
                     ProjectFileActionButtons(
-                      actions: _video
+                      actions: _video && !playsHere
                           ? actions.difference({FileExportAction.open})
                           : actions,
                       onAction: (action) => _export(context, file, action),

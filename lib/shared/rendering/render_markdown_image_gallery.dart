@@ -8,8 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
-import 'markdown_audio_source.dart';
 import 'markdown_image_source.dart';
+import 'markdown_media_source.dart';
 import 'render_markdown_image.dart';
 
 /// The element two or more images on consecutive lines become (#623).
@@ -26,7 +26,7 @@ GalleryImage? _image(String line) {
   if (nodes case [md.Element(tag: 'img', :final attributes)]) {
     final src = attributes['src'];
     // An audio is no picture of a gallery (#732).
-    if (src == null || src.isEmpty || namesAudio(src)) return null;
+    if (src == null || src.isEmpty || namesMedia(src)) return null;
     final alt = attributes['alt']?.trim();
     return (
       src: src,

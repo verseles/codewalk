@@ -5207,6 +5207,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "Pause video",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "Mute",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "Unmute",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "Couldn’t load the video",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "Couldn’t load the video. Its site may not let web pages read it",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "This is not a video that can be played",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "This video is too large to play here ({megabytes} MB at most)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "This device could not play this video",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "Experimental",
   "settingsExperimentalDescription": "Experimental controls and their safety limits",
   "settingsExperimentalFileWrites": "File writes",

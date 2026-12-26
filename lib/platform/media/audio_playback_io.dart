@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../shared/media/audio_playback.dart';
+import 'private_media_folder.dart';
 
 AudioPlaybackPort createAudioPlaybackPort() => _NativeAudioPlayback();
 
@@ -24,10 +24,9 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
   // Where the player plays from a file (iOS, macOS, Linux): the one file of
   // the audio now loaded, removed once another takes its place or playback
   // stops, so audio never piles up in the temporary folder (#541).
-  // The folder is this run's own, readable by this user only.
   File? _file;
   int _files = 0;
-  Future<Directory>? _folder;
+  final _folder = PrivateMediaFolder('codewalk_audio_');
 
   // The id of a start still under way, which a stop for another id spares.
   String? _starting;
@@ -201,15 +200,7 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
     if (kIsWeb || !(Platform.isIOS || Platform.isMacOS || Platform.isLinux)) {
       return (BytesSource(bytes, mimeType: mimeType), null);
     }
-    // One folder per run, even for starts that overlap; made again if the
-    // system removed it meanwhile.
-    final creating = _folder ??= _createFolder();
-    var folder = await _awaitFolder(creating);
-    if (!folder.existsSync()) {
-      // Starts that find it gone together share one new folder.
-      if (identical(_folder, creating)) _folder = _createFolder();
-      folder = await _awaitFolder(_folder ??= _createFolder());
-    }
+    final folder = await _folder.open();
     final extension = switch (mimeType) {
       'audio/wav' || 'audio/x-wav' => 'wav',
       'audio/ogg' => 'ogg',
@@ -229,42 +220,6 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
       rethrow;
     }
     return (DeviceFileSource(file.path, mimeType: mimeType), file);
-  }
-
-  /// [creating]'s folder; a creation that fails is tried again next time.
-  Future<Directory> _awaitFolder(Future<Directory> creating) async {
-    try {
-      return await creating;
-    } on Object {
-      if (identical(_folder, creating)) _folder = null;
-      rethrow;
-    }
-  }
-
-  /// This run's folder, made by the system for this user alone; folders of
-  /// runs that ended abruptly over a day ago go.
-  Future<Directory> _createFolder() async {
-    final temp = await getTemporaryDirectory();
-    try {
-      final now = DateTime.now();
-      await for (final entry in temp.list()) {
-        final name = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
-        if (entry is! Directory || !name.startsWith('codewalk_audio_')) {
-          continue;
-        }
-        try {
-          final changed = entry.statSync().modified;
-          if (now.difference(changed) > const Duration(days: 1)) {
-            await entry.delete(recursive: true);
-          }
-        } on FileSystemException {
-          // Another user's, or in use: left alone.
-        }
-      }
-    } on FileSystemException {
-      // Swept another time.
-    }
-    return temp.createTemp('codewalk_audio_');
   }
 
   Future<void> _release() {
@@ -322,11 +277,7 @@ final class _NativeAudioPlayback implements AudioPlaybackPort {
     }
     _player = null;
     await _release();
-    try {
-      await (await _folder)?.delete(recursive: true);
-    } on Object {
-      // Never made, or swept by a later run.
-    }
+    await _folder.remove();
     await _updates.close();
   }
 }

@@ -10,6 +10,7 @@ import '../media/attachment_sniff.dart';
 import '../media/audio_playback.dart';
 import '../media/last_sound.dart';
 import 'app_indeterminate_progress.dart';
+import 'media_scrubber.dart';
 
 export '../media/last_sound.dart' show AudioPlayerMedia;
 
@@ -100,13 +101,6 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
     if (!had && mounted) setState(() => _fetchUnavailable = true);
   }
 
-  static String _formatClock(Duration d) {
-    final totalSeconds = d.inSeconds < 0 ? 0 : d.inSeconds;
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
@@ -131,8 +125,6 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
         final errored = active && state.status == AudioPlaybackStatus.error;
         final duration = active ? state.duration : Duration.zero;
         final position = active ? state.position : Duration.zero;
-        final maxMs = duration.inMilliseconds;
-        final posMs = maxMs > 0 ? position.inMilliseconds.clamp(0, maxMs) : 0;
 
         final String? statusNote;
         if (!supported) {
@@ -206,46 +198,15 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
                 ),
                 ?widget.footer,
                 if (playable)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 3,
-                            thumbShape: const RoundSliderThumbShape(
-                              enabledThumbRadius: 6,
-                            ),
-                            overlayShape: const RoundSliderOverlayShape(
-                              overlayRadius: 12,
-                            ),
-                          ),
-                          child: Slider(
-                            key: ValueKey(
-                              'attachment-audio-slider-${widget.keyId}',
-                            ),
-                            value: maxMs > 0 ? posMs / maxMs : 0.0,
-                            onChanged: active && maxMs > 0
-                                ? (v) => unawaited(
-                                    playback.seek(
-                                      Duration(
-                                        milliseconds: (v * maxMs).round(),
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        maxMs > 0
-                            ? '${_formatClock(position)} / ${_formatClock(duration)}'
-                            : '0:00',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                  MediaScrubber(
+                    sliderKey: ValueKey(
+                      'attachment-audio-slider-${widget.keyId}',
+                    ),
+                    position: position,
+                    duration: duration,
+                    onSeek: active
+                        ? (at) => unawaited(playback.seek(at))
+                        : null,
                   ),
               ],
             ),

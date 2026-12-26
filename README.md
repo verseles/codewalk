@@ -147,7 +147,7 @@ Ask for a diagram and you see the diagram, not its source code:
 - **Mermaid.** 28 diagram types drawn natively on every platform, in your theme's colors. Open one full screen to pan and zoom, or save it as PNG.
 - **Math and drawings.** LaTeX formulas and SVG drawings appear in the conversation.
 - **Images.** Several images in a row become a gallery you can swipe in full screen.
-- **Audio.** A link to an audio, in the project or on the web, becomes a player (links stay links in the browser version).
+- **Audio and video.** A link to an audio or a video, in the project or on the web, becomes a player (audio links stay links in the browser version, and on Linux a video opens in your own player).
 - **Tables and code.** On narrow screens, wide tables turn into readable blocks. Code is highlighted and copies with a tap.
 
 Agents use these more when they know about them: [tell your agent what CodeWalk shows](#tell-your-agent-what-codewalk-shows).

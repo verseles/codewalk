@@ -507,6 +507,9 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
             : null,
       );
     }
+    if (tab.media == ProjectFileMediaKind.video) {
+      return ProjectFileVideoView(files: widget.editor.files, path: tab.path);
+    }
     if (tab.media == ProjectFileMediaKind.audio) {
       return ProjectFileAudioView(
         files: widget.editor.files,

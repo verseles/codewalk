@@ -4115,6 +4115,33 @@ class V2LocalizationsKo extends V2Localizations {
   String get markdownAudioInvalid => '재생할 수 있는 오디오가 아닙니다';
 
   @override
+  String get markdownVideoPause => '동영상 일시중지';
+
+  @override
+  String get markdownVideoMute => '음소거';
+
+  @override
+  String get markdownVideoUnmute => '음소거 해제';
+
+  @override
+  String get markdownVideoLoadFailed => '동영상을 불러올 수 없습니다';
+
+  @override
+  String get markdownVideoBlocked =>
+      '동영상을 불러올 수 없습니다. 사이트가 웹페이지에서 읽는 것을 허용하지 않을 수 있습니다';
+
+  @override
+  String get markdownVideoInvalid => '재생할 수 있는 동영상이 아닙니다';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return '이 동영상은 너무 커서 여기에서 재생할 수 없습니다(최대 ${megabytes}MB)';
+  }
+
+  @override
+  String get markdownVideoUnplayable => '이 기기에서 이 동영상을 재생할 수 없습니다';
+
+  @override
   String get settingsExperimentalTitle => '실험적 기능';
 
   @override

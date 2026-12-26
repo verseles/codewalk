@@ -7,11 +7,29 @@ import 'cue_sound.dart';
 
 typedef AudioPlayerMedia = ({Uint8List bytes, String mimeType});
 
+/// Whose turn it is among the players of one port, which play one at a time;
+/// [M] is what a read gives it to play. It tells of each Play.
+abstract interface class MediaTurn<M> implements Listenable {
+  AudioPlaybackState get current;
+
+  /// Each change of [current]; null when the turn itself tells of them.
+  Stream<AudioPlaybackState>? get updates;
+
+  /// Whether [id] is read to play now.
+  bool isReading(String id);
+
+  /// Pauses or resumes [id], or plays it with what [load] gives. False when
+  /// there was nothing to play.
+  Future<bool> toggle(String id, Future<M?> Function() load);
+  Future<void> stop({String? id});
+}
+
 /// The last sound the app's players asked of one [AudioPlaybackPort] (#732):
 /// which one it is, its read under way and its bytes. All players ask here, so
 /// a later Play always wins over an earlier one, however slowly either is read
 /// or starts, and only one sound is held in memory.
-final class LastSound extends ChangeNotifier {
+final class LastSound extends ChangeNotifier
+    implements MediaTurn<AudioPlayerMedia> {
   LastSound._(this._playback);
 
   factory LastSound.of(AudioPlaybackPort playback) =>
@@ -31,7 +49,35 @@ final class LastSound extends ChangeNotifier {
   bool _reading = false;
   AudioPlayerMedia? _media;
 
-  /// Whether the sound [id] is read to play now.
+  /// Waits until what sounds outside this player is quiet, before a Play.
+  Future<void>? Function()? quieten;
+
+  /// How many times a sound was asked for.
+  int get asks => _asks;
+  int _asks = 0;
+
+  @override
+  AudioPlaybackState get current => _playback.current;
+
+  @override
+  Stream<AudioPlaybackState> get updates => _playback.updates;
+
+  @override
+  Future<void> stop({String? id}) => _playback.stop(id: id);
+
+  /// Something else is to be heard: a read under way is dropped and what
+  /// plays stops.
+  Future<void> silence() async {
+    if (_id != null) {
+      _forget();
+      notifyListeners();
+    }
+    if (_playback.current.activeId != null || _asked.isNotEmpty) {
+      await _playback.stop();
+    }
+  }
+
+  @override
   bool isReading(String id) => _reading && _id == id;
 
   /// A card shows [id]; the one that takes its place does so before it leaves.
@@ -58,6 +104,7 @@ final class LastSound extends ChangeNotifier {
   /// Pauses or resumes [id] when the player has it, reading nothing; else
   /// plays it from the start, with the bytes of [load] unless they are here.
   /// False when there were none to play.
+  @override
   Future<bool> toggle(
     String id,
     Future<AudioPlayerMedia?> Function() load,
@@ -74,6 +121,7 @@ final class LastSound extends ChangeNotifier {
       _id = id;
     }
     _asked.add(id);
+    _asks++;
     final held =
         before.isActive(id) && before.status == AudioPlaybackStatus.paused;
     _reading = !held && _media == null;
@@ -107,6 +155,11 @@ final class LastSound extends ChangeNotifier {
           _playback.current.status == AudioPlaybackStatus.playing) {
         return true;
       }
+    }
+    if (quieten?.call() case final quiet?) {
+      await quiet;
+      // Another one was asked for while the last one went quiet.
+      if (!identical(_request, request)) return true;
     }
     await _hand(id);
     return true;

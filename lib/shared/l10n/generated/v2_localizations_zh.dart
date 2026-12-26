@@ -4045,6 +4045,32 @@ class V2LocalizationsZh extends V2Localizations {
   String get markdownAudioInvalid => '这不是可播放的音频';
 
   @override
+  String get markdownVideoPause => '暂停视频';
+
+  @override
+  String get markdownVideoMute => '静音';
+
+  @override
+  String get markdownVideoUnmute => '取消静音';
+
+  @override
+  String get markdownVideoLoadFailed => '无法加载视频';
+
+  @override
+  String get markdownVideoBlocked => '无法加载视频。该网站可能不允许网页读取它';
+
+  @override
+  String get markdownVideoInvalid => '这不是可播放的视频';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return '此视频过大，无法在此播放（最大 $megabytes MB）';
+  }
+
+  @override
+  String get markdownVideoUnplayable => '此设备无法播放该视频';
+
+  @override
   String get settingsExperimentalTitle => '实验性';
 
   @override

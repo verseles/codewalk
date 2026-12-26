@@ -42,6 +42,7 @@ import '../platform/media/external_image_fetcher.dart';
 import '../platform/media/file_export_factory.dart';
 import '../platform/media/location_fix_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
+import '../platform/media/video_playback_factory.dart';
 import '../platform/notifications/attention_answer_store.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
@@ -95,8 +96,10 @@ import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/cue_sound.dart';
 import '../shared/media/file_export.dart';
+import '../shared/media/last_video.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
+import '../shared/media/video_playback.dart';
 import '../shared/push/push_ports.dart';
 import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
@@ -163,6 +166,7 @@ AppDependencies createAppDependencies({
   AttachmentFileOpener? attachmentFileOpener,
   MapUriLauncher? mapUriLauncher,
   AudioPlaybackPort? audioPlayback,
+  VideoPlaybackPort? videoPlayback,
   LocationFixSource? locationFixSource,
   MessageImageSink? messageImages,
   FileExportPort? fileExport,
@@ -427,6 +431,8 @@ AppDependencies createAppDependencies({
   final sessionDrafts =
       draftStore ?? SessionDraftStore(payloads: payloads, index: metadata);
   final playback = audioPlayback ?? createAudioPlaybackPort();
+  final videos = videoPlayback ?? createVideoPlaybackPort();
+  final lastVideo = videos == null ? null : LastVideo.of(videos, playback);
   final preferences = locator<AppPreferencesController>();
   final speechFocus = createSpeechFocus();
   late final ReadAloudController readAloud;
@@ -453,8 +459,24 @@ AppDependencies createAppDependencies({
     l10n: () => l10nBridge.current,
     device: createVoiceModeDevice(),
     sensors: createDrivingSensors(),
-    cues: CuePlayer(playback, reading: () => readAloud.active != null),
+    cues: CuePlayer(
+      playback,
+      reading: () =>
+          readAloud.active != null || (lastVideo?.holdsSound ?? false),
+    ),
   );
+  // The device's own voice speaks outside the audio player, so a reading and
+  // a video tell each other (#736).
+  lastVideo?.onPlay = () async {
+    if (readAloud.active != null) await readAloud.stop();
+  };
+  readAloud.quieten = lastVideo?.quiet;
+  Object? read;
+  readAloud.addListener(() {
+    final now = readAloud.active;
+    if (now != null && now != read) lastVideo?.yieldSound();
+    read = now;
+  });
   final voiceDictionary = VoiceDictionary(metadata: metadata);
   final dictionaryRemote = createVoiceDictionaryRemote();
   final mutes = SessionMuteStore(store: metadata);
@@ -599,6 +621,7 @@ AppDependencies createAppDependencies({
     attachmentFileOpener: attachmentFileOpener ?? createAttachmentFileOpener(),
     mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
     audioPlayback: playback,
+    videoPlayback: videos,
     readAloud: readAloud,
     voiceMode: voiceMode,
     providerQuotas: ProviderQuotaController(
@@ -722,6 +745,7 @@ Future<AppDependencies> loadAppDependencies({
   }
   // Copies of project files a run left behind may be large.
   unawaited(dependencies.fileExport?.sweep());
+  unawaited(dependencies.videoPlayback?.sweep());
   await fonts;
   return dependencies;
 }

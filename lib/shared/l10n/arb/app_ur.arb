@@ -3267,6 +3267,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "ویڈیو روکیں",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "آواز بند کریں",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "آواز کھولیں",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "ویڈیو لوڈ نہیں ہو سکی",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "ویڈیو لوڈ نہیں ہو سکی۔ ممکن ہے اس کی سائٹ ویب صفحات کو اسے پڑھنے نہ دیتی ہو",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "یہ چلائی جا سکنے والی ویڈیو نہیں ہے",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "یہ ویڈیو یہاں چلانے کے لیے بہت بڑی ہے (زیادہ سے زیادہ {megabytes} MB)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "یہ آلہ اس ویڈیو کو نہیں چلا سکا",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "تجرباتی",
   "settingsExperimentalDescription": "تجرباتی اختیارات اور ان کی حفاظتی حدود",
   "settingsExperimentalFileWrites": "فائل تحریر",

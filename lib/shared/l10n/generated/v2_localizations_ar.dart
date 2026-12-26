@@ -4262,6 +4262,33 @@ class V2LocalizationsAr extends V2Localizations {
   String get markdownAudioInvalid => 'هذا ليس ملفًا صوتيًا يمكن تشغيله';
 
   @override
+  String get markdownVideoPause => 'إيقاف الفيديو مؤقتًا';
+
+  @override
+  String get markdownVideoMute => 'كتم الصوت';
+
+  @override
+  String get markdownVideoUnmute => 'إلغاء كتم الصوت';
+
+  @override
+  String get markdownVideoLoadFailed => 'تعذّر تحميل الفيديو';
+
+  @override
+  String get markdownVideoBlocked =>
+      'تعذّر تحميل الفيديو. قد لا يسمح موقعه لصفحات الويب بقراءته';
+
+  @override
+  String get markdownVideoInvalid => 'هذا ليس فيديو يمكن تشغيله';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'هذا الفيديو كبير جدًا لتشغيله هنا ($megabytes ميغابايت كحد أقصى)';
+  }
+
+  @override
+  String get markdownVideoUnplayable => 'تعذّر على هذا الجهاز تشغيل الفيديو';
+
+  @override
   String get settingsExperimentalTitle => 'تجريبي';
 
   @override

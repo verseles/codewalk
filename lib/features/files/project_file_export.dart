@@ -11,14 +11,14 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/attachment_sniff.dart' show formatAttachmentBytes;
 import '../../shared/media/file_export.dart';
+import '../../shared/media/video_file.dart' show videoFileExtensions;
 import '../../shared/rendering/file_path_markdown.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_files_controller.dart';
 
-/// Over this, a copy on a mobile network asks first.
-const mobileExportBytes = 10 * 1024 * 1024;
+export '../../shared/media/file_export.dart' show mobileExportBytes;
 
 /// Runs a [FileExportAction] on the project file at [path].
 typedef ProjectFileAction = void Function(String path, FileExportAction action);
@@ -37,6 +37,18 @@ Set<FileExportAction> projectFileActions(
       ) ??
       const {};
 }
+
+/// The extensions of the videos of [files] the device's own player takes
+/// (#736).
+Set<String> videosHandedOver(BuildContext context, ProjectFiles? files) => {
+  for (final extension in videoFileExtensions)
+    if (projectFileActions(
+      context,
+      files,
+      'video.$extension',
+    ).contains(FileExportAction.open))
+      extension,
+};
 
 String projectFileActionLabel(V2Localizations l, FileExportAction action) =>
     switch (action) {
@@ -156,6 +168,19 @@ class ProjectFileLinkScope extends StatelessWidget {
     final files = this.files;
     return FileLinkScope(
       root: files?.root,
+      handsOver: videosHandedOver(context, files),
+      onPlay: (_, path) {
+        final file = files == null ? null : projectTextPath(files.root, path);
+        if (file == null || !context.mounted) return;
+        unawaited(
+          exportProjectFile(
+            context,
+            files: files!,
+            path: file,
+            action: FileExportAction.open,
+          ),
+        );
+      },
       onMenu: projectFileActions(context, files, '').isEmpty
           ? null
           : (link, path, at) {

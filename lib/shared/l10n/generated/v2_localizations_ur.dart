@@ -4298,6 +4298,33 @@ class V2LocalizationsUr extends V2Localizations {
   String get markdownAudioInvalid => 'یہ ایسی آڈیو نہیں جو چلائی جا سکے';
 
   @override
+  String get markdownVideoPause => 'ویڈیو روکیں';
+
+  @override
+  String get markdownVideoMute => 'آواز بند کریں';
+
+  @override
+  String get markdownVideoUnmute => 'آواز کھولیں';
+
+  @override
+  String get markdownVideoLoadFailed => 'ویڈیو لوڈ نہیں ہو سکی';
+
+  @override
+  String get markdownVideoBlocked =>
+      'ویڈیو لوڈ نہیں ہو سکی۔ ممکن ہے اس کی سائٹ ویب صفحات کو اسے پڑھنے نہ دیتی ہو';
+
+  @override
+  String get markdownVideoInvalid => 'یہ چلائی جا سکنے والی ویڈیو نہیں ہے';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'یہ ویڈیو یہاں چلانے کے لیے بہت بڑی ہے (زیادہ سے زیادہ $megabytes MB)';
+  }
+
+  @override
+  String get markdownVideoUnplayable => 'یہ آلہ اس ویڈیو کو نہیں چلا سکا';
+
+  @override
   String get settingsExperimentalTitle => 'تجرباتی';
 
   @override

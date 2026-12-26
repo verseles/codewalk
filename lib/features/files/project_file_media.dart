@@ -7,23 +7,72 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/audio_file.dart';
 import '../../shared/media/audio_playback.dart';
+import '../../shared/media/video_file.dart';
+import '../../shared/rendering/markdown_image_scope.dart';
+import '../../shared/rendering/markdown_image_source.dart';
+import '../../shared/rendering/markdown_media_player.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/widgets/audio_player_card.dart';
+import 'project_file_export.dart';
 import 'project_file_notice.dart';
 import 'project_files_controller.dart';
 
 /// What a project file shows as, going by its name; its bytes confirm it
 /// before anything is drawn or played (#690).
-enum ProjectFileMediaKind { image, audio }
+enum ProjectFileMediaKind { image, audio, video }
 
 const _pictures = {'png', 'jpg', 'jpeg', 'gif', 'webp'};
 
-/// Without a player ([audio] false) an audio is any other file.
-ProjectFileMediaKind? projectFileMediaKind(String name, {required bool audio}) {
+/// An audio without a player ([audio] false), or a video that neither the app
+/// nor the device plays (not in [videos]), is any other file.
+ProjectFileMediaKind? projectFileMediaKind(
+  String name, {
+  required bool audio,
+  Set<String> videos = const {},
+}) {
   if (_pictures.contains(fileExtension(name))) {
     return ProjectFileMediaKind.image;
   }
+  if (isVideoFileName(name) && videos.contains(fileExtension(name))) {
+    return ProjectFileMediaKind.video;
+  }
   return audio && isAudioFileName(name) ? ProjectFileMediaKind.audio : null;
+}
+
+/// A project's video (#736), with the player of a video link: the file is
+/// read on Play, never before, and leaving it ends all of it. A format the app
+/// does not play goes, on Play, to the device's own player.
+class ProjectFileVideoView extends StatelessWidget {
+  const ProjectFileVideoView({
+    super.key,
+    required this.files,
+    required this.path,
+  });
+
+  final ProjectFiles files;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: MarkdownImageScope(
+        cache: null,
+        projectFiles: files,
+        child: ProjectFileLinkScope(
+          files: files,
+          child: MarkdownMediaPlayer(
+            key: ValueKey(path),
+            owner: files,
+            target: LocalMarkdownImage(path),
+            maxWidth: 800,
+            // The viewer's header has them.
+            bare: true,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A project's audio: a player that reads the file on Play, never before, and

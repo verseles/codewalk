@@ -3267,6 +3267,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "ভিডিও থামান",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "মিউট করুন",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "আনমিউট করুন",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "ভিডিওটি লোড করা যায়নি",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "ভিডিওটি লোড করা যায়নি। এর সাইট হয়তো ওয়েব পেজকে এটি পড়তে দেয় না",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "এটি চালানোর মতো ভিডিও নয়",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "এই ভিডিওটি এখানে চালানোর জন্য বেশি বড় (সর্বোচ্চ {megabytes} MB)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "এই ডিভাইস ভিডিওটি চালাতে পারেনি",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "পরীক্ষামূলক",
   "settingsExperimentalDescription": "পরীক্ষামূলক নিয়ন্ত্রণ এবং তাদের নিরাপত্তা সীমা",
   "settingsExperimentalFileWrites": "ফাইল লেখা",

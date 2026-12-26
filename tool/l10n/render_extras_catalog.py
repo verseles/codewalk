@@ -62,6 +62,14 @@ NEW_KEYS = (
     "voiceDictionarySyncDeleteFailed",
     "markdownAudioLoadFailed",
     "markdownAudioInvalid",
+    "markdownVideoPause",
+    "markdownVideoMute",
+    "markdownVideoUnmute",
+    "markdownVideoLoadFailed",
+    "markdownVideoBlocked",
+    "markdownVideoInvalid",
+    "markdownVideoTooLarge",
+    "markdownVideoUnplayable",
 )
 
 COPY = {

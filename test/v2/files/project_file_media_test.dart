@@ -8,14 +8,18 @@ import 'package:codewalk/features/files/project_files_page.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations_en.dart';
 import 'package:codewalk/shared/media/audio_file.dart';
 import 'package:codewalk/shared/media/audio_playback.dart';
+import 'package:codewalk/shared/media/file_export.dart';
+import 'package:codewalk/shared/media/video_playback.dart';
 import 'package:codewalk/shared/rendering/markdown_image_source.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/widgets/image_bytes_lightbox.dart';
+import 'package:codewalk/shared/widgets/video_player_card.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../shared/video_fakes.dart';
 import 'files_fakes.dart';
 
 final _l = V2LocalizationsEn();
@@ -72,14 +76,30 @@ class _Player implements AudioPlaybackPort {
   Future<void> dispose() async {}
 }
 
+class _Opens implements FileExportPort {
+  @override
+  Set<FileExportAction> actionsFor(String name) => {FileExportAction.open};
+  @override
+  int maxBytesFor(FileExportAction action) => 1 << 30;
+  @override
+  Future<bool> onMobileNetwork() async => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 void main() {
   test('a name tells a picture or an audio, a player or none', () {
-    ProjectFileMediaKind? kind(String name, {bool audio = true}) =>
-        projectFileMediaKind(name, audio: audio);
+    ProjectFileMediaKind? kind(
+      String name, {
+      bool audio = true,
+      Set<String> videos = const {},
+    }) => projectFileMediaKind(name, audio: audio, videos: videos);
     expect(kind('a.PNG'), ProjectFileMediaKind.image);
     expect(kind('a.b.webp'), ProjectFileMediaKind.image);
     expect(kind('a.opus'), ProjectFileMediaKind.audio);
     expect(kind('a.opus', audio: false), isNull);
+    expect(kind('a.mp4', videos: {'mp4'}), ProjectFileMediaKind.video);
+    expect(kind('a.webm', videos: {'mp4'}), isNull);
     for (final name in ['a.svg', 'a.pdf', 'a.mp4', 'a.txt', 'a', '']) {
       expect(kind(name), isNull, reason: name);
     }
@@ -173,6 +193,82 @@ void main() {
       await tester.tap(_retry);
       await tester.pumpAndSettle();
       expect(_picture, findsOneWidget);
+    });
+  });
+
+  group('video', () {
+    final play = find.byKey(const ValueKey('video-play-a.mp4'));
+
+    Future<FakeVideos> open(
+      WidgetTester tester,
+      ProjectFake files, {
+      Set<String>? plays,
+      FileExportPort? export,
+    }) async {
+      useWindow(tester);
+      final videos = FakeVideos();
+      if (plays != null) videos.extensions = plays;
+      await openFrom(
+        tester,
+        (context) => showProjectFiles(context, files, file: 'a.mp4'),
+        providers: [
+          Provider<VideoPlaybackPort?>.value(value: videos),
+          Provider<FileExportPort?>.value(value: export),
+        ],
+      );
+      return videos;
+    }
+
+    testWidgets('is read on Play and ends when it is left', (tester) async {
+      final files = ProjectFake({'a.mp4': mp4, 'b.txt': 'text'});
+      final videos = await open(tester, files);
+      expect(files.reads, isEmpty);
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(files.reads.single.$1, 'a.mp4');
+      expect(videos.last.state.value.playing, isTrue);
+      await tester.tap(find.byKey(const ValueKey('files-entry-b.txt')));
+      await tester.pumpAndSettle();
+      expect(videos.last.disposed, isTrue);
+      expect(videos.last.copy.discarded, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('one that failed says so, with Retry', (tester) async {
+      final files = ProjectFake({'a.mp4': mp4})
+        ..failures['a.mp4'] = ProjectFileFailure.unavailable;
+      final videos = await open(tester, files);
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(find.text(_l.markdownVideoLoadFailed), findsOneWidget);
+      files.failures.clear();
+      await tester.tap(find.byKey(const ValueKey('markdown-video-retry')));
+      await tester.pumpAndSettle();
+      expect(videos.last.state.value.playing, isTrue);
+    });
+
+    testWidgets('a format the app does not play goes to the device on Play', (
+      tester,
+    ) async {
+      final files = FakeExports({'a.mp4': mp4});
+      await open(tester, files, plays: const {'mov'}, export: _Opens());
+      expect(play, findsNothing);
+      expect(find.byType(VideoHandOverCard), findsOneWidget);
+      expect(files.reads, isEmpty);
+      expect(files.downloads, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('video-hand-over')));
+      await tester.pumpAndSettle();
+      expect(files.downloads.single.$1, 'a.mp4');
+      expect(files.reads, isEmpty);
+    });
+
+    testWidgets('without a player it stays a binary file', (tester) async {
+      final files = ProjectFake({
+        'a.mp4': [...mp4, 0xFF, 0xFE],
+      });
+      await open(tester, files, plays: const {});
+      expect(play, findsNothing);
+      expect(find.text(_l.filesBinary), findsOneWidget);
     });
   });
 

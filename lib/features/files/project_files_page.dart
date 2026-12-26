@@ -13,6 +13,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/media/audio_playback.dart';
 import '../../shared/media/file_export.dart';
+import '../../shared/media/video_playback.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/theme/app_theme.dart';
@@ -162,6 +163,10 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       autosave: _resolvedAutosave,
       autosaveDelay: widget.autosaveDelay,
       playsAudio: context.read<AudioPlaybackPort?>()?.supported ?? false,
+      videos: {
+        ...?context.read<VideoPlaybackPort?>()?.extensions,
+        ...videosHandedOver(context, widget.files),
+      },
     );
     if (widget.initialFile case final file?) {
       editor.open(file, line: widget.initialLine, column: widget.initialColumn);

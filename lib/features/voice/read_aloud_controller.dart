@@ -55,6 +55,10 @@ class ReadAloudController extends ChangeNotifier {
   /// one: in the car and voice mode (#667).
   final SpeechFocus? Function()? focus;
 
+  /// Waits until what sounds outside the audio player is quiet, before a
+  /// reading sounds.
+  Future<void>? Function()? quieten;
+
   /// The app's language, as a BCP 47 tag, for default voices.
   final String Function() locale;
 
@@ -389,9 +393,11 @@ class ReadAloudController extends ChangeNotifier {
     }
   }
 
-  /// Waits while the reading is paused before it had any audio; false when
+  /// Waits for quiet, and while the reading is paused before it had any audio,
+  /// also by a pause that came during the first wait; false when
   /// it was stopped or replaced meanwhile.
   Future<bool> _released(bool Function() current) async {
+    await quieten?.call();
     while (_hold != null && current()) {
       await _hold!.future;
     }

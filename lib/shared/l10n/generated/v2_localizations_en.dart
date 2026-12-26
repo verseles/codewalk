@@ -4307,6 +4307,33 @@ class V2LocalizationsEn extends V2Localizations {
   String get markdownAudioInvalid => 'This is not an audio that can be played';
 
   @override
+  String get markdownVideoPause => 'Pause video';
+
+  @override
+  String get markdownVideoMute => 'Mute';
+
+  @override
+  String get markdownVideoUnmute => 'Unmute';
+
+  @override
+  String get markdownVideoLoadFailed => 'Couldn’t load the video';
+
+  @override
+  String get markdownVideoBlocked =>
+      'Couldn’t load the video. Its site may not let web pages read it';
+
+  @override
+  String get markdownVideoInvalid => 'This is not a video that can be played';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'This video is too large to play here ($megabytes MB at most)';
+  }
+
+  @override
+  String get markdownVideoUnplayable => 'This device could not play this video';
+
+  @override
   String get settingsExperimentalTitle => 'Experimental';
 
   @override

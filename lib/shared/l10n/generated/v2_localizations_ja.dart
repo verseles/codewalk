@@ -4114,6 +4114,33 @@ class V2LocalizationsJa extends V2Localizations {
   String get markdownAudioInvalid => '再生できる音声ではありません';
 
   @override
+  String get markdownVideoPause => '動画を一時停止';
+
+  @override
+  String get markdownVideoMute => 'ミュート';
+
+  @override
+  String get markdownVideoUnmute => 'ミュートを解除';
+
+  @override
+  String get markdownVideoLoadFailed => '動画を読み込めませんでした';
+
+  @override
+  String get markdownVideoBlocked =>
+      '動画を読み込めませんでした。サイトがウェブページからの読み取りを許可していない可能性があります';
+
+  @override
+  String get markdownVideoInvalid => '再生できる動画ではありません';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'この動画は大きすぎるため、ここでは再生できません（最大 $megabytes MB）';
+  }
+
+  @override
+  String get markdownVideoUnplayable => 'このデバイスではこの動画を再生できませんでした';
+
+  @override
   String get settingsExperimentalTitle => '実験的機能';
 
   @override

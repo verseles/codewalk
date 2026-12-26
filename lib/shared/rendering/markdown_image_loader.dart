@@ -32,8 +32,11 @@ enum MarkdownImageFailure {
 }
 
 final class MarkdownImageException implements Exception {
-  const MarkdownImageException(this.failure);
+  const MarkdownImageException(this.failure, {this.size});
   final MarkdownImageFailure failure;
+
+  /// The size the site told of one too large, when it did.
+  final int? size;
 
   @override
   String toString() => 'MarkdownImageException(${failure.name})';

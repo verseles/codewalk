@@ -3267,6 +3267,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "Video pausieren",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "Stummschalten",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "Ton einschalten",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "Das Video konnte nicht geladen werden",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "Das Video konnte nicht geladen werden. Die Website erlaubt Webseiten möglicherweise nicht, es zu lesen",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "Das ist kein abspielbares Video",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "Dieses Video ist zu groß, um hier abgespielt zu werden (höchstens {megabytes} MB)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "Dieses Gerät konnte das Video nicht abspielen",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "Experimentell",
   "settingsExperimentalDescription": "Experimentelle Einstellungen und ihre Sicherheitsgrenzen",
   "settingsExperimentalFileWrites": "Dateien schreiben",

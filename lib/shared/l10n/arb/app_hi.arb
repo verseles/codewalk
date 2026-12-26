@@ -3267,6 +3267,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "वीडियो रोकें",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "म्यूट करें",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "अनम्यूट करें",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "वीडियो लोड नहीं हो सका",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "वीडियो लोड नहीं हो सका। हो सकता है कि इसकी साइट वेब पेजों को इसे पढ़ने न दे",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "यह चलाने योग्य वीडियो नहीं है",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "यह वीडियो यहाँ चलाने के लिए बहुत बड़ा है (अधिकतम {megabytes} MB)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "यह डिवाइस इस वीडियो को नहीं चला सका",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "प्रयोगात्मक",
   "settingsExperimentalDescription": "प्रयोगात्मक नियंत्रण और उनकी सुरक्षा सीमाएँ",
   "settingsExperimentalFileWrites": "फ़ाइल लेखन",

@@ -9,6 +9,7 @@ import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/features/sessions/session_work_group.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/media/file_export.dart';
+import 'package:codewalk/shared/media/video_playback.dart';
 import 'package:codewalk/shared/rendering/markdown_image_loader.dart';
 import 'package:codewalk/shared/rendering/markdown_image_scope.dart';
 import 'package:codewalk/shared/sessions/session_output_media.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../files/files_fakes.dart' show FakeRead;
+import '../shared/video_fakes.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAF'
@@ -83,6 +85,7 @@ class _Facet implements AttachmentFacet {
 }
 
 class _Files implements ProjectFiles, ProjectFileExporter {
+  Uint8List bytes = _png;
   final reads = <String>[];
   final downloads = <String>[];
 
@@ -112,7 +115,7 @@ class _Files implements ProjectFiles, ProjectFileExporter {
     downloads.add(path);
     return FakeRead(
       Future.value(
-        ProjectFileDownload(chunks: Stream.value(_png), size: _png.length),
+        ProjectFileDownload(chunks: Stream.value(bytes), size: bytes.length),
       ),
     );
   }
@@ -164,7 +167,9 @@ void main() {
   late _Facet facet;
   late _Files files;
   late _Port port;
+  FakeVideos? videos;
   setUp(() {
+    videos = null;
     facet = _Facet();
     files = _Files();
     port = _Port();
@@ -181,8 +186,11 @@ void main() {
     final cache = MarkdownImageCache();
     addTearDown(cache.dispose);
     await tester.pumpWidget(
-      Provider<FileExportPort?>.value(
-        value: port,
+      MultiProvider(
+        providers: [
+          Provider<FileExportPort?>.value(value: port),
+          Provider<VideoPlaybackPort?>.value(value: videos),
+        ],
         child: MaterialApp(
           localizationsDelegates: V2Localizations.localizationsDelegates,
           supportedLocales: V2Localizations.supportedLocales,
@@ -202,8 +210,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  OutputMediaFile Function(AttachmentRef) at({required bool inProject}) =>
-      (ref) => (files: files, path: 'images/a b.png', inProject: inProject);
+  OutputMediaFile Function(AttachmentRef) at({
+    required bool inProject,
+    String path = 'images/a b.png',
+  }) =>
+      (ref) => (files: files, path: path, inProject: inProject);
 
   group('the pictures of a tool', () {
     testWidgets('show small, open whole and can be saved', (tester) async {
@@ -339,6 +350,35 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('generated-play')));
       await tester.pumpAndSettle();
       expect(port.delivered.single.$2, FileExportAction.save);
+    });
+
+    testWidgets('a video plays in its card where the app has a player', (
+      tester,
+    ) async {
+      videos = FakeVideos();
+      files.bytes = mp4;
+      final notice = _notice([_ref('v', mime: 'video/mp4', name: 'a b.mp4')]);
+      await pump(
+        tester,
+        SessionTimelineTile(item: notice),
+        outputFile: at(inProject: false, path: 'videos/a b.mp4'),
+      );
+      expect(files.downloads, isEmpty);
+      expect(find.text('a b.mp4'), findsOneWidget);
+      expect(find.byKey(const ValueKey('generated-play')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('video-play-videos/a b.mp4')));
+      await tester.pumpAndSettle();
+      expect(files.downloads, ['videos/a b.mp4']);
+      expect(videos!.last.state.value.playing, isTrue);
+      expect(port.delivered, isEmpty);
+      // Save, Share and Open stay.
+      final share = find.byKey(const ValueKey('files-notice-share'));
+      expect(find.byKey(const ValueKey('files-notice-save')), findsOneWidget);
+      expect(find.byKey(const ValueKey('files-notice-open')), findsOneWidget);
+      await tester.ensureVisible(share);
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      expect(port.delivered, [('a b.mp4', FileExportAction.share)]);
     });
 
     testWidgets('in the read-only history has a name only', (tester) async {

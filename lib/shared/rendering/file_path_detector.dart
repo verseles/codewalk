@@ -74,7 +74,7 @@ class FilePathDetector {
     'mp3', 'm4a', 'wav', 'ogg', 'opus', 'flac', 'aac',
     // Files to save or share rather than read (#692)
     'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'log',
-    'zip', 'gz', 'tgz', 'tar', '7z', 'apk', 'mp4', 'mov', 'webm',
+    'zip', 'gz', 'tgz', 'tar', '7z', 'apk', 'mp4', 'm4v', 'mov', 'webm',
     // Protobuf / IDL
     'proto', 'thrift',
     // Docker / CI

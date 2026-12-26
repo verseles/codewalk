@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:ui' show Rect;
 
+/// Over this, a copy on a mobile network asks first.
+const mobileExportBytes = 10 * 1024 * 1024;
+
 /// What the device can do with a file copied from the server (#692).
 enum FileExportAction { save, share, open }
 
@@ -66,7 +69,7 @@ const _openable = {
   ...{'pdf', 'txt', 'md', 'log', 'csv', 'tsv', 'json', 'yaml', 'yml', 'toml'},
   ...{'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'},
   ...{'mp3', 'm4a', 'wav', 'ogg', 'opus', 'flac', 'aac'},
-  ...{'mp4', 'mov', 'webm', 'mkv'},
+  ...{'mp4', 'm4v', 'mov', 'webm', 'mkv'},
   ...{'zip', 'tar', 'gz', 'tgz', '7z'},
   ...{'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'epub'},
 };

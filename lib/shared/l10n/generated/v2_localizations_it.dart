@@ -4371,6 +4371,34 @@ class V2LocalizationsIt extends V2Localizations {
   String get markdownAudioInvalid => 'Questo non è un audio riproducibile';
 
   @override
+  String get markdownVideoPause => 'Metti in pausa il video';
+
+  @override
+  String get markdownVideoMute => 'Disattiva audio';
+
+  @override
+  String get markdownVideoUnmute => 'Riattiva audio';
+
+  @override
+  String get markdownVideoLoadFailed => 'Impossibile caricare il video';
+
+  @override
+  String get markdownVideoBlocked =>
+      'Impossibile caricare il video. Il sito potrebbe non consentire alle pagine web di leggerlo';
+
+  @override
+  String get markdownVideoInvalid => 'Questo non è un video riproducibile';
+
+  @override
+  String markdownVideoTooLarge(int megabytes) {
+    return 'Questo video è troppo grande per essere riprodotto qui ($megabytes MB al massimo)';
+  }
+
+  @override
+  String get markdownVideoUnplayable =>
+      'Questo dispositivo non è riuscito a riprodurre il video';
+
+  @override
   String get settingsExperimentalTitle => 'Sperimentale';
 
   @override

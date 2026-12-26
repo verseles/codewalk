@@ -136,6 +136,10 @@ dependencies:
   # Inline audio playback & optional GPS pin for attachments (#473).
   audioplayers: ^6.8.1
   geolocator: ^14.1.2
+  # Inline video (#736): ExoPlayer, AVFoundation and the browser's own player,
+  # and Media Foundation through video_player_win, which bundles no codec.
+  video_player: ^2.14.1
+  video_player_win: ^3.3.2
   # Monochrome logos of file types in Files and tool rows (#586, #592) and of
   # the services in the provider quotas (#662).
   simple_icons: ^16.23.0

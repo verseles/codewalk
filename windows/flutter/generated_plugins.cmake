@@ -13,6 +13,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   speech_to_text_windows
   url_launcher_windows
   share_plus
+  video_player_win
   window_manager
 )
 

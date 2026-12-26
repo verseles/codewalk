@@ -3305,6 +3305,43 @@
   "@markdownAudioInvalid": {
     "description": "Audio links in messages (#732)"
   },
+  "markdownVideoPause": "동영상 일시중지",
+  "@markdownVideoPause": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoMute": "음소거",
+  "@markdownVideoMute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoUnmute": "음소거 해제",
+  "@markdownVideoUnmute": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoLoadFailed": "동영상을 불러올 수 없습니다",
+  "@markdownVideoLoadFailed": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoBlocked": "동영상을 불러올 수 없습니다. 사이트가 웹페이지에서 읽는 것을 허용하지 않을 수 있습니다",
+  "@markdownVideoBlocked": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoInvalid": "재생할 수 있는 동영상이 아닙니다",
+  "@markdownVideoInvalid": {
+    "description": "Video links in messages (#736)"
+  },
+  "markdownVideoTooLarge": "이 동영상은 너무 커서 여기에서 재생할 수 없습니다(최대 {megabytes}MB)",
+  "@markdownVideoTooLarge": {
+    "description": "Video links in messages (#736)",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownVideoUnplayable": "이 기기에서 이 동영상을 재생할 수 없습니다",
+  "@markdownVideoUnplayable": {
+    "description": "Video links in messages (#736)"
+  },
   "settingsExperimentalTitle": "실험적 기능",
   "settingsExperimentalDescription": "실험적 설정 및 보안 제한",
   "settingsExperimentalFileWrites": "파일 쓰기",

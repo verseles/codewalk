@@ -3,7 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../../shared/media/audio_file.dart';
+import '../../shared/media/video_file.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
+import '../../shared/sessions/session_project_files.dart';
+import 'pinned_connections.dart';
 
 /// Creates the native `dart:io` external image fetcher (#561).
 ExternalImageFetcher createExternalImageFetcher() =>
@@ -12,14 +15,21 @@ ExternalImageFetcher createExternalImageFetcher() =>
 /// Uncredentialed `dart:io` HTTP(S) image fetcher: never borrows any OpenCode
 /// endpoint transport, credentials, cookies, or referrer, never follows
 /// redirects of a picture, and enforces [maxBytes] on the wire stream. An
-/// audio (#732), which only a tap on Play fetches, follows a few.
+/// audio (#732) or a video (#736), which only a tap on Play fetches, follows
+/// a few.
 final class IoExternalImageFetcher
-    implements ExternalImageFetcher, ExternalAudioFetcher {
+    implements
+        ExternalImageFetcher,
+        ExternalAudioFetcher,
+        ExternalVideoFetcher {
   const IoExternalImageFetcher({
     this.connectionTimeout = const Duration(seconds: 10),
     this.deadline = const Duration(seconds: 20),
     this.audioDeadline = const Duration(minutes: 3),
+    this.videoDeadline = const Duration(minutes: 15),
     this.lookup = InternetAddress.lookup,
+    this.connect = dialAddress,
+    this.findProxy = HttpClient.findProxyFromEnvironment,
   });
 
   final Duration connectionTimeout;
@@ -29,8 +39,16 @@ final class IoExternalImageFetcher
   /// for more of it.
   final Duration audioDeadline;
 
-  /// Finds a host's addresses, to judge where a redirect leads.
-  final Future<List<InternetAddress>> Function(String host) lookup;
+  /// How long a whole video may take, with the same wait for more of it.
+  final Duration videoDeadline;
+
+  /// Finds a host's addresses, to judge where a redirect leads and to connect
+  /// to one of them by [connect].
+  final HostLookup lookup;
+  final AddressConnect connect;
+
+  /// The proxy of an address, as [HttpClient.findProxy].
+  final String Function(Uri uri) findProxy;
 
   @override
   MarkdownImageRead<Uint8List> fetchAudio(Uri uri, {required int maxBytes}) =>
@@ -42,8 +60,26 @@ final class IoExternalImageFetcher
         stall: deadline,
         accept: 'audio/*',
         maxRedirects: 5,
-        lookup: lookup,
+        pinned: PinnedConnections(lookup, connect, findProxy),
       );
+
+  @override
+  ProjectFileRead<ProjectFileDownload> fetchVideo(
+    Uri uri, {
+    required int maxBytes,
+  }) => _IoVideoFetch(
+    _IoImageFetch(
+      uri,
+      maxBytes: maxBytes,
+      connectionTimeout: connectionTimeout,
+      deadline: videoDeadline,
+      stall: deadline,
+      accept: 'video/*',
+      maxRedirects: 5,
+      pinned: PinnedConnections(lookup, connect, findProxy),
+      inPieces: true,
+    ),
+  );
 
   @override
   MarkdownImageRead<Uint8List> fetch(Uri uri, {required int maxBytes}) =>
@@ -55,6 +91,18 @@ final class IoExternalImageFetcher
       );
 }
 
+/// A fetch handed over in pieces as they arrive, none of which is kept.
+final class _IoVideoFetch implements ProjectFileRead<ProjectFileDownload> {
+  _IoVideoFetch(this._fetch);
+  final _IoImageFetch _fetch;
+
+  @override
+  late final Future<ProjectFileDownload> result = _fetch.started.future;
+
+  @override
+  void cancel() => _fetch.cancel();
+}
+
 final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
   _IoImageFetch(
     this._uri, {
@@ -64,9 +112,15 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
     this.stall,
     this.accept = 'image/png, image/jpeg, image/gif, image/webp',
     this.maxRedirects = 0,
-    this.lookup = InternetAddress.lookup,
+    this.pinned,
+    this.inPieces = false,
   }) : _maxBytes = maxBytes {
     _client = HttpClient()..connectionTimeout = connectionTimeout;
+    if (pinned case final pinned?) {
+      _client
+        ..connectionFactory = pinned.connect
+        ..findProxy = pinned.findProxy;
+    }
     _timer = Timer(
       deadline,
       () => _fail(const MarkdownImageException(MarkdownImageFailure.timeout)),
@@ -75,10 +129,52 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
     unawaited(_run());
   }
 
+  /// Whether the bytes go to [started]'s chunks instead of [result].
+  final bool inPieces;
+  final started = Completer<ProjectFileDownload>();
+  StreamIterator<List<int>>? _body;
+  MarkdownImageException? _error;
+
+  /// The body, read as its one listener asks for more: nothing piles up here,
+  /// and only the site's own silence counts as a stall. [_fail] ends it at
+  /// any point.
+  Stream<List<int>> _pieces(StreamIterator<List<int>> body) async* {
+    _body = body;
+    var received = 0;
+    try {
+      while (true) {
+        _progress();
+        var more = false;
+        try {
+          // False at once when [_fail] ends the body.
+          if (_error == null) more = await body.moveNext();
+        } on Object {
+          _fail(const MarkdownImageException(MarkdownImageFailure.network));
+        }
+        _stalled?.cancel();
+        if (more && (received += body.current.length) > _maxBytes) {
+          _fail(const MarkdownImageException(MarkdownImageFailure.tooLarge));
+        }
+        if (_error case final error?) throw error;
+        if (!more) {
+          _succeed(Uint8List(0));
+          return;
+        }
+        yield body.current;
+      }
+    } finally {
+      // Its listener may leave before the end.
+      cancel();
+    }
+  }
+
   final Duration? stall;
   final String accept;
   final int maxRedirects;
-  final Future<List<InternetAddress>> Function(String host) lookup;
+
+  /// Where a fetch that follows redirects connects; the others lead nowhere
+  /// that needs judging.
+  final PinnedConnections? pinned;
   Timer? _stalled;
 
   /// Something arrived: the wait for more starts over.
@@ -115,6 +211,11 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
 
   Future<HttpClientResponse> _get(Uri uri) async {
     final request = await _client.getUrl(uri);
+    if (_settled) {
+      // Ended as it connected: nothing is sent.
+      request.abort();
+      throw const MarkdownImageException(MarkdownImageFailure.cancelled);
+    }
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, accept);
     return request.close();
@@ -134,11 +235,15 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
       return null;
     }
     // One private address is enough to refuse the way in, and one public
-    // address to distrust the origin: either may be the one connected to.
-    final to = await lookup(next.host);
+    // address to distrust the origin: either may be the one connected to, and
+    // no other.
+    final pinned = this.pinned!;
+    if (!pinned.reaches(next)) return null;
+    final to = await pinned.addressesOf(next.host);
     if (to.isEmpty) return null;
     if (!to.any(isPrivateAddress)) return next;
-    final origin = await lookup(from.host);
+    if (!pinned.reaches(from)) return null;
+    final origin = await pinned.addressesOf(from.host);
     return origin.isNotEmpty && origin.every(isPrivateAddress) ? next : null;
   }
 
@@ -172,7 +277,23 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
       }
       if (response.contentLength > _maxBytes) {
         unawaited(response.drain<void>().catchError((Object _) {}));
-        _fail(const MarkdownImageException(MarkdownImageFailure.tooLarge));
+        _fail(
+          MarkdownImageException(
+            MarkdownImageFailure.tooLarge,
+            size: response.contentLength,
+          ),
+        );
+        return;
+      }
+      if (inPieces) {
+        started.complete(
+          ProjectFileDownload(
+            chunks: _pieces(StreamIterator(response)),
+            size: response.contentLength < 0 ? null : response.contentLength,
+          ),
+        );
+        // How long the copy takes to ask for it is no silence of the site.
+        _stalled?.cancel();
         return;
       }
       final builder = BytesBuilder(copy: false);
@@ -228,8 +349,15 @@ final class _IoImageFetch implements MarkdownImageRead<Uint8List> {
   void _fail(MarkdownImageException error) {
     if (_settled) return;
     _settled = true;
+    // Before the body ends, which would read as its proper end.
+    _error = error;
     _cleanup();
-    if (!_completer.isCompleted) _completer.completeError(error);
+    if (inPieces) {
+      _body?.cancel().ignore();
+      if (!started.isCompleted) started.completeError(error);
+    } else if (!_completer.isCompleted) {
+      _completer.completeError(error);
+    }
   }
 
   void _cleanup() {

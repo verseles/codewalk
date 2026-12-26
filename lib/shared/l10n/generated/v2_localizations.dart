@@ -7462,6 +7462,54 @@ abstract class V2Localizations {
   /// **'This is not an audio that can be played'**
   String get markdownAudioInvalid;
 
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'Pause video'**
+  String get markdownVideoPause;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get markdownVideoMute;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get markdownVideoUnmute;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the video'**
+  String get markdownVideoLoadFailed;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the video. Its site may not let web pages read it'**
+  String get markdownVideoBlocked;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a video that can be played'**
+  String get markdownVideoInvalid;
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'This video is too large to play here ({megabytes} MB at most)'**
+  String markdownVideoTooLarge(int megabytes);
+
+  /// Video links in messages (#736)
+  ///
+  /// In en, this message translates to:
+  /// **'This device could not play this video'**
+  String get markdownVideoUnplayable;
+
   /// No description provided for @settingsExperimentalTitle.
   ///
   /// In en, this message translates to:

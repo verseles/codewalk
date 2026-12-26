@@ -15,9 +15,9 @@ import 'dictation_icon.dart';
 import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
-import 'markdown_audio_player.dart';
-import 'markdown_audio_source.dart';
 import 'markdown_image_source.dart';
+import 'markdown_media_player.dart';
+import 'markdown_media_source.dart';
 import 'markdown_table_blocks.dart';
 import 'markdown_table_width.dart';
 import 'message_render_budget.dart';
@@ -124,10 +124,10 @@ class MarkdownContent extends StatefulWidget {
 
 class _MarkdownContentState extends State<MarkdownContent> {
   void _onFile(FilePathMatch file) {
-    final access = _audio;
+    final access = _media;
     if (access != null &&
         file.lineNumber == null &&
-        _openAudio(markdownAudioPath(file.path, access))) {
+        _openMedia(markdownMediaPath(file.path, access))) {
       return;
     }
     widget.onFile?.call(file);
@@ -135,26 +135,29 @@ class _MarkdownContentState extends State<MarkdownContent> {
 
   void _onLink(String text, String? href, String title) {
     if (href == null) return;
-    final access = _audio;
+    final access = _media;
     if (access != null &&
-        _openAudio(
-          markdownAudioTarget(markdownLinkSource(text, href), access),
-          label: audioLinkLabel(text),
+        _openMedia(
+          markdownMediaTarget(markdownLinkSource(text, href), access),
+          label: mediaLinkLabel(text),
         )) {
       return;
     }
     widget.onLink?.call(text, href, title);
   }
 
-  /// What audio links play here (#732), as of the latest build; null where
-  /// none does.
-  MarkdownAudioAccess? _audio;
+  /// What audio and video links do here (#732, #736), as of the latest build;
+  /// null where none plays.
+  MarkdownMediaAccess? _media;
 
-  /// Opens the player of an audio linked inside a sentence. In a project's
-  /// document the link opens the file instead, which plays there.
-  bool _openAudio(MarkdownImageTarget? target, {String label = ''}) {
-    if (target == null || _audio?.folder != null) return false;
-    unawaited(showMarkdownAudio(context, target, label: label));
+  /// Opens the player of an audio or video linked inside a sentence. In a
+  /// project's document the link opens the file instead, which plays there.
+  bool _openMedia(MarkdownImageTarget? target, {String label = ''}) {
+    final access = _media;
+    if (target == null || access == null || access.folder != null) return false;
+    // One only the device plays does what its link does.
+    if (!access.playsHere(target)) return false;
+    unawaited(showMarkdownMedia(context, target, label: label));
     return true;
   }
 
@@ -432,16 +435,16 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
 
-    // Whether the source names an audio, and what of it may play here.
-    final named = widget.enableImages && mayNameAudio(widget.source);
-    final audio = _audio = named ? markdownAudioAccessOf(context) : null;
-    final audioKey = named ? (audio, widget.autoLoadStandaloneImages) : null;
-    if (named) inlineSyntaxes.add(AudioImageSyntax());
-    final audioLines = audio == null ? null : AudioLineSyntax(audio);
-    if (audioLines != null) {
+    // Whether the source names an audio or video, and what of it may play here.
+    final named = widget.enableImages && mayNameMedia(widget.source);
+    final media = _media = named ? markdownMediaAccessOf(context) : null;
+    final mediaKey = named ? (media, widget.autoLoadStandaloneImages) : null;
+    if (named) inlineSyntaxes.add(MediaImageSyntax());
+    final mediaLines = media == null ? null : MediaLineSyntax(media);
+    if (mediaLines != null) {
       // Before the galleries, which would take the images among them.
-      blockSyntaxes.add(audioLines);
-      builders[AudioLineSyntax.tag] = AudioLineBuilder(
+      blockSyntaxes.add(mediaLines);
+      builders[MediaLineSyntax.tag] = MediaLineBuilder(
         // A body with a key keeps its players when it moves in its page, as
         // an answer that completes may; one without is only itself.
         owner: switch (widget.key) {
@@ -476,7 +479,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
     // All that decides which elements the parse gives.
-    final parseKey = (paths, tableWidth, tableFont, audioKey);
+    final parseKey = (paths, tableWidth, tableFont, mediaKey);
     var extensionSet = md.ExtensionSet(
       [
         ...blockSyntaxes,
@@ -489,7 +492,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
     if (!widget.autoLoadStandaloneImages) {
-      audioLines?.leaveUnfinished(widget.source, extensionSet);
+      mediaLines?.leaveUnfinished(widget.source, extensionSet);
     }
     if (widget.enableImages) {
       builders['img'] = RenderMarkdownImageBuilder(
@@ -512,7 +515,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
                 : () => _onTrailing?.call(),
           );
     final inline =
-        trailing != null && _fitsInline(extensionSet, (paths, audioKey));
+        trailing != null && _fitsInline(extensionSet, (paths, mediaKey));
     if (inline) {
       builders[_TrailingSyntax.tag] = _TrailingBuilder(
         trailingButton(semantics: false)!,
@@ -552,7 +555,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
           : null,
       widget.onReply != null && widget.source.contains(replyCodeMark),
       tableFont,
-      audioKey,
+      mediaKey,
     );
     final markdown = MarkdownBody(
       // A new trailing text, image auto-load flag or link scope parses again:
@@ -577,7 +580,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       styleSheet: styleSheet,
       builders: builders,
       paddingBuilders: paddingBuilders,
-      onTapLink: widget.onLink == null && audio == null ? null : _onLink,
+      onTapLink: widget.onLink == null && media == null ? null : _onLink,
       imageBuilder: (uri, title, alt) =>
           Text('![${alt ?? ''}]($uri${title == null ? '' : ' "$title"'})'),
     );
