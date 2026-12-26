@@ -145,17 +145,13 @@ final class OpenCodeLocationReader {
     );
   }
 
-  /// Match the official avatar precedence before exposing harness-neutral data.
+  /// The project's override, else its own image. Unlike the official avatar, a
+  /// configured color never hides the image (#741).
   /// A broken override never reveals the image it deliberately replaced.
   static Uri? _projectIcon(Object? value) {
     if (value is! Map) return null;
     final override = value['override'];
-    final color = value['color'];
-    final source = override is String && override.isNotEmpty
-        ? override
-        : color is String && color.isNotEmpty
-        ? null
-        : value['url'];
+    final source = override == null || override == '' ? value['url'] : override;
     if (source is! String || source.isEmpty || source.length > 65536) {
       return null;
     }
