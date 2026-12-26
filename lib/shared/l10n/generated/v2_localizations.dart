@@ -326,7 +326,7 @@ abstract class V2Localizations {
   /// CodeWalk UI string — settingsAppearanceBrandColorNormal
   ///
   /// In en, this message translates to:
-  /// **'Pick a seed color for the app palette.'**
+  /// **'Pick a color palette for the app.'**
   String get settingsAppearanceBrandColorNormal;
 
   /// CodeWalk UI string — settingsAppearanceBrandColorPresetBlocked
@@ -4954,6 +4954,54 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Code'**
   String get settingsAppearanceCodeFont;
+
+  /// CodeWalk UI string — settingsAppearancePaletteClassic
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get settingsAppearancePaletteClassic;
+
+  /// CodeWalk UI string — settingsAppearancePaletteJade
+  ///
+  /// In en, this message translates to:
+  /// **'Jade'**
+  String get settingsAppearancePaletteJade;
+
+  /// CodeWalk UI string — settingsAppearancePaletteOcean
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get settingsAppearancePaletteOcean;
+
+  /// CodeWalk UI string — settingsAppearancePaletteCoral
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get settingsAppearancePaletteCoral;
+
+  /// CodeWalk UI string — settingsAppearancePaletteAmber
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get settingsAppearancePaletteAmber;
+
+  /// CodeWalk UI string — settingsAppearancePaletteAurora
+  ///
+  /// In en, this message translates to:
+  /// **'Aurora'**
+  String get settingsAppearancePaletteAurora;
+
+  /// CodeWalk UI string — settingsAppearancePaletteGraphite
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get settingsAppearancePaletteGraphite;
+
+  /// CodeWalk UI string — settingsAppearancePaletteInspired
+  ///
+  /// In en, this message translates to:
+  /// **'The Claude and Codex palettes are inspired by the colors of those apps.'**
+  String get settingsAppearancePaletteInspired;
 
   /// CodeWalk UI string — settingsAppearanceSystemFont
   ///

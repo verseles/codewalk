@@ -79,21 +79,11 @@ void main() {
     );
     expect(of(OpenCodeThemePreset.orng, Brightness.light), LeafPalette.coral);
     expect(of(OpenCodeThemePreset.nord, Brightness.dark), LeafPalette.oceano);
-    // The app's own colors take Jade; a chosen one the nearest hue, gray
-    // Grafite.
+    // The app's own colors take Jade; the nearest hue, gray Grafite.
     expect(leafPaletteFor(brightness: Brightness.dark), LeafPalette.jade);
-    expect(
-      leafPaletteFor(brightness: Brightness.light, customColorSeed: 0xffd32f2f),
-      LeafPalette.coral,
-    );
-    expect(
-      leafPaletteFor(brightness: Brightness.light, customColorSeed: 0xff1e88e5),
-      LeafPalette.oceano,
-    );
-    expect(
-      leafPaletteFor(brightness: Brightness.light, customColorSeed: 0xff777777),
-      LeafPalette.grafite,
-    );
+    expect(leafPaletteForColor(const Color(0xffd32f2f)), LeafPalette.coral);
+    expect(leafPaletteForColor(const Color(0xff1e88e5)), LeafPalette.oceano);
+    expect(leafPaletteForColor(const Color(0xff777777)), LeafPalette.grafite);
     // The wallpaper's colors (Material You) take Jade, as the default does.
     final themes = resolveAppearanceThemes(
       customColorSeed: 0xffd32f2f,

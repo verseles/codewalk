@@ -648,6 +648,11 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                                               .ceil() +
                                           8)
                                       .clamp(firstLine, lineCount);
+                              bool inRange(int line) =>
+                                  selectedStart != null &&
+                                  selectedEnd != null &&
+                                  line >= selectedStart &&
+                                  line <= selectedEnd;
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
@@ -669,11 +674,7 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                                         onTap: () => _toggleGutterLine(line),
                                         child: Container(
                                           width: double.infinity,
-                                          color:
-                                              selectedStart != null &&
-                                                  selectedEnd != null &&
-                                                  line >= selectedStart &&
-                                                  line <= selectedEnd
+                                          color: inRange(line)
                                               ? theme
                                                     .colorScheme
                                                     .primaryContainer
@@ -683,10 +684,20 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                                             '$line',
                                             style: line == current
                                                 ? gutterStyle.copyWith(
+                                                    color: inRange(line)
+                                                        ? theme
+                                                              .colorScheme
+                                                              .onPrimaryContainer
+                                                        : theme
+                                                              .colorScheme
+                                                              .onSurface,
+                                                    fontWeight: FontWeight.w600,
+                                                  )
+                                                : inRange(line)
+                                                ? gutterStyle.copyWith(
                                                     color: theme
                                                         .colorScheme
-                                                        .onSurface,
-                                                    fontWeight: FontWeight.w600,
+                                                        .onPrimaryContainer,
                                                   )
                                                 : gutterStyle,
                                           ),

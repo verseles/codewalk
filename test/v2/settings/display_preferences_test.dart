@@ -25,10 +25,12 @@ void main() {
     expect(preferences.showSessionTabs, isFalse);
     expect(preferences.expandedTools, isFalse);
     expect(preferences.tabsGestureHintDismissed, isFalse);
-    // A new install writes only its theme, GitHub (#553), and its tabs.
+    // A new install writes only its colors, Classic without the
+    // wallpaper's (#553, #705), and its tabs.
     expect(backend.writes, [
       'cw2.schema',
-      'cw2.settings.themePreset',
+      'cw2.settings.useDynamicColor',
+      'cw2.settings.customColorSeed',
       'cw2.settings.showSessionTabs',
     ]);
   });

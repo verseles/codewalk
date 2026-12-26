@@ -11,6 +11,7 @@ import '../shared/l10n/l10n_bridge.dart';
 import '../shared/shortcuts/shortcut_action.dart';
 import '../shared/shortcuts/shortcut_binding_codec.dart';
 import '../shared/theme/chat_appearance.dart';
+import '../shared/theme/codewalk_palettes.dart';
 import '../shared/theme/conversation_fonts.dart';
 import '../shared/theme/opencode_theme_preferences.dart';
 import '../shared/theme/theme_preferences.dart';
@@ -790,8 +791,9 @@ class AppPreferencesController extends ChangeNotifier {
       // new install.
       final newInstall =
           store.createdThisRun && values.values.every((value) => value == null);
-      // A new install starts on the GitHub theme (#553) and, on a phone or
-      // tablet, without session tabs, each saved so a later run keeps it;
+      // A new install starts on CodeWalk Classic, without the wallpaper's
+      // colors (#553, #705), and, on a phone or tablet, without session tabs,
+      // each saved so a later run keeps it;
       // an existing one keeps what it had.
       final firstRun = <Future<void>>[];
       void start(String key, void Function() apply) {
@@ -809,9 +811,18 @@ class AppPreferencesController extends ChangeNotifier {
       final preset = value('themePreset');
       if (preset is String) {
         _themePreset = openCodeThemePresetFromKey(preset);
-      } else {
-        start('themePreset', () => _themePreset = OpenCodeThemePreset.github);
       }
+      // Saved before the rest: a start cut short after any other write would
+      // be an existing install, whose missing choice means wallpaper colors.
+      start('useDynamicColor', () => _useDynamicColor = false);
+      if (firstRun.isNotEmpty) {
+        await Future.wait(firstRun);
+        if (_disposed) return;
+      }
+      start(
+        'customColorSeed',
+        () => _customColorSeed = CodeWalkPalette.classic.seed,
+      );
       if (_touchFirst) {
         start('showSessionTabs', () => _showSessionTabs = false);
       }

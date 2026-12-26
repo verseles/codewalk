@@ -64,7 +64,9 @@ Widget _app({
   Widget app = MaterialApp(
     theme:
         theme ??
-        AppTheme.lightFrom(ColorScheme.fromSeed(seedColor: AppTheme.seedColor)),
+        AppTheme.lightFrom(
+          ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
+        ),
     localizationsDelegates: V2Localizations.localizationsDelegates,
     supportedLocales: V2Localizations.supportedLocales,
     locale: locale,
@@ -200,11 +202,11 @@ void main() {
     'DeepSeekWindowLabel colors meet >=4.5:1 contrast on composerSurface in light and dark themes (#576)',
     (tester) async {
       final light = AppTheme.lightFrom(
-        ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+        ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
       );
       final dark = AppTheme.darkFrom(
         ColorScheme.fromSeed(
-          seedColor: AppTheme.seedColor,
+          seedColor: const Color(0xFF3A6EA5),
           brightness: Brightness.dark,
         ),
       );

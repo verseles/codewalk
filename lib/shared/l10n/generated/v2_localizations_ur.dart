@@ -124,7 +124,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'ایپ پیلیٹ کے لیے بیج کا رنگ چنیں۔';
+      'ایپ کے لیے رنگوں کا پیلیٹ چنیں۔';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2747,6 +2747,31 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'کوڈ';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'کلاسک';
+
+  @override
+  String get settingsAppearancePaletteJade => 'جیڈ';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'سمندر';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'مرجان';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'عنبر';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'ارورا';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'گریفائٹ';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude اور Codex پیلیٹ ان ایپس کے رنگوں سے متاثر ہیں۔';
 
   @override
   String get settingsAppearanceSystemFont => 'سسٹم فونٹ';

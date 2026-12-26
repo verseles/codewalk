@@ -125,7 +125,7 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'Elija un color semilla para la paleta de la app.';
+      'Elija una paleta de colores para la app.';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2785,6 +2785,31 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'Código';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'Clásica';
+
+  @override
+  String get settingsAppearancePaletteJade => 'Jade';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'Océano';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'Coral';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'Ámbar';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'Aurora';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'Grafito';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Las paletas Claude y Codex se inspiran en los colores de esas apps.';
 
   @override
   String get settingsAppearanceSystemFont => 'Fuente del sistema';

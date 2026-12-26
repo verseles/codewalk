@@ -122,8 +122,7 @@ class V2LocalizationsAr extends V2Localizations {
       'قم بتعطيل ألوان الخلفية لاختيار لون العلامة التجارية.';
 
   @override
-  String get settingsAppearanceBrandColorNormal =>
-      'اختر لوناً أساسياً للوحة ألوان التطبيق.';
+  String get settingsAppearanceBrandColorNormal => 'اختر لوحة ألوان للتطبيق.';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2720,6 +2719,31 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'الشيفرة';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'كلاسيكي';
+
+  @override
+  String get settingsAppearancePaletteJade => 'يشم';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'محيط';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'مرجان';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'كهرمان';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'شفق';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'غرافيت';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'لوحتا Claude و Codex مستوحاتان من ألوان هذين التطبيقين.';
 
   @override
   String get settingsAppearanceSystemFont => 'خط النظام';

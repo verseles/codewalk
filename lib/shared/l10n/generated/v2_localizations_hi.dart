@@ -123,7 +123,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'ऐप पैलेट के लिए एक बीज (seed) रंग चुनें।';
+      'ऐप के लिए एक रंग पैलेट चुनें।';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2752,6 +2752,31 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'कोड';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'क्लासिक';
+
+  @override
+  String get settingsAppearancePaletteJade => 'जेड';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'महासागर';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'कोरल';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'एम्बर';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'ऑरोरा';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'ग्रेफ़ाइट';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude और Codex पैलेट उन ऐप्स के रंगों से प्रेरित हैं।';
 
   @override
   String get settingsAppearanceSystemFont => 'सिस्टम फ़ॉन्ट';

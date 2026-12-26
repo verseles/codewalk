@@ -122,7 +122,7 @@ class V2LocalizationsKo extends V2Localizations {
       '브랜드 색상을 선택하려면 배경화면 색상 사용을 비활성화하세요.';
 
   @override
-  String get settingsAppearanceBrandColorNormal => '앱 팔레트의 기준 색상을 선택합니다.';
+  String get settingsAppearanceBrandColorNormal => '앱의 색상 팔레트를 선택합니다.';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2623,6 +2623,31 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => '코드';
+
+  @override
+  String get settingsAppearancePaletteClassic => '클래식';
+
+  @override
+  String get settingsAppearancePaletteJade => '제이드';
+
+  @override
+  String get settingsAppearancePaletteOcean => '오션';
+
+  @override
+  String get settingsAppearancePaletteCoral => '코랄';
+
+  @override
+  String get settingsAppearancePaletteAmber => '앰버';
+
+  @override
+  String get settingsAppearancePaletteAurora => '오로라';
+
+  @override
+  String get settingsAppearancePaletteGraphite => '그래파이트';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude 및 Codex 팔레트는 해당 앱의 색상에서 영감을 받았습니다.';
 
   @override
   String get settingsAppearanceSystemFont => '시스템 글꼴';

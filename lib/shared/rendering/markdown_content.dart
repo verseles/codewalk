@@ -7,6 +7,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../theme/app_shapes.dart';
+import '../theme/codewalk_palettes.dart';
 import '../theme/conversation_fonts.dart';
 import '../theme/opencode_theme_presets.dart';
 import 'dictation_icon.dart';
@@ -309,6 +310,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
     // Tables match v1: a rounded themed border and a raised header row.
     final base = MarkdownStyleSheet.fromTheme(sheet);
     final styleSheet = base.copyWith(
+      a: base.a?.copyWith(color: tokens.paletteLink),
       code: widget.codeFont.apply(base.code!),
       tableHead: sheet.textTheme.bodyMedium?.copyWith(
         color: tokens.textBase,

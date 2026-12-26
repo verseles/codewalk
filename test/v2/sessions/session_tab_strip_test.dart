@@ -1273,21 +1273,21 @@ void main() {
       );
 
       final lowContrast = ColorScheme.fromSeed(
-        seedColor: AppTheme.seedColor,
+        seedColor: const Color(0xFF3A6EA5),
       ).copyWith(primary: const Color(0xFFDCDE8D));
 
       for (final (name, theme) in [
         (
           'light',
           AppTheme.lightFrom(
-            ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+            ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
           ),
         ),
         (
           'dark',
           AppTheme.darkFrom(
             ColorScheme.fromSeed(
-              seedColor: AppTheme.seedColor,
+              seedColor: const Color(0xFF3A6EA5),
               brightness: Brightness.dark,
             ),
           ),
@@ -1370,7 +1370,7 @@ void main() {
 
       // Failed and waiting outrank unread; busy overlay keeps secondary color.
       final light = AppTheme.lightFrom(
-        ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+        ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
       );
       for (final (label, rowOverride, expectedIcon, expectedColor) in [
         (

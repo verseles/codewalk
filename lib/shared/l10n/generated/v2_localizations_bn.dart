@@ -124,7 +124,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'অ্যাপ প্যালেটের জন্য একটি বীজের রঙ বেছে নিন।';
+      'অ্যাপের জন্য একটি রঙের প্যালেট বেছে নিন।';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2741,6 +2741,31 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'কোড';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'ক্লাসিক';
+
+  @override
+  String get settingsAppearancePaletteJade => 'জেড';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'সমুদ্র';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'প্রবাল';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'অ্যাম্বার';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'অরোরা';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'গ্রাফাইট';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude ও Codex প্যালেট ওই অ্যাপগুলির রঙ থেকে অনুপ্রাণিত।';
 
   @override
   String get settingsAppearanceSystemFont => 'সিস্টেম ফন্ট';

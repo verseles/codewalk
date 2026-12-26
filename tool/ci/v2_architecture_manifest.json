@@ -16,7 +16,6 @@
     {"path":"lib/shared/theme/opencode_web_theme_registry.dart","reason":"Frozen snapshot of the consolidated 37-preset registry; its generators stayed on the v1 branch."},
     {"path":"lib/shared/theme/opencode_theme_presets.dart","reason":"Frozen theme resolver and tokens; the generators stayed on the v1 branch."},
     {"path":"lib/shared/theme/opencode_theme_preferences.dart","reason":"Frozen preset identity codecs; the generators stayed on the v1 branch."},
-    {"path":"lib/shared/theme/brand_colors.dart","reason":"Frozen brand seeds; the generators stayed on the v1 branch."},
     {"path": "lib/shared/l10n/generated/v2_localizations.dart","reason": "Flutter gen-l10n base class from the governed v2 ARB subset; reproduced by tool/l10n/generate_v2_localizations.py. The exact size exceptions below cover only named generated files; import boundaries remain governed."},
     {"path": "lib/shared/l10n/generated/v2_localizations_ar.dart","reason": "Flutter gen-l10n output from the governed v2 ARB subset; reproduced by the isolated scoped generator for V2-020B. No size exception or import-boundary exemption."},
     {"path": "lib/shared/l10n/generated/v2_localizations_bn.dart","reason": "Flutter gen-l10n output from the governed v2 ARB subset; reproduced by the isolated scoped generator for V2-020B. No size exception or import-boundary exemption."},

@@ -75,7 +75,7 @@ Widget _wrap(
 }) {
   Widget app = MaterialApp(
     theme: AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     ),
     localizationsDelegates: V2Localizations.localizationsDelegates,
     supportedLocales: V2Localizations.supportedLocales,

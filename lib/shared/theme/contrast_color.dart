@@ -10,6 +10,18 @@ double contrastRatio(Color foreground, Color background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/// Black or white, whichever reads better as the check mark of a selected
+/// chip over its [avatar], which Flutter darkens with its select scrim.
+Color chipCheckmarkColor(Color avatar) {
+  // `_kSelectScrimColor` of Flutter's chip.dart.
+  final back = Color.alphaBlend(const Color(0x60191919), avatar);
+  const black = Color(0xFF000000);
+  const white = Color(0xFFFFFFFF);
+  return contrastRatio(black, back) >= contrastRatio(white, back)
+      ? black
+      : white;
+}
+
 /// Returns [foreground] unchanged when its contrast against [background] is at
 /// least [minRatio]; otherwise blends it only as far as needed toward black or
 /// white (whichever gives higher contrast on [background]).

@@ -122,7 +122,7 @@ class V2LocalizationsJa extends V2Localizations {
       'ブランドカラーを選択するには、壁紙の色を無効にしてください。';
 
   @override
-  String get settingsAppearanceBrandColorNormal => 'アプリパレットのシードカラーを選択します。';
+  String get settingsAppearanceBrandColorNormal => 'アプリのカラーパレットを選択します。';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2621,6 +2621,31 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'コード';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'クラシック';
+
+  @override
+  String get settingsAppearancePaletteJade => '翡翠';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'オーシャン';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'コーラル';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'アンバー';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'オーロラ';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'グラファイト';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude と Codex のパレットは、それぞれのアプリの配色から着想を得ています。';
 
   @override
   String get settingsAppearanceSystemFont => 'システムフォント';

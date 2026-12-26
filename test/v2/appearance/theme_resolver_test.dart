@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk/platform/appearance/dynamic_color_adapter.dart';
 import 'package:codewalk/shared/theme/app_theme.dart';
 import 'package:codewalk/shared/theme/appearance_theme_resolver.dart';
+import 'package:codewalk/shared/theme/codewalk_palettes.dart';
 import 'package:codewalk/shared/theme/opencode_theme_preferences.dart';
 import 'package:codewalk/shared/theme/opencode_theme_presets.dart';
 import 'package:codewalk/shared/theme/theme_preferences.dart';
@@ -71,7 +72,7 @@ void main() {
     );
   });
 
-  test('preset precedes dynamic; missing brightness uses seeded contrast', () {
+  test('preset precedes dynamic; missing brightness uses the palette', () {
     final dynamic = ColorScheme.fromSeed(seedColor: Colors.green);
     final preset = resolveAppearanceThemes(
       preset: OpenCodeThemePreset.dracula,
@@ -89,11 +90,7 @@ void main() {
     expect(partial.light.colorScheme, dynamic);
     expect(
       partial.dark.colorScheme,
-      ColorScheme.fromSeed(
-        seedColor: AppTheme.seedColor,
-        brightness: Brightness.dark,
-        contrastLevel: 1,
-      ),
+      codeWalkSchemeFor(CodeWalkPalette.classic, Brightness.dark, contrast: 1),
     );
     final disabled = resolveAppearanceThemes(
       lightDynamic: dynamic,
@@ -103,9 +100,10 @@ void main() {
     );
     expect(
       disabled.light.colorScheme,
-      ColorScheme.fromSeed(
-        seedColor: const Color(0xFF6750A4),
-        contrastLevel: 0.5,
+      codeWalkSchemeFor(
+        CodeWalkPalette.aurora,
+        Brightness.light,
+        contrast: 0.5,
       ),
     );
   });

@@ -110,7 +110,7 @@
   "@settingsAppearanceBrandColorDynamicBlocked": {
     "description": "CodeWalk UI string — settingsAppearanceBrandColorDynamicBlocked"
   },
-  "settingsAppearanceBrandColorNormal": "Pick a seed color for the app palette.",
+  "settingsAppearanceBrandColorNormal": "Pick a color palette for the app.",
   "@settingsAppearanceBrandColorNormal": {
     "description": "CodeWalk UI string — settingsAppearanceBrandColorNormal"
   },
@@ -3293,6 +3293,38 @@
   "settingsAppearanceCodeFont": "Code",
   "@settingsAppearanceCodeFont": {
     "description": "CodeWalk UI string — settingsAppearanceCodeFont"
+  },
+  "settingsAppearancePaletteClassic": "Classic",
+  "@settingsAppearancePaletteClassic": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteClassic"
+  },
+  "settingsAppearancePaletteJade": "Jade",
+  "@settingsAppearancePaletteJade": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteJade"
+  },
+  "settingsAppearancePaletteOcean": "Ocean",
+  "@settingsAppearancePaletteOcean": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteOcean"
+  },
+  "settingsAppearancePaletteCoral": "Coral",
+  "@settingsAppearancePaletteCoral": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteCoral"
+  },
+  "settingsAppearancePaletteAmber": "Amber",
+  "@settingsAppearancePaletteAmber": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteAmber"
+  },
+  "settingsAppearancePaletteAurora": "Aurora",
+  "@settingsAppearancePaletteAurora": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteAurora"
+  },
+  "settingsAppearancePaletteGraphite": "Graphite",
+  "@settingsAppearancePaletteGraphite": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteGraphite"
+  },
+  "settingsAppearancePaletteInspired": "The Claude and Codex palettes are inspired by the colors of those apps.",
+  "@settingsAppearancePaletteInspired": {
+    "description": "CodeWalk UI string — settingsAppearancePaletteInspired"
   },
   "settingsAppearanceSystemFont": "System font",
   "@settingsAppearanceSystemFont": {

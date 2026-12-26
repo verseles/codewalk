@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/theme/brand_colors.dart';
+import '../../shared/theme/codewalk_palettes.dart';
+import '../../shared/theme/contrast_color.dart';
 import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/theme/opencode_theme_preferences.dart';
 import '../../shared/theme/opencode_theme_presets.dart';
@@ -142,19 +143,39 @@ class AppearanceSettingsPage extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final color in BrandColor.values)
+                  for (final (palette, color) in [
+                    for (final palette in CodeWalkPalette.values)
+                      (
+                        palette,
+                        codeWalkSchemeFor(
+                          palette,
+                          Theme.of(context).brightness,
+                        ).primary,
+                      ),
+                  ])
                     FilterChip(
-                      key: ValueKey('settings_brand_${color.name}'),
-                      label: Text(color.label),
-                      avatar: CircleAvatar(backgroundColor: color.seed),
-                      selected: p.customColorSeed == color.value,
+                      key: ValueKey('settings_brand_${palette.name}'),
+                      checkmarkColor: chipCheckmarkColor(color),
+                      label: Text(palette.label(l)),
+                      avatar: CircleAvatar(backgroundColor: color),
+                      selected:
+                          colorsEnabled &&
+                          codeWalkPaletteFor(p.customColorSeed) == palette,
+                      // Classic is what no choice means.
                       onSelected: colorsEnabled
                           ? (selected) => p.setCustomColorSeed(
-                              selected ? color.value : null,
+                              selected && palette != CodeWalkPalette.classic
+                                  ? palette.seed
+                                  : null,
                             )
                           : null,
                     ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l.settingsAppearancePaletteInspired,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
               Text(

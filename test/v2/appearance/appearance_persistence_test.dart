@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/theme/codewalk_palettes.dart';
 import 'package:codewalk/shared/theme/opencode_theme_preferences.dart';
 import 'package:codewalk/shared/theme/theme_preferences.dart';
 // ignore: deprecated_member_use
@@ -87,6 +88,32 @@ void main() {
         'cw2.settings.themePreset',
         'cw2.settings.customColorSeed',
       });
+    },
+  );
+
+  test(
+    'a chosen palette survives a restart, and an older color is kept',
+    () async {
+      final backend = FakeMetadataBackend();
+      final first = controller(backend);
+      addTearDown(first.dispose);
+      await first.initialize();
+      for (final palette in [CodeWalkPalette.claude, CodeWalkPalette.codex]) {
+        first.setCustomColorSeed(palette.seed);
+        await first.flush();
+        final next = controller(backend);
+        addTearDown(next.dispose);
+        await next.initialize();
+        expect(codeWalkPaletteFor(next.customColorSeed), palette);
+      }
+      backend.values['cw2.settings.customColorSeed'] = 0xFFBC5B2E;
+      backend.writes.clear();
+      final older = controller(backend);
+      addTearDown(older.dispose);
+      await older.initialize();
+      expect(codeWalkPaletteFor(older.customColorSeed), CodeWalkPalette.coral);
+      expect(backend.values['cw2.settings.customColorSeed'], 0xFFBC5B2E);
+      expect(backend.writes, isEmpty);
     },
   );
 

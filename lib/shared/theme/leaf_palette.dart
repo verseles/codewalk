@@ -346,12 +346,10 @@ const leafPresetPalettes =
     };
 
 /// The palette for the theme in use: a preset's own; the wallpaper's color
-/// (Material You) and the app's default take Jade; a chosen color takes the
-/// palette nearest its hue, or Grafite when it is almost gray.
+/// (Material You) takes Jade. CodeWalk's own palettes name theirs.
 LeafPalette leafPaletteFor({
   required Brightness brightness,
   OpenCodeThemePreset? preset,
-  int? customColorSeed,
 }) {
   if (preset case final preset?) {
     final pair = leafPresetPalettes[preset];
@@ -363,7 +361,6 @@ LeafPalette leafPaletteFor({
         : openCodeDarkSchemeFor(preset);
     return leafPaletteForColor(scheme?.primary);
   }
-  if (customColorSeed case final seed?) return leafPaletteForColor(Color(seed));
   return LeafPalette.jade;
 }
 

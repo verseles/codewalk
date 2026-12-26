@@ -414,8 +414,19 @@ void main() {
           find.byKey(const ValueKey('files-tab-main.dart')),
           findsOneWidget,
         );
-        await tester.tap(find.byKey(const ValueKey('files-gutter-line-2')));
+        final number = find.byKey(const ValueKey('files-gutter-line-2'));
+        await tester.tap(number);
         await tester.pump();
+        // The number of a selected line reads on the selection's fill (#705).
+        expect(
+          tester
+              .widget<Text>(
+                find.descendant(of: number, matching: find.byType(Text)),
+              )
+              .style!
+              .color,
+          Theme.of(tester.element(number)).colorScheme.onPrimaryContainer,
+        );
         await tester.tap(find.byKey(const ValueKey('files-add-to-chat')));
         await tester.pump();
         expect(snippets, ['main.dart:2\n```dart\nline2\n```']);

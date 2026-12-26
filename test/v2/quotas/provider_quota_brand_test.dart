@@ -1,6 +1,7 @@
 import 'package:codewalk/features/quotas/provider_quota_brand.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk/shared/theme/appearance_theme_resolver.dart';
+import 'package:codewalk/shared/theme/codewalk_palettes.dart';
 import 'package:codewalk/shared/theme/contrast_color.dart';
 import 'package:codewalk/shared/theme/opencode_theme_preferences.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -24,10 +25,25 @@ void main() {
           '${preset?.name ?? 'classic'} ${amoled ? 'amoled' : 'dark'}':
               pair.dark,
         },
+    for (final palette in CodeWalkPalette.values.skip(1))
+      for (final amoled in [false, true])
+        if (resolveAppearanceThemes(
+              customColorSeed: palette.seed,
+              useAmoledDark: amoled,
+            )
+            case final pair) ...{
+          if (!amoled) '${palette.name} palette light': pair.light,
+          '${palette.name} palette ${amoled ? 'amoled' : 'dark'}': pair.dark,
+        },
   };
 
   test('each color of its own reads on every surface that shows it (#662)', () {
-    expect(themes, hasLength(3 * (OpenCodeThemePreset.values.length + 1)));
+    expect(
+      themes,
+      hasLength(
+        3 * (OpenCodeThemePreset.values.length + CodeWalkPalette.values.length),
+      ),
+    );
     for (final MapEntry(key: name, value: theme) in themes.entries) {
       final scheme = theme.colorScheme;
       final surfaces = {

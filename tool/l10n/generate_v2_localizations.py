@@ -121,6 +121,11 @@ APPEARANCE_KEYS = {
     "settingsAppearanceFonts", "settingsAppearanceFontsDescription",
     "settingsAppearanceTextFont", "settingsAppearanceCodeFont",
     "settingsAppearanceSystemFont",
+    # The names of CodeWalk's own palettes (#705).
+    "settingsAppearancePaletteClassic", "settingsAppearancePaletteJade",
+    "settingsAppearancePaletteOcean", "settingsAppearancePaletteCoral",
+    "settingsAppearancePaletteAmber", "settingsAppearancePaletteAurora",
+    "settingsAppearancePaletteGraphite", "settingsAppearancePaletteInspired",
     "settingsAppearanceThinkingBubbles",
     "settingsAppearanceThinkingBubblesDescription",
     "settingsAppearanceToolCallBubbles",

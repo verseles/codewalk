@@ -124,7 +124,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'Выберите базовый цвет для палитры приложения.';
+      'Выберите цветовую палитру приложения.';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2765,6 +2765,31 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'Код';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'Классика';
+
+  @override
+  String get settingsAppearancePaletteJade => 'Нефрит';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'Океан';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'Коралл';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'Янтарь';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'Аврора';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'Графит';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Палитры Claude и Codex вдохновлены цветами этих приложений.';
 
   @override
   String get settingsAppearanceSystemFont => 'Системный шрифт';

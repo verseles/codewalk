@@ -119,7 +119,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceBrandColorDynamicBlocked => '禁用壁纸颜色以选择品牌颜色。';
 
   @override
-  String get settingsAppearanceBrandColorNormal => '为应用调色板选择种子颜色。';
+  String get settingsAppearanceBrandColorNormal => '为应用选择调色板。';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2570,6 +2570,31 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => '代码';
+
+  @override
+  String get settingsAppearancePaletteClassic => '经典';
+
+  @override
+  String get settingsAppearancePaletteJade => '翡翠';
+
+  @override
+  String get settingsAppearancePaletteOcean => '海洋';
+
+  @override
+  String get settingsAppearancePaletteCoral => '珊瑚';
+
+  @override
+  String get settingsAppearancePaletteAmber => '琥珀';
+
+  @override
+  String get settingsAppearancePaletteAurora => '极光';
+
+  @override
+  String get settingsAppearancePaletteGraphite => '石墨';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Claude 和 Codex 调色板的灵感来自这两款应用的配色。';
 
   @override
   String get settingsAppearanceSystemFont => '系统字体';

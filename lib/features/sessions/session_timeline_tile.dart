@@ -11,6 +11,7 @@ import '../../shared/rendering/canonical_message_body.dart';
 import '../../shared/rendering/message_render_budget.dart';
 import '../../shared/rendering/reply_code.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/theme/codewalk_palettes.dart';
 import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'message_action_bar.dart';
@@ -510,7 +511,7 @@ class SessionTimelineTile extends StatelessWidget {
             //   ),
             // ),
           )
-        : card(0.7);
+        : card(userBubbleAlpha);
 
     return LayoutBuilder(
       builder: (context, constraints) {

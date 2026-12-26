@@ -125,7 +125,7 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get settingsAppearanceBrandColorNormal =>
-      'Scegli un colore iniziale per la tavolozza dell\'app.';
+      'Scegli una tavolozza di colori per l\'app.';
 
   @override
   String get settingsAppearanceBrandColorPresetBlocked =>
@@ -2795,6 +2795,31 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get settingsAppearanceCodeFont => 'Codice';
+
+  @override
+  String get settingsAppearancePaletteClassic => 'Classica';
+
+  @override
+  String get settingsAppearancePaletteJade => 'Giada';
+
+  @override
+  String get settingsAppearancePaletteOcean => 'Oceano';
+
+  @override
+  String get settingsAppearancePaletteCoral => 'Corallo';
+
+  @override
+  String get settingsAppearancePaletteAmber => 'Ambra';
+
+  @override
+  String get settingsAppearancePaletteAurora => 'Aurora';
+
+  @override
+  String get settingsAppearancePaletteGraphite => 'Grafite';
+
+  @override
+  String get settingsAppearancePaletteInspired =>
+      'Le tavolozze Claude e Codex si ispirano ai colori di quelle app.';
 
   @override
   String get settingsAppearanceSystemFont => 'Carattere di sistema';

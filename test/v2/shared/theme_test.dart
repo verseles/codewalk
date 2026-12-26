@@ -8,11 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('builds light and dark material3 themes', () {
     final lightScheme = ColorScheme.fromSeed(
-      seedColor: AppTheme.seedColor,
+      seedColor: const Color(0xFF3A6EA5),
       brightness: Brightness.light,
     );
     final darkScheme = ColorScheme.fromSeed(
-      seedColor: AppTheme.seedColor,
+      seedColor: const Color(0xFF3A6EA5),
       brightness: Brightness.dark,
     );
 
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('adds the single visual style tokens to every theme', () {
-    final scheme = ColorScheme.fromSeed(seedColor: AppTheme.seedColor);
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5));
     final theme = AppTheme.lightFrom(scheme);
 
     final tokens = theme.extension<AppSurfaceTokens>();
@@ -36,7 +36,7 @@ void main() {
   });
 
   test('preserves caller extensions beside visual style tokens', () {
-    final scheme = ColorScheme.fromSeed(seedColor: AppTheme.seedColor);
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5));
     const callerTokens = _CallerTokens(42);
     final theme = AppTheme.lightFrom(
       scheme,
@@ -63,7 +63,7 @@ void main() {
   });
 
   test('applies every density tier to the resulting Material theme', () {
-    final scheme = ColorScheme.fromSeed(seedColor: AppTheme.seedColor);
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5));
     const expected = <AppDensity, VisualDensity>{
       AppDensity.extraDense: VisualDensity(horizontal: -2, vertical: -2),
       AppDensity.dense: VisualDensity.compact,
@@ -78,7 +78,7 @@ void main() {
   });
 
   test('visual tokens interpolate between light and dark schemes', () {
-    final scheme = ColorScheme.fromSeed(seedColor: AppTheme.seedColor);
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5));
     final light = AppSurfaceTokens.fromScheme(scheme, Brightness.light);
     final dark = AppSurfaceTokens.fromScheme(scheme, Brightness.dark);
     final middle = light.lerp(dark, 0.5) as AppSurfaceTokens;
@@ -103,7 +103,7 @@ void main() {
 
   test('uses simple mobile snackbar styling without close icon', () {
     final theme = AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     );
     final resolved = AppTheme.withResponsiveSnackBars(
       theme,
@@ -125,7 +125,7 @@ void main() {
 
   test('uses the visual style control radius for snackbars', () {
     final theme = AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     );
     final resolved = AppTheme.withResponsiveSnackBars(
       theme,
@@ -140,7 +140,7 @@ void main() {
 
   test('limits desktop snackbar width through lateral inset padding', () {
     final theme = AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     );
     final resolved = AppTheme.withResponsiveSnackBars(
       theme,
@@ -162,7 +162,7 @@ void main() {
 
   test('mirrors desktop snackbar lateral side in RTL layouts', () {
     final theme = AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     );
     final resolved = AppTheme.withResponsiveSnackBars(
       theme,
@@ -178,7 +178,7 @@ void main() {
 
   test('uses expanded window size class for desktop snackbar layout', () {
     final theme = AppTheme.lightFrom(
-      ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      ColorScheme.fromSeed(seedColor: const Color(0xFF3A6EA5)),
     );
 
     final medium = AppTheme.withResponsiveSnackBars(

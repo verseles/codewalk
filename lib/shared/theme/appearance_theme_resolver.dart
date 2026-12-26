@@ -2,12 +2,14 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'codewalk_palettes.dart';
 import 'leaf_palette.dart';
 import 'opencode_theme_preferences.dart';
 import 'opencode_theme_presets.dart';
 import 'theme_preferences.dart';
 
-/// The consolidated v1 precedence, independent of storage and platform plugins.
+/// Preset, then wallpaper, then CodeWalk's own palette; independent of storage
+/// and platform plugins.
 ({ThemeData light, ThemeData dark}) resolveAppearanceThemes({
   OpenCodeThemePreset? preset,
   int? customColorSeed,
@@ -18,19 +20,13 @@ import 'theme_preferences.dart';
   ColorScheme? lightDynamic,
   ColorScheme? darkDynamic,
 }) {
-  final seed = customColorSeed == null
-      ? AppTheme.seedColor
-      : Color(customColorSeed);
+  final palette = codeWalkPaletteFor(customColorSeed);
   ColorScheme resolve(Brightness brightness, ColorScheme? dynamic) =>
       (brightness == Brightness.light
           ? openCodeLightSchemeFor(preset)
           : openCodeDarkSchemeFor(preset)) ??
       (useDynamicColor ? dynamic : null) ??
-      ColorScheme.fromSeed(
-        seedColor: seed,
-        brightness: brightness,
-        contrastLevel: contrastLevel.isFinite ? contrastLevel.clamp(-1, 1) : 0,
-      );
+      codeWalkSchemeFor(palette, brightness, contrast: contrastLevel);
   final light = resolve(Brightness.light, lightDynamic);
   var dark = resolve(Brightness.dark, darkDynamic);
   if (useAmoledDark) {
@@ -45,55 +41,38 @@ import 'theme_preferences.dart';
       surfaceContainerHighest: Colors.black,
     );
   }
+  List<ThemeExtension<dynamic>> extensions(
+    ColorScheme scheme,
+    ColorScheme? dynamic,
+  ) {
+    final brightness = scheme.brightness;
+    if (preset != null || (useDynamicColor && dynamic != null)) {
+      return [
+        openCodeThemeTokensFor(preset, brightness) ??
+            classicThemeTokensFrom(scheme),
+        LeafPaletteTheme(
+          leafPaletteFor(brightness: brightness, preset: preset),
+        ),
+      ];
+    }
+    final amoled = useAmoledDark && brightness == Brightness.dark;
+    return [
+      codeWalkThemeTokensFor(palette, scheme, amoled: amoled),
+      codeWalkSurfaceTokensFor(palette, scheme, amoled: amoled),
+      LeafPaletteTheme(palette.leaves),
+    ];
+  }
+
   return (
     light: AppTheme.lightFrom(
       light,
       appDensity: density,
-      themeExtensions: [
-        openCodeThemeTokensFor(preset, Brightness.light) ??
-            classicThemeTokensFrom(light),
-        LeafPaletteTheme(
-          leafPaletteFor(
-            brightness: Brightness.light,
-            preset: preset,
-            customColorSeed: _seedPalette(
-              light,
-              lightDynamic,
-              useDynamicColor,
-              customColorSeed,
-            ),
-          ),
-        ),
-      ],
+      themeExtensions: extensions(light, lightDynamic),
     ),
     dark: AppTheme.darkFrom(
       dark,
       appDensity: density,
-      themeExtensions: [
-        openCodeThemeTokensFor(preset, Brightness.dark) ??
-            classicThemeTokensFrom(dark),
-        LeafPaletteTheme(
-          leafPaletteFor(
-            brightness: Brightness.dark,
-            preset: preset,
-            customColorSeed: _seedPalette(
-              dark,
-              darkDynamic,
-              useDynamicColor,
-              customColorSeed,
-            ),
-          ),
-        ),
-      ],
+      themeExtensions: extensions(dark, darkDynamic),
     ),
   );
 }
-
-/// The chosen color the leaves follow (#632): none for a preset's scheme or
-/// the wallpaper's (Material You), which take their own or Jade.
-int? _seedPalette(
-  ColorScheme scheme,
-  ColorScheme? dynamic,
-  bool useDynamicColor,
-  int? customColorSeed,
-) => useDynamicColor && dynamic != null ? null : customColorSeed;

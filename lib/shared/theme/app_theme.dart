@@ -9,7 +9,6 @@ import 'theme_preferences.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color seedColor = Color(0xFF3A6EA5);
   static const double _desktopSnackBarMaxWidth = 420;
   static const double _desktopSnackBarSideInset = 24;
   static const double _mobileSnackBarHorizontalInset = 16;
@@ -111,7 +110,10 @@ class AppTheme {
     required AppDensity appDensity,
     required Iterable<ThemeExtension<dynamic>> themeExtensions,
   }) {
-    final visualTokens = AppSurfaceTokens.fromScheme(colorScheme, brightness);
+    // A palette brings its own surfaces; the others derive them.
+    final visualTokens =
+        themeExtensions.whereType<AppSurfaceTokens>().firstOrNull ??
+        AppSurfaceTokens.fromScheme(colorScheme, brightness);
     final resolvedThemeExtensions = List<ThemeExtension<dynamic>>.of(
       themeExtensions,
     )..add(visualTokens);
