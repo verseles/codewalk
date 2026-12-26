@@ -1,0 +1,9 @@
+Um problema que eu já conheço desde o início é o fato dele ter um atualizador automático. Então acho que a gente tem que criar uma action que gere uma versão sem esse bloco.
+
+Dá pra você analisar isso pra mim?
+---
+flow direto?
+---
+Prefiro Opção B e você?
+---
+continue, flow direto

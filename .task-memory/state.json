@@ -1,130 +1,67 @@
 {
-  "artifact_seq": 0,
-  "artifacts": {},
+  "artifact_seq": 1,
+  "artifacts": {
+    "A0001": {
+      "active": true,
+      "bytes": 130,
+      "created_at": "2026-12-26T19:31:06Z",
+      "evidence": "index w001-run/index.json",
+      "id": "A0001",
+      "impact": "Synthesis next",
+      "origin": "6 of 7 helpers (Sol failed)",
+      "path": "artifacts/tm_20261226T191411Z_43beb327/A0001.md",
+      "purpose": "Planning wave",
+      "rerun_when": "scope changes",
+      "sha256": "d94a2cdbcf2817e4baa5f531fc58116ea1c6c001716efa240a490c08a0a3413d",
+      "stage": "S1",
+      "supersedes": null,
+      "title": "Plans cw-play-aab"
+    }
+  },
   "checklist": [
     {
       "depends": [],
       "id": "S1",
-      "label": "#731 Última mensagem do usuário afixada no topo quando sai da tela",
+      "label": "Planejar com os helpers",
+      "outcome": "Plan in ~/cw/plans/737.md from 6 helpers; found libtinyasr.so 4 KB alignment and media permissions, both in scope",
+      "status": "done",
+      "validation": "markers and alignment checked on the v2.105.0 APK"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Implementar a variante da Play Store e a Action",
+      "outcome": "Commit fcd0e755e in lane play106; final validation still running on neo by the senior",
+      "status": "done",
+      "validation": "tool tests, play test, proofs with throwaway key"
+    },
+    {
+      "depends": [
+        "S2"
+      ],
+      "id": "S3",
+      "label": "Revisar com os helpers e corrigir",
+      "outcome": "r1 fixes A-F in 422184eef",
+      "status": "done",
+      "validation": "tool tests pass; Dart validation running on neo"
+    },
+    {
+      "depends": [
+        "S3"
+      ],
+      "id": "S4",
+      "label": "CI, ensaio e lançamento da v2.106.0",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
-      "depends": [],
-      "id": "S2",
-      "label": "#721 Aviso de atualização com Novidades e Instalar, e download automático no Wi-Fi",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S3",
-      "label": "#722 e #656 Formulários de servidores MCP: Claude Code e link externo no OpenCode",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S4",
-      "label": "#648 e #649 Claude Code: permissões dos arquivos novos e trava de escrita",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
+      "depends": [
+        "S4"
+      ],
       "id": "S5",
-      "label": "#720 Worktrees: três casos raros de abertura e envio",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S6",
-      "label": "#723 e #657 Claude Code: Sempre permitir, modo ao aprovar o plano e plano legível na conversa",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S7",
-      "label": "#727 Claude Code: ultracode e esforço ao vivo",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S8",
-      "label": "#726 Claude Code: limites ao vivo",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S9",
-      "label": "#728 Claude Code: pergunta lateral (/btw)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S10",
-      "label": "#730 Claude Code: saída ao vivo de comando em segundo plano",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S11",
-      "label": "#725 Claude Code: estado dos servidores MCP",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S12",
-      "label": "#724 Claude Code: desfazer também a conversa",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S13",
-      "label": "#729 Claude Code: aviso de conversa fechada",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S14",
-      "label": "#646 Antigravity: protótipo sobre o agy server",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S15",
-      "label": "#705 e #714 Tema padrão e fonte, conforme a escolha do dono",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "S16",
       "label": "Relatório final",
       "outcome": "",
       "status": "pending",
@@ -137,600 +74,128 @@
       {
         "evidence": null,
         "id": "C1",
-        "text": "Toda issue entregue ou pulada com motivo",
+        "text": "AAB built by the Action and verified free of the updater",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C2",
-        "text": "Cada entrega com review julgado e CI verde",
+        "text": "GitHub APK keeps updater and signature",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C3",
-        "text": "Ultima release publicada",
+        "text": "Review judged and CI green",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C4",
-        "text": "Relatorio final entregue",
+        "text": "Release published and issue closed",
         "waived": false
       }
     ],
     "constraints": [
-      "Trabalho em mercury, faixas em ~/cw",
-      "Gate = CI do GitHub em check/<issue>; antes dela, rodar aqui a suite inteira da area",
-      "Round 1 com Haiku max, Sonnet low, Opus low, Helium xhigh, Neon high; round 2 so quem achou algo serio e so se a correcao for delicada",
-      "senior=claude-agent/opus#low, pleno=sonnet#low, junior=haiku#high",
-      "README, BEHAVIOR e ADR em cada entrega; checklist check-X.md antes de cada release",
-      "Neutralidade de harness"
+      "Option B: keep com.verseles.codewalk",
+      "No Flutter load on mercury; neo first",
+      "All helpers in reviews",
+      "Release dry run on main before the tag",
+      "Never record credential state here"
     ],
-    "delivery_boundary": "main, tag, release publicada, issue fechada, checkout do dono em ff-only, relatorio final",
+    "delivery_boundary": "main, tag, minor release v2.106.0, issue closed, final report",
     "expected_results": [
-      "Cada issue fechada com a versao, ou registrada como pulada com o motivo"
+      "Verified AAB artifact",
+      "GitHub APK unchanged"
     ],
-    "objective": "Entregar as 19 issues abertas desde 2026-12-22 pelo mesmo processo da serie anterior: plano, codigo, review, CI verde, uma release minor por entrega e issue fechada",
+    "objective": "A GitHub Action builds and verifies a Play Store AAB of CodeWalk without the self-updater, same application ID",
     "scope_in": [
-      "#731 #721 #722 #656 #648 #649 #720 #723 #657 #727 #726 #728 #730 #725 #724 #729 #646",
-      "#705 e #714 assim que o dono escolher (opcoes em ~/cw/plans/opcoes-705-714.md)"
+      "Android build variant without updater",
+      "Dart updater removed from the Play build",
+      "Action and AAB verification",
+      "docs, issue, minor release"
     ],
     "scope_out": [
-      "Edicoes nao commitadas do dono: AGENTS.md, ROADMAP.md, skills-lock.json, SKILL.md, plan/14",
-      "neo: fora do ar",
-      "Teste em celular fisico"
+      "Upload to Play",
+      "Play Console enrollment",
+      "other Play policy fixes beyond reporting",
+      "owner's uncommitted edits"
     ]
   },
   "decisions": [
     {
-      "at": "2026-12-25T15:21:09Z",
-      "text": "User is present; answered 'repete a mesma coisa': no gates, no questions between steps. Order: 731, 721, 722+656, 648+649, 720, 723+657, 727, 726, 728, 730, 725, 724, 729, 646, then 705+714 when the owner chooses. #731: lane topo committed (SessionPinnedPrompt overlay, prompt jump last/show, tests 13 pass in session_prompt_jump_test); full session suite running in sh_2adc6f0ac001MDAn1M9W0uWbIr, log /tmp/opencode/topo-t.log. #721: lane balao, design in ~/cw/plans/721-desenho.md, nothing written. main is at v2.85.1; next versions 2.86.0 (#731), 2.87.0 (#721)."
+      "at": "2026-12-26T19:15:54Z",
+      "text": "Issue #737 is THIS task (created by our issue-creator run), not new work; the watcher's alert about it needs no extra queue entry. Release v2.106.0 closes it."
     },
     {
-      "at": "2026-12-25T15:22:36Z",
-      "text": "#721 lane balao, wip commit: silent prefetch in ApkUpdateController, native unmeteredWifi, factory and composition_root wired. Left (see ~/cw/plans/721-desenho.md): snack bar with two actions, news dialog, What's new on the card, l10n, BEHAVIOR, tests."
+      "at": "2026-12-26T19:32:12Z",
+      "text": "#737 senior ses_d4c2933e6ffevps2c0ZzLMHPFK implementing in lane play106. Astra dissent=unavailable (call failed); its objections (AOT proof strength, positive control) are answered by evidence: all markers verified present in the v2.105.0 APK, and release.yml will require them each release."
     },
     {
-      "at": "2026-12-25T15:23:40Z",
-      "text": "#721 UI written in lane balao (snack bar with What's new and Install, dialog, card button, l10n), wip commit amended. Left: BEHAVIOR and tests in test/v2/updates. #731 suite still running (sh_2adc6f0ac001MDAn1M9W0uWbIr)."
+      "at": "2026-12-26T19:39:12Z",
+      "text": "Owner, 26/12 (standing): sensitive notes live in the folder above the repo (/home/ubuntu/MEGA/WORK), never in the repo or here. For #737 the owner's Play Console and signing checklist goes there (codewalk-play-store.md) instead of docs/play-store.md; the repo keeps only technical behavior."
     },
     {
-      "at": "2026-12-25T15:25:51Z",
-      "text": "#731 suite on lane topo: 1722 pass, 1 fail in session_prompt_jump_test 'asked once', from a file edited during the run (rerun on fb0acf844 next). #721 lane balao: code, BEHAVIOR and 3 controller tests written and committed as wip; its test/v2/updates run printed no result yet: rerun it."
+      "at": "2026-12-26T19:42:21Z",
+      "text": "Owner approved ('grava a regra'): the sensitive-notes rule is in AGENTS.md of the owner's checkout (Sources of truth), uncommitted beside the owner's own edits."
     },
     {
-      "at": "2026-12-25T15:27:04Z",
-      "text": "#731 13/13 and #721 test/v2/updates 140/140 green. Notes, close and check-2.86.0.md written (review line still PENDENTE? so cwland refuses until filled). cwci topo 731 started in background."
+      "at": "2026-12-26T19:54:26Z",
+      "text": "Owner's pending account action is done; do not remind again."
     },
     {
-      "at": "2026-12-25T15:27:13Z",
-      "text": "Review payload of #731 ready at ~/cw/reviews/topo/payload-claude.md; five reviewers being dispatched now. CI of 731: sh_2add0121b001m1lIVgL61Sbqm2, output /tmp/opencode/redo-topo.out."
+      "at": "2026-12-26T20:14:50Z",
+      "text": "#737 r1 judged: six small findings accepted (~/cw/reviews/s737/r1.md), no second round. Senior ses_d4c2933e6ffevps2c0ZzLMHPFK amends the single commit."
     },
     {
-      "at": "2026-12-25T15:27:24Z",
-      "text": "#731 review r1 dispatched: Opus ses_d522fc912ffe2Wo46bh50f9oXN, Sonnet ses_d522fc473ffeDO1wyTvtL6Qgrw, Haiku ses_d522fbf98ffe6CrOVGk7B2YIuj, Helium ses_d522fbaf6ffeKiWrpA1kxDVqdE, Neon ses_d522fb9aaffeKmQX1Ns5AQUTpY. v2.85.1 was the last release."
+      "at": "2026-12-26T20:21:40Z",
+      "text": "#737 FINAL commit d5101a08a (422184eef plus formatting of one test); neo validation green (1100 focused, play test 8, analyze). CI restarted on that exact commit; run 52002777724 of the old one cancelled."
     },
     {
-      "at": "2026-12-25T15:27:53Z",
-      "text": "#721 balao: update_notice_test.dart passes, wip commit amended. Left: prefetch gate test, notes v2.87.0, close-721, check-2.87.0, review, CI. #731 reviews and CI pending."
+      "at": "2026-12-26T20:45:54Z",
+      "text": "Queue after v2.106.0: #738 (drag files to composer) and #739 (paste files), already queued as followups; one plan for both, one minor release each. Defaults told to owner: Web included; folders refused with notice; dropped text/links out; on paste real text wins, image or file without text attaches; long text stays text; phones and keyboard images included."
     },
     {
-      "at": "2026-12-25T15:30:49Z",
-      "text": "#731 review: Sonnet and Opus done, all findings valid and fixed in lane topo (newest prompt forgotten on newer/undo/reconnect; SessionLiveScroll.keepAtFirst/keepBelow; reveal limit) plus 3 tests, in a second commit to be squashed after the CI run in progress. Waiting Haiku, Helium, Neon. A new CI run is required on the final sha."
+      "at": "2026-12-26T20:46:14Z",
+      "text": "Early planning of the #738+#739 followups while #737's CI runs: files in /tmp/opencode/plan738 (key, metrics, plan.md), WORK ITEM cw-drop-paste, dir ~/cw/drop738 (lane on #737's commit)."
     },
     {
-      "at": "2026-12-25T15:33:28Z",
-      "text": "#731: Helium findings judged in ~/cw/reviews/topo/r1.md and fixed (2 fixup commits in lane topo). Pending: Haiku, Neon, then full session+timeline suite, squash, CI."
+      "at": "2026-12-26T20:59:22Z",
+      "text": "#737 CI green (run 52003480072), d5101a08a on main WITHOUT a tag; both dry runs started (/tmp/opencode/dry106). When both are green: fill GATE_PENDENTE? in check-2.106.0.md and cwland play106 2.106.0 ~/cw/plans/v2.106.0-notes.md 737, then cwpublish. Plans for #738+#739 delivered by 5 helpers in /tmp/opencode/helper-out/cw-drop-paste-20261226T204614Z-1d30; synthesis: own small runner bridges, no new package."
     },
     {
-      "at": "2026-12-25T15:34:56Z",
-      "text": "#731: Neon judged; still to apply in topo after the suite (sh_2add4f37d0015gVzWtYNhN7JH3, log /tmp/opencode/topo-t2.log) ends: past timeline must not shift 40 dp when past.target is the last prompt; SessionPinnedPrompt semantics (ExcludeSemantics on the child, label cut to 200 chars). Haiku pending. #721: lane balao committed, 5 reviewers dispatched (payload ~/cw/reviews/balao), notes, close and check-2.87.0 written."
+      "at": "2026-12-26T21:00:14Z",
+      "text": "#738+#739 plan Ready in ~/cw/plans/738-739.md (own runner bridges; Sonnet agreed in the dissent exchange). A new senior implements #738 in lane drop738 while #737's dry runs finish and land by themselves (shell sh_2b426bf9e0011YPOnEAPSWBZat)."
     },
     {
-      "at": "2026-12-25T15:47:43Z",
-      "text": "#731 (d370d9e36) and #721 (2e44186f3, stacked on topo) squashed; r1 judged and fixed; CI for both running (cwqueue 2, output /tmp/opencode/redo-topo.out). #721 gets round 2 (Opus, Neon) for the controller's concurrency. #722 reproduced with the real CLI: design and wire format in ~/cw/plans/722-desenho.md; lane mcp still sits on the old balao commit, reset it to lane-balao."
-    },
-    {
-      "at": "2026-12-25T15:52:26Z",
-      "text": "#731 lane suite 3227/3227 on the reviewed code; its CI runs. #721 r2: Opus 5 findings fixed, commit amended, old CI run cancelled; waiting Neon r2, then cwqueue 1 balao:721. #722+#656 written in lane mcp (uncommitted): core/mcp_elicitation.dart shared with Codex, Claude elicitation request, answers and refusalLine; LEFT: call refusalLine in claude_session_engine for unknown control_request, fake CLI script, tests, BEHAVIOR, v2-plan 17, review."
-    },
-    {
-      "at": "2026-12-25T16:00:30Z",
-      "text": "#722+#656 committed in lane mcp (stacked on an older balao commit: restack with cwstack before CI), tests green, notes/close/check 2.88.0 written, five reviewers dispatched (~/cw/reviews/mcp). #721 r2 fixed, CI rerunning (/tmp/opencode/redo-balao.out). #731 CI running (/tmp/opencode/redo-topo.out)."
-    },
-    {
-      "at": "2026-12-25T16:14:13Z",
-      "text": "#649 closed (fixed since v2.55.0). #648 committed in lane trava, stacked on mcp. #722+#656 r1 judged and fixed (~/cw/reviews/mcp/r1.md), r2 dispatched to Opus and Neon. Stack: topo, balao, mcp, trava."
-    },
-    {
-      "at": "2026-12-25T16:22:52Z",
-      "text": "#731 CI green; landing v2.86.0 (log /tmp/opencode/land-2.86.0.log). CI queue mcp:722 trava:648 s720:720 (/tmp/opencode/redo-mcp.out), balao:721 (/tmp/opencode/redo-balao.out). #648 r1 done (Opus, Sonnet, Helium, Neon approve; umask in BEHAVIOR, test waits), Haiku pending. #720 written with 3 tests in lane s720, notes/close/check 2.90.0 written, review dispatched. Stack: topo, balao, mcp, trava, s720."
-    },
-    {
-      "at": "2026-12-25T16:28:21Z",
-      "text": "v2.86.0 released (#731 closed). #720 r1 judged (~/cw/reviews/s720/r1.md), fixed and amended; Haiku and Neon pending. #723+#657: packages done and UI left, wip commit in lane s723, plan in ~/cw/plans/723-desenho.md. CI: balao:721 (/tmp/opencode/redo-balao.out), queue mcp:722 trava:648 s720:720 (/tmp/opencode/redo-mcp.out). #648 r1 complete with Haiku: approve."
-    },
-    {
-      "at": "2026-12-25T16:28:47Z",
-      "text": "#723+#657: l10n keys and package imports done and backed up in lane s723; UI, fake CLI, docs and tests left, listed in ~/cw/plans/723-desenho.md."
-    },
-    {
-      "at": "2026-12-25T16:31:31Z",
-      "text": "#723+#657 UI written in lane s723 (wip backed up). #720 Neon report unread: /tmp/opencode/helper-out/native/ses_d51fcba86ffe6LwkUTy7d2qKWR/18ae7b995592.md; Haiku pending."
-    },
-    {
-      "at": "2026-12-25T16:33:15Z",
-      "text": "#720 Neon judged and fixed, lane s720 amended (tests rerun); Haiku pending. #723+#657 UI in lane s723: 98 plan/permission/projection tests pass."
-    },
-    {
-      "at": "2026-12-25T16:33:22Z",
-      "text": "#721 CI green (run 51810510234, b47537016); check-2.87.0.md filled; landing v2.87.0 in background, log /tmp/opencode/land-2.87.0.log."
-    },
-    {
-      "at": "2026-12-25T16:33:30Z",
-      "text": "Lane s723 rebased onto the fixed lane-s720 and backed up. v2.87.0 landing in background."
-    },
-    {
-      "at": "2026-12-25T16:33:43Z",
-      "text": "s723: fake CLI applies setMode on plan approval, backed up. Next there: tests, docs, notes 2.91.0, review (~/cw/plans/723-desenho.md). v2.87.0 landing: log /tmp/opencode/land-2.87.0.log."
-    },
-    {
-      "at": "2026-12-25T16:34:16Z",
-      "text": "v2.87.0 cut; confirm #721 closed in /tmp/opencode/land-2.87.0.log. s723 tests still to write."
-    },
-    {
-      "at": "2026-12-25T16:48:58Z",
-      "text": "#720 r1 complete (Haiku judged). #723+#657 committed 5df496469 in lane s723 with notes 2.91.0, close texts, check; r1 dispatched to five (sessions ses_d51e524d9 Opus, ses_d51e52096 Sonnet, ses_d51e51c35 Haiku, ses_d51e51714 Helium, ses_d51e512ae Neon). Lane s727 opened on lane-s723 for #727."
-    },
-    {
-      "at": "2026-12-25T17:03:01Z",
-      "text": "#722 CI failed in the Linux smoke: a build older than the latest release shows the update notice in Settings; the smoke now dismisses it (in lane mcp). #723 r1 judged and fixed (Haiku and Helium died on the usage limit until 20:20 UTC). #727 written, tested and committed in lane s727 (notes, close-727, check-2.92.0). Lanes restacked on main 2.87.0: mcp 73e847502, trava fabd6b676, s720 2ad70bf7c, s723 b3de672ed, s727 9bc36b8e3."
-    },
-    {
-      "at": "2026-12-25T18:19:48Z",
-      "text": "CI green: trava fabd6b676 (51818797277), s720 2ad70bf7c (51822981246). mcp 73e847502 failed one flaky test (lock folder listing) and is being rerun (51818808688). #727 r1 Opus fixed, lane amended; round 2 asked to Opus. Check files 2.88.0 to 2.90.0 filled."
-    },
-    {
-      "at": "2026-12-25T18:34:44Z",
-      "text": "s723 and s727 failed CI only on two unused imports (analyze infos): fixed, restacked and rerun (/tmp/opencode/redo-q4.out). #727 round 2 done (one race fixed). #726 written, tested and committed in lane s726 (notes 2.93.0, close-726, check). Background: mcp rerun then landing of 2.88.0 to 2.90.0 and cwpublish."
-    },
-    {
-      "at": "2026-12-25T18:43:44Z",
-      "text": "#726 r1 Opus and Sonnet judged and fixed (Neon pending), lane amended. #728 written, tested and committed in lane s728 (notes 2.94.0, close-728, check), r1 being dispatched."
-    },
-    {
-      "at": "2026-12-25T18:53:23Z",
-      "text": "v2.88.0, v2.89.0, v2.90.0 cut and #722 #656 #648 closed (#720: confirm in /tmp/opencode/land-2.90.0.log); cwpublish still running. #726 (b3da9b2dc) and #728 (2d8bf23ec) reviewed, fixed, committed, awaiting CI. #730 code and package tests committed in lane s730; widget test, notes, review left (~/cw/plans/730-desenho.md). Reviewers share a usage limit that resets at 20:20 UTC."
-    },
-    {
-      "at": "2026-12-25T18:55:12Z",
-      "text": "#730 complete in lane s730 with widget test (50 green), notes 2.95.0, close-730, check-2.95.0 and review payload; review by Opus and Sonnet dispatched, Neon and Haiku too."
-    },
-    {
-      "at": "2026-12-25T18:55:27Z",
-      "text": "#730 r1 running: Opus ses_d5171526bffeLu8s8XIXaaxc5g, Sonnet ses_d51714e95ffeN7ORbnZIXQZSjS, Neon ses_d51714a4bffeBV6kOZ0mIVE8vw. Lane s725 opened on lane-s730 for #725, notes in ~/cw/plans/725-desenho.md, nothing written yet."
-    },
-    {
-      "at": "2026-12-25T18:55:48Z",
-      "text": "#725: MCP control requests recorded with the real CLI (mcp_status, mcp_toggle, mcp_reconnect all work on a live process), details in ~/cw/plans/725-desenho.md. No code yet in lane s725."
-    },
-    {
-      "at": "2026-12-25T18:56:02Z",
-      "text": "#730 Sonnet judged: 3 findings accepted, to apply in lane s730 (~/cw/reviews/s730/r1.md). #725: manage port read (setConnected fits mcp_toggle), no code yet."
-    },
-    {
-      "at": "2026-12-25T18:56:38Z",
-      "text": "#730 Opus and Sonnet judged; all code fixes applied uncommitted in lane s730; tests left are listed in ~/cw/reviews/s730/r1.md. Neon pending."
-    },
-    {
-      "at": "2026-12-25T18:59:32Z",
-      "text": "#730 lane s730 bcb84a1ff: r1 Opus and Sonnet fixed with all tests; Neon and CI left. #725 design final in ~/cw/plans/725-desenho.md: reuse the project's MCP page through ServerManage, one promptless claude process per open page, mcp_toggle persists per project; capabilities mcp.kept and mcp.changes. No code yet."
-    },
-    {
-      "at": "2026-12-25T19:06:41Z",
-      "text": "#730 round 1 closed (Neon too), lane s730 6ad1bedf1. #725 written, proven with the real CLI, committed in lane s725, stacked on s730; notes, close-725, check-2.96.0 and payload ready; r1 being dispatched."
-    },
-    {
-      "at": "2026-12-25T19:07:21Z",
-      "text": "#725 lane s725 1deddd364, all manage tests green; r1 running: Opus ses_d516664a4ffesHsK6mN3ICiVOu, Sonnet ses_d51666029ffe7HggbRDaZSY980, Neon ses_d51665c0bffer0HPUN1kEWY08c. Lane s724 opened on lane-s725 for #724 (undo that cuts the conversation, ADR-073 amendment)."
-    },
-    {
-      "at": "2026-12-25T19:07:59Z",
-      "text": "CI of s723 green (run 51829931097); landing v2.91.0 in background, log /tmp/opencode/land-2.91.0.log. #724: CLI flags --resume-session-at and --resume-drops-turn recorded and designed (~/cw/plans/724-desenho.md), no code yet in lane s724."
-    },
-    {
-      "at": "2026-12-25T19:11:00Z",
-      "text": "v2.91.0 released, #723 and #657 closed. s727 CI green (51829931165), landing v2.92.0 (log /tmp/opencode/land-2.92.0.log). #725 Opus and Sonnet fixes committed in lane s725 084d38326; Neon pending. CI of s726 s728 s730 s725 queued, output /tmp/opencode/redo-q5.out. #724 fully designed (~/cw/plans/724-desenho.md), lane s724 reset to lane-s725, code not started."
-    },
-    {
-      "at": "2026-12-25T19:32:17Z",
-      "text": "v2.92.0 released, #727 closed. #725 r1 closed (Opus, Sonnet, Neon), lane s725 32a0dfe3a. #724 written, proven end to end with the real CLI (haiku), committed in lane s724; notes, close-724, check-2.97.0, payload ready; r1 dispatched to Opus, Sonnet, Neon (Haiku and Helium after 20:20 UTC)."
-    },
-    {
-      "at": "2026-12-25T19:42:06Z",
-      "text": "#724 r1: Opus and Sonnet fixed with tests, committed in lane s724 (notes in ~/cw/reviews/s724/r1.md); Neon ses_d514f6768ffe1NDtqpT43QGQ2K pending; round 2 Opus to dispatch. #729 designed (~/cw/plans/729-desenho.md), lane s729 empty on lane-s724."
-    },
-    {
-      "at": "2026-12-25T19:49:55Z",
-      "text": "CI of s726 and s728 failed only in the Linux smoke, a race in the script (update notice looked for once); fixed in lane s726, all lanes restacked on main v2.92.0: s726 7cb01c179, s728 74f4c6abb, s730 fd0c01b3f, s725 0cdd5b5b4, s724 693a3dd20. New queue output /tmp/opencode/redo-q6.out. #724 r1 all fixed, including the message order bug after a restart found by Neon."
-    },
-    {
-      "at": "2026-12-25T19:53:31Z",
-      "text": "#724 round 2 (Opus) fixed and committed in lane s724; CI left. #729 code and package tests committed in lane s729; left: catalog and attention tests, BEHAVIOR, v2-plan 6.14 and §17, notes v2.98.0, review."
-    },
-    {
-      "at": "2026-12-25T19:58:05Z",
-      "text": "#729 complete in lane s729 (tests green, docs, notes 2.98.0, close-729, check-2.98.0, payload); r1 dispatched to Opus, Sonnet, Neon, and Haiku if its limit is back. Next #646 (ADR-074 amendment first) in lane s646 on lane-s729."
-    },
-    {
-      "at": "2026-12-25T19:58:25Z",
-      "text": "#729 r1 running: Opus ses_d5137cd54ffeWsk9nei7jEJYnu, Sonnet ses_d5137c915ffeZfAw3pCPFKJLKb, Neon ses_d5137c4caffejEmh61WwKO7x7m; lane s729 28ddc7094. #646: lane s646 opened on lane-s729, plan in ~/cw/plans/646-desenho.md, nothing run yet; agy 1.6.4 on mercury, server inactive."
-    },
-    {
-      "at": "2026-12-25T19:58:42Z",
-      "text": "#646 first probe ran on mercury with agy 1.6.4: start, model list and stop work; StartCascade needs the right source enum. Results in ~/cw/plans/646-desenho.md and 646-gravacao.txt; script /tmp/opencode/perm/agy_probe.py."
-    },
-    {
-      "at": "2026-12-25T19:58:54Z",
-      "text": "#646 probe 2: StartCascade (source CORTEX_TRAJECTORY_SOURCE_CLI) and DeleteCascadeTrajectory work on agy 1.6.4; the server started by the probe was stopped. Next: message, stream, permission, cancel (~/cw/plans/646-desenho.md)."
-    },
-    {
-      "at": "2026-12-25T19:59:00Z",
-      "text": "#646: next probe step (message and stream) described in ~/cw/plans/646-desenho.md; the probe's server is stopped."
-    },
-    {
-      "at": "2026-12-25T19:59:37Z",
-      "text": "#729 Sonnet judged: 6 findings accepted, none applied yet (~/cw/reviews/s729/r1.md); Opus and Neon pending. #646 probe 3: message accepted and stream works, but the run ended in 10 ms without a proven answer; next print the full frame to find the error (~/cw/plans/646-desenho.md)."
-    },
-    {
-      "at": "2026-12-25T19:59:56Z",
-      "text": "#729: Sonnet findings 1 and 5 committed in lane s729; 2, 3, 4, 6 left (~/cw/reviews/s729/r1.md)."
-    },
-    {
-      "at": "2026-12-25T20:03:55Z",
-      "text": "#729: all Sonnet and Opus r1 findings applied and committed in lane s729, tests green; Opus round 2 sent (same session). Next: #646 message probe."
-    },
-    {
-      "at": "2026-12-25T20:13:44Z",
-      "text": "#729: Opus r2 and Neon findings applied, committed in s729; CI queued after s724 (/tmp/opencode/q7.out). #646 probes 5-7 done: message, stream, permission, cancel, reconnect work on agy server; presets refused; ACP+server on one conversation loses messages; restart kills turns. v2.90.0 and v2.87.0 Releases failed to publish (superseded by later ones); report it."
-    },
-    {
-      "at": "2026-12-25T20:15:31Z",
-      "text": "#646 done in lane s646 (docs + probe script, no release): NO-GO for agy server, ADR-074 amended; close text ~/cw/plans/close-646.md. Push it to main after 2.98.0 lands, then close the Issue. The slow picker was already fixed by #647."
-    },
-    {
-      "at": "2026-12-25T20:15:53Z",
-      "text": "~/cw/bin/cwchain runs in background: lands s726..s729 (2.93.0 to 2.98.0) in order, each only after CI is green on its exact commit, stops at the first failure; log /tmp/opencode/chain.out."
-    },
-    {
-      "at": "2026-12-25T21:31:30Z",
-      "text": "v2.93.0 to v2.97.0 landed, issues closed. #729's CI failed because a test did not know the new script (claude_sources_support, claude_history_test); fixed, restacked on main (e9f8aa02f), CI and cwchain running in background (/tmp/opencode/q8.out)."
-    },
-    {
-      "at": "2026-12-25T22:31:35Z",
-      "text": "v2.98.0 published (#729); #646 closed, record on main f1e16e1bd; owner's checkout pulled, edits intact; check/* deleted. 17 of 19 issues closed."
-    },
-    {
-      "at": "2026-12-26T03:02:04Z",
-      "text": "Owner answered: #714 = Roboto Flex for conversation text (code font not said; JetBrains Mono recommended). #705 (Dec 26): not decided, wants SVGs with the colours applied, and maybe a renewed classic palette. CORRECTION: without Material You today's fallback scheme is the blue seed 0xFF3A6EA5 (tonalSpot), Jade only colours the leaf icon."
-    },
-    {
-      "at": "2026-12-26T03:02:56Z",
-      "text": "#714 was ALREADY decided in the Issue's comments (24/12), which had not been read: text Roboto Flex variable with optical size (opsz), code Monaspace Neon NF; font choice in Appearance; confirm licences, measure sizes. Always read Issue comments. #705 SVGs ready in ~/cw/plans/705 (gen.py)."
-    },
-    {
-      "at": "2026-12-26T03:11:47Z",
-      "text": "#705 owner 26/12: renewed classic approved; other CodeWalk colours renewed the same way; add themes imitating Claude and ChatGPT/Codex (colours sampled from the owner's screenshots). Design in ~/cw/plans/705-desenho.md. #714 being implemented by senior ses_d4fb297e0ffeGxSy5G6aq2Pkmd in lane s714."
-    },
-    {
-      "at": "2026-12-26T03:38:14Z",
-      "text": "#714 implemented (lane s714 44b21b7db); senior amending so Web loads fonts after the first frame. #705 palettes being implemented in lane s705 (stacked). Notes v2.99.0 and close-714 written. Owner has not answered the default question (a new installs only, recommended; b everyone)."
-    },
-    {
-      "at": "2026-12-26T04:22:06Z",
-      "text": "#705 owner answered (a): renewed Classic is the start theme of NEW installs only (replaces GitHub, Material You off); existing installs keep what they have. Sent to senior ses_d4f925656ffeyOP7uhjdSYUa38 (lane s705). Show the real-app PNGs (~/cw/plans/705/real) to the owner before the release."
-    },
-    {
-      "at": "2026-12-26T04:33:53Z",
-      "text": "#714: Web loads fonts after the first frame; Neon Bold dropped (unused); committed in lane s714; round 1 (five reviewers) sent, payload ~/cw/reviews/s714/payload-claude.md. s705 must be restacked on it."
-    },
-    {
-      "at": "2026-12-26T04:35:07Z",
-      "text": "#705 real-app sheets shown to the owner (build/705 in the checkout, ignored by git; delete after the release). #714 r1: Sonnet approved; Opus, Haiku, Helium, Neon pending. Proposed next: #644, #642; #643 waits for the owner's phone check."
-    },
-    {
-      "at": "2026-12-26T04:45:53Z",
-      "text": "Owner 26/12: 'criei novas issues, vai ficando de olho e implementando' = standing order to watch new Issues and implement them with the same process. None newer than #731 on GitHub at 04:45 UTC. Automation aut_2b0ab59970012QtX4GZkL8oQ6R checks every 10 min (only insign/verseles) and wakes this session."
-    },
-    {
-      "at": "2026-12-26T04:48:01Z",
-      "text": "#705 done in lane s705 647b8e4b6 (tests ok, 4 appearance goldens to regenerate in the Goldens workflow on check/705); round 1 sent to five reviewers (~/cw/reviews/s705). Notes 2.100.0, close-705, check-2.100.0 written. Must be restacked on s714 when that one is final."
-    },
-    {
-      "at": "2026-12-26T04:56:05Z",
-      "text": "Queue: #732 (owner, 26/12: audio links in messages become an inline player, local paths and URLs; update the agent instructions). Design in ~/cw/plans/732-desenho.md; starts in lane s732 after s714 is final (same Markdown files). Order: #714 v2.99.0, #705 v2.100.0, #732 v2.101.0, then #644 and #642."
-    },
-    {
-      "at": "2026-12-26T05:25:19Z",
-      "text": "#714 final 916fc90ec in lane s714: CI + cwchain in background (/tmp/opencode/q9.out). #705 round 1 fixes applied, checks running (senior ses_d4f925656ffeyOP7uhjdSYUa38). #732 being implemented by a senior in lane s732 (on lane-s714). Flaky seen: claude_live_app_test undo #724 group under load."
-    },
-    {
-      "at": "2026-12-26T05:35:15Z",
-      "text": "#705 round 1 closed, rebased on s714; Goldens workflow running on branch goldens-705 (delete it after), artifact to /tmp/opencode/g705, comparison printed by the background shell. Then commit the changed PNGs into the single commit, CI on check/705, and land 2.100.0 only after the owner's 'pode publicar'."
-    },
-    {
-      "at": "2026-12-26T05:37:58Z",
-      "text": "#705 goldens committed in lane s705; CI queued on check/705 (/tmp/opencode/q10.out). Landing 2.100.0 waits for BOTH: s714 landed and the owner's 'pode publicar'."
-    },
-    {
-      "at": "2026-12-26T05:47:17Z",
-      "text": "Owner 26/12: 'use todos os helpers disponíveis nas próximas' = from #732 on, reviews use the FULL helper pool through the reviewer skill (helper_batch.py run --all, YAML contract, metrics, dissent with frontier helpers), replacing the fixed five. #714 and #705 keep their finished reviews. 45-minute helper limit of the project's AGENTS.md: --timeout 2690."
-    },
-    {
-      "at": "2026-12-26T06:01:33Z",
-      "text": "Owner reported (26/12): Read aloud with NVIDIA NIM lists neither models nor voices (#706 delivered voices untested with a real key and models only for dictation). Issue created; queue it right after #732, before #644/#642. Asked the owner what the app shows when tapping Voice."
-    },
-    {
-      "at": "2026-12-26T06:14:46Z",
-      "text": "#705 CI green on d73fd1f66 (run 51904020629); restacked cb83bb403 (only the #724 test wait changed): land 2.100.0 with cwland after 2.99.0 AND the owner's ok. #714 CI again after fixing the flaky undo test (8a00cce38, /tmp/opencode/q9.out, cwchain). #732 committed 99b61d435 in lane s732 on s705; review round 1 with ALL helpers: job key codewalk-732-audio-links-20261226T061445Z-e60e, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-732-audio-links, dir /home/ubuntu/cw/s732, payload /tmp/opencode/rev732/payload.md, metrics /tmp/opencode/rev732/metrics.json. #733 (NVIDIA NIM read aloud) starts in lane s733 on s732."
-    },
-    {
-      "at": "2026-12-26T06:29:43Z",
-      "text": "#733 committed 5b79e830b in lane s733 (on s732); review round 1 with ALL helpers: job key codewalk-733-nvidia-voices-20261226T062941Z-8509, WORK ITEM codewalk-733-nvidia-voices, dir /home/ubuntu/cw/s733, payload and metrics in /tmp/opencode/rev733. Version 2.102.0, notes/close/check written. Needs the owner's real key test."
-    },
-    {
-      "at": "2026-12-26T06:31:01Z",
-      "text": "OWNER 26/12 (standing): everything is already authorized; flow straight, release after release, without asking for approval to publish. Ask only for real product decisions, and never hold a release for them when a recommended default exists. #705 lands right after 2.99.0 automatically (/tmp/opencode/land705.out)."
-    },
-    {
-      "at": "2026-12-26T06:33:11Z",
-      "text": "#732 r1 judged: 14 accepted (A-N), 2 rejected, in ~/cw/reviews/s732/r1.md; reports in /tmp/opencode/helper-out/<job key>. Senior ses_d4f3066d9ffeOV4PqidEg894hQ fixing in lane s732; round 2 with the same job key after it (security + concurrency). Then restack s733."
-    },
-    {
-      "at": "2026-12-26T06:41:09Z",
-      "text": "#733 r1 judged: 8 accepted (A-H, ~/cw/reviews/s733/r1.md); Neon and Helium failed the handshake, start them in round 2. Senior ses_d4f02ff4bffeZ2k58n7KmuQRRB fixing in lane s733 as a second commit."
-    },
-    {
-      "at": "2026-12-26T06:51:01Z",
-      "text": "OWNER 26/12 (standing): whenever a release needs README changes for users' success or for what agents know about CodeWalk, update it in the same unit, without asking: README.md and docs/agent-instructions.md (the text users give their agents). Replaces the 'ask first' of AGENTS.md for that file. Checklist line added."
-    },
-    {
-      "at": "2026-12-26T06:51:54Z",
-      "text": "OWNER clarified 26/12: the standing rule is mainly about docs/agent-instructions.md (rules for agents): in every release ask 'what should an agent now write or do differently?' and update it in the same unit; README and the rest stay current too. TODO in a docs commit after 2.100.0 lands: agent rules: a .md file opens formatted, with the same diagrams, math, SVG and pictures (#689); README: themes (Claude, Codex) and the new fonts under 'Made for your device'."
-    },
-    {
-      "at": "2026-12-26T06:52:27Z",
-      "text": "v2.99.0 cut, #714 closed. The environment's GITHUB_TOKEN expired (401): prefix gh with 'unset GITHUB_TOKEN;' so it uses the login saved in ~/.config/gh (insign, admin); the cw* scripts do it already. Landing 2.100.0 now (/tmp/opencode/land-2.100.0.log)."
-    },
-    {
-      "at": "2026-12-26T06:55:32Z",
-      "text": "v2.100.0 cut, #705 and #714 closed. The agent rules (.md opens formatted) and the README line (themes, fonts) go into lane s732 after its senior ends, because it edits the neighbouring lines. cwpublish runs in background for the installers."
-    },
-    {
-      "at": "2026-12-26T06:56:08Z",
-      "text": "#734 (owner 26/12: let SVG blocks use stroke-dasharray safely) started in lane s734 on main v2.100.0, version 2.103.0; also check whether agent rules should mention dashes. Queue: #732 2.101.0, #733 2.102.0, #734 2.103.0, #644, #642."
-    },
-    {
-      "at": "2026-12-26T07:03:51Z",
-      "text": "#733 fixes committed eea2fa793; review round 2 running with all 7 helpers (manifest /tmp/opencode/rev733/m2.json, same job key). Do not restack s733 until it ends."
-    },
-    {
-      "at": "2026-12-26T07:07:12Z",
-      "text": "OWNER 26/12 07:07 UTC, going to sleep: 14 single-use HB (every 30 min up to 420 min), junior subagents on opencode-go/beam-contributor#max, to wake this session after quota errors (another system swaps accounts in about 1 minute). On each HB: check what is stuck (failed subagents, helper waves, CI, landings), resume it, continue the queue. When ALL work is done, interrupt the remaining HB sessions. Supersedes 'never recreate the heartbeats'."
-    },
-    {
-      "at": "2026-12-26T07:07:57Z",
-      "text": "14 HB running, sessions listed in ~/cw/plans/hb.txt (script /tmp/opencode/hb.sh). Running now: #732 fixes (senior ses_d4f3066d9ffeOV4PqidEg894hQ, lane s732), #733 review round 2 (7 helpers, /tmp/opencode/rev733/m2.json), #734 implementation (senior ses_d4edd40b3ffekD7q2pjRH13543, lane s734), cwpublish for v2.100.0, issue watcher automation aut_2b0ab59970012QtX4GZkL8oQ6R."
-    },
-    {
-      "at": "2026-12-26T07:08:04Z",
-      "text": "OWNER 26/12: if neo goes down, use coolify ('cool') for gates and tests. Today neo is not used (hung); final gate = GitHub CI on check/<issue>, local tests on mercury, coolify when mercury is overloaded or CI is unavailable (tests only, in ~/cw/gate, never its production services)."
-    },
-    {
-      "at": "2026-12-26T07:08:18Z",
-      "text": "neo answers SSH again (07:08 UTC 26/12), so the owner's order is: neo first for gates and tests, coolify (~/cw/gate, 4 cores, Flutter 3.50.1, tests only) if neo is down. Before using neo check load and that ~/flutter is 3.50.1; work in a temporary clone outside ~/MEGA, delete after. GitHub CI on check/<issue> stays the final gate for a release."
-    },
-    {
-      "at": "2026-12-26T07:11:35Z",
-      "text": "#734 committed b792de5e2 in lane s734; review round 1 with all helpers running: key in /tmp/opencode/rev734/key, WORK ITEM codewalk-734-svg-dashes. Notes 2.103.0, close-734, check-2.103.0 written."
-    },
-    {
-      "at": "2026-12-26T07:11:51Z",
-      "text": "#644 + #642 started together by a senior in lane s644 on main v2.100.0 (version 2.104.0); tests on neo first. #734 review round 1 with all helpers still running (/tmp/opencode/rev734)."
-    },
-    {
-      "at": "2026-12-26T07:12:28Z",
-      "text": "#644+#642: senior ses_d4ecefadaffe62jcYELIoHVfuA in lane s644. HB sessions in ~/cw/plans/hb.txt. All lanes and reviews run in background; wait for their notifications."
-    },
-    {
-      "at": "2026-12-26T07:13:57Z",
-      "text": "#733 round 2 delivered by all 7 helpers (002.md for five, 001.md for Neon and Helium, in /tmp/opencode/helper-out/<key of rev733>); judge into ~/cw/reviews/s733/r1.md, reviewer-metrics record round 2 (rereview), fix, no round 3 unless critical, restack, CI, cwchain 2.102.0."
-    },
-    {
-      "at": "2026-12-26T07:14:18Z",
-      "text": "#733 r2 judged: I-M accepted (~/cw/reviews/s733/r1.md), no round 3. Senior ses_d4f02ff4bffeZ2k58n7KmuQRRB applies them in lane s733; then restack on s732 (or main), CI, cwchain s733:2.102.0:733."
-    },
-    {
-      "at": "2026-12-26T07:15:11Z",
-      "text": "OWNER on the HB: only Opus (this session, the seniors, helperCC-*) runs out of quota; a system swaps between two accounts in about 1 minute. When BOTH are exhausted everything on Opus stops until quota returns; the HBs run on Beam (free, unlimited), so they still fire and wake this session. On every HB: resume, by the same sessionID, each senior or helper that died of quota, then continue the queue. Never move the HBs to Opus."
-    },
-    {
-      "at": "2026-12-26T07:15:55Z",
-      "text": "Watcher: owner opened #736 (and maybe #735: check it too). Full text saved in ~/cw/plans/736-issue.md and 735-issue.md; queue after #644/#642, same process, all helpers in the review."
-    },
-    {
-      "at": "2026-12-26T07:16:03Z",
-      "text": "#735 is closed by the owner (nothing to do). #736 (inline video player, local and online) queued after #732 lands, because it reuses its code; design in ~/cw/plans/736-desenho.md, version 2.105.0."
-    },
-    {
-      "at": "2026-12-26T07:24:06Z",
-      "text": "v2.99.0 installers published. v2.100.0 Release FAILED only in build-android (run 51912060204): find the cause in its log (v2.93.0 failed the same way), rerun with 'gh run rerun 51912060204 --failed' if transient, fix if real, then cwpublish."
-    },
-    {
-      "at": "2026-12-26T07:24:15Z",
-      "text": "v2.100.0 build-android failed on a transient Maven 429; rerun started (run 51912060204), cwpublish in background. If 429 repeats, consider an Issue: Gradle cache or retry in release.yml."
-    },
-    {
-      "at": "2026-12-26T07:24:22Z",
-      "text": "OWNER 26/12: Flutter/Dart CPU peaks on mercury are not acceptable. No test suite, analyze, build or make v2-architecture here: run them on neo (temporary clone outside ~/MEGA), else cool (~/cw/gate, tests only), else GitHub CI. Only edits, format and git stay on mercury. Tell every senior in its prompt; told the #732 and #733 seniors now. cwland still runs analyze here once per landing: move it to neo."
-    },
-    {
-      "at": "2026-12-26T07:25:35Z",
-      "text": "Owner paused Syncthing on mercury (CPU). Work does not use it: neo/cool get code by git bundle over SSH. Never restart it; remind the owner in the final report that ~/MEGA here is not syncing until re-enabled."
-    },
-    {
-      "at": "2026-12-26T07:26:29Z",
-      "text": "#733 FINAL 41f8abc3a in lane s733 (I-M fixed, neo green). Left: restack on s732 final (or main), CI, cwchain s733:2.102.0:733. #732 fixes 4c00bd62d, neo gate running; then docs, round 2."
-    },
-    {
-      "at": "2026-12-26T07:27:01Z",
-      "text": "ORDER SWAPPED: #733 now goes first as v2.101.0 (lane s733 rebased on main v2.100.0 without #732, one commit), #732 becomes v2.102.0; plan files (notes, check, close) renamed accordingly. cwland's analyzer moved to neo with coolify as fallback (backup /tmp/opencode/cwland.bak). Next: cwqueue 1 s733:733, then cwchain s733:2.101.0:733."
-    },
-    {
-      "at": "2026-12-26T07:28:23Z",
-      "text": "#733 at 841e60aac in lane s733: CI then automatic landing of v2.101.0 running in background (/tmp/opencode/q101.out, /tmp/opencode/land-2.101.0.log). Do not touch lane s733."
-    },
-    {
-      "at": "2026-12-26T07:29:44Z",
-      "text": "#734 r1 judged: A-I accepted (3 critical), J rejected (~/cw/reviews/s734/r1.md). Senior ses_d4edd40b3ffekD7q2pjRH13543 fixes in lane s734 as a second commit, tests on neo; then round 2 with all 7 (Neon and Helium start)."
-    },
-    {
-      "at": "2026-12-26T07:42:02Z",
-      "text": "#732 lane s732 rebased on main: 4dd01e707 feature + 57138d5e8 fixes and docs (.md rule, README themes). Review round 2 with all 7 running (/tmp/opencode/rev732/m2.json). HB 30 came fine at 07:37. Then judge, squash, rebase on main after v2.101.0, CI, cwchain s732:2.102.0:732."
-    },
-    {
-      "at": "2026-12-26T07:46:39Z",
-      "text": "#734 fixes committed 460501f6f (neo green); review round 2 with all 7 running (/tmp/opencode/rev734/m2.json). Notes 2.103.0/close-734 must also say: too large drawings (nested copies) show as code; project icons use the same protection."
-    },
-    {
-      "at": "2026-12-26T07:57:57Z",
-      "text": "#732 r2 judged: O-V accepted, M4A rejected again (~/cw/reviews/s732/r1.md). Senior ses_d4f3066d9ffeOV4PqidEg894hQ fixes in lane s732 as a THIRD commit. Then short round 3 (playback ordering is concurrency) in parallel with CI of the squashed commit."
-    },
-    {
-      "at": "2026-12-26T08:05:34Z",
-      "text": "#734 r2 judged: K-Q accepted (~/cw/reviews/s734/r1.md). Senior ses_d4edd40b3ffekD7q2pjRH13543 fixes as a THIRD commit in lane s734; round 3 afterwards, because K is critical."
-    },
-    {
-      "at": "2026-12-26T08:10:40Z",
-      "text": "#732 third commit 3157a4a26; final review round 3 running (/tmp/opencode/rev732/m3.json), neo suites running. After both: squash to one commit, rebase on main (v2.101.0), cwqueue, cwchain s732:2.102.0:732. HB 60 fine at 08:07. ChatGPT quota (Sol, Astra) ran out 08:00; Neon/Helium shim failures in 3 waves: tell the owner."
-    },
-    {
-      "at": "2026-12-26T08:21:11Z",
-      "text": "v2.101.0 cut, #733 closed (cwpublish follows in its chain). #732 r3 judged: W-AA accepted, no more rounds; senior ses_d4f3066d9ffeOV4PqidEg894hQ fixes, squashes to ONE commit and rebases on origin/main; then cwqueue 1 s732:732 and cwchain s732:2.102.0:732."
-    },
-    {
-      "at": "2026-12-26T08:22:36Z",
-      "text": "#732 FINAL 0704acbea on main v2.101.0: CI + automatic landing of v2.102.0 running in background (/tmp/opencode/q102.out). If the neo validation of the senior finds a problem: touch /tmp/opencode/hold-102 to stop the landing. #736 (video player) may start on lane-s732 now, design ~/cw/plans/736-desenho.md. #644/#642 committed in s644, package suite finishing on neo."
-    },
-    {
-      "at": "2026-12-26T08:22:45Z",
-      "text": "#736 started in lane s736 on the final #732 commit 0704acbea, version 2.105.0 (senior chooses the package by criteria: size, licence, platforms)."
-    },
-    {
-      "at": "2026-12-26T08:26:17Z",
-      "text": "#644 e08cd62ec + #642 2cdf647de done in lane s644; review with all helpers running, key in /tmp/opencode/rev644/key, WORK ITEM codewalk-644-642-turn-ports. Two commits: for cwstack use a rebase, not HEAD~1 replay. Notes 2.104.0, close-644, close-642, check-2.104.0 written; may land before #734 (swap versions then). #736 senior ses_d4e8dd112ffewZn2g2g4QFOKws in lane s736."
-    },
-    {
-      "at": "2026-12-26T08:34:57Z",
-      "text": "URGENT, OWNER 26/12 ~08:35: a Cloudflare user API token was auto-revoked after GitHub Secret Scanning found it exposed (GITHUB_TOKEN also died today, maybe the same leak). Owner asks: find in which release it leaked and what else leaked. READ-ONLY, never print secret values. Scanner /tmp/opencode/leakscan.py runs on neo over all public repos, plus issues and release bodies. Do not rotate or delete anything without the owner. If the leak is in .task-memory or code, hold further releases/pushes that would add to it."
-    },
-    {
-      "at": "2026-12-26T08:37:33Z",
-      "text": "LEAK FOUND: comment 8086972217 on issue #735, 2026-12-26 06:50 UTC by insign (an agent closing the issue): 'gh ... comment' with a body in double quotes containing backticks around `set` ran the shell builtin and published the whole environment: BRAVE, CLOUDFLARE_API_KEY (global, STILL VALID at 08:40), CLOUDFLARE_API_TOKEN (revoked), CONTEXT7, GITHUB_TOKEN (revoked), OLLAMA_CLOUD, VULTR (401), Cloudflare email/account, DATABASE_URL and POSTGRES_CONNECTION_STRING (36 chars), SSH addresses. Not in a release. Owner deleted the comment and asked to look for others: scans running (git history of public repos on neo sh_2b17d28d10014OqWUX8NAO0bSk; issue/PR/release texts of all repos sh_2b17ddd4c001Rad0Zo17vUZcaS). Owner has had warnings for days: look for an older one. Owner must rotate the rest. /tmp/opencode/hold-102 holds the v2.102.0 landing until codewalk's history is known clean. ALSO: #644/#642 review r1 delivered (Haiku, Opus, Sonnet; 4 failed): judge. HB 90 fine at 08:37."
-    },
-    {
-      "at": "2026-12-26T08:39:19Z",
-      "text": "#644/#642 review closed (3 approve, no round 2); lane s644 (2 commits) stacked on lane-s732, now v2.103.0; #734 becomes v2.104.0. CI s644 queued after s732. Landing order: s732 2.102.0 (held by /tmp/opencode/hold-102 until the git history scan of codewalk is clean; then run cwchain s732:2.102.0:732 's644:2.103.0:644 642'), after neo validation green 0704acbea. Only the git scan of public repos remains for the leak (sh_2b17d28d10014OqWUX8NAO0bSk); texts: only the #735 comment."
-    },
-    {
-      "at": "2026-12-26T08:49:29Z",
-      "text": "Leak scan finished: 46 public repos' full git history has none of the owner's current keys; the hits are test fixtures and two public OAuth app credentials (Gemini CLI, Antigravity) in the v1 line. Only leak: the #735 comment (deleted by the owner). hold-102 removed: v2.102.0 lands by itself after CI (/tmp/opencode/q102.out). Then cwchain 's644:2.103.0:644 642' after its CI (/tmp/opencode/q103.out). Recommend to the owner: rule in gh-helper: bodies only via --body-file from a quoted heredoc, never backticks inside double quotes. Pending owner: rotate keys; the web deploy secret in GitHub Actions if it was the same Cloudflare token."
-    },
-    {
-      "at": "2026-12-26T08:55:29Z",
-      "text": "#734 third commit bea388a28 (neo green); last review round 3 running (/tmp/opencode/rev734/m3.json). Then squash 3 commits, rebase on lane-s644, CI, cwchain s734:2.104.0:734. Update notes 2.104.0 and close-734 (too large drawings show as code; project icons protected)."
-    },
-    {
-      "at": "2026-12-26T09:02:24Z",
-      "text": "#732 CI failed only in a timing test of harness_claude (20.04 s vs 20 s, flaky): failed job rerun (run 51921235674) and cwchain s732:2.102.0:732 waits for it in background. The bound was relaxed to 30 s in lane s644 (#642, amended). CI of s644 running (/tmp/opencode/q103.out); then cwchain 's644:2.103.0:644 642' after 2.102.0."
-    },
-    {
-      "at": "2026-12-26T09:03:14Z",
-      "text": "#736 committed 924b12bd3 in lane s736 (video_player + video_player_win; Linux opens the device player). Review with all helpers running: key /tmp/opencode/rev736/key, WORK ITEM codewalk-736-video-player. Notes 2.105.0, close-736, check-2.105.0 written. BEFORE tagging 2.105.0: release dry run (gh workflow run release.yml -f dry_run_version=2.105.0) because Windows/macOS builds are unverified (NuGet WIL)."
-    },
-    {
-      "at": "2026-12-26T09:10:31Z",
-      "text": "#734 r3 judged: R, S accepted, no more rounds. Senior ses_d4edd40b3ffekD7q2pjRH13543 fixes, squashes to ONE commit rebased on lane-s644 (56415e058); then cwqueue 1 s734:734 and cwchain s734:2.104.0:734 after 2.103.0."
-    },
-    {
-      "at": "2026-12-26T09:19:21Z",
-      "text": "#734 FINAL 1398e67d0 on lane-s644: CI then automatic landing of v2.104.0 after the v2.103.0 tag, in background (/tmp/opencode/q104.out). Next: judge #736 review, rebase s736 on s734, release dry run, CI, 2.105.0."
-    },
-    {
-      "at": "2026-12-26T09:20:20Z",
-      "text": "#736 r1 judged: A-P accepted (~/cw/reviews/s736/r1.md). Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes as a second commit in lane s736; round 2 with all afterwards."
-    },
-    {
-      "at": "2026-12-26T10:17:23Z",
-      "text": "v2.102.0, v2.103.0, v2.104.0 cut; #732 #644 #642 closed (#734 in the same chain). #736 fixes fa1fdc984 on acaaa1b6c in lane s736; review round 2 running (/tmp/opencode/rev736/m2.json); release dry run of the lane next."
-    },
-    {
-      "at": "2026-12-26T10:17:50Z",
-      "text": "Release dry run of #736: run 51933543399 on temporary branch dry-736 (delete it afterwards). A background shell waits for it. After r2 is judged and fixed: squash, rebase on main, CI, cwchain s736:2.105.0:736."
-    },
-    {
-      "at": "2026-12-26T10:18:03Z",
-      "text": "Dry runs are refused outside main (release_plan.py, by design; not bypassed); branch dry-736 deleted. Path for #736: r2 judged and fixed, squash, rebase, CI green on check/736, push the commit to main WITHOUT a tag, gh workflow run release.yml --ref main -f dry_run_version=2.105.0, and only when it is green cwchain/cwland s736 2.105.0 (it adds the notes and tags)."
-    },
-    {
-      "at": "2026-12-26T10:18:27Z",
-      "text": "Owner alerted again to rotate the exposed credentials. NOTE: .task-memory is published with every release: never write there which credential is still usable, nor any account detail."
-    },
-    {
-      "at": "2026-12-26T10:33:04Z",
-      "text": "#736 r2 judged: Q-Y accepted (~/cw/reviews/s736/r1.md). Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes as a third commit; then round 3 (last) with all 7."
-    },
-    {
-      "at": "2026-12-26T10:56:29Z",
-      "text": "#736 third commit 8a9a6ef24; last review round 3 running (/tmp/opencode/rev736/m3.json), neo full validation running. v2.104.0 installers wait for a macOS runner (cwpublish watching). check/* branches of landed lanes deleted."
-    },
-    {
-      "at": "2026-12-26T12:07:46Z",
-      "text": "Opus quota ended about 11:00 and was back 12:07 (HB 240, 270, 300 consumed). neo validation of 8a9a6ef24 was green (5,260). #736 r3 judged: Z-EE accepted, no more rounds. Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes, squashes to ONE commit on origin/main; then CI, push to main without tag, release dry run, cwland 2.105.0."
-    },
-    {
-      "at": "2026-12-26T12:14:40Z",
-      "text": "#736 FINAL b27af53a1 on v2.104.0: CI on check/736 running (/tmp/opencode/q105.out), neo validation running. When both green: ff push to main without tag, dry run, then cwland s736 2.105.0."
-    },
-    {
-      "at": "2026-12-26T12:58:01Z",
-      "text": "#736 b27af53a1 CI green (run 51946209432), fast-forwarded to main WITHOUT a tag; release dry run started (/tmp/opencode/dry105). When green: fill check-2.105.0 (PENDENTE?, RUN) and cwland s736 2.105.0 ~/cw/plans/v2.105.0-notes.md 736, then cwpublish."
-    },
-    {
-      "at": "2026-12-26T13:07:50Z",
-      "text": "Dry run 51950970165: macOS failed because video_player_avfoundation 2.12.6 needs a newer Swift than Xcode 16.4; fix committed in lane s736 (DEVELOPER_DIR Xcode 26.3 in release.yml). Wait for Android and Windows of that run, push the fix to main, second dry run, then cwland 2.105.0. main is untagged and has #736."
-    },
-    {
-      "at": "2026-12-26T13:08:16Z",
-      "text": "Fix 6b219083a on main; second dry run 51952123005 pending (after the first ends); a background shell lands 2.105.0 by itself when it is green."
+      "at": "2026-12-26T21:17:47Z",
+      "text": "Play dry run 52007787795 green with the production signer. Release dry run 52007785477: only macOS cancelled for lack of a runner; a background shell reruns it and lands v2.106.0 by itself when green. Senior on #738: ses_d4bd87167ffe0gp9CPKa1oTq7E, notes /tmp/opencode/s738-notes.md."
     }
   ],
-  "generation": 137,
-  "next_action": "On any wake-up: resume what failed for quota (same sessionID). #732: when its senior ends, add the .md rule to docs/agent-instructions.md and the themes/fonts line to README, round 2 with all helpers (continue, key /tmp/opencode/rev732/key), restack on main, CI (cwqueue), cwchain s732:2.101.0:732. #733: judge round 2, restack on s732, CI, cwchain 2.102.0. #734: review with all helpers (new job), CI, 2.103.0. Then #644, #642, new Issues. Notes, close and check files are in ~/cw/plans. At the end interrupt the HBs and report.",
+  "generation": 20,
+  "next_action": "CI on check/737 running (/tmp/opencode/q106.out); then main untagged, two dry runs, fill GATE_PENDENTE? in check-2.106.0.md, cwland play106 2.106.0 ~/cw/plans/v2.106.0-notes.md 737",
   "pending_operation": null,
-  "queued_followups": [],
+  "queued_followups": [
+    {
+      "at": "2026-12-26T20:41:49Z",
+      "request": "Cria uma issue pra gente fazer em seguida, permitir arrastar arquivos e imagens para o composer no desktop/tablet/dex"
+    },
+    {
+      "at": "2026-12-26T20:42:05Z",
+      "request": "Cria uma issue pra gente fazer em seguida, permitir colaer arquivos e imagens no composer no desktop/tablet/dex"
+    }
+  ],
   "request": {
-    "bytes": 81,
-    "path": "requests/tm_20261225T151340Z_f20c0859.txt",
-    "sha256": "5e53c7842e444efe5abc2d4b9e74d138f715baa9154b938eb0fb0266161358bf"
+    "bytes": 292,
+    "path": "requests/tm_20261226T191411Z_43beb327.txt",
+    "sha256": "cf751f3931b58079004ea4868c9402d67e892154642248a93bf8cc94dc3aaf85"
   },
   "risks": [],
   "schema": 1,
-  "started_at": "2026-12-25T15:13:40Z",
+  "started_at": "2026-12-26T19:14:11Z",
   "status": "in_progress",
-  "task_id": "tm_20261225T151340Z_f20c0859",
-  "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-26T13:08:16Z",
+  "task_id": "tm_20261226T191411Z_43beb327",
+  "title": "Versão da Play Store sem o atualizador próprio",
+  "updated_at": "2026-12-26T21:17:47Z",
   "validations": []
 }
