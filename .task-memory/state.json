@@ -670,9 +670,53 @@
     {
       "at": "2026-12-26T09:20:20Z",
       "text": "#736 r1 judged: A-P accepted (~/cw/reviews/s736/r1.md). Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes as a second commit in lane s736; round 2 with all afterwards."
+    },
+    {
+      "at": "2026-12-26T10:17:23Z",
+      "text": "v2.102.0, v2.103.0, v2.104.0 cut; #732 #644 #642 closed (#734 in the same chain). #736 fixes fa1fdc984 on acaaa1b6c in lane s736; review round 2 running (/tmp/opencode/rev736/m2.json); release dry run of the lane next."
+    },
+    {
+      "at": "2026-12-26T10:17:50Z",
+      "text": "Release dry run of #736: run 51933543399 on temporary branch dry-736 (delete it afterwards). A background shell waits for it. After r2 is judged and fixed: squash, rebase on main, CI, cwchain s736:2.105.0:736."
+    },
+    {
+      "at": "2026-12-26T10:18:03Z",
+      "text": "Dry runs are refused outside main (release_plan.py, by design; not bypassed); branch dry-736 deleted. Path for #736: r2 judged and fixed, squash, rebase, CI green on check/736, push the commit to main WITHOUT a tag, gh workflow run release.yml --ref main -f dry_run_version=2.105.0, and only when it is green cwchain/cwland s736 2.105.0 (it adds the notes and tags)."
+    },
+    {
+      "at": "2026-12-26T10:18:27Z",
+      "text": "Owner alerted again to rotate the exposed credentials. NOTE: .task-memory is published with every release: never write there which credential is still usable, nor any account detail."
+    },
+    {
+      "at": "2026-12-26T10:33:04Z",
+      "text": "#736 r2 judged: Q-Y accepted (~/cw/reviews/s736/r1.md). Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes as a third commit; then round 3 (last) with all 7."
+    },
+    {
+      "at": "2026-12-26T10:56:29Z",
+      "text": "#736 third commit 8a9a6ef24; last review round 3 running (/tmp/opencode/rev736/m3.json), neo full validation running. v2.104.0 installers wait for a macOS runner (cwpublish watching). check/* branches of landed lanes deleted."
+    },
+    {
+      "at": "2026-12-26T12:07:46Z",
+      "text": "Opus quota ended about 11:00 and was back 12:07 (HB 240, 270, 300 consumed). neo validation of 8a9a6ef24 was green (5,260). #736 r3 judged: Z-EE accepted, no more rounds. Senior ses_d4e8dd112ffewZn2g2g4QFOKws fixes, squashes to ONE commit on origin/main; then CI, push to main without tag, release dry run, cwland 2.105.0."
+    },
+    {
+      "at": "2026-12-26T12:14:40Z",
+      "text": "#736 FINAL b27af53a1 on v2.104.0: CI on check/736 running (/tmp/opencode/q105.out), neo validation running. When both green: ff push to main without tag, dry run, then cwland s736 2.105.0."
+    },
+    {
+      "at": "2026-12-26T12:58:01Z",
+      "text": "#736 b27af53a1 CI green (run 51946209432), fast-forwarded to main WITHOUT a tag; release dry run started (/tmp/opencode/dry105). When green: fill check-2.105.0 (PENDENTE?, RUN) and cwland s736 2.105.0 ~/cw/plans/v2.105.0-notes.md 736, then cwpublish."
+    },
+    {
+      "at": "2026-12-26T13:07:50Z",
+      "text": "Dry run 51950970165: macOS failed because video_player_avfoundation 2.12.6 needs a newer Swift than Xcode 16.4; fix committed in lane s736 (DEVELOPER_DIR Xcode 26.3 in release.yml). Wait for Android and Windows of that run, push the fix to main, second dry run, then cwland 2.105.0. main is untagged and has #736."
+    },
+    {
+      "at": "2026-12-26T13:08:16Z",
+      "text": "Fix 6b219083a on main; second dry run 51952123005 pending (after the first ends); a background shell lands 2.105.0 by itself when it is green."
     }
   ],
-  "generation": 126,
+  "generation": 137,
   "next_action": "On any wake-up: resume what failed for quota (same sessionID). #732: when its senior ends, add the .md rule to docs/agent-instructions.md and the themes/fonts line to README, round 2 with all helpers (continue, key /tmp/opencode/rev732/key), restack on main, CI (cwqueue), cwchain s732:2.101.0:732. #733: judge round 2, restack on s732, CI, cwchain 2.102.0. #734: review with all helpers (new job), CI, 2.103.0. Then #644, #642, new Issues. Notes, close and check files are in ~/cw/plans. At the end interrupt the HBs and report.",
   "pending_operation": null,
   "queued_followups": [],
@@ -687,6 +731,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-26T09:20:20Z",
+  "updated_at": "2026-12-26T13:08:16Z",
   "validations": []
 }
