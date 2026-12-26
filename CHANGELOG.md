@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.105.0 - 2026-12-26
+
+> 📣 Videos now play inside the conversation, from your project or from the web.
+
+### Conversations
+
+- **Video player:** when your agent links a video on its own line, CodeWalk shows a player for it, with full screen. It also plays the videos your agent generates and the ones you open in Files.
+- **Nothing downloads until you press Play**, up to 100 MB, and large videos ask first on mobile data. MP4, M4V, MOV and WebM work (no WebM on macOS).
+- **On Linux**, Play video opens your device's player.
+- **Tell your agent:** the instructions for agents now cover video. Update yours in Settings > About > Teach your agent about CodeWalk.
+
 ## v2.104.0 - 2026-12-26
 
 > 📣 SVG drawings in a conversation can now use dashed lines.
