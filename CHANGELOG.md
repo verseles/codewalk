@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.102.0 - 2026-12-26
+
+> 📣 Audio links in a conversation are now players: tap Play and listen without leaving the chat.
+
+### Conversations
+
+- **Audio player:** when your agent links an audio file on its own line, from your project or from the web, CodeWalk shows a player for it. A link inside a sentence opens the player when you tap it.
+- **Nothing downloads until you press Play**, up to 20 MB. MP3, M4A, WAV, OGG, Opus, FLAC and AAC work. In the browser version, links stay links.
+- **Tell your agent:** the instructions for agents now cover audio. Update yours in Settings > About > Teach your agent about CodeWalk.
+
 ## v2.101.0 - 2026-12-26
 
 > 📣 Read aloud with NVIDIA: pick the model and the voice, and see why when something fails.
