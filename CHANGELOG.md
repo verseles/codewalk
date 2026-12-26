@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.103.0 - 2026-12-26
+
+> 📣 With Codex and Claude Code, you can send right away when you come back to a conversation.
+
+### Conversations
+
+- **Codex and Claude Code:** Send is no longer refused for a moment when you return to a conversation.
+- **Codex:** Redo is no longer shown, since Codex can't undo and redo a turn from CodeWalk.
+
 ## v2.102.0 - 2026-12-26
 
 > 📣 Audio links in a conversation are now players: tap Play and listen without leaving the chat.
