@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
 import 'package:codewalk/features/sessions/composer_attachments_controller.dart';
+import 'package:codewalk/features/sessions/composer_attach_button.dart';
 import 'package:codewalk/features/sessions/composer_drop_zone.dart';
+import 'package:codewalk/features/sessions/composer_extras_panel.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/features/sessions/session_composer.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
@@ -12,6 +16,7 @@ import 'package:codewalk/platform/sessions/attachment_staging_store.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
+import 'package:codewalk/platform/storage/attachment_blob_store_io.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
@@ -43,6 +48,26 @@ final _here = find.byKey(const ValueKey('composer-drop-here'));
 final _bubble = find.byKey(const ValueKey('composer-bubble'));
 final _liveInput = find.byKey(const ValueKey('live-composer-input'));
 final _l10n = lookupV2Localizations(const Locale('en'));
+
+/// A system picker that answers when told to.
+final class _SlowPicker implements AttachmentPickerPort {
+  final answer = Completer<List<PickedAttachmentFile>>();
+  @override
+  Future<List<PickedAttachmentFile>> pick(
+    AttachmentPickCategory category, {
+    required int maxBytes,
+  }) => answer.future;
+}
+
+/// Payloads that are read when told to.
+final class _SlowStore extends OutboxStore {
+  Completer<void>? reading;
+  @override
+  Future<String?> read(String key) async {
+    await reading?.future;
+    return super.read(key);
+  }
+}
 
 final class _Shell implements SessionShellRunPort {
   @override
@@ -161,6 +186,87 @@ void main() {
       expect(_names(attachments), ['own']);
       expect(await staging.load('a'), isEmpty);
       await slow.close();
+    });
+
+    group('on a small disk', () {
+      late Directory folder;
+      late FileAttachmentBlobStore disk;
+      setUp(() {
+        folder = Directory.systemTemp.createTempSync('cw-drop-disk');
+        disk = FileAttachmentBlobStore(
+          directory: () async => folder,
+          maxBytes: 20,
+        );
+        attachments.dispose();
+        attachments = ComposerAttachmentsController(
+          store: AttachmentStagingStore(payloads: OutboxStore(), blobs: disk),
+        );
+      });
+      tearDown(() => folder.deleteSync(recursive: true));
+
+      Object? pins() =>
+          jsonDecode(File('${folder.path}/pins.json').readAsStringSync());
+
+      test('no file of a batch pushes out another', () async {
+        await attachments.bindScope('a');
+        // Each fits alone, and not with the next.
+        final outcome = await attachments.stagePickedFiles([
+          for (var i = 0; i < 4; i++) textFile('file $i'),
+        ], disk);
+        expect(outcome.added, 4);
+        for (final item in attachments.items) {
+          expect(await disk.readBytes(item.sha256!), isNotNull);
+        }
+        expect((pins()! as Map).keys, ['draft-attach:a'], reason: 'one holder');
+      });
+
+      test('a batch cut short holds nothing', () async {
+        await attachments.bindScope('a');
+        final slow = StreamController<List<int>>();
+        final staged = attachments.stagePickedFiles([
+          textFile('one'),
+          textFile('slow', read: () => slow.stream),
+        ], disk);
+        while (!slow.hasListener) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        expect((pins()! as Map).keys.single, startsWith('stage:'));
+        await attachments.bindScope('b');
+        slow.add([65]);
+        expect((await staged).cut, isTrue);
+        expect(pins(), isEmpty);
+        await slow.close();
+      });
+    });
+
+    test('waits for what the draft has already', () async {
+      final payloads = _SlowStore();
+      final store = AttachmentStagingStore(payloads: payloads, blobs: blobs);
+      final before = ComposerAttachmentsController(store: store);
+      await before.bindScope('a');
+      await before.stagePickedFiles([
+        for (var i = 0; i < 7; i++) textFile('saved$i'),
+      ], blobs);
+      before.dispose();
+
+      final reading = payloads.reading = Completer<void>();
+      final after = ComposerAttachmentsController(store: store);
+      addTearDown(after.dispose);
+      final bound = after.bindScope('a');
+      final staged = after.stagePickedFiles([
+        textFile('new'),
+        textFile('one too many'),
+      ], blobs);
+      final place = after.addLocation(GeoPoint(latitude: 1, longitude: 2));
+      await pumpEventQueue();
+      expect(after.items, isEmpty);
+      reading.complete();
+      await bound;
+      expect((await staged).failures, {AttachmentStageFailure.tooMany});
+      await place;
+      expect(_names(after).take(7), [for (var i = 0; i < 7; i++) 'saved$i']);
+      expect(after.items, hasLength(8));
+      expect(await store.load('a'), hasLength(8));
     });
 
     test('naming the same conversation again keeps what is coming', () async {
@@ -340,7 +446,9 @@ void main() {
       await expectRefused(tester, at);
     });
 
-    testWidgets('a passing message does not close it', (tester) async {
+    testWidgets('only what is free of a passing message takes files', (
+      tester,
+    ) async {
       await tester.pumpWidget(zone());
       showAppSnackBar(
         ScaffoldMessenger.of(tester.element(_bubble)),
@@ -354,10 +462,69 @@ void main() {
             .contains(tester.getCenter(_bubble)),
         isTrue,
       );
-      port.over(tester.getCenter(_bubble));
+      final at = tester.getCenter(_bubble);
+      port.over(at);
       await tester.pump();
-      expect(port.accepted, isTrue);
+      expect(_here, findsOneWidget);
+      expect(port.accepted, isFalse, reason: 'the message is there');
+      port.drop(at, [textFile('no')]);
+      await tester.pump();
+      expect(port.released, 1);
+      port.over(tester.getRect(_bubble).bottomCenter - const Offset(0, 3));
+      expect(port.accepted, isTrue, reason: 'the composer is there');
+      port.leave();
       await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(attachments.items, isEmpty);
+    });
+
+    testWidgets('a panel over the strip above keeps files out there', (
+      tester,
+    ) async {
+      await tester.pumpWidget(zone());
+      final at = tester.getRect(_bubble).topCenter - const Offset(0, 20);
+      port.over(at);
+      expect(port.accepted, isTrue, reason: 'only the page is there');
+      final panel = OverlayEntry(
+        builder: (_) => Positioned(
+          left: 0,
+          right: 0,
+          top: at.dy - 10,
+          height: 20,
+          child: const ColoredBox(color: Colors.red),
+        ),
+      );
+      Overlay.of(tester.element(_bubble)).insert(panel);
+      await tester.pump();
+      port.over(at);
+      expect(port.accepted, isFalse);
+      port.over(tester.getCenter(_bubble));
+      expect(port.accepted, isTrue);
+      port.leave();
+      panel
+        ..remove()
+        ..dispose();
+    });
+
+    testWidgets('what + picked for another conversation is told, not added', (
+      tester,
+    ) async {
+      final picker = _SlowPicker();
+      await tester.pumpWidget(
+        Provider<AttachmentPickerPort?>.value(value: picker, child: zone()),
+      );
+      await attachments.bindScope('a');
+      unawaited(
+        attachToComposer(
+          tester.element(_bubble),
+          attachments,
+          ComposerAttachChoice.file,
+        ),
+      );
+      await attachments.bindScope('b');
+      picker.answer.complete([textFile('late')]);
+      await _settle(tester);
+      expect(attachments.items, isEmpty);
+      expect(find.text(_l10n.composerAttachLeft), findsOneWidget);
     });
 
     testWidgets('files held still see the composer stop taking them', (

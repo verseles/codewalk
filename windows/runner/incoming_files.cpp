@@ -27,6 +27,10 @@ using Microsoft::WRL::ComPtr;
 constexpr uint64_t kMaxFileBytes = 100ull * 1024 * 1024;
 // One more than a message takes, so that Dart still says that some are over.
 constexpr UINT kMaxCopies = 9;
+// How many described files are looked at to find those, since some may fail.
+constexpr size_t kMaxLooked = 64;
+// The largest file taken as one block of memory rather than as a stream.
+constexpr uint64_t kMaxBlockBytes = 16ull * 1024 * 1024;
 constexpr ULONG kPiece = 256 * 1024;
 
 FORMATETC Format(CLIPFORMAT format, LONG index, DWORD medium) {
@@ -246,14 +250,18 @@ Copied CopyStream(IStream* stream, HANDLE file) {
 }
 
 // Writes the contents of the described file |index| to |path|. |declared| is
-// its size, or 0 when the source does not know it.
+// its size, or 0 when the source does not know it; |block| allows for a source
+// that gives no stream, only all of it in memory.
 Copied CopyContents(IDataObject* data, LONG index, uint64_t declared,
-                    const std::wstring& path) {
-  FORMATETC format =
-      Format(ContentsFormat(), index, TYMED_ISTREAM | TYMED_HGLOBAL);
+                    bool block, const std::wstring& path) {
+  FORMATETC format = Format(ContentsFormat(), index, TYMED_ISTREAM);
   STGMEDIUM medium = {};
   if (FAILED(data->GetData(&format, &medium))) {
-    return Copied::kFailed;
+    format.tymed = TYMED_HGLOBAL;
+    medium = {};
+    if (!block || FAILED(data->GetData(&format, &medium))) {
+      return Copied::kFailed;
+    }
   }
   Copied result = Copied::kFailed;
   const HANDLE file =
@@ -297,6 +305,10 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
   const bool from_link = OffersLink(data);
   const std::vector<FILEDESCRIPTORW> items = ReadDescriptors(data);
   for (size_t i = 0; i < items.size() && copies < kMaxCopies; i++) {
+    if (i == kMaxLooked) {
+      AddRefusal(refused, "unreadable");
+      break;
+    }
     const FILEDESCRIPTORW& item = items[i];
     const std::wstring name = NameOf(item);
     if (from_link && IsShortcut(name)) {
@@ -310,7 +322,6 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
       AddRefusal(refused, "folder");
       continue;
     }
-    copies++;
     const uint64_t declared =
         (item.dwFlags & FD_FILESIZE) != 0
             ? (static_cast<uint64_t>(item.nFileSizeHigh) << 32) |
@@ -323,9 +334,13 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
         folder = MakeFolder();
       }
       path = folder + L"\\" + std::to_wstring(i);
+      // A browser's picture comes as a block with no size told, but the
+      // browser holds it in memory already.
+      const bool block =
+          declared > 0 ? declared <= kMaxBlockBytes : from_link;
       result = folder.empty() ? Copied::kFailed
                               : CopyContents(data, static_cast<LONG>(i),
-                                             declared, path);
+                                             declared, block, path);
     }
     EncodableMap file{
         {EncodableValue("name"), EncodableValue(Utf8(name))}};
@@ -334,6 +349,7 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
       continue;
     }
     if (result == Copied::kDone) {
+      copies++;
       file[EncodableValue("path")] = EncodableValue(Utf8(path));
     } else {
       // Dart refuses it for its size, with the same message as any other.

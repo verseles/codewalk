@@ -221,7 +221,7 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
         // A forward dialog does not outlive its page; another tab may hold
         // one open for long.
         if (!_forwards.contains(name) &&
-            staleForwardOwner(name, age: const Duration(days: 7))) {
+            stalePassingOwner(name, age: const Duration(days: 7))) {
           pins.delete(owner);
         } else if (lists[i].dartify() case final List<Object?> list) {
           kept.addAll(list.whereType<String>());

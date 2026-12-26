@@ -31,6 +31,9 @@ class ComposerAttachmentsController extends ChangeNotifier {
   List<StagedAttachment> _items = const [];
   String? _scopeKey;
 
+  /// The saved attachments of this scope, while they are read.
+  Future<void>? _loading;
+
   /// The batches of this scope that wait or are being read, in turn.
   Future<void>? _queue;
   int _queued = 0;
@@ -39,6 +42,9 @@ class ComposerAttachmentsController extends ChangeNotifier {
   int _loadGeneration = 0;
 
   List<StagedAttachment> get items => _items;
+
+  /// The conversation these attachments are of.
+  String? get scopeKey => _scopeKey;
   bool get isEmpty => _items.isEmpty;
   bool get isNotEmpty => _items.isNotEmpty;
 
@@ -67,6 +73,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
     // What the previous scope still reads never holds this one up.
     _queued = 0;
     _queue = null;
+    _loading = null;
     if (scopeKey == null || effectiveStore == null) {
       if (_items.isNotEmpty) {
         _items = const [];
@@ -80,8 +87,12 @@ class ComposerAttachmentsController extends ChangeNotifier {
       _items = const [];
       _notify();
     }
-    final loaded = await effectiveStore.load(scopeKey);
-    if (_disposed || generation != _loadGeneration || _edited) return;
+    final loading = effectiveStore.load(scopeKey);
+    _loading = loading;
+    final loaded = await loading;
+    if (_disposed || generation != _loadGeneration) return;
+    _loading = null;
+    if (_edited) return;
     _items = loaded;
     _notify();
   }
@@ -99,10 +110,14 @@ class ComposerAttachmentsController extends ChangeNotifier {
       return (added: 0, failures: const <AttachmentStageFailure>{}, cut: true);
     }
     final generation = _loadGeneration;
+    // The store keeps only what someone holds. This holds each file from its
+    // reading until the draft, saved after the last one, holds them all.
+    final holder =
+        'stage:${DateTime.now().microsecondsSinceEpoch}:${_mintId()}';
     _queued++;
     _notify();
     Future<AttachmentStageOutcome> stage() =>
-        _stage(files, blobs, generation, storeOverride);
+        _stage(files, blobs, holder, generation, storeOverride);
     final turn = _queue?.then((_) => stage()) ?? stage();
     _queue = turn.then((_) {}, onError: (_) {});
     try {
@@ -112,12 +127,14 @@ class ComposerAttachmentsController extends ChangeNotifier {
         if (--_queued == 0) _queue = null;
         _notify();
       }
+      await blobs.unpin(holder).catchError((_) {});
     }
   }
 
   Future<AttachmentStageOutcome> _stage(
     FutureOr<List<PickedAttachmentFile>> coming,
     AttachmentBlobRepository blobs,
+    String holder,
     int generation,
     AttachmentStagingStore? storeOverride,
   ) async {
@@ -125,6 +142,8 @@ class ComposerAttachmentsController extends ChangeNotifier {
     final failures = <AttachmentStageFailure>{};
     final added = <StagedAttachment>[];
     final files = await coming;
+    // What the draft has already takes its places, and is saved with these.
+    await _loading;
     for (final file in files) {
       if (left()) break;
       if (_items.length + added.length >= maxComposerAttachments) {
@@ -152,6 +171,10 @@ class ComposerAttachmentsController extends ChangeNotifier {
           ),
           maxBytes: maxAttachmentFileBytes,
         );
+        await blobs.pin(holder, [
+          for (final item in added) ?item.sha256,
+          stored.sha256,
+        ]);
         final safeName = sanitizeAttachmentFilename(file.name);
         final mime = sniffAttachmentMime(
           stored.head,
@@ -206,7 +229,9 @@ class ComposerAttachmentsController extends ChangeNotifier {
     GeoPoint point, {
     AttachmentStagingStore? storeOverride,
   }) async {
-    if (_disposed) return null;
+    final generation = _loadGeneration;
+    await _loading;
+    if (_disposed || generation != _loadGeneration) return null;
     if (_items.length >= maxComposerAttachments) {
       return AttachmentStageFailure.tooMany;
     }

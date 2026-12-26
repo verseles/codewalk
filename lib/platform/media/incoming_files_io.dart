@@ -19,8 +19,10 @@ IncomingFilesPort? createIncomingFilesPort() =>
 /// held, once it is known) and answer `accept`, `read` (Android) and
 /// `release`. What a drop holds (permissions, streams, copies and their
 /// folder) is the runner's, which lets it go at `release` and nowhere else:
-/// each drop gets one, also when its files never come. A desktop file comes as a path of this computer, which stays
-/// here: only its name and bytes go on.
+/// each drop gets one, also when its files never come.
+///
+/// A desktop file comes as a path of this computer, which stays here: only its
+/// name and bytes go on.
 final class ChannelIncomingFiles extends IncomingFilesBase {
   static const _channel = MethodChannel(
     'com.verseles.codewalk/v2-incoming-files',
@@ -36,6 +38,10 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
   /// single slow file sooner, and tell of the others.
   static const _filesWithin = Duration(minutes: 2);
   static const _pieceWithin = Duration(minutes: 1);
+
+  /// How long a desktop path may take to say what it is, as on a network drive
+  /// that is gone.
+  static const _lookWithin = Duration(seconds: 20);
 
   final _coming = <int, Completer<IncomingBatch>>{};
   bool _started = false;
@@ -70,9 +76,7 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
     switch (call.method) {
       case 'over':
         final map = data as Map;
-        tell(
-          IncomingDragOver(_position(map), mayBeText: map['text'] == true),
-        );
+        tell(IncomingDragOver(_position(map), mayBeText: map['text'] == true));
       case 'left':
         tell(const IncomingDragLeft());
       case 'dropped':
@@ -112,51 +116,61 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
         IncomingRefusal.values.asNameMap()[reason] ??
             IncomingRefusal.unreadable,
     };
-    final files = <PickedAttachmentFile>[];
-    for (final (index, entry)
-        in ((data['files'] as List?) ?? const []).cast<Map>().indexed) {
-      final path = entry['path'] as String?;
-      final name = entry['name'] as String?;
-      if (path == null) {
-        files.add(
-          PickedAttachmentFile(
-            name: name ?? '',
-            byteSize: entry['size'] as int?,
-            mimeHint: entry['mime'] as String?,
-            openRead: () => _pieces(id, index),
-          ),
-        );
-        continue;
-      }
-      try {
-        // A device or a pipe has no end, so only a regular file is opened.
-        // Not in one go: it may be on a slow network drive.
-        // ignore: avoid_slow_async_io
-        switch (await FileSystemEntity.type(path)) {
-          case FileSystemEntityType.file:
-            files.add(
-              PickedAttachmentFile(
-                name: name ?? _nameOf(path),
-                byteSize: await File(path).length(),
-                openRead: File(path).openRead,
-              ),
-            );
-          case FileSystemEntityType.directory:
-            refused.add(IncomingRefusal.folder);
-          case FileSystemEntityType.notFound:
-            refused.add(IncomingRefusal.unreadable);
-          default:
-            refused.add(IncomingRefusal.notAFile);
-        }
-      } on FileSystemException {
-        refused.add(IncomingRefusal.unreadable);
-      }
-    }
+    // Each on its own, so that one that never answers keeps out no other.
+    final looked = await Future.wait([
+      for (final (index, entry)
+          in ((data['files'] as List?) ?? const []).cast<Map>().indexed)
+        _look(id, index, entry).timeout(
+          _lookWithin,
+          onTimeout: () => (null, IncomingRefusal.unreadable),
+        ),
+    ]);
     return IncomingBatch(
-      files: files,
-      refused: refused,
+      files: [for (final (file, _) in looked) ?file],
+      refused: {...refused, for (final (_, refusal) in looked) ?refusal},
       release: () async => _ask('release', id),
     );
+  }
+
+  /// The file [entry] tells of, or why it is none.
+  Future<(PickedAttachmentFile?, IncomingRefusal?)> _look(
+    int id,
+    int index,
+    Map<Object?, Object?> entry,
+  ) async {
+    final path = entry['path'] as String?;
+    final name = entry['name'] as String?;
+    if (path == null) {
+      return (
+        PickedAttachmentFile(
+          name: name ?? '',
+          byteSize: entry['size'] as int?,
+          mimeHint: entry['mime'] as String?,
+          openRead: () => _pieces(id, index),
+        ),
+        null,
+      );
+    }
+    try {
+      // A device or a pipe has no end, so only a regular file is opened.
+      // Not in one go: it may be on a slow network drive.
+      // ignore: avoid_slow_async_io
+      return switch (await FileSystemEntity.type(path)) {
+        FileSystemEntityType.file => (
+          PickedAttachmentFile(
+            name: name ?? _nameOf(path),
+            byteSize: await File(path).length(),
+            openRead: File(path).openRead,
+          ),
+          null,
+        ),
+        FileSystemEntityType.directory => (null, IncomingRefusal.folder),
+        FileSystemEntityType.notFound => (null, IncomingRefusal.unreadable),
+        _ => (null, IncomingRefusal.notAFile),
+      };
+    } on FileSystemException {
+      return (null, IncomingRefusal.unreadable);
+    }
   }
 
   Stream<List<int>> _pieces(int id, int index) async* {

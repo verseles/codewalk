@@ -84,7 +84,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
         _position = null;
       case IncomingDropped(:final position):
         _position = null;
-        if (_open && _target.contains(position)) {
+        if (_open && _takes(position)) {
           final batch = event.take();
           if (batch != null) {
             unawaited(stageIncoming(context, widget.attachments, batch));
@@ -97,7 +97,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
   void _judge() {
     final position = _position;
     final open = position != null && _open;
-    _over.value = open && _target.contains(position);
+    _over.value = open && _takes(position);
     _port?.accept(this, _over.value);
     final shown = open && !_mayBeText;
     if (shown != _portal.isShowing) shown ? _portal.show() : _portal.hide();
@@ -109,8 +109,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
   }
 
   /// Whether files would go in: they are taken, can be kept, and the composer
-  /// is there to be touched. A hidden page or a dialog leaves no part of it;
-  /// a passing message covers only some.
+  /// is there to be touched. A hidden page or a dialog leaves no part of it.
   bool get _open {
     if (!widget.accepts || context.read<AttachmentBlobRepository?>() == null) {
       return false;
@@ -126,14 +125,49 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
       inside.topCenter,
       inside.bottomCenter,
     ].any((point) {
-      final result = HitTestResult();
-      WidgetsBinding.instance.hitTestInView(
-        result,
-        box.localToGlobal(point),
-        view,
-      );
-      return result.path.any((entry) => identical(entry.target, box));
+      return _under(box.localToGlobal(point), view).contains(box);
     });
+  }
+
+  /// Whether files let go at [position] go in: it is on the target, and what
+  /// is there is the composer, or the page behind the target's strip above it.
+  /// A panel or a message on top keeps its own place.
+  bool _takes(Offset position) {
+    final box = _box;
+    if (box == null || !_target.contains(position)) return false;
+    final under = _under(position, View.of(context).viewId);
+    return under.contains(box) ||
+        under.isEmpty ||
+        !_paintsOver(under.first, box);
+  }
+
+  static List<RenderObject> _under(Offset position, int view) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, position, view);
+    return [
+      for (final entry in result.path)
+        if (entry.target case final RenderObject target) target,
+    ];
+  }
+
+  /// Whether [other] comes after [box] where their ancestors part, as what is
+  /// drawn on top does.
+  static bool _paintsOver(RenderObject other, RenderObject box) {
+    List<RenderObject> line(RenderObject object) => [
+      for (RenderObject? at = object; at != null; at = at.parent) at,
+    ].reversed.toList();
+    final a = line(other);
+    final b = line(box);
+    var i = 0;
+    while (i < a.length && i < b.length && identical(a[i], b[i])) {
+      i++;
+    }
+    if (i == 0 || i == a.length || i == b.length) return false;
+    RenderObject? last;
+    a[i - 1].visitChildren((child) {
+      if (identical(child, a[i]) || identical(child, b[i])) last = child;
+    });
+    return identical(last, a[i]);
   }
 
   Rect get _target {

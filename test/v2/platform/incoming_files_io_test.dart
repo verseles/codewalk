@@ -10,6 +10,15 @@ import 'package:flutter_test/flutter_test.dart';
 const _name = 'com.verseles.codewalk/v2-incoming-files';
 const _codec = StandardMethodCodec();
 
+/// A file of one byte that answers at once.
+final class _File extends Fake implements File {
+  _File(this.path);
+  @override
+  final String path;
+  @override
+  Future<int> length() async => 1;
+}
+
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -161,9 +170,41 @@ void main() {
   test('a drag that may be of words is told as such', () async {
     await told('over', {'x': 1.0, 'y': 2.0, 'text': true});
     await told('over', {'x': 1.0, 'y': 2.0});
-    expect([
-      for (final event in events) (event as IncomingDragOver).mayBeText,
-    ], [true, false]);
+    expect(
+      [for (final event in events) (event as IncomingDragOver).mayBeText],
+      [true, false],
+    );
+  });
+
+  testWidgets('a path that never answers loses no other', (tester) async {
+    IncomingBatch? batch;
+    IOOverrides.runZoned(
+      () => unawaited(
+        port
+            .batchOf({
+              'id': 3,
+              'files': [
+                {'path': '/x/first'},
+                {'path': '/gone/stuck'},
+                {'path': '/x/last'},
+              ],
+              'refused': ['folder'],
+            })
+            .then((value) => batch = value),
+      ),
+      fseGetType: (path, _) => path.contains('stuck')
+          ? Completer<FileSystemEntityType>().future
+          : Future.value(FileSystemEntityType.file),
+      createFile: _File.new,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(batch, isNull);
+    await tester.pump(const Duration(seconds: 20));
+    expect(batch?.files.map((file) => file.name), ['first', 'last']);
+    expect(batch?.refused, {
+      IncomingRefusal.folder,
+      IncomingRefusal.unreadable,
+    });
   });
 
   test('files that come for no drop are released at once', () async {
@@ -189,11 +230,9 @@ void main() {
     unawaited(batches.single.then((value) => batch = value));
     await tester.pump(const Duration(minutes: 3));
     expect(batch?.refused, {IncomingRefusal.unreadable});
-    expect(
-      calls('release').map((call) => call.arguments),
-      [5],
-      reason: 'what the runner holds goes at the limit',
-    );
+    expect(calls('release').map((call) => call.arguments), [
+      5,
+    ], reason: 'what the runner holds goes at the limit');
     await told('files', {'id': 5, 'files': <Object>[]});
     await tester.pump();
     expect(calls('release').map((call) => call.arguments), [5, 5]);
@@ -279,20 +318,20 @@ void main() {
 
     int count(String source, Pattern text) => text.allMatches(source).length;
 
-    test('Android lets go in one place, after the work under way', () {
+    test('Android lets go in one place, each thing once unused', () {
       final settle = part(kotlin, 'private fun settle(', '\n    }\n');
       expect(
         settle,
         stringContainsInOrder([
-          'if (!batch.released || batch.working > 0) return',
-          'items.forEach(::close)',
-          'batch.permission?.release()',
+          'item.reading || stream == null || !(item.ended || batch.released)',
+          'item.stream = null',
+          'close(stream)',
+          'if (batch.released && batch.working == 0) '
+              'batch.permission?.release()',
         ]),
       );
       expect(count(kotlin, 'permission?.release()'), 1);
-      expect(count(kotlin, 'stream?.close()'), 1);
-      // Every piece of work is counted, and settled at its end.
-      expect(count(kotlin, 'executor.execute'), 2, reason: 'work and settle');
+      expect(count(kotlin, 'close(stream)'), 1);
       expect(
         part(kotlin, 'private fun <T> work(', '\n    }\n'),
         stringContainsInOrder([
@@ -304,39 +343,69 @@ void main() {
           'settle(batch)',
         ]),
       );
+      expect(
+        part(kotlin, 'private fun release(', '\n    }\n'),
+        stringContainsInOrder([
+          'batch.released = true',
+          'endLooks(batch)',
+          'settle(batch)',
+        ]),
+      );
     });
 
-    test('Android looks at the release before each step', () {
+    test('Android reads a file with one hand at a time', () {
       expect(
-        part(kotlin, 'private fun look(', '\n    }\n'),
+        part(kotlin, 'private fun read(', '\n    }\n'),
         stringContainsInOrder([
-          'if (batch.released) return null',
-          'getType(uri)',
-          'if (batch.released) return null',
-          'describe(context, uri)',
+          'item.reading || item.ended',
+          'item.reading = true',
+          'work(batch',
+          'item.reading = false',
+          'item.ended = piece == null || piece.isEmpty()',
         ]),
       );
       expect(
-        part(kotlin, 'private fun piece(context', '\n        }\n'),
+        part(kotlin, 'private fun piece(context', '\n    }\n'),
         stringContainsInOrder([
-          'synchronized(item)',
           'if (batch.released) return null',
           'openInputStream',
           'batch.released) null else piece(stream)',
         ]),
       );
-      expect(kotlin, contains('if (told || batch.released) return@Runnable'));
-      expect(kotlin, contains('close(item: Item) = synchronized(item)'));
     });
 
-    test('one slow file keeps out no other', () {
+    test('Android asks about few files at once, and stops asking', () {
       final hand = part(kotlin, 'private fun hand(', '\n    }\n');
-      expect(hand, contains('postDelayed(tell, DESCRIBED_WITHIN_MS)'));
-      expect(hand, contains('uris.forEachIndexed { index, uri ->\n'));
-      expect(hand, contains('work(batch, { look(context, batch, uri) })'));
-      expect(hand, contains('it?.refusal ?: "unreadable"'));
+      expect(
+        hand,
+        stringContainsInOrder([
+          'endLooks(batch)',
+          'it?.refusal ?: "unreadable"',
+          'if (next == uris.size || batch.looks.isCanceled) return',
+          'work(batch, { look(context, batch.looks, uris[index]) })',
+          'if (--missing == 0) tell.run() else lookAtNext()',
+          'postDelayed(tell, DESCRIBED_WITHIN_MS)',
+          'repeat(LOOKS_AT_ONCE) { lookAtNext() }',
+        ]),
+      );
+      expect(
+        part(kotlin, 'private fun endLooks(', '\n    }\n'),
+        allOf(contains('removeCallbacks(it)'), contains('looks.cancel()')),
+      );
+      expect(
+        part(kotlin, 'private fun look(', '\n    }\n'),
+        stringContainsInOrder([
+          'if (looks.isCanceled) return null',
+          'getType(uri)',
+          'if (looks.isCanceled) return null',
+          'describe(context, looks, uri)',
+        ]),
+      );
+      expect(
+        part(kotlin, 'contentResolver.query(', ')?.use'),
+        contains('looks,'),
+      );
       expect(kotlin, contains('DESCRIBED_WITHIN_MS = 90_000L'));
-      expect(swift, contains('writtenWithin: TimeInterval = 90'));
     });
 
     test('Android takes words for words', () {
@@ -347,6 +416,9 @@ void main() {
       );
       expect(kotlin, contains('startsWith("text/")'));
       expect(kotlin, contains('("text" to mayBeText)'));
+      // A list of addresses, or no type at all, may well be of files.
+      expect(kotlin, contains('types.mimeTypeCount > 0 &&'));
+      expect(kotlin, contains('!= ClipDescription.MIMETYPE_TEXT_URILIST'));
     });
 
     test('Linux is not called once it is gone', () {
@@ -373,7 +445,11 @@ void main() {
       // closed meanwhile, at once.
       expect(count(windows, ' MakeFolder()'), 2, reason: 'and its one use');
       expect(
-        part(windows, 'EncodableMap files = ReadFiles(data, &folder);', '\n  }'),
+        part(
+          windows,
+          'EncodableMap files = ReadFiles(data, &folder);',
+          '\n  }',
+        ),
         stringContainsInOrder([
           'if (owner_ == nullptr) {',
           'DeleteFolder(folder);',
@@ -405,7 +481,33 @@ void main() {
         ]),
       );
       expect(count(windows, 'GetBlock(data, '), 2);
-      expect(count(windows, '->GetData('), 2, reason: 'GetBlock and contents');
+    });
+
+    test('Windows asks for a stream, and for a block only if small', () {
+      expect(
+        part(windows, 'Copied CopyContents(', '\n}\n'),
+        stringContainsInOrder([
+          'Format(ContentsFormat(), index, TYMED_ISTREAM)',
+          'format.tymed = TYMED_HGLOBAL',
+          'if (!block || FAILED(',
+        ]),
+      );
+      expect(
+        windows,
+        contains('declared > 0 ? declared <= kMaxBlockBytes : from_link'),
+      );
+    });
+
+    test('Windows counts only the copies it made', () {
+      final read = part(windows, 'std::wstring ReadDescribed(', '\n}\n');
+      expect(count(read, 'copies++'), 1);
+      expect(
+        read,
+        stringContainsInOrder([
+          'if (i == kMaxLooked) {\n      AddRefusal(refused, "unreadable")',
+          'if (result == Copied::kDone) {\n      copies++;',
+        ]),
+      );
     });
 
     test("Windows takes a browser's picture, not its link", () {
@@ -427,13 +529,13 @@ void main() {
       for (final (text, times) in [
         ('stopAccessingSecurityScopedResource()', 1),
         ('removeItem(at: folder)', 1),
-        ('removeItem(atPath: ', 1),
+        (r'removeItem(atPath: $0)', 1),
       ]) {
         expect(count(swift, text), times, reason: text);
         expect(letGo, contains(text));
       }
       expect(count(swift, 'startAccessingSecurityScopedResource'), 1);
-      expect(letGo, contains('whole || batch.missing <= 0'));
+      expect(letGo, contains('whole || !batch.writing'));
       expect(
         part(swift, 'private func close() {', '\n  }\n'),
         stringContainsInOrder([
@@ -448,7 +550,7 @@ void main() {
       expect(
         part(swift, 'static func written(', '\n  }\n'),
         stringContainsInOrder([
-          'batch.missing -= 1',
+          'writer.answers += 1',
           'else if batch.told',
           'removeItem(at: url)',
           'if batch.released { letGo(batch) }',
@@ -456,14 +558,47 @@ void main() {
       );
     });
 
-    test('macOS counts the promised files once they were asked for', () {
+    test('macOS remembers a drop until its folder is gone', () {
+      expect(count(swift, 'batches[id] = nil'), 1);
+      expect(swift, isNot(contains('removeValue(')));
       expect(
-        part(swift, 'private func receive(', '\n  }\n'),
+        swift,
+        contains(
+          'if batch.released && batch.folder == nil { batches[id] = nil }',
+        ),
+      );
+    });
+
+    test('macOS waits for each app on its own, to one fixed limit', () {
+      final receive = part(swift, 'private func receive(', '\n  }\n');
+      expect(count(swift, 'Timer.scheduledTimer('), 1);
+      expect(
+        receive,
         stringContainsInOrder([
-          'receivePromisedFiles(',
-          'batch.missing = receivers.reduce(0)',
-          r'$1.fileNames.isEmpty ? $1.fileTypes.count : $1.fileNames.count',
-          'within: IncomingFilesView.writtenWithin',
+          'if !batch.writing { self?.finish(id, batch) }',
+          'self?.forget(id, batch)',
+          'Timer.scheduledTimer(',
+          'IncomingFilesView.writtenWithin',
+        ]),
+      );
+      expect(swift, contains('writtenWithin: TimeInterval = 90'));
+      expect(
+        part(swift, 'var missing: Int {', '\n    }\n'),
+        stringContainsInOrder([
+          'receiver.fileNames.count',
+          'if names == 0 && failed { return 0 }',
+          'answers',
+        ]),
+      );
+    });
+
+    test('macOS takes files and promises of one drop', () {
+      expect(
+        part(swift, 'private func read(', '\n  }\n'),
+        stringContainsInOrder([
+          'promising.count != receivers.count',
+          'availableType(from: [.fileURL]) == nil',
+          'receive(receivers, id: id, batch)',
         ]),
       );
     });
@@ -471,6 +606,7 @@ void main() {
     test('macOS puts nothing over Flutter', () {
       expect(swift, contains('view.addSubview(controller.view)'));
       expect(swift, isNot(contains('controller.view.addSubview')));
+      expect(swift, contains('self.initialFirstResponder = shown.subviews'));
     });
   });
 }

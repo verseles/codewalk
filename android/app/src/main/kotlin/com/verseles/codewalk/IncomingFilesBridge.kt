@@ -1,9 +1,11 @@
 package com.verseles.codewalk
 
 import android.app.Activity
+import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -22,9 +24,9 @@ import java.util.concurrent.Executors
  * which is until Dart releases them. Dart never sees a URI.
  *
  * A [Batch] owns all a drop holds: the permission and each file's stream. It
- * lives on the main thread, which counts the work it has under way; what it
- * holds is let go of in [settle] alone, once it is released and that work,
- * which still uses it, has ended.
+ * lives on the main thread, which knows the work it has under way. What it
+ * holds is let go of in [settle] alone: a stream once nothing reads it and its
+ * file has ended or the drop is released, the permission once no work is left.
  */
 object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListener {
     const val CHANNEL_NAME = "com.verseles.codewalk/v2-incoming-files"
@@ -36,9 +38,13 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
      */
     private const val DESCRIBED_WITHIN_MS = 90_000L
 
+    /** How many of a drop's files are asked about at once. */
+    private const val LOOKS_AT_ONCE = 8
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // One provider that never answers must not hold up the others.
+    // One provider that never answers must not hold up the others. Few threads
+    // are used: a drop looks at LOOKS_AT_ONCE files, and Dart reads one.
     private val executor = Executors.newCachedThreadPool()
 
     private var activity: Activity? = null
@@ -51,9 +57,11 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     /** The drag's types are all of text, which files may have too. */
     private var mayBeText = false
 
-    /** A dropped file; its lock is held to open, read or close the stream. */
+    /** A dropped file; only the one read under way touches its stream. */
     private class Item(val uri: Uri) {
         var stream: InputStream? = null
+        var reading = false
+        var ended = false
     }
 
     /** What one URI turned out to be: a file, or why it is none. */
@@ -64,6 +72,10 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         @Volatile var released = false
         var items = emptyList<Item>()
         var working = 0
+
+        /** Ends the looks, at the release or once Dart was told. */
+        val looks = CancellationSignal()
+        var deadline: Runnable? = null
     }
 
     private val batches = HashMap<Int, Batch>()
@@ -97,8 +109,10 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
             // Only who says yes here hears of the rest of the drag.
             DragEvent.ACTION_DRAG_STARTED -> {
                 val types = event.clipDescription
-                mayBeText = types != null &&
-                    (0 until types.mimeTypeCount).all { types.getMimeType(it).startsWith("text/") }
+                mayBeText = types != null && types.mimeTypeCount > 0 &&
+                    (0 until types.mimeTypeCount).map(types::getMimeType).all {
+                        it.startsWith("text/") && it != ClipDescription.MIMETYPE_TEXT_URILIST
+                    }
                 return true
             }
             DragEvent.ACTION_DRAG_LOCATION ->
@@ -162,10 +176,9 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     private fun hand(context: Context, id: Int, batch: Batch, uris: List<Uri?>) {
         val answers = arrayOfNulls<Answer>(uris.size)
         var missing = uris.size
-        var told = false
+        var next = 0
         val tell = Runnable {
-            if (told || batch.released) return@Runnable
-            told = true
+            endLooks(batch)
             val ready = answers.indices.filter { answers[it]?.file != null }
             batch.items = ready.map { Item(uris[it]!!) }
             channel?.invokeMethod(
@@ -178,25 +191,34 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
                 ),
             )
         }
-        mainHandler.postDelayed(tell, DESCRIBED_WITHIN_MS)
-        uris.forEachIndexed { index, uri ->
-            work(batch, { look(context, batch, uri) }) { answer ->
-                answers[index] = answer
-                if (--missing == 0) {
-                    mainHandler.removeCallbacks(tell)
-                    tell.run()
+        fun lookAtNext() {
+            if (next == uris.size || batch.looks.isCanceled) return
+            val index = next++
+            work(batch, { look(context, batch.looks, uris[index]) }) { answer ->
+                if (!batch.looks.isCanceled) {
+                    answers[index] = answer
+                    if (--missing == 0) tell.run() else lookAtNext()
                 }
             }
         }
+        batch.deadline = tell
+        mainHandler.postDelayed(tell, DESCRIBED_WITHIN_MS)
+        repeat(LOOKS_AT_ONCE) { lookAtNext() }
     }
 
-    private fun look(context: Context, batch: Batch, uri: Uri?): Answer? {
+    /** Dart is told now, or never: what is not known yet is asked no more. */
+    private fun endLooks(batch: Batch) {
+        batch.deadline?.let { mainHandler.removeCallbacks(it) }
+        batch.looks.cancel()
+    }
+
+    private fun look(context: Context, looks: CancellationSignal, uri: Uri?): Answer? {
         if (uri == null || !isForeignContent(context, uri)) return Answer(null, "notAFile")
-        if (batch.released) return null
+        if (looks.isCanceled) return null
         val type = context.contentResolver.getType(uri)
         if (type == DocumentsContract.Document.MIME_TYPE_DIR) return Answer(null, "folder")
-        if (batch.released) return null
-        return Answer(describe(context, uri) + ("mime" to type), null)
+        if (looks.isCanceled) return null
+        return Answer(describe(context, looks, uri) + ("mime" to type), null)
     }
 
     /**
@@ -213,7 +235,7 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         return context.packageManager.resolveContentProvider(authority, 0)?.packageName != own
     }
 
-    private fun describe(context: Context, uri: Uri): Map<String, Any?> {
+    private fun describe(context: Context, looks: CancellationSignal, uri: Uri): Map<String, Any?> {
         var name: String? = null
         var size: Long? = null
         context.contentResolver.query(
@@ -222,6 +244,7 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
             null,
             null,
             null,
+            looks,
         )?.use { row ->
             if (row.moveToFirst()) {
                 val names = row.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -253,11 +276,15 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         val context = activity?.applicationContext
         val batch = batches[id]
         val item = index?.let { batch?.items?.getOrNull(it) }
-        if (context == null || batch == null || item == null) {
+        if (context == null || batch == null || item == null || item.reading || item.ended) {
             result.error("gone", null, null)
             return
         }
+        item.reading = true
         work(batch, { piece(context, batch, item) }) { piece ->
+            item.reading = false
+            // Its end, or a failure: nothing more is read from it.
+            item.ended = piece == null || piece.isEmpty()
             try {
                 if (piece == null) result.error("unreadable", null, null) else result.success(piece)
             } catch (_: Exception) {
@@ -266,13 +293,12 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         }
     }
 
-    private fun piece(context: Context, batch: Batch, item: Item): ByteArray? =
-        synchronized(item) {
-            if (batch.released) return null
-            val stream = item.stream
-                ?: context.contentResolver.openInputStream(item.uri)?.also { item.stream = it }
-            if (stream == null || batch.released) null else piece(stream)
-        }
+    private fun piece(context: Context, batch: Batch, item: Item): ByteArray? {
+        if (batch.released) return null
+        val stream = item.stream
+            ?: context.contentResolver.openInputStream(item.uri)?.also { item.stream = it }
+        return if (stream == null || batch.released) null else piece(stream)
+    }
 
     /** The next bytes of [stream], none at its end. */
     private fun piece(stream: InputStream): ByteArray {
@@ -290,28 +316,30 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     private fun release(id: Int) {
         val batch = batches.remove(id) ?: return
         batch.released = true
+        endLooks(batch)
         settle(batch)
     }
 
     /**
-     * The one place that lets go of what [batch] holds. A released batch gets
-     * no more work, so this happens once.
+     * The one place that lets go of what [batch] holds, called at the release
+     * and after each piece of work. A released batch gets no more work, so its
+     * permission goes once.
      */
     private fun settle(batch: Batch) {
-        if (!batch.released || batch.working > 0) return
-        val items = batch.items
-        executor.execute {
-            items.forEach(::close)
-            batch.permission?.release()
+        for (item in batch.items) {
+            val stream = item.stream
+            if (item.reading || stream == null || !(item.ended || batch.released)) continue
+            item.stream = null
+            executor.execute { close(stream) }
         }
+        if (batch.released && batch.working == 0) batch.permission?.release()
     }
 
-    private fun close(item: Item) = synchronized(item) {
+    private fun close(stream: InputStream) {
         try {
-            item.stream?.close()
+            stream.close()
         } catch (_: Exception) {
             // Nothing more can be done with it.
         }
-        item.stream = null
     }
 }

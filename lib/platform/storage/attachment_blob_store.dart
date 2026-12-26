@@ -15,13 +15,18 @@ String requireBlobDigest(String sha256Hex) {
   return sha256Hex;
 }
 
-/// Whether [owner] is the dated pin of a forward dialog from more than [age]
-/// ago, which no live picker can still need; opaque owners are preserved.
-bool staleForwardOwner(
+/// Whether [owner] pins only while something runs: `forward:` a dialog,
+/// `stage:` files on their way into a composer. It does not outlive the app.
+bool passingOwner(String owner) =>
+    owner.startsWith('forward:') || owner.startsWith('stage:');
+
+/// Whether [owner] is the dated pin of a [passingOwner] from more than [age]
+/// ago, which nothing live can still need; opaque owners are preserved.
+bool stalePassingOwner(
   String owner, {
   Duration age = const Duration(hours: 24),
 }) {
-  if (!owner.startsWith('forward:')) return false;
+  if (!passingOwner(owner)) return false;
   final parts = owner.split(':');
   final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
   return created != null &&

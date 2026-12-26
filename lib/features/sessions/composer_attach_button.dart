@@ -141,13 +141,22 @@ Future<void> attachToComposer(
   ComposerAttachChoice choice,
 ) async {
   final staging = context.read<AttachmentStagingStore?>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final cut = context.v2L10n.composerAttachLeft;
+  // Another conversation may take the composer while something is chosen.
+  final scope = attachments.scopeKey;
+  bool left() => !context.mounted || attachments.scopeKey != scope;
   if (choice == ComposerAttachChoice.location) {
     final locationSource = context.read<LocationFixSource?>();
     final point = await showLocationPickerDialog(
       context,
       locationSource: locationSource,
     );
-    if (point == null || !context.mounted) return;
+    if (point == null) return;
+    if (left()) {
+      showAppSnackBar(messenger, cut);
+      return;
+    }
     final failure = await attachments.addLocation(
       point,
       storeOverride: staging,
@@ -181,7 +190,11 @@ Future<void> attachToComposer(
     }
     return;
   }
-  if (picked.isEmpty || !context.mounted) return;
+  if (picked.isEmpty) return;
+  if (left() || !context.mounted) {
+    showAppSnackBar(messenger, cut);
+    return;
+  }
   await stageIncoming(
     context,
     attachments,

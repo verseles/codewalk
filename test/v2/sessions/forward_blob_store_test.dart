@@ -21,6 +21,7 @@ void main() {
     await File('${directory.path}/pins.json').writeAsString(
       jsonEncode({
         'forward:$old:abandoned': [stale],
+        'stage:$old:att_1': [stale],
         'forward:${DateTime.now().microsecondsSinceEpoch}:other': [live],
         'outbox:command': [kept],
       }),

@@ -29,7 +29,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   final int maxBytes;
   final _queue = KeySerialExecutor();
   final _rng = Random.secure();
-  final _activeForwardOwners = <String>{};
+  final _activePassingOwners = <String>{};
   Map<String, Set<String>>? _pinsCache;
 
   static Future<Directory> _defaultDirectory() async {
@@ -65,11 +65,11 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
         final raw = jsonDecode(await file.readAsString());
         if (raw is Map<String, Object?>) {
           for (final entry in raw.entries) {
-            // A forward dialog cannot survive a process restart. Reap only
+            // Neither a forward dialog nor a drop survives a restart. Reap only
             // owners not created by this store instance; draft/outbox pins
             // remain durable and unchanged.
-            if (!_activeForwardOwners.contains(entry.key) &&
-                staleForwardOwner(entry.key)) {
+            if (!_activePassingOwners.contains(entry.key) &&
+                stalePassingOwner(entry.key)) {
               continue;
             }
             if (entry.value is List<Object?>) {
@@ -122,16 +122,18 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
     final digestSink = _DigestAccumulator();
     final hashSink = sha256.startChunkedConversion(digestSink);
     var total = 0;
-    IOSink? sink;
+    RandomAccessFile? out;
     try {
-      sink = tmp.openWrite();
+      out = await tmp.open(mode: FileMode.writeOnly);
       await for (final chunk in stream) {
         if (chunk.isEmpty) continue;
         total += chunk.length;
         if (total > maxBytes) {
           throw const AttachmentStageException(AttachmentStageFailure.tooLarge);
         }
-        sink.add(chunk);
+        // Each piece is written before the next is asked for: a fast source
+        // never piles up in memory before a slow disk.
+        await out.writeFrom(chunk);
         hashSink.add(chunk);
         if (headBuilder.length < 4096) {
           final take = 4096 - headBuilder.length;
@@ -140,9 +142,9 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
           );
         }
       }
-      await sink.flush();
-      await sink.close();
-      sink = null;
+      await out.flush();
+      await out.close();
+      out = null;
       hashSink.close();
       if (total == 0) {
         throw const AttachmentStageException(AttachmentStageFailure.emptyFile);
@@ -162,9 +164,9 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
       });
       return (sha256: digest, byteSize: total, head: headBuilder.takeBytes());
     } catch (error) {
-      if (sink != null) {
+      if (out != null) {
         try {
-          await sink.close();
+          await out.close();
         } catch (_) {}
       }
       if (await tmp.exists()) {
@@ -258,7 +260,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   @override
   Future<void> pin(String ownerId, Iterable<String> digests) async {
     final valid = {for (final d in digests) requireBlobDigest(d)};
-    if (ownerId.startsWith('forward:')) _activeForwardOwners.add(ownerId);
+    if (passingOwner(ownerId)) _activePassingOwners.add(ownerId);
     final dir = await _ensureDir();
     await _queue.run('blobs', () async {
       final pins = await _loadPins(dir);
@@ -281,7 +283,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
 
   @override
   Future<void> unpin(String ownerId) async {
-    _activeForwardOwners.remove(ownerId);
+    _activePassingOwners.remove(ownerId);
     final dir = await _ensureDir();
     await _queue.run('blobs', () async {
       final pins = await _loadPins(dir);
