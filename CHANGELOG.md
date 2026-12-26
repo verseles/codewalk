@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.106.0 - 2026-12-26
+
+> 📣 CodeWalk now has a Google Play edition in the making. The app you install from GitHub keeps updating itself as before.
+
+### Android
+
+- **Google Play edition:** each stable release now also builds a separate package for Google Play, without the in-app updater, because Google Play updates its apps itself. It is not in the store yet.
+- **The GitHub app does not change:** it still finds, downloads and installs its own updates.
+- **Newer phones:** the on-device dictation library is now ready for Android devices that use 16 KB memory pages.
+
 ## v2.105.0 - 2026-12-26
 
 > 📣 Videos now play inside the conversation, from your project or from the web.
