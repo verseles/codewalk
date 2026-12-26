@@ -1,14 +1,12 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/media/attachment_sniff.dart';
+import '../../shared/media/audio_file.dart';
 import '../../shared/media/audio_playback.dart';
-import '../../shared/rendering/markdown_image_source.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/widgets/audio_player_card.dart';
 import 'project_file_notice.dart';
@@ -18,41 +16,14 @@ import 'project_files_controller.dart';
 /// before anything is drawn or played (#690).
 enum ProjectFileMediaKind { image, audio }
 
-/// The most bytes of a project's audio read to play it.
-const maxProjectAudioBytes = 20 * 1024 * 1024;
-
 const _pictures = {'png', 'jpg', 'jpeg', 'gif', 'webp'};
-const _audios = {'mp3', 'm4a', 'wav', 'ogg', 'opus', 'flac', 'aac'};
 
 /// Without a player ([audio] false) an audio is any other file.
 ProjectFileMediaKind? projectFileMediaKind(String name, {required bool audio}) {
-  final extension = _extension(name);
-  if (_pictures.contains(extension)) return ProjectFileMediaKind.image;
-  return audio && _audios.contains(extension)
-      ? ProjectFileMediaKind.audio
-      : null;
-}
-
-String _extension(String name) =>
-    name.substring(name.lastIndexOf('.') + 1).toLowerCase();
-
-/// The type of the audio in [bytes]; null when they are none, whatever the
-/// [name] says.
-String? projectAudioMime(String name, Uint8List bytes) {
-  // UTF-16 text starts like an MPEG frame.
-  if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) return null;
-  final head = bytes.length > 64 ? Uint8List.sublistView(bytes, 0, 64) : bytes;
-  // Asked without the name, which the sniffer would believe.
-  final mime = sniffAttachmentMime(head, byteSize: bytes.length);
-  final extension = _extension(name);
-  // An MPEG-4 file of any brand: its name alone says it holds only sound.
-  if (extension == 'm4a' &&
-      head.length >= 8 &&
-      String.fromCharCodes(head, 4, 8) == 'ftyp') {
-    return 'audio/mp4';
+  if (_pictures.contains(fileExtension(name))) {
+    return ProjectFileMediaKind.image;
   }
-  if (!mime.startsWith('audio/')) return null;
-  return mime == 'audio/mpeg' && extension == 'aac' ? 'audio/aac' : mime;
+  return audio && isAudioFileName(name) ? ProjectFileMediaKind.audio : null;
 }
 
 /// A project's audio: a player that reads the file on Play, never before, and
@@ -84,7 +55,7 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
     widget.path,
     windows: !widget.files.root.startsWith('/'),
   );
-  ProjectFileRead<ProjectFileBytes>? _read;
+  ProjectAudioRead? _read;
   ProjectFileFailure? _failure;
 
   @override
@@ -100,33 +71,13 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
     super.dispose();
   }
 
-  Future<Uint8List> _bytes(int maxBytes) async =>
-      (await (_read = widget.files.read(
-        widget.path,
-        maxBytes: maxBytes,
-      )).result).bytes;
-
-  /// A server that tells no file sizes refuses the audio's own cap; what it
-  /// gives a picture it gives an audio too.
-  Future<Uint8List> _audioBytes() async {
-    try {
-      return await _bytes(maxProjectAudioBytes);
-    } on ProjectFileException catch (refused) {
-      if (refused.failure != ProjectFileFailure.unknownSize || !mounted) {
-        rethrow;
-      }
-      try {
-        return await _bytes(maxMarkdownImageBytes);
-      } on ProjectFileException catch (error) {
-        throw error.failure == ProjectFileFailure.tooLarge ? refused : error;
-      }
-    }
-  }
-
   Future<AudioPlayerMedia?> _load() async {
     try {
-      final bytes = await _audioBytes();
-      final mime = projectAudioMime(_name, bytes);
+      final bytes = await (_read = ProjectAudioRead(
+        widget.files,
+        widget.path,
+      )).result;
+      final mime = audioFileMime(_name, bytes);
       return mime == null ? null : (bytes: bytes, mimeType: mime);
     } on Object catch (error) {
       if (mounted) {

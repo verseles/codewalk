@@ -3259,6 +3259,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "Impossible de charger l’audio",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "Ce n’est pas un audio pouvant être lu",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "Expérimental",
   "settingsExperimentalDescription": "Options expérimentales et leurs limites de sécurité",
   "settingsExperimentalFileWrites": "Écriture de fichiers",

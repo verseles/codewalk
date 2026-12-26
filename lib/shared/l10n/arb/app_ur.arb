@@ -3259,6 +3259,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "آڈیو لوڈ نہیں ہو سکی",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "یہ ایسی آڈیو نہیں جو چلائی جا سکے",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "تجرباتی",
   "settingsExperimentalDescription": "تجرباتی اختیارات اور ان کی حفاظتی حدود",
   "settingsExperimentalFileWrites": "فائل تحریر",

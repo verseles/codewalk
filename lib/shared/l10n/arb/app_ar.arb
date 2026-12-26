@@ -3258,6 +3258,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "تعذّر تحميل الصوت",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "هذا ليس ملفًا صوتيًا يمكن تشغيله",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "تجريبي",
   "settingsExperimentalDescription": "إعدادات تجريبية وحدود الأمان الخاصة بها",
   "settingsExperimentalFileWrites": "كتابة الملفات",

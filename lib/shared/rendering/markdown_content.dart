@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -14,6 +15,8 @@ import 'dictation_icon.dart';
 import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
+import 'markdown_audio_player.dart';
+import 'markdown_audio_source.dart';
 import 'markdown_image_source.dart';
 import 'markdown_table_blocks.dart';
 import 'markdown_table_width.dart';
@@ -120,7 +123,40 @@ class MarkdownContent extends StatefulWidget {
 }
 
 class _MarkdownContentState extends State<MarkdownContent> {
-  void _onFile(FilePathMatch file) => widget.onFile?.call(file);
+  void _onFile(FilePathMatch file) {
+    final access = _audio;
+    if (access != null &&
+        file.lineNumber == null &&
+        _openAudio(markdownAudioPath(file.path, access))) {
+      return;
+    }
+    widget.onFile?.call(file);
+  }
+
+  void _onLink(String text, String? href, String title) {
+    if (href == null) return;
+    final access = _audio;
+    if (access != null &&
+        _openAudio(
+          markdownAudioTarget(markdownLinkSource(text, href), access),
+          label: audioLinkLabel(text),
+        )) {
+      return;
+    }
+    widget.onLink?.call(text, href, title);
+  }
+
+  /// What audio links play here (#732), as of the latest build; null where
+  /// none does.
+  MarkdownAudioAccess? _audio;
+
+  /// Opens the player of an audio linked inside a sentence. In a project's
+  /// document the link opens the file instead, which plays there.
+  bool _openAudio(MarkdownImageTarget? target, {String label = ''}) {
+    if (target == null || _audio?.folder != null) return false;
+    unawaited(showMarkdownAudio(context, target, label: label));
+    return true;
+  }
 
   /// One tap recognizer per inline code text, kept across rebuilds because
   /// the Markdown body keeps its spans until the source changes.
@@ -396,6 +432,24 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
 
+    // Whether the source names an audio, and what of it may play here.
+    final named = widget.enableImages && mayNameAudio(widget.source);
+    final audio = _audio = named ? markdownAudioAccessOf(context) : null;
+    final audioKey = named ? (audio, widget.autoLoadStandaloneImages) : null;
+    if (named) inlineSyntaxes.add(AudioImageSyntax());
+    final audioLines = audio == null ? null : AudioLineSyntax(audio);
+    if (audioLines != null) {
+      // Before the galleries, which would take the images among them.
+      blockSyntaxes.add(audioLines);
+      builders[AudioLineSyntax.tag] = AudioLineBuilder(
+        // A body with a key keeps its players when it moves in its page, as
+        // an answer that completes may; one without is only itself.
+        owner: switch (widget.key) {
+          ValueKey(:final value) => (PageStorage.maybeOf(context), value),
+          _ => this,
+        },
+      );
+    }
     if (widget.enableImages) {
       // Before the extension set, so the images' layouts count the same
       // images the builders see.
@@ -422,7 +476,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
     // All that decides which elements the parse gives.
-    final parseKey = (paths, tableWidth, tableFont);
+    final parseKey = (paths, tableWidth, tableFont, audioKey);
     var extensionSet = md.ExtensionSet(
       [
         ...blockSyntaxes,
@@ -434,6 +488,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
       ],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
+    if (!widget.autoLoadStandaloneImages) {
+      audioLines?.leaveUnfinished(widget.source, extensionSet);
+    }
     if (widget.enableImages) {
       builders['img'] = RenderMarkdownImageBuilder(
         layouts: _resolvedImageLayouts(extensionSet, parseKey),
@@ -454,7 +511,8 @@ class _MarkdownContentState extends State<MarkdownContent> {
                 ? null
                 : () => _onTrailing?.call(),
           );
-    final inline = trailing != null && _fitsInline(extensionSet, paths);
+    final inline =
+        trailing != null && _fitsInline(extensionSet, (paths, audioKey));
     if (inline) {
       builders[_TrailingSyntax.tag] = _TrailingBuilder(
         trailingButton(semantics: false)!,
@@ -494,12 +552,13 @@ class _MarkdownContentState extends State<MarkdownContent> {
           : null,
       widget.onReply != null && widget.source.contains(replyCodeMark),
       tableFont,
+      audioKey,
     );
     final markdown = MarkdownBody(
       // A new trailing text, image auto-load flag or link scope parses again:
       // the body keeps its spans until its data changes.
       key: trailing == null
-          ? (paths == null && imagesKey == (null, false, null)
+          ? (paths == null && imagesKey == (null, false, null, null)
                 ? null
                 : ValueKey((paths, imagesKey)))
           : ValueKey((
@@ -518,11 +577,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       styleSheet: styleSheet,
       builders: builders,
       paddingBuilders: paddingBuilders,
-      onTapLink: widget.onLink == null
-          ? null
-          : (text, href, title) {
-              if (href != null) widget.onLink!.call(text, href, title);
-            },
+      onTapLink: widget.onLink == null && audio == null ? null : _onLink,
       imageBuilder: (uri, title, alt) =>
           Text('![${alt ?? ''}]($uri${title == null ? '' : ' "$title"'})'),
     );

@@ -4256,6 +4256,12 @@ class V2LocalizationsAr extends V2Localizations {
   String get markdownImageOpenExternal => 'فتح في المتصفح';
 
   @override
+  String get markdownAudioLoadFailed => 'تعذّر تحميل الصوت';
+
+  @override
+  String get markdownAudioInvalid => 'هذا ليس ملفًا صوتيًا يمكن تشغيله';
+
+  @override
   String get settingsExperimentalTitle => 'تجريبي';
 
   @override

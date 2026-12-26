@@ -3297,6 +3297,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "오디오를 불러올 수 없습니다",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "재생할 수 있는 오디오가 아닙니다",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "실험적 기능",
   "settingsExperimentalDescription": "실험적 설정 및 보안 제한",
   "settingsExperimentalFileWrites": "파일 쓰기",

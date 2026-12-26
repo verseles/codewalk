@@ -60,6 +60,8 @@ NEW_KEYS = (
     "voiceDictionarySyncDelete",
     "voiceDictionarySyncDeleteBody",
     "voiceDictionarySyncDeleteFailed",
+    "markdownAudioLoadFailed",
+    "markdownAudioInvalid",
 )
 
 COPY = {

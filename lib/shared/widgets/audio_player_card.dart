@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -9,9 +8,10 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n_context.dart';
 import '../media/attachment_sniff.dart';
 import '../media/audio_playback.dart';
+import '../media/last_sound.dart';
 import 'app_indeterminate_progress.dart';
 
-typedef AudioPlayerMedia = ({Uint8List bytes, String mimeType});
+export '../media/last_sound.dart' show AudioPlayerMedia;
 
 /// An audio with an inline play/pause button and progress scrubber backed by
 /// [AudioPlaybackPort]. Its bytes are read on the first Play, never before;
@@ -26,6 +26,8 @@ class AudioPlayerCard extends StatefulWidget {
     this.sizeBytes,
     this.unavailable = false,
     this.unavailableNote,
+    this.trailing,
+    this.footer,
   });
 
   /// What the player calls this audio; one id plays at a time in the app.
@@ -43,6 +45,12 @@ class AudioPlayerCard extends StatefulWidget {
   /// is unavailable on this device when null.
   final String? unavailableNote;
 
+  /// After the name, at the end of the first row.
+  final Widget? trailing;
+
+  /// Under the audio: what can be done about one that does not play.
+  final Widget? footer;
+
   /// Reads the bytes; null when there are none to play.
   final Future<AudioPlayerMedia?> Function() load;
 
@@ -51,36 +59,45 @@ class AudioPlayerCard extends StatefulWidget {
 }
 
 class _AudioPlayerCardState extends State<AudioPlayerCard> {
-  bool _fetching = false;
   bool _fetchUnavailable = false;
-  AudioPlayerMedia? _loaded;
+  LastSound? _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    final playback = context.read<AudioPlaybackPort?>();
+    if (playback == null) return;
+    _sound = LastSound.of(playback)
+      ..enter(widget.playerId)
+      ..addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(AudioPlayerCard old) {
+    super.didUpdateWidget(old);
+    if (old.playerId == widget.playerId) return;
+    _sound?.enter(widget.playerId);
+    _sound?.leave(old.playerId);
+  }
+
+  @override
+  void dispose() {
+    _sound?.removeListener(_changed);
+    _sound?.leave(widget.playerId);
+    super.dispose();
+  }
+
+  void _changed() => setState(() {});
+
+  bool get _fetching => _sound?.isReading(widget.playerId) ?? false;
 
   bool get _unavailable => _fetchUnavailable || widget.unavailable;
 
-  Future<void> _togglePlay(AudioPlaybackPort playback) async {
-    if (_fetching) return;
-    var media = _loaded;
-    if (media == null) {
-      setState(() => _fetching = true);
-      try {
-        media = await widget.load();
-      } on Object {
-        media = null;
-      }
-      if (!mounted) return;
-      if (media != null && media.bytes.isEmpty) media = null;
-      setState(() {
-        _fetching = false;
-        _loaded = media;
-        _fetchUnavailable = media == null;
-      });
-    }
-    if (media == null) return;
-    await playback.togglePlay(
-      id: widget.playerId,
-      bytes: media.bytes,
-      mimeType: media.mimeType,
-    );
+  Future<void> _togglePlay() async {
+    final sound = _sound;
+    if (sound == null || _fetching) return;
+    final had = await sound.toggle(widget.playerId, widget.load);
+    if (!had && mounted) setState(() => _fetchUnavailable = true);
   }
 
   static String _formatClock(Duration d) {
@@ -147,7 +164,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
                           ? l10n.attachmentPauseAudio
                           : l10n.attachmentPlayAudio,
                       onPressed: playable && !loading
-                          ? () => unawaited(_togglePlay(playback))
+                          ? () => unawaited(_togglePlay())
                           : null,
                       icon: loading
                           ? const AppIndeterminateRing(size: 18, strokeWidth: 2)
@@ -172,7 +189,8 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
                                 (sizeBytes != null
                                     ? formatAttachmentBytes(sizeBytes)
                                     : l10n.composerAttachAudio),
-                            maxLines: 1,
+                            // Why it fails is read whole.
+                            maxLines: statusNote == null ? 1 : 4,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: errored
@@ -183,8 +201,10 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
                         ],
                       ),
                     ),
+                    ?widget.trailing,
                   ],
                 ),
+                ?widget.footer,
                 if (playable)
                   Row(
                     children: [

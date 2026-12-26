@@ -3259,6 +3259,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "অডিও লোড করা যায়নি",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "এটি চালানোর মতো অডিও নয়",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "পরীক্ষামূলক",
   "settingsExperimentalDescription": "পরীক্ষামূলক নিয়ন্ত্রণ এবং তাদের নিরাপত্তা সীমা",
   "settingsExperimentalFileWrites": "ফাইল লেখা",

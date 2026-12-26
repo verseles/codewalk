@@ -4364,6 +4364,12 @@ class V2LocalizationsFr extends V2Localizations {
   String get markdownImageOpenExternal => 'Ouvrir dans le navigateur';
 
   @override
+  String get markdownAudioLoadFailed => 'Impossible de charger l’audio';
+
+  @override
+  String get markdownAudioInvalid => 'Ce n’est pas un audio pouvant être lu';
+
+  @override
   String get settingsExperimentalTitle => 'Expérimental';
 
   @override

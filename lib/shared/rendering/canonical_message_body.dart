@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n_context.dart';
 import '../theme/chat_appearance.dart';
 import '../theme/conversation_fonts.dart';
+import 'markdown_audio_source.dart';
 import 'markdown_content.dart';
 import 'message_render_budget.dart';
 import 'render_stream_throttle.dart';
@@ -148,17 +149,18 @@ class CanonicalMessageBody extends StatelessWidget {
         final isDesktop =
             platform != TargetPlatform.android &&
             platform != TargetPlatform.iOS;
-        Widget body;
-        if (!complete) {
-          body = RenderStreamThrottle(
-            text: source,
-            complete: complete,
-            isDesktop: isDesktop,
-            builder: (rendered) => _rich(context, rendered, style),
-          );
-        } else {
-          body = _rich(context, source, style);
-        }
+        // Around a complete body too, so that the one that streamed, and
+        // the audio playing in it, stays when it completes.
+        final body = RenderStreamThrottle(
+          text: source,
+          complete: complete,
+          isDesktop: isDesktop,
+          builder: (rendered) => _rich(
+            context,
+            complete ? rendered : withoutOpenUnderline(rendered),
+            style,
+          ),
+        );
         if (!prefixMissing) return body;
         // Ellipsis outside the parser so line-leading block constructs
         // (#, -, >, |, ```, $$) still parse.

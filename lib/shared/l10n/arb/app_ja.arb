@@ -3259,6 +3259,14 @@
   "@markdownImageOpenExternal": {
     "description": "Markdown images in timeline (#561)"
   },
+  "markdownAudioLoadFailed": "音声を読み込めませんでした",
+  "@markdownAudioLoadFailed": {
+    "description": "Audio links in messages (#732)"
+  },
+  "markdownAudioInvalid": "再生できる音声ではありません",
+  "@markdownAudioInvalid": {
+    "description": "Audio links in messages (#732)"
+  },
   "settingsExperimentalTitle": "実験的機能",
   "settingsExperimentalDescription": "実験的設定とその安全上の制限",
   "settingsExperimentalFileWrites": "ファイル書き込み",

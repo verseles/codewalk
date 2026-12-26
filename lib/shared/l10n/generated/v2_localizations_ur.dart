@@ -4292,6 +4292,12 @@ class V2LocalizationsUr extends V2Localizations {
   String get markdownImageOpenExternal => 'براؤزر میں کھولیں';
 
   @override
+  String get markdownAudioLoadFailed => 'آڈیو لوڈ نہیں ہو سکی';
+
+  @override
+  String get markdownAudioInvalid => 'یہ ایسی آڈیو نہیں جو چلائی جا سکے';
+
+  @override
   String get settingsExperimentalTitle => 'تجرباتی';
 
   @override

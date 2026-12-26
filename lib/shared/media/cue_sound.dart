@@ -13,7 +13,8 @@ final class CuePlayer {
   CuePlayer(this._player, {required this.reading, AssetBundle? bundle})
     : _bundle = bundle;
 
-  static const _prefix = 'cue:';
+  /// Starts the id of every cue.
+  static const prefix = 'cue:';
 
   final AudioPlaybackPort? _player;
   final AssetBundle? _bundle;
@@ -31,7 +32,7 @@ final class CuePlayer {
       );
       if (!_free(player.current)) return;
       await player.togglePlay(
-        id: '$_prefix${cue.name}#${++_played}',
+        id: '$prefix${cue.name}#${++_played}',
         bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
         mimeType: 'audio/wav',
         focusHeld: true,
@@ -45,7 +46,7 @@ final class CuePlayer {
     if (reading()) return false;
     final id = state.activeId;
     return id == null ||
-        id.startsWith(_prefix) ||
+        id.startsWith(prefix) ||
         id.startsWith('read-aloud:') ||
         switch (state.status) {
           AudioPlaybackStatus.idle || AudioPlaybackStatus.error => true,

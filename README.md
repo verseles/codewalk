@@ -147,6 +147,7 @@ Ask for a diagram and you see the diagram, not its source code:
 - **Mermaid.** 28 diagram types drawn natively on every platform, in your theme's colors. Open one full screen to pan and zoom, or save it as PNG.
 - **Math and drawings.** LaTeX formulas and SVG drawings appear in the conversation.
 - **Images.** Several images in a row become a gallery you can swipe in full screen.
+- **Audio.** A link to an audio, in the project or on the web, becomes a player (links stay links in the browser version).
 - **Tables and code.** On narrow screens, wide tables turn into readable blocks. Code is highlighted and copies with a tap.
 
 Agents use these more when they know about them: [tell your agent what CodeWalk shows](#tell-your-agent-what-codewalk-shows).
@@ -202,7 +203,8 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 ### Made for your device
 
-- **Phone and desktop layouts.** Material 3 themes, and keyboard shortcuts you can change.
+- **Phone and desktop layouts.** Each follows its screen, with keyboard shortcuts you can change.
+- **Your look.** Nine color themes, including ones inspired by Claude and Codex, or your wallpaper's colors where the system offers them. Choose the fonts for text and code too.
 - **Notifications.** The system tells you when a conversation needs your approval, has a question, stops with an error or finishes, while CodeWalk runs. On Android, refuse, allow a short request once or answer a simple question right there.
 - **Notifications with the app closed (experimental, Android).** An OpenCode 2.4.5+ server can reach your phone while CodeWalk is closed. Messages are encrypted for your phone and travel through a UnifiedPush app you choose, such as [ntfy](https://ntfy.sh). Turn it on in Settings > Experimental.
 - **14 languages.** English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layouts.

@@ -4108,6 +4108,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get markdownImageOpenExternal => 'ブラウザーで開く';
 
   @override
+  String get markdownAudioLoadFailed => '音声を読み込めませんでした';
+
+  @override
+  String get markdownAudioInvalid => '再生できる音声ではありません';
+
+  @override
   String get settingsExperimentalTitle => '実験的機能';
 
   @override

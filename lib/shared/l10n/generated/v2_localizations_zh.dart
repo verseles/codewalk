@@ -4039,6 +4039,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get markdownImageOpenExternal => '在浏览器中打开';
 
   @override
+  String get markdownAudioLoadFailed => '无法加载音频';
+
+  @override
+  String get markdownAudioInvalid => '这不是可播放的音频';
+
+  @override
   String get settingsExperimentalTitle => '实验性';
 
   @override

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import 'markdown_audio_source.dart';
 import 'markdown_image_source.dart';
 import 'render_markdown_image.dart';
 
@@ -24,7 +25,8 @@ GalleryImage? _image(String line) {
   final nodes = md.Document(encodeHtml: false).parseInline(line.trim());
   if (nodes case [md.Element(tag: 'img', :final attributes)]) {
     final src = attributes['src'];
-    if (src == null || src.isEmpty) return null;
+    // An audio is no picture of a gallery (#732).
+    if (src == null || src.isEmpty || namesAudio(src)) return null;
     final alt = attributes['alt']?.trim();
     return (
       src: src,

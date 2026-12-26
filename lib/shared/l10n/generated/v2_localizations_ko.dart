@@ -4109,6 +4109,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get markdownImageOpenExternal => '브라우저에서 열기';
 
   @override
+  String get markdownAudioLoadFailed => '오디오를 불러올 수 없습니다';
+
+  @override
+  String get markdownAudioInvalid => '재생할 수 있는 오디오가 아닙니다';
+
+  @override
   String get settingsExperimentalTitle => '실험적 기능';
 
   @override

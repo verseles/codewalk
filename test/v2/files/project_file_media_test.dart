@@ -6,6 +6,7 @@ import 'package:codewalk/features/files/project_file_media.dart';
 import 'package:codewalk/features/files/project_file_text.dart';
 import 'package:codewalk/features/files/project_files_page.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations_en.dart';
+import 'package:codewalk/shared/media/audio_file.dart';
 import 'package:codewalk/shared/media/audio_playback.dart';
 import 'package:codewalk/shared/rendering/markdown_image_source.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
@@ -86,7 +87,7 @@ void main() {
 
   test('audio is what its bytes say, not its name', () {
     String? mime(String name, List<int> bytes) =>
-        projectAudioMime(name, Uint8List.fromList(bytes));
+        audioFileMime(name, Uint8List.fromList(bytes));
     expect(mime('a.mp3', _mp3), 'audio/mpeg');
     expect(mime('a.mp3', [0xFF, 0xFB, 0x90, 0]), 'audio/mpeg');
     expect(mime('a.aac', [0xFF, 0xF1, 0x50, 0]), 'audio/aac');
@@ -199,7 +200,7 @@ void main() {
       await tester.tap(_play);
       await tester.pump();
       await tester.pump();
-      expect(files.reads, [('a.mp3', maxProjectAudioBytes)]);
+      expect(files.reads, [('a.mp3', maxAudioFileBytes)]);
       expect(player.played.single.$2, 'audio/mpeg');
       await tester.tap(find.byKey(const ValueKey('files-entry-b.txt')));
       await tester.pumpAndSettle();
@@ -225,7 +226,7 @@ void main() {
     testWidgets('not audio, too large and failed ones say so', (tester) async {
       final files = ProjectFake({
         'fake.mp3': 'version https://git-lfs.github.com/spec/v1',
-        'heavy.mp3': Uint8List(maxProjectAudioBytes + 1),
+        'heavy.mp3': Uint8List(maxAudioFileBytes + 1),
         'offline.mp3': _mp3,
       })..failures['offline.mp3'] = ProjectFileFailure.unavailable;
       final player = await open(tester, files, 'fake.mp3');
@@ -269,7 +270,7 @@ void main() {
       await tester.tap(_play);
       await tester.pumpAndSettle();
       expect(files.reads, [
-        ('a.mp3', maxProjectAudioBytes),
+        ('a.mp3', maxAudioFileBytes),
         ('a.mp3', maxMarkdownImageBytes),
       ]);
       expect(player.played, hasLength(1));

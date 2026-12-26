@@ -4326,6 +4326,13 @@ class V2LocalizationsRu extends V2Localizations {
   String get markdownImageOpenExternal => 'Открыть в браузере';
 
   @override
+  String get markdownAudioLoadFailed => 'Не удалось загрузить аудио';
+
+  @override
+  String get markdownAudioInvalid =>
+      'Это не аудио, которое можно воспроизвести';
+
+  @override
   String get settingsExperimentalTitle => 'Экспериментально';
 
   @override

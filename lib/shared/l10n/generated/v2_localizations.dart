@@ -7450,6 +7450,18 @@ abstract class V2Localizations {
   /// **'Open in browser'**
   String get markdownImageOpenExternal;
 
+  /// Audio links in messages (#732)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the audio'**
+  String get markdownAudioLoadFailed;
+
+  /// Audio links in messages (#732)
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an audio that can be played'**
+  String get markdownAudioInvalid;
+
   /// No description provided for @settingsExperimentalTitle.
   ///
   /// In en, this message translates to:
