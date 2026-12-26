@@ -1164,6 +1164,13 @@ class V2LocalizationsJa extends V2Localizations {
   String get readAloudFailBusy => '通話または他のアプリが音声を使用中です。後でもう一度お試しください';
 
   @override
+  String get readAloudFailNoAccess =>
+      '音声サービスはこの音声へのこのキーの使用を認めませんでした。キーが間違っているか、アカウントでこの音声サービスを利用できない可能性があります。キーを確認するか、別のサービスまたは自分のサーバーを使ってください。';
+
+  @override
+  String get readAloudVoicesDocumented => 'このモデルについてサービスの資料に記載されている音声です。';
+
+  @override
   String get voiceModeCar => '車モード';
 
   @override

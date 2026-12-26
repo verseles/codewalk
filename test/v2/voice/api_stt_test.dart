@@ -501,7 +501,7 @@ void main() {
       String model = 'parakeet-1_1b-rnnt-multilingual-asr',
     }) =>
         NvidiaAsr(
-          connect: (_, _) => Socket.connect(server.address, server.port),
+          connect: (_, _, _) => RawSocket.connect(server.address, server.port),
         ).transcribe(
           pcm,
           address: Uri.parse('https://grpc.nvcf.nvidia.com'),
@@ -578,7 +578,8 @@ void main() {
       final cancel = SpeechCancel();
       final asked =
           NvidiaAsr(
-            connect: (_, _) => Socket.connect(silent.address, silent.port),
+            connect: (_, _, _) =>
+                RawSocket.connect(silent.address, silent.port),
           ).transcribe(
             _sound(10),
             address: Uri.parse('https://grpc.nvcf.nvidia.com'),

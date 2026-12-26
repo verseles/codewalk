@@ -1216,6 +1216,14 @@ class V2LocalizationsUr extends V2Localizations {
       'کوئی کال یا دوسری ایپ آواز استعمال کر رہی ہے؛ بعد میں دوبارہ کوشش کریں';
 
   @override
+  String get readAloudFailNoAccess =>
+      'آواز کی سروس نے اس آواز کے لیے یہ کلید قبول نہیں کی۔ ہو سکتا ہے کلید غلط ہو، یا اس کے اکاؤنٹ میں آواز کی یہ سروس نہ ہو۔ کلید جانچیں، یا کوئی دوسری سروس یا اپنا سرور استعمال کریں۔';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'یہ وہ آوازیں ہیں جو سروس نے اس ماڈل کے لیے دستاویز کی ہیں۔';
+
+  @override
   String get voiceModeCar => 'کار موڈ';
 
   @override

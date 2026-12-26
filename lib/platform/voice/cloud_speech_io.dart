@@ -4,19 +4,27 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../shared/voice/nvidia_tts_models.dart';
 import '../../shared/voice/read_aloud.dart';
 import 'gemini_voice_io.dart';
+import 'nvidia_grpc_io.dart' show NvidiaConnect;
+import 'nvidia_tts_io.dart';
 import 'openrouter_voice_io.dart';
 
 /// The cloud providers' speech over HTTPS (#541): OpenAI-compatible
 /// servers, ElevenLabs, NVIDIA Speech NIM, Gemini and OpenRouter. Keys go only in the headers
 /// each provider expects; errors carry a status, never text or keys.
 final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
-  CloudSpeech(this.provider, {HttpClient Function()? client})
-    : _client = client ?? HttpClient.new;
+  CloudSpeech(
+    this.provider, {
+    HttpClient Function()? client,
+    NvidiaConnect? nvidia,
+  }) : _client = client ?? HttpClient.new,
+       _nvidia = NvidiaTts(connect: nvidia);
 
   final SpeechProvider provider;
   final HttpClient Function() _client;
+  final NvidiaTts _nvidia;
   late final _gemini = GeminiVoice(http: _client);
   late final _openRouter = OpenRouterVoice(http: _client);
 
@@ -60,15 +68,11 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     return uri;
   }
 
-  /// Whether [settings] ask the service itself, not a server of one's own.
-  bool _hosted(ReadAloudSettings settings) =>
-      speechKeyScope(provider, settings.baseUrl) ==
-      speechKeyScope(provider, null);
-
   /// Only a NIM of one's own may take no key.
   void _needKey(ReadAloudSettings settings, String? key) {
     if ((key == null || key.isEmpty) &&
-        (provider != SpeechProvider.nim || _hosted(settings))) {
+        (provider != SpeechProvider.nim ||
+            nvidiaHostedModel(settings) != null)) {
       throw const SpeechException(SpeechFailure.notConfigured);
     }
   }
@@ -135,16 +139,21 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
         );
         return SpeechAudio(bytes, 'audio/mpeg');
       case SpeechProvider.nim:
+        final hosted = nvidiaHostedModel(settings);
+        if (hosted == nvidiaChatterbox) {
+          return _nvidia.synthesize(request, cancel);
+        }
         final boundary = 'codewalk${Random().nextInt(1 << 30)}';
         final fields = {
           'text': text,
           'language': _language(
             settings.voice,
             request.locale,
-            hosted: _hosted(settings),
+            hosted: hosted != null,
           ),
           'voice': ?settings.voice,
-          'model': ?settings.model,
+          // The hosted function is the model.
+          if (hosted == null) 'model': ?settings.model,
         };
         final body = StringBuffer();
         fields.forEach((name, value) {
@@ -164,6 +173,7 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
           },
           body: utf8.encode(body.toString()),
           cancel: cancel,
+          hosted: hosted != null,
         );
         return SpeechAudio(bytes, 'audio/wav');
       case SpeechProvider.edge || SpeechProvider.system:
@@ -191,10 +201,8 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     for (final entry in known.entries) {
       if (voice?.startsWith(entry.key) ?? false) return entry.value;
     }
-    final named = RegExp(
-      r'\.([A-Z]{2})-([A-Z]{2})(?:\.|$)',
-    ).firstMatch(voice ?? '');
-    if (named != null) return '${named[1]!.toLowerCase()}-${named[2]}';
+    final named = nvidiaVoiceLocale(voice ?? '');
+    if (named != null) return named;
     const magpie = {
       'ar': 'ar-XA',
       'de': 'de-DE',
@@ -218,6 +226,9 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     SpeechRequest request,
   ) async {
     if (provider == SpeechProvider.openRouter) return _openRouter.speaking();
+    if (nvidiaHostedModel(request.settings) != null) {
+      return [for (final m in nvidiaTtsModels) (id: m.id, label: m.label)];
+    }
     if (provider != SpeechProvider.gemini) return const [];
     _needKey(request.settings, request.apiKey);
     return _gemini.models(request.apiKey!, speech: true);
@@ -244,21 +255,24 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
           headers: {'xi-api-key': key},
           cancel: SpeechCancel(),
         );
-        final json = jsonDecode(utf8.decode(bytes));
-        final list = json is Map ? json['voices'] : null;
+        final list = _object(bytes)['voices'];
+        if (list is! List) {
+          throw const SpeechException(SpeechFailure.rejected, 'answer');
+        }
         return [
-          if (list is List)
-            for (final voice in list)
-              if (voice is Map &&
-                  voice['voice_id'] is String &&
-                  voice['name'] is String)
-                SpeechVoice(
-                  id: voice['voice_id'] as String,
-                  label: voice['name'] as String,
-                ),
+          for (final voice in list)
+            if (voice is Map &&
+                voice['voice_id'] is String &&
+                voice['name'] is String)
+              SpeechVoice(
+                id: voice['voice_id'] as String,
+                label: voice['name'] as String,
+              ),
         ];
       case SpeechProvider.nim:
         _needKey(settings, key);
+        final hosted = nvidiaHostedModel(settings);
+        if (hosted == nvidiaChatterbox) return _listed(_nvidia.voices(key!));
         final bytes = await _send(
           'GET',
           _base(settings, '/audio/list_voices'),
@@ -266,20 +280,22 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
             if (key != null && key.isNotEmpty) 'authorization': 'Bearer $key',
           },
           cancel: SpeechCancel(),
+          hosted: hosted != null,
         );
-        final json = jsonDecode(utf8.decode(bytes));
-        return [
-          if (json is Map)
-            for (final entry in json.entries)
-              if (entry.value case {'voices': final List list})
-                for (final voice in list)
-                  if (voice is String)
-                    SpeechVoice(
-                      id: voice,
-                      label: voice,
-                      locale: entry.key as String?,
-                    ),
+        final json = _object(bytes);
+        final voices = [
+          for (final entry in json.entries)
+            if (entry.value case {'voices': final List list})
+              for (final voice in list)
+                if (voice is String)
+                  SpeechVoice(
+                    id: voice,
+                    label: voice,
+                    // Its own, where all the languages come as one entry.
+                    locale: nvidiaVoiceLocale(voice) ?? entry.key as String?,
+                  ),
         ];
+        return hosted == null ? voices : _listed(Future.value(voices));
       case SpeechProvider.gemini:
         return GeminiVoice.voices;
       case SpeechProvider.openRouter:
@@ -305,20 +321,52 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
     }
   }
 
+  /// The JSON object a list of voices comes as.
+  static Map<Object?, Object?> _object(List<int> bytes) {
+    try {
+      if (jsonDecode(utf8.decode(bytes))
+          case final Map<Object?, Object?> json) {
+        return json;
+      }
+    } on FormatException {
+      // Something that is not the API answered.
+    }
+    throw const SpeechException(SpeechFailure.rejected, 'answer');
+  }
+
+  /// A hosted model always has voices, so an empty list is a failed one.
+  static Future<List<SpeechVoice>> _listed(
+    Future<List<SpeechVoice>> asked,
+  ) async {
+    final voices = await asked;
+    if (voices.isNotEmpty) return voices;
+    throw const SpeechException(SpeechFailure.rejected, 'answer');
+  }
+
+  /// With [hosted], a refusal is read as NVIDIA's own functions mean it.
   Future<Uint8List> _send(
     String method,
     Uri uri, {
     required Map<String, String> headers,
     List<int>? body,
     required SpeechCancel cancel,
-  }) => send(
-    _client(),
-    method,
-    uri,
-    headers: headers,
-    body: body,
-    cancel: cancel,
-  );
+    bool hosted = false,
+  }) async {
+    try {
+      return await send(
+        _client(),
+        method,
+        uri,
+        headers: headers,
+        body: body,
+        cancel: cancel,
+      );
+    } on SpeechException catch (error) {
+      final status = error.status;
+      if (!hosted || status == null) rethrow;
+      throw SpeechException(nvidiaHttpFailure(status), error.detail, status);
+    }
+  }
 
   /// One bounded exchange with a voice service, on a [client] closed after
   /// it: no redirect, one deadline, and failures without the service's text,
@@ -434,7 +482,12 @@ final class CloudSpeech implements SpeechSynthesizer, SpeechModelLister {
       }
     }
     final bytes = out.takeBytes();
-    if (bytes.isEmpty) throw const SpeechException(SpeechFailure.noAudio);
+    if (bytes.isEmpty) {
+      // What is only read is a list, never audio.
+      throw method == 'GET'
+          ? const SpeechException(SpeechFailure.rejected, 'answer')
+          : const SpeechException(SpeechFailure.noAudio);
+    }
     return bytes;
   }
 }

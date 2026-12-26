@@ -5,8 +5,8 @@ import 'dart:typed_data';
 
 import '../../shared/voice/api_stt.dart';
 import '../../shared/voice/read_aloud.dart';
-import 'api_speech_dictation_io.dart' show wavHeader;
 import 'cloud_speech_io.dart';
+import 'wav_header.dart';
 
 /// Google's Gemini API for dictation and Read aloud (#707): one
 /// `generateContent` call each way, and its own list of models. The key goes

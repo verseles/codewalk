@@ -1243,6 +1243,14 @@ class V2LocalizationsDe extends V2Localizations {
       'Ein Anruf oder eine andere App nutzt gerade den Ton; versuche es danach';
 
   @override
+  String get readAloudFailNoAccess =>
+      'Der Sprachdienst hat diesen Schlüssel für diese Stimme nicht akzeptiert. Der Schlüssel ist vielleicht falsch, oder sein Konto hat diesen Sprachdienst nicht. Prüfe den Schlüssel, oder nutze einen anderen Dienst oder einen eigenen Server.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'Dies sind die Stimmen, die der Dienst für dieses Modell dokumentiert.';
+
+  @override
   String get voiceModeCar => 'Automodus';
 
   @override

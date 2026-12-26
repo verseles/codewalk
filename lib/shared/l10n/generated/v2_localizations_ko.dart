@@ -1167,6 +1167,13 @@ class V2LocalizationsKo extends V2Localizations {
   String get readAloudFailBusy => '통화나 다른 앱이 소리를 사용 중입니다. 끝난 뒤 다시 시도하세요';
 
   @override
+  String get readAloudFailNoAccess =>
+      '음성 서비스가 이 음성에 이 키를 허용하지 않았습니다. 키가 잘못되었거나 계정에 이 음성 서비스가 없을 수 있습니다. 키를 확인하거나 다른 서비스 또는 직접 운영하는 서버를 사용하세요.';
+
+  @override
+  String get readAloudVoicesDocumented => '서비스가 이 모델에 대해 문서에 밝힌 음성입니다.';
+
+  @override
   String get voiceModeCar => '운전 모드';
 
   @override

@@ -958,6 +958,14 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "readAloudFailNoAccess": "音声サービスはこの音声へのこのキーの使用を認めませんでした。キーが間違っているか、アカウントでこの音声サービスを利用できない可能性があります。キーを確認するか、別のサービスまたは自分のサーバーを使ってください。",
+  "@readAloudFailNoAccess": {
+    "description": "V2 read aloud: the service refused the key for this voice or model (#733)"
+  },
+  "readAloudVoicesDocumented": "このモデルについてサービスの資料に記載されている音声です。",
+  "@readAloudVoicesDocumented": {
+    "description": "V2 read aloud: why the voice list may differ, after the reason its list could not be read (#733)"
+  },
   "voiceModeCar": "車モード",
   "@voiceModeCar": {
     "description": "V2 car and voice mode (#667)"

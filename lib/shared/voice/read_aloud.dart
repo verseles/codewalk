@@ -181,6 +181,9 @@ final class ReadAloudSettings {
 enum SpeechFailure {
   offline,
   unauthorized,
+
+  /// The service answers, but not to this key for this voice (#733).
+  noAccess,
   rateLimited,
   tooLong,
   noAudio,

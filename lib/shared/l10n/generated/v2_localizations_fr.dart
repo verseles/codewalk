@@ -1238,6 +1238,14 @@ class V2LocalizationsFr extends V2Localizations {
       'Un appel ou une autre application utilise le son ; réessayez ensuite';
 
   @override
+  String get readAloudFailNoAccess =>
+      'Le service vocal n’a pas accepté cette clé pour cette voix. La clé est peut-être erronée, ou son compte n’a peut-être pas ce service vocal. Vérifiez la clé, ou utilisez un autre service ou votre propre serveur.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'Voici les voix que le service documente pour ce modèle.';
+
+  @override
   String get voiceModeCar => 'Mode voiture';
 
   @override

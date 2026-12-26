@@ -1211,6 +1211,14 @@ class V2LocalizationsBn extends V2Localizations {
       'কোনো কল বা অন্য অ্যাপ শব্দ ব্যবহার করছে; পরে আবার চেষ্টা করুন';
 
   @override
+  String get readAloudFailNoAccess =>
+      'ভয়েস পরিষেবা এই কণ্ঠের জন্য এই কী গ্রহণ করেনি। কী ভুল হতে পারে, অথবা এর অ্যাকাউন্টে এই ভয়েস পরিষেবা না-ও থাকতে পারে। কী যাচাই করুন, অথবা অন্য পরিষেবা বা নিজের সার্ভার ব্যবহার করুন।';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'এই মডেলের জন্য পরিষেবাটির নথিতে এই কণ্ঠগুলো দেওয়া আছে।';
+
+  @override
   String get voiceModeCar => 'গাড়ি মোড';
 
   @override

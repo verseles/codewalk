@@ -958,6 +958,14 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "readAloudFailNoAccess": "El servicio de voz no aceptó esta clave para esta voz. La clave puede ser incorrecta, o la cuenta puede no tener este servicio de voz. Revisa la clave, o usa otro servicio o un servidor propio.",
+  "@readAloudFailNoAccess": {
+    "description": "V2 read aloud: the service refused the key for this voice or model (#733)"
+  },
+  "readAloudVoicesDocumented": "Estas son las voces que el servicio documenta para este modelo.",
+  "@readAloudVoicesDocumented": {
+    "description": "V2 read aloud: why the voice list may differ, after the reason its list could not be read (#733)"
+  },
   "voiceModeCar": "Modo coche",
   "@voiceModeCar": {
     "description": "V2 car and voice mode (#667)"

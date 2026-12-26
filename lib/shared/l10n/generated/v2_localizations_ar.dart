@@ -1206,6 +1206,14 @@ class V2LocalizationsAr extends V2Localizations {
       'مكالمة أو تطبيق آخر يستخدم الصوت؛ أعد المحاولة بعد ذلك';
 
   @override
+  String get readAloudFailNoAccess =>
+      'لم تقبل خدمة الصوت هذا المفتاح لهذا الصوت. قد يكون المفتاح خاطئًا، أو قد لا يملك حسابه خدمة الصوت هذه. تحقق من المفتاح، أو استخدم خدمة أخرى أو خادمًا خاصًا بك.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'هذه هي الأصوات التي توثّقها الخدمة لهذا النموذج.';
+
+  @override
   String get voiceModeCar => 'وضع السيارة';
 
   @override

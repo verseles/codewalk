@@ -1147,6 +1147,13 @@ class V2LocalizationsZh extends V2Localizations {
   String get readAloudFailBusy => '通话或其他应用正在使用声音，请稍后再试';
 
   @override
+  String get readAloudFailNoAccess =>
+      '语音服务不接受用此密钥使用该语音。密钥可能有误，或其账户可能没有此语音服务。请检查密钥，或改用其他服务或自己的服务器。';
+
+  @override
+  String get readAloudVoicesDocumented => '这些是该服务的文档中为此模型列出的语音。';
+
+  @override
   String get voiceModeCar => '车载模式';
 
   @override

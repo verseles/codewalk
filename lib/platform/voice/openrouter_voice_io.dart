@@ -7,8 +7,8 @@ import 'dart:typed_data';
 import '../../shared/voice/api_stt.dart';
 import '../../shared/voice/read_aloud.dart';
 import '../../shared/voice/speakable_text.dart' show fitSpeech;
-import 'api_speech_dictation_io.dart' show wavHeader;
 import 'cloud_speech_io.dart';
+import 'wav_header.dart';
 
 /// What OpenRouter says one of its speech models takes.
 typedef _Model = ({

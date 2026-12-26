@@ -15,6 +15,7 @@ import 'local_speech_dictation_io.dart';
 import 'local_stt_engine_io.dart';
 import 'nvidia_asr_io.dart';
 import 'openrouter_voice_io.dart';
+import 'wav_header.dart';
 
 /// Dictation through the speech-to-text service the user chose (#639,
 /// ADR-071): it records until stopped, sends the recording once and writes
@@ -80,6 +81,7 @@ final class _ApiTake implements SttTake {
         SpeechFailure.rateLimited => SpeechDictationEnd.rateLimited,
         SpeechFailure.offline => SpeechDictationEnd.offline,
         SpeechFailure.rejected ||
+        SpeechFailure.noAccess ||
         SpeechFailure.notConfigured => SpeechDictationEnd.refused,
         SpeechFailure.tooLong => SpeechDictationEnd.tooLong,
         SpeechFailure.unavailable ||
@@ -252,30 +254,4 @@ bool silentPcm(Uint8List pcm) {
     if (data.getInt16(i, Endian.little).abs() > 64) return false;
   }
   return true;
-}
-
-/// The header of a mono 16-bit WAV file with [bytes] of audio.
-Uint8List wavHeader(int bytes, {int sampleRate = 16000}) {
-  final out = ByteData(44);
-  void tag(int at, String value) {
-    for (var i = 0; i < 4; i++) {
-      out.setUint8(at + i, value.codeUnitAt(i));
-    }
-  }
-
-  tag(0, 'RIFF');
-  out.setUint32(4, 36 + bytes, Endian.little);
-  tag(8, 'WAVE');
-  tag(12, 'fmt ');
-  out
-    ..setUint32(16, 16, Endian.little)
-    ..setUint16(20, 1, Endian.little)
-    ..setUint16(22, 1, Endian.little)
-    ..setUint32(24, sampleRate, Endian.little)
-    ..setUint32(28, sampleRate * 2, Endian.little)
-    ..setUint16(32, 2, Endian.little)
-    ..setUint16(34, 16, Endian.little);
-  tag(36, 'data');
-  out.setUint32(40, bytes, Endian.little);
-  return out.buffer.asUint8List();
 }

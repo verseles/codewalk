@@ -1227,6 +1227,14 @@ class V2LocalizationsRu extends V2Localizations {
       'Звук занят звонком или другим приложением; повторите позже';
 
   @override
+  String get readAloudFailNoAccess =>
+      'Голосовой сервис не принял этот ключ для этого голоса. Возможно, ключ неверен или у его аккаунта нет этого голосового сервиса. Проверьте ключ либо используйте другой сервис или свой сервер.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'Это голоса, которые сервис указывает в документации к этой модели.';
+
+  @override
   String get voiceModeCar => 'Режим для авто';
 
   @override

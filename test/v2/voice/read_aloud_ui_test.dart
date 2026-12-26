@@ -9,6 +9,7 @@ import 'package:codewalk/features/voice/read_aloud_controller.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/memory_speech_keys.dart';
+import 'package:codewalk/shared/voice/nvidia_tts_models.dart';
 import 'package:codewalk/shared/voice/read_aloud.dart';
 import 'package:codewalk/shared/widgets/app_indeterminate_progress.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -341,6 +342,124 @@ void main() {
     expect(await keys.read(SpeechProvider.nim.name), isNull);
   });
 
+  testWidgets('NVIDIA offers its models and always its voices (#733)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Finder by(String key) => find.byKey(ValueKey(key));
+    synth.listed = [
+      for (final m in nvidiaTtsModels) (id: m.id, label: m.label),
+    ];
+    // Saved before there was a choice of models.
+    await controller.update(
+      controller.settings.copyWith(
+        provider: SpeechProvider.nim,
+        voice: 'English-US.Female-1',
+        model: 'typed-by-hand',
+      ),
+    );
+    await tester.pumpWidget(app(const ReadAloudSettingsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Magpie TTS Multilingual'), findsOneWidget);
+    expect(by('read_aloud_model'), findsNothing);
+    expect(by('read_aloud_base_url'), findsOneWidget);
+    Future<void> pick(String model) async {
+      await tester.tap(by('read_aloud_models'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(model).last);
+      await tester.pumpAndSettle();
+    }
+
+    // The same model keeps its voice, whatever its name; another one has its own.
+    await pick('Magpie TTS Multilingual');
+    expect(controller.settings.model, nvidiaMagpie.id);
+    expect(controller.settings.voice, 'English-US.Female-1');
+    await pick('Chatterbox Multilingual (Resemble AI)');
+    expect(controller.settings.model, nvidiaChatterbox.id);
+    expect(controller.settings.voice, isNull);
+
+    // The list cannot be read: the documented voices, and why.
+    synth.voicesFailure = const SpeechException(SpeechFailure.noAccess);
+    await tester.tap(by('read_aloud_voice'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not load the voices'), findsOneWidget);
+    expect(find.textContaining('may not have this voice'), findsOneWidget);
+    expect(find.textContaining('voices the service documents'), findsOneWidget);
+    await tester.enterText(by('searchable_picker_search'), 'pt-BR');
+    await tester.pumpAndSettle();
+    synth.failure = const SpeechException(SpeechFailure.noAccess);
+    await tester.tap(find.text('Chatterbox-Multilingual.pt-BR.Male · pt-BR'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.voice, 'Chatterbox-Multilingual.pt-BR.Male');
+    // The test that follows says its cause too.
+    expect(find.textContaining('may not have this voice'), findsOneWidget);
+    synth.voicesFailure = null;
+    await tester.tap(by('read_aloud_voice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Voice one · en-US'), findsOneWidget);
+    expect(find.textContaining('Could not load the voices'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // One's own server: its free model field, and none of NVIDIA's voices.
+    await tester.enterText(by('read_aloud_base_url'), 'http://10.0.0.2:9000');
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    expect(by('searchable_picker_search'), findsNothing);
+    expect(by('read_aloud_models'), findsNothing);
+    expect(by('read_aloud_model'), findsOneWidget);
+    expect(controller.settings.model, isNull);
+    synth.voicesFailure = const SpeechException(SpeechFailure.unauthorized);
+    await tester.tap(by('read_aloud_voice'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('refused the key'), findsOneWidget);
+    expect(find.textContaining('voices the service documents'), findsNothing);
+    expect(find.textContaining('Magpie'), findsNothing);
+  });
+
+  testWidgets('models of another address are never applied (#733)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Finder by(String key) => find.byKey(ValueKey(key));
+    synth.listed = [
+      for (final m in nvidiaTtsModels) (id: m.id, label: m.label),
+    ];
+    await controller.update(
+      controller.settings.copyWith(provider: SpeechProvider.nim),
+    );
+    final hosted = controller.settings;
+    final own = hosted.copyWith(baseUrl: 'http://10.0.0.2:9000');
+    await tester.pumpWidget(app(const ReadAloudSettingsPage()));
+    await tester.pumpAndSettle();
+    // Left while the list loads: it does not open.
+    synth.listing = Completer();
+    await tester.tap(by('read_aloud_models'));
+    await tester.pump();
+    await tester.enterText(by('read_aloud_base_url'), own.baseUrl!);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(controller.settings, own);
+    synth.listing!.complete();
+    synth.listing = null;
+    await tester.pumpAndSettle();
+    expect(by('searchable_picker_search'), findsNothing);
+    // Left while it is open: a choice is dropped.
+    await tester.enterText(by('read_aloud_base_url'), '');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(by('read_aloud_models'));
+    await tester.pumpAndSettle();
+    await controller.update(own);
+    await tester.tap(find.text(nvidiaChatterbox.label));
+    await tester.pumpAndSettle();
+    expect(controller.settings, own);
+  });
+
   testWidgets('Gemini asks for the key alone and lists its models (#707)', (
     tester,
   ) async {
@@ -367,7 +486,10 @@ void main() {
     // A list that cannot be read is said, and nothing changes.
     await tester.tap(by('read_aloud_models'));
     await tester.pumpAndSettle();
-    expect(find.text('Could not load the models'), findsOneWidget);
+    expect(
+      find.text('Could not load the models\nCould not reach the voice service'),
+      findsOneWidget,
+    );
     synth.listed = [(id: 'gemini-x-tts', label: 'Gemini X TTS')];
     await tester.tap(by('read_aloud_models'));
     await tester.pumpAndSettle();

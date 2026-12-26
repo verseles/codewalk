@@ -1496,6 +1496,14 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "readAloudFailNoAccess": "The voice service did not accept this key for this voice. The key may be wrong, or its account may not have this voice service. Check the key, or use another service or a server of your own.",
+  "@readAloudFailNoAccess": {
+    "description": "V2 read aloud: the service refused the key for this voice or model (#733)"
+  },
+  "readAloudVoicesDocumented": "These are the voices the service documents for this model.",
+  "@readAloudVoicesDocumented": {
+    "description": "V2 read aloud: why the voice list may differ, after the reason its list could not be read (#733)"
+  },
   "voiceModeCar": "Car mode",
   "@voiceModeCar": {
     "description": "V2 car and voice mode (#667)"

@@ -1218,6 +1218,14 @@ class V2LocalizationsEn extends V2Localizations {
       'A call or another app is using the sound; try again after it';
 
   @override
+  String get readAloudFailNoAccess =>
+      'The voice service did not accept this key for this voice. The key may be wrong, or its account may not have this voice service. Check the key, or use another service or a server of your own.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'These are the voices the service documents for this model.';
+
+  @override
   String get voiceModeCar => 'Car mode';
 
   @override

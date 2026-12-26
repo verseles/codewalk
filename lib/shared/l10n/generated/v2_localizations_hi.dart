@@ -1218,6 +1218,14 @@ class V2LocalizationsHi extends V2Localizations {
       'कोई कॉल या दूसरा ऐप आवाज़ इस्तेमाल कर रहा है; बाद में फिर कोशिश करें';
 
   @override
+  String get readAloudFailNoAccess =>
+      'वॉइस सेवा ने इस आवाज़ के लिए यह कुंजी स्वीकार नहीं की। हो सकता है कुंजी गलत हो, या उसके खाते में यह वॉइस सेवा न हो। कुंजी जाँचें, या कोई दूसरी सेवा या अपना सर्वर इस्तेमाल करें।';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'ये वे आवाज़ें हैं जो सेवा ने इस मॉडल के लिए दस्तावेज़ में दी हैं।';
+
+  @override
   String get voiceModeCar => 'कार मोड';
 
   @override

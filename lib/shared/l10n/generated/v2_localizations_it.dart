@@ -1239,6 +1239,14 @@ class V2LocalizationsIt extends V2Localizations {
       'Una chiamata o un\'altra app sta usando l\'audio; riprova dopo';
 
   @override
+  String get readAloudFailNoAccess =>
+      'Il servizio vocale non ha accettato questa chiave per questa voce. La chiave potrebbe essere sbagliata, o l’account potrebbe non avere questo servizio vocale. Controlla la chiave, o usa un altro servizio o un tuo server.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'Queste sono le voci che il servizio documenta per questo modello.';
+
+  @override
   String get voiceModeCar => 'Modalità auto';
 
   @override

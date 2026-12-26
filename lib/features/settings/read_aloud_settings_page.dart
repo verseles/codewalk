@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/voice/nvidia_tts_models.dart';
 import '../../shared/voice/read_aloud.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
@@ -243,14 +244,19 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
     return speechKeyScope(next.provider, next.baseUrl);
   }
 
+  /// Whether the model is picked from a list, as with a hosted service.
+  static bool _picksModel(ReadAloudSettings settings) =>
+      settings.provider.listsModels || nvidiaHostedModel(settings) != null;
+
   Future<void> _pickVoice(ReadAloudController controller) async {
     final l10n = context.v2L10n;
-    final messenger = ScaffoldMessenger.maybeOf(context);
     await _commit(controller);
     if (!mounted) return;
     final settings = controller.settings;
     setState(() => _loadingVoices = true);
     List<SpeechVoice> voices;
+    // Why the list is not the service's own.
+    String? note;
     bool stale() {
       final now = controller.settings;
       return now.provider != settings.provider ||
@@ -260,10 +266,13 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
 
     try {
       voices = await controller.voices();
-    } on Object {
-      voices = const [];
-      // A late failure of another service's list says nothing.
-      if (!stale()) showAppSnackBar(messenger, l10n.readAloudVoicesFailed);
+    } on Object catch (error) {
+      voices = nvidiaHostedModel(settings)?.voices ?? const [];
+      note = [
+        l10n.readAloudVoicesFailed,
+        if (error is SpeechException) readAloudFailureText(l10n, error.failure),
+        if (voices.isNotEmpty) l10n.readAloudVoicesDocumented,
+      ].join('\n');
     } finally {
       if (mounted) setState(() => _loadingVoices = false);
     }
@@ -284,6 +293,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       title: l10n.readAloudVoice,
       options: options,
       selected: settings.voice ?? '',
+      note: note,
     );
     // The list belongs to the service it came from: a choice made after
     // another service was picked is dropped.
@@ -300,24 +310,39 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
   Future<void> _pickModel(ReadAloudController controller) async {
     final l10n = context.v2L10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    // An address still being typed may be another server's.
+    await _commit(controller);
+    if (!mounted || !_picksModel(controller.settings)) return;
     final provider = controller.settings.provider;
+    final baseUrl = controller.settings.baseUrl;
+    // The models belong to the service, at the address, they came from.
+    bool stale() =>
+        controller.settings.provider != provider ||
+        controller.settings.baseUrl != baseUrl;
     final read = ++_modelsRead;
     setState(() => _loadingModels = true);
     List<({String id, String label})>? models;
+    var failed = l10n.voiceModelsFailed;
     try {
       models = await controller.models();
+    } on SpeechException catch (error) {
+      failed += '\n${readAloudFailureText(l10n, error.failure)}';
     } on Object {
-      // Said below.
+      // Said below, with no cause to tell.
     }
     if (!mounted || read != _modelsRead) return;
     setState(() => _loadingModels = false);
+    if (stale()) return;
     if (models == null) {
-      showAppSnackBar(messenger, l10n.voiceModelsFailed);
+      showAppSnackBar(messenger, failed);
       return;
     }
     // The catalog is there now, if it was not before.
     if (_traitsFailed) unawaited(_readTraits(controller));
-    final current = controller.settings.model ?? speechDefaultModel[provider];
+    final current =
+        nvidiaHostedModel(controller.settings)?.id ??
+        controller.settings.model ??
+        speechDefaultModel[provider];
     final chosen = await showSearchablePicker<String>(
       context,
       title: l10n.readAloudModel,
@@ -328,18 +353,21 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       },
       selected: current,
     );
-    if (chosen == null ||
-        !mounted ||
-        controller.settings.provider != provider) {
-      return;
-    }
+    if (chosen == null || !mounted || stale()) return;
     // The field says it too, as the other services' does.
     _model.text = chosen;
     final next = _pending(controller);
     if (next == null) return;
-    // Each model of OpenRouter has its own voices.
+    // Each model of OpenRouter, and of NVIDIA, has its own voices.
+    final voice = next.voice;
+    final hosted = nvidiaHostedModel(next);
+    final another = hosted != nvidiaHostedModel(controller.settings);
     await controller.update(
-      next.copyWith(clearVoice: provider == SpeechProvider.openRouter),
+      next.copyWith(
+        clearVoice:
+            provider == SpeechProvider.openRouter ||
+            another && voice != null && hosted?.owns(voice) == false,
+      ),
     );
   }
 
@@ -397,6 +425,7 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
       ),
     );
     final openRouter = provider == SpeechProvider.openRouter;
+    final nvidia = nvidiaHostedModel(settings);
     final voiceLabel = settings.voice ?? l10n.readAloudVoiceDefault;
     return Align(
       alignment: Alignment.topCenter,
@@ -484,26 +513,31 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                       ? null
                       : () => unawaited(_pickVoice(controller)),
                 ),
-              if (provider.listsModels)
+              if (_picksModel(settings))
                 ListTile(
                   key: const ValueKey('read_aloud_models'),
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.readAloudModel),
                   subtitle: Text(
                     [
-                      settings.model ?? speechDefaultModel[provider] ?? '',
+                      nvidia?.label ??
+                          settings.model ??
+                          speechDefaultModel[provider] ??
+                          '',
                       if (_traitsFailed) l10n.voiceModelsFailed,
                     ].join('\n'),
                   ),
                   trailing: _loadingModels
                       ? const AppIndeterminateRing(size: 20)
                       : const Icon(Icons.chevron_right),
-                  // The service lists them for a key.
-                  onTap: _loadingModels || !_keySaved && !openRouter
+                  // Gemini lists them for a key.
+                  onTap:
+                      _loadingModels ||
+                          !_keySaved && provider == SpeechProvider.gemini
                       ? null
                       : () => unawaited(_pickModel(controller)),
-                )
-              else if (provider.keyed) ...[
+                ),
+              if (provider.keyed && !provider.listsModels) ...[
                 const SizedBox(height: 8),
                 _committed(
                   controller,
@@ -523,6 +557,8 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                     onSubmitted: (_) => unawaited(_commit(controller)),
                   ),
                 ),
+              ],
+              if (provider.keyed && !_picksModel(settings)) ...[
                 const SizedBox(height: 8),
                 _committed(
                   controller,

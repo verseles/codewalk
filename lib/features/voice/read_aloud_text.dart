@@ -29,6 +29,7 @@ String readAloudFailureText(V2Localizations l10n, SpeechFailure failure) =>
     switch (failure) {
       SpeechFailure.offline => l10n.readAloudFailOffline,
       SpeechFailure.unauthorized => l10n.readAloudFailUnauthorized,
+      SpeechFailure.noAccess => l10n.readAloudFailNoAccess,
       SpeechFailure.rateLimited => l10n.readAloudFailRateLimited,
       SpeechFailure.tooLong => l10n.readAloudFailTooLong,
       SpeechFailure.noAudio => l10n.readAloudFailNoAudio,

@@ -1232,6 +1232,14 @@ class V2LocalizationsPt extends V2Localizations {
       'Uma chamada ou outro app está usando o som; tente de novo depois';
 
   @override
+  String get readAloudFailNoAccess =>
+      'O serviço de voz não aceitou esta chave para esta voz. A chave pode estar errada, ou a conta pode não ter este serviço de voz. Confira a chave, ou use outro serviço ou um servidor próprio.';
+
+  @override
+  String get readAloudVoicesDocumented =>
+      'Estas são as vozes que o serviço documenta para este modelo.';
+
+  @override
   String get voiceModeCar => 'Modo carro';
 
   @override

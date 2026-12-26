@@ -24,7 +24,13 @@ final class FakeSynth implements SpeechSynthesizer, SpeechModelLister {
   @override
   Future<List<({String id, String label})>> models(
     SpeechRequest request,
-  ) async => listed ?? (throw const SpeechException(SpeechFailure.offline));
+  ) async {
+    await listing?.future;
+    return listed ?? (throw const SpeechException(SpeechFailure.offline));
+  }
+
+  /// Holds the list of models.
+  Completer<void>? listing;
 
   final requests = <SpeechRequest>[];
   SpeechException? failure;
@@ -41,10 +47,13 @@ final class FakeSynth implements SpeechSynthesizer, SpeechModelLister {
     return SpeechAudio(Uint8List.fromList([1, 2, 3]), 'audio/mpeg');
   }
 
+  SpeechException? voicesFailure;
+
   @override
-  Future<List<SpeechVoice>> voices(SpeechRequest request) async => const [
-    SpeechVoice(id: 'v1', label: 'Voice one', locale: 'en-US'),
-  ];
+  Future<List<SpeechVoice>> voices(SpeechRequest request) async =>
+      voicesFailure == null
+      ? const [SpeechVoice(id: 'v1', label: 'Voice one', locale: 'en-US')]
+      : throw voicesFailure!;
 }
 
 final class FakePlayer implements AudioPlaybackPort {

@@ -958,6 +958,14 @@
   "@readAloudFailBusy": {
     "description": "V2 read aloud: another app or a call holds the sound (#667)"
   },
+  "readAloudFailNoAccess": "语音服务不接受用此密钥使用该语音。密钥可能有误，或其账户可能没有此语音服务。请检查密钥，或改用其他服务或自己的服务器。",
+  "@readAloudFailNoAccess": {
+    "description": "V2 read aloud: the service refused the key for this voice or model (#733)"
+  },
+  "readAloudVoicesDocumented": "这些是该服务的文档中为此模型列出的语音。",
+  "@readAloudVoicesDocumented": {
+    "description": "V2 read aloud: why the voice list may differ, after the reason its list could not be read (#733)"
+  },
   "voiceModeCar": "车载模式",
   "@voiceModeCar": {
     "description": "V2 car and voice mode (#667)"
