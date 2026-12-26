@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.104.0 - 2026-12-26
+
+> 📣 SVG drawings in a conversation can now use dashed lines.
+
+### Conversations
+
+- **Dashed lines:** an SVG drawing with `stroke-dasharray` is now drawn, dashes included. Before, the whole drawing showed as code. Extreme values become a solid line.
+- **Safer drawings:** a small SVG that multiplies itself into millions of shapes now shows as code instead of freezing the app. Project icons have the same protection.
+
 ## v2.103.0 - 2026-12-26
 
 > 📣 With Codex and Claude Code, you can send right away when you come back to a conversation.
