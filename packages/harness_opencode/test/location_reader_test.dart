@@ -83,7 +83,7 @@ void main() {
   });
 
   test(
-    'project images follow official precedence and every sandbox shares it',
+    'project images show even with a color and every sandbox shares them',
     () async {
       const url = 'data:image/png;base64,AQID';
       const override = 'https://example.com/override.svg';
@@ -93,7 +93,9 @@ void main() {
         ({'url': url}, url),
         ({'url': url, 'override': override, 'color': 'blue'}, override),
         ({'url': url, 'override': '', 'color': ''}, url),
-        ({'url': url, 'color': 'blue'}, null),
+        ({'url': url, 'color': 'blue'}, url),
+        ({'color': 'blue'}, null),
+        ({'url': url, 'override': 5, 'color': 'blue'}, null),
         ({'url': url, 'override': 'x' * 65537}, null),
         ({'url': url, 'override': '%broken'}, null),
       ];
