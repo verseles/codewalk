@@ -311,6 +311,9 @@ jobs:
         env:
           FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
           MACOSX_DEPLOYMENT_TARGET: "12.0"
+          # video_player_avfoundation 2.12 needs Swift 6.2; the image's default
+          # Xcode 16.4 has 6.1 (#736).
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: >-
           flutter build macos --release --target lib/main_v2.dart
           --build-name "${{ needs.plan.outputs.version }}"
