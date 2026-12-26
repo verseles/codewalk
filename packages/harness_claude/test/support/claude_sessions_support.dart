@@ -39,6 +39,10 @@ ClaudeRuns sessionsRuns(
   stateRoot: harness.stateRoot,
 );
 
+/// The ownership and run checks, and the idle sweep, tick only with
+/// [startTimers], for the tests about what a tick finds. At these intervals
+/// each session runs shell scripts without a pause, and on a loaded host they
+/// take the time the test's own steps need (#642).
 ClaudeSessions makeSessions(
   TestHarness harness,
   ClaudeHistoryPages history, {
@@ -58,7 +62,7 @@ ClaudeSessions makeSessions(
   int rotateOutBytes = 64 * 1024 * 1024,
   Duration ownershipInterval = const Duration(milliseconds: 100),
   Duration runCheckInterval = const Duration(milliseconds: 100),
-  bool startTimers = true,
+  bool startTimers = false,
   bool Function(SessionRef ref)? skipPermissions,
   void Function(RateLimitEvent event)? onLimits,
 }) => ClaudeSessions(

@@ -21,7 +21,7 @@ void main() {
           final agentsFile = File('${harness.temp.path}/agents.json')
             ..writeAsStringSync('[]');
           harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
-          final sessions = makeSessions(harness, history);
+          final sessions = makeSessions(harness, history, startTimers: true);
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);
@@ -138,7 +138,7 @@ void main() {
           final agentsFile = File('${harness.temp.path}/agents.json')
             ..writeAsStringSync('[]');
           harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
-          final sessions = makeSessions(harness, history);
+          final sessions = makeSessions(harness, history, startTimers: true);
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);
@@ -188,7 +188,7 @@ void main() {
         final agentsFile = File('${harness.temp.path}/agents.json')
           ..writeAsStringSync('[]');
         harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
-        final sessions = makeSessions(harness, history);
+        final sessions = makeSessions(harness, history, startTimers: true);
         addTearDown(() async {
           await sessions.close();
           await killAllRuns(harness);
@@ -408,7 +408,11 @@ void main() {
 
       test('a plan whose run died stops waiting (#657)', () async {
         final harness = makeSessionsHarness(shell);
-        final sessions = makeSessions(harness, FakeClaudeHistory());
+        final sessions = makeSessions(
+          harness,
+          FakeClaudeHistory(),
+          startTimers: true,
+        );
         addTearDown(() async {
           await sessions.close();
           await killAllRuns(harness);
@@ -739,7 +743,12 @@ void main() {
             shell: tracking,
             stateRoot: harness.stateRoot,
           );
-          final sessions = makeSessions(harness, history, runs: runs);
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            startTimers: true,
+          );
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);
@@ -850,7 +859,12 @@ void main() {
             shell: tracking,
             stateRoot: harness.stateRoot,
           );
-          final sessions = makeSessions(harness, history, runs: runs);
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            startTimers: true,
+          );
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);
@@ -930,7 +944,12 @@ void main() {
             shell: tracking,
             stateRoot: harness.stateRoot,
           );
-          final sessions = makeSessions(harness, history, runs: runs);
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            startTimers: true,
+          );
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);
@@ -964,7 +983,7 @@ void main() {
       test('device B adopts the live run device A started', () async {
         final harness = makeSessionsHarness(shell);
         final history = FakeClaudeHistory();
-        final sessionsB = makeSessions(harness, history);
+        final sessionsB = makeSessions(harness, history, startTimers: true);
         addTearDown(() async {
           await sessionsB.close();
           await killAllRuns(harness);
@@ -1034,6 +1053,7 @@ void main() {
         final sessionsB = makeSessions(
           harness,
           history,
+          startTimers: true,
           rememberImage: (id, picture) => AttachmentRef(
             id: id,
             mimeType: picture.mediaType,

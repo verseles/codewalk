@@ -426,7 +426,12 @@ void main() {
             shell: tracking,
             stateRoot: harness.stateRoot,
           );
-          final sessions = makeSessions(harness, history, runs: runs);
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            startTimers: true,
+          );
           addTearDown(() async {
             await sessions.close();
             await killAllRuns(harness);

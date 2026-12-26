@@ -21,6 +21,7 @@ void main() {
         Map<String, String> extraEnv = const {},
         Duration stopRequestTimeout = const Duration(milliseconds: 500),
         int rotateOutBytes = 64 * 1024 * 1024,
+        bool startTimers = false,
         void Function(ClaudeRuns runs)? configure,
       }) {
         final harness = makeSessionsHarness(shell, extraEnv: extraEnv);
@@ -30,6 +31,7 @@ void main() {
           history,
           stopRequestTimeout: stopRequestTimeout,
           rotateOutBytes: rotateOutBytes,
+          startTimers: startTimers,
         );
         addTearDown(() async {
           await sessions.close();
@@ -76,10 +78,14 @@ void main() {
       test(
         'create, watch, send streams text and completes with usage',
         () async {
+          // The turn holds after its first words until they are seen here.
+          final hold = File('${claudeTestTemp('cc-hold-').path}/release');
+          addTearDown(() => hold.parent.deleteSync(recursive: true));
           final t = setup(
             extraEnv: {
               'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.05',
               'FAKE_CLAUDE_SLOW_DELAY': '0.02',
+              'FAKE_CLAUDE_SLOW_HOLD_FILE': hold.path,
             },
           );
           final created = await t.sessions.create(
@@ -112,6 +118,7 @@ void main() {
             ),
             reason: 'streamed text',
           );
+          hold.writeAsStringSync('');
           await waitForStore(
             t.sessions,
             ref,
@@ -148,7 +155,6 @@ void main() {
             harness,
             FakeClaudeHistory(),
             runs: ClaudeRuns(shell: transport, stateRoot: harness.stateRoot),
-            startTimers: false,
           );
           addTearDown(() async {
             await sessions.close();
@@ -198,7 +204,6 @@ void main() {
             history,
             runs: ClaudeRuns(shell: transport, stateRoot: harness.stateRoot),
             resolveLaunchDirectory: (_) async => harness.project.path,
-            startTimers: false,
           );
           addTearDown(() async {
             if (!gate.isCompleted) gate.complete();
@@ -554,7 +559,20 @@ void main() {
         await waitFor(() => t.sessions.liveRun(ref) == null);
       });
 
-      test('allow, deny, question and plan answer with exact lines', () async {
+      /// A live run whose requests a test answers, turn after turn.
+      Future<
+        ({
+          ClaudeSessions sessions,
+          SessionRef ref,
+          ClaudeRun run,
+          Future<({InteractionRequest request, PermissionRequest open})>
+          Function(bool Function(InteractionRequest request) predicate)
+          nextRequest,
+          Future<void> Function(int results) waitCompleted,
+          String Function(String requestId) responseLineFor,
+        })
+      >
+      asking() async {
         final t = setup();
         final created = await t.sessions.create(project: projectRef(t.harness));
         final ref = created.ref;
@@ -595,6 +613,27 @@ void main() {
               line.contains('"type":"control_response"') &&
               line.contains('"request_id":"$requestId"'),
         );
+
+        return (
+          sessions: t.sessions,
+          ref: ref,
+          run: run,
+          nextRequest: nextRequest,
+          waitCompleted: waitCompleted,
+          responseLineFor: responseLineFor,
+        );
+      }
+
+      test('allow, deny, question and plan answer with exact lines', () async {
+        final t = await asking();
+        final (
+          :ref,
+          :run,
+          :nextRequest,
+          :waitCompleted,
+          :responseLineFor,
+          sessions: _,
+        ) = t;
 
         await t.sessions.send(
           ref,
@@ -726,81 +765,98 @@ void main() {
         );
         // The mode shown follows the answer (#723).
         expect(t.sessions.selection(ref).permissionMode, 'acceptEdits');
+      });
 
-        // An MCP server's form (#722).
-        await t.sessions.send(
-          ref,
-          const CommandId('mcp-form'),
-          text: 'SCRIPT:elicit',
-        );
-        final form = await nextRequest(
-          (r) => r.kind.known == InteractionKind.form,
-        );
-        expect(form.request.title, 'elicit: Tell me about you');
-        expect(form.request.autoApprovable, isFalse);
-        expect((await t.sessions.allowAll(ref, clientAttached: true)), isEmpty);
-        expect(
-          (await t.sessions.answer(
-            ref,
-            form.request.id,
-            FormResponse(FormAnswers({'name': const StringAnswer('Ann')})),
-          )).state.known,
-          ReceiptState.accepted,
-        );
-        await waitCompleted(5);
-        expect(t.sessions.interaction(ref, form.request.id), isNull);
-        expect(
-          responseLineFor(form.open.requestId),
-          elicitationLine(
-            form.open.requestId,
-            'accept',
-            content: const {'name': 'Ann'},
-          ).trimRight(),
-        );
+      test(
+        "an MCP server's forms and pages answer with exact lines (#722)",
+        () async {
+          final t = await asking();
+          final (
+            :ref,
+            :run,
+            :nextRequest,
+            :waitCompleted,
+            :responseLineFor,
+            sessions: _,
+          ) = t;
 
-        // One that no field can show is refused, and the turn goes on.
-        await t.sessions.send(
-          ref,
-          const CommandId('mcp-deep'),
-          text: 'SCRIPT:elicitdeep',
-        );
-        await waitCompleted(6);
-        expect(
-          journalLines(run).where((line) => line.contains('Not supported')),
-          hasLength(1),
-        );
-        expect(t.sessions.interaction(ref, form.request.id), isNull);
-
-        for (final (i, accepted) in [true, false].indexed) {
           await t.sessions.send(
             ref,
-            CommandId('mcp-url-$i'),
-            text: 'SCRIPT:eliciturl',
+            const CommandId('mcp-form'),
+            text: 'SCRIPT:elicit',
           );
-          final page = await nextRequest(
+          final form = await nextRequest(
             (r) => r.kind.known == InteractionKind.form,
           );
+          expect(form.request.title, 'elicit: Tell me about you');
+          expect(form.request.autoApprovable, isFalse);
           expect(
-            page.request.form!.fields.single.externalUrl,
-            'https://example.com/auth',
+            (await t.sessions.allowAll(ref, clientAttached: true)),
+            isEmpty,
           );
-          await t.sessions.answer(
-            ref,
-            page.request.id,
-            accepted
-                ? FormResponse(FormAnswers(const {}))
-                : ApprovalResponse('deny'),
-          );
-          await waitCompleted(7 + i);
           expect(
-            responseLineFor(page.open.requestId),
+            (await t.sessions.answer(
+              ref,
+              form.request.id,
+              FormResponse(FormAnswers({'name': const StringAnswer('Ann')})),
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await waitCompleted(1);
+          expect(t.sessions.interaction(ref, form.request.id), isNull);
+          expect(
+            responseLineFor(form.open.requestId),
             elicitationLine(
-              page.open.requestId,
-              accepted ? 'accept' : 'decline',
+              form.open.requestId,
+              'accept',
+              content: const {'name': 'Ann'},
             ).trimRight(),
           );
-        }
-      });
+
+          // One that no field can show is refused, and the turn goes on.
+          await t.sessions.send(
+            ref,
+            const CommandId('mcp-deep'),
+            text: 'SCRIPT:elicitdeep',
+          );
+          await waitCompleted(2);
+          expect(
+            journalLines(run).where((line) => line.contains('Not supported')),
+            hasLength(1),
+          );
+          expect(t.sessions.interaction(ref, form.request.id), isNull);
+
+          for (final (i, accepted) in [true, false].indexed) {
+            await t.sessions.send(
+              ref,
+              CommandId('mcp-url-$i'),
+              text: 'SCRIPT:eliciturl',
+            );
+            final page = await nextRequest(
+              (r) => r.kind.known == InteractionKind.form,
+            );
+            expect(
+              page.request.form!.fields.single.externalUrl,
+              'https://example.com/auth',
+            );
+            await t.sessions.answer(
+              ref,
+              page.request.id,
+              accepted
+                  ? FormResponse(FormAnswers(const {}))
+                  : ApprovalResponse('deny'),
+            );
+            await waitCompleted(3 + i);
+            expect(
+              responseLineFor(page.open.requestId),
+              elicitationLine(
+                page.open.requestId,
+                accepted ? 'accept' : 'decline',
+              ).trimRight(),
+            );
+          }
+        },
+      );
 
       test(
         'allowAll answers only ordinary requests while a client is attached',
@@ -1148,7 +1204,8 @@ void main() {
       test(
         'a truncated out.jsonl triggers a resync with a fresh initialize',
         () async {
-          final t = setup();
+          // The run check is what sees the log shrink.
+          final t = setup(startTimers: true);
           final created = await t.sessions.create(
             project: projectRef(t.harness),
           );

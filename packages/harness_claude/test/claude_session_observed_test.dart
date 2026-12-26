@@ -190,7 +190,7 @@ void main() {
       ..writeAsStringSync('[]');
     harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agents.path;
     final history = FakeClaudeHistory();
-    final sessions = makeSessions(harness, history);
+    final sessions = makeSessions(harness, history, startTimers: true);
     addTearDown(() async {
       await sessions.close();
       await killAllRuns(harness);
@@ -585,11 +585,15 @@ void main() {
 
   test('a queued /goal is not overwritten by the old transcript goal at the '
       'previous turn end', () async {
+    // The slow turn holds until the queued goal shows, however long each send
+    // takes on this host (#642).
+    final hold = File('${claudeTestTemp('cc-hold-').path}/release');
+    addTearDown(() => hold.parent.deleteSync(recursive: true));
     final harness = makeSessionsHarness(
       shell,
       extraEnv: {
-        'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.5',
         'FAKE_CLAUDE_SLOW_DELAY': '0.01',
+        'FAKE_CLAUDE_SLOW_HOLD_FILE': hold.path,
       },
     );
     final history = FakeClaudeHistory();
@@ -641,6 +645,7 @@ void main() {
           s.goal?.goal?.status.known == GoalStatus.active,
       reason: 'optimistic queued goal',
     );
+    hold.writeAsStringSync('');
     await waitFor(
       () => history.newestCalls.length > reads,
       reason: 'refresh after the slow turn ended',

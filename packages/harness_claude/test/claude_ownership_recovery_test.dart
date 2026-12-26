@@ -258,12 +258,12 @@ void main() {
 
       test('interrupt, stopRun, cancelQueued and answer succeed on an attached '
           'own run while ownership is unknown', () async {
+        // Never created: only the interrupt ends the slow turn (#642).
+        final hold = File('${claudeTestTemp('cc-hold-').path}/release');
+        addTearDown(() => hold.parent.deleteSync(recursive: true));
         final harness = makeSessionsHarness(
           shell,
-          extraEnv: {
-            'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.2',
-            'FAKE_CLAUDE_SLOW_DELAY': '0.5',
-          },
+          extraEnv: {'FAKE_CLAUDE_SLOW_HOLD_FILE': hold.path},
         );
         final history = FakeClaudeHistory();
         final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);

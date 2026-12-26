@@ -292,9 +292,10 @@ exit 0
           outcome = value;
         });
         // Both scripts count 1000 centiseconds of sleep for a live owner.
-        // Allow as much again for shell commands and scheduling across retries.
+        // Each of its retries also runs shell commands, which took as long again
+        // on a slow CI machine (#642). The bound only tells an end from a hang.
         const liveOwnerBudget = Duration(milliseconds: 1000 * 10);
-        final upperBound = liveOwnerBudget * 2;
+        final upperBound = liveOwnerBudget * 3;
         final watch = Stopwatch()..start();
         await Future.wait<void>([
           starting,
@@ -312,7 +313,7 @@ exit 0
         expect(lock.existsSync(), isTrue);
         expect(writeLock.existsSync(), isTrue);
         await run.stop();
-      });
+      }, timeout: const Timeout(Duration(seconds: 50)));
 
       test(
         'an abandoned lock expires with the find and stat of macOS',
