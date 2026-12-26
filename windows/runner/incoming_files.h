@@ -6,7 +6,9 @@
 #include <flutter/method_channel.h>
 
 #include <cstdint>
+#include <map>
 #include <memory>
+#include <string>
 
 #include <windows.h>
 
@@ -24,6 +26,8 @@ class IncomingFiles {
   class DropTarget;
 
   void Tell(const char* method, flutter::EncodableMap arguments);
+  // The one place that lets go of what a drop holds.
+  void Release(int32_t drop);
   flutter::EncodableMap Position(POINTL point) const;
 
   HWND view_ = nullptr;
@@ -31,6 +35,9 @@ class IncomingFiles {
   // Dart's last word on whether a drop here would go in.
   bool accepted_ = false;
   int32_t last_drop_ = 0;
+  // The folder of each drop's copies, from the end of its reading until
+  // Release, which Dart asks for and the destructor makes up for.
+  std::map<int32_t, std::wstring> folders_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   // Holds one reference; OLE holds its own until the revocation.
   DropTarget* target_ = nullptr;

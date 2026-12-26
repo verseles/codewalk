@@ -8,7 +8,8 @@ import 'package:codewalk/shared/media/incoming_files.dart';
 final class FakeIncomingFiles extends IncomingFilesBase {
   int released = 0;
 
-  void over(Offset position) => tell(IncomingDragOver(position));
+  void over(Offset position, {bool mayBeText = false}) =>
+      tell(IncomingDragOver(position, mayBeText: mayBeText));
   void leave() => tell(const IncomingDragLeft());
 
   IncomingBatch batch(

@@ -49,14 +49,85 @@ CLIPFORMAT ContentsFormat() {
   return static_cast<CLIPFORMAT>(format);
 }
 
+bool Offers(IDataObject* data, CLIPFORMAT format) {
+  FORMATETC value = Format(format, -1, TYMED_HGLOBAL);
+  return data->QueryGetData(&value) == S_OK;
+}
+
+// Gets |format| as a block of memory; false, with nothing to release, when the
+// source answers with anything else.
+bool GetBlock(IDataObject* data, CLIPFORMAT format, STGMEDIUM* medium) {
+  FORMATETC value = Format(format, -1, TYMED_HGLOBAL);
+  if (FAILED(data->GetData(&value, medium))) {
+    return false;
+  }
+  if (medium->tymed != TYMED_HGLOBAL || medium->hGlobal == nullptr) {
+    ::ReleaseStgMedium(medium);
+    return false;
+  }
+  return true;
+}
+
+std::vector<FILEDESCRIPTORW> ReadDescriptors(IDataObject* data) {
+  std::vector<FILEDESCRIPTORW> items;
+  STGMEDIUM medium = {};
+  if (!GetBlock(data, DescriptorFormat(), &medium)) {
+    return items;
+  }
+  const SIZE_T size = ::GlobalSize(medium.hGlobal);
+  const auto* group =
+      static_cast<const FILEGROUPDESCRIPTORW*>(::GlobalLock(medium.hGlobal));
+  if (group != nullptr) {
+    const size_t header = offsetof(FILEGROUPDESCRIPTORW, fgd);
+    if (size >= header) {
+      const size_t room = (size - header) / sizeof(FILEDESCRIPTORW);
+      const size_t count = std::min<size_t>(group->cItems, room);
+      items.assign(group->fgd, group->fgd + count);
+    }
+    ::GlobalUnlock(medium.hGlobal);
+  }
+  ::ReleaseStgMedium(&medium);
+  return items;
+}
+
+std::wstring NameOf(const FILEDESCRIPTORW& item) {
+  return std::wstring(item.cFileName, ::wcsnlen(item.cFileName, MAX_PATH));
+}
+
+// Whether |data| comes with a web address, as what browsers let go of does.
+bool OffersLink(IDataObject* data) {
+  static const UINT wide = ::RegisterClipboardFormatW(CFSTR_INETURLW);
+  static const UINT narrow = ::RegisterClipboardFormatW(CFSTR_INETURLA);
+  return Offers(data, static_cast<CLIPFORMAT>(wide)) ||
+         Offers(data, static_cast<CLIPFORMAT>(narrow));
+}
+
+// Whether a file called |name| is the shortcut a browser makes of a link.
+bool IsShortcut(const std::wstring& name) {
+  return name.size() >= 4 &&
+         ::_wcsicmp(name.c_str() + name.size() - 4, L".url") == 0;
+}
+
 bool HasFiles(IDataObject* data) {
   if (data == nullptr) {
     return false;
   }
-  FORMATETC files = Format(CF_HDROP, -1, TYMED_HGLOBAL);
-  FORMATETC described = Format(DescriptorFormat(), -1, TYMED_HGLOBAL);
-  return data->QueryGetData(&files) == S_OK ||
-         data->QueryGetData(&described) == S_OK;
+  if (Offers(data, CF_HDROP)) {
+    return true;
+  }
+  if (!Offers(data, DescriptorFormat())) {
+    return false;
+  }
+  if (!OffersLink(data)) {
+    return true;
+  }
+  // A picture dragged from a browser has an address too, a link only that.
+  for (const FILEDESCRIPTORW& item : ReadDescriptors(data)) {
+    if (!IsShortcut(NameOf(item))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // |text| in UTF-8, or empty when it has no such form: a name on Windows may
@@ -83,9 +154,8 @@ void AddRefusal(EncodableList* refused, const char* reason) {
 // from files.
 bool ReadPaths(IDataObject* data, EncodableList* files,
                EncodableList* refused) {
-  FORMATETC format = Format(CF_HDROP, -1, TYMED_HGLOBAL);
   STGMEDIUM medium = {};
-  if (FAILED(data->GetData(&format, &medium))) {
+  if (!GetBlock(data, CF_HDROP, &medium)) {
     return false;
   }
   const HDROP drop = static_cast<HDROP>(medium.hGlobal);
@@ -108,8 +178,8 @@ bool ReadPaths(IDataObject* data, EncodableList* files,
 }
 
 // A new folder of this user's own temporary folder, empty when none could be
-// made. Dart deletes it with the batch, and sweeps older ones at its start by
-// this prefix.
+// made. DeleteFolder ends it; Dart sweeps those of runs that ended abruptly at
+// its start, by this prefix.
 std::wstring MakeFolder() {
   wchar_t base[MAX_PATH + 1] = {};
   const DWORD length = ::GetTempPathW(MAX_PATH + 1, base);
@@ -123,6 +193,24 @@ std::wstring MakeFolder() {
       std::wstring(base, length) + L"cw2_incoming_" + std::wstring(name);
   return ::CreateDirectoryW(folder.c_str(), nullptr) ? folder
                                                      : std::wstring();
+}
+
+// Deletes a folder made by MakeFolder, which holds files alone.
+void DeleteFolder(const std::wstring& folder) {
+  if (folder.empty()) {
+    return;
+  }
+  WIN32_FIND_DATAW entry = {};
+  const HANDLE search = ::FindFirstFileW((folder + L"\\*").c_str(), &entry);
+  if (search != INVALID_HANDLE_VALUE) {
+    do {
+      if ((entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+        ::DeleteFileW((folder + L"\\" + entry.cFileName).c_str());
+      }
+    } while (::FindNextFileW(search, &entry));
+    ::FindClose(search);
+  }
+  ::RemoveDirectoryW(folder.c_str());
 }
 
 enum class Copied { kDone, kTooLarge, kFailed };
@@ -200,40 +288,21 @@ Copied CopyContents(IDataObject* data, LONG index, uint64_t declared,
   return result;
 }
 
-std::vector<FILEDESCRIPTORW> ReadDescriptors(IDataObject* data) {
-  std::vector<FILEDESCRIPTORW> items;
-  FORMATETC format = Format(DescriptorFormat(), -1, TYMED_HGLOBAL);
-  STGMEDIUM medium = {};
-  if (FAILED(data->GetData(&format, &medium))) {
-    return items;
-  }
-  const SIZE_T size = ::GlobalSize(medium.hGlobal);
-  const auto* group =
-      static_cast<const FILEGROUPDESCRIPTORW*>(::GlobalLock(medium.hGlobal));
-  if (group != nullptr) {
-    const size_t header = offsetof(FILEGROUPDESCRIPTORW, fgd);
-    if (size >= header) {
-      const size_t room = (size - header) / sizeof(FILEDESCRIPTORW);
-      const size_t count = std::min<size_t>(group->cItems, room);
-      items.assign(group->fgd, group->fgd + count);
-    }
-    ::GlobalUnlock(medium.hGlobal);
-  }
-  ::ReleaseStgMedium(&medium);
-  return items;
-}
-
 // Copies files that exist nowhere yet, as a mail's attachment or a browser's
 // image, to a folder of their own, which it returns.
 std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
                            EncodableList* refused) {
   std::wstring folder;
   UINT copies = 0;
+  const bool from_link = OffersLink(data);
   const std::vector<FILEDESCRIPTORW> items = ReadDescriptors(data);
   for (size_t i = 0; i < items.size() && copies < kMaxCopies; i++) {
     const FILEDESCRIPTORW& item = items[i];
-    const std::wstring name(item.cFileName,
-                            ::wcsnlen(item.cFileName, MAX_PATH));
+    const std::wstring name = NameOf(item);
+    if (from_link && IsShortcut(name)) {
+      AddRefusal(refused, "notAFile");
+      continue;
+    }
     // What a folder holds is named after it.
     if (((item.dwFlags & FD_ATTRIBUTES) != 0 &&
          (item.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) ||
@@ -268,8 +337,9 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
       file[EncodableValue("path")] = EncodableValue(Utf8(path));
     } else {
       // Dart refuses it for its size, with the same message as any other.
-      file[EncodableValue("size")] = EncodableValue(
-          static_cast<int64_t>(std::max(declared, kMaxFileBytes + 1)));
+      // What the source declares may not fit a Dart number.
+      file[EncodableValue("size")] =
+          EncodableValue(static_cast<int64_t>(kMaxFileBytes + 1));
     }
     files->push_back(EncodableValue(std::move(file)));
   }
@@ -277,13 +347,12 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
 }
 
 // The files |data| holds, as Dart reads them. The one reader of a data
-// object's files.
-EncodableMap ReadFiles(IDataObject* data) {
+// object's files. |folder| is then the caller's to delete, if not empty.
+EncodableMap ReadFiles(IDataObject* data, std::wstring* folder) {
   EncodableList files;
   EncodableList refused;
-  std::wstring folder;
   if (!ReadPaths(data, &files, &refused)) {
-    folder = ReadDescribed(data, &files, &refused);
+    *folder = ReadDescribed(data, &files, &refused);
   }
   if (files.empty() && refused.empty()) {
     AddRefusal(&refused, "notAFile");
@@ -291,10 +360,6 @@ EncodableMap ReadFiles(IDataObject* data) {
   EncodableMap value;
   value[EncodableValue("files")] = EncodableValue(std::move(files));
   value[EncodableValue("refused")] = EncodableValue(std::move(refused));
-  if (!folder.empty()) {
-    value[EncodableValue("folder")] =
-        EncodableValue(Utf8(folder));
-  }
   return value;
 }
 
@@ -361,18 +426,25 @@ class IncomingFiles::DropTarget final : public IDropTarget {
       return DragLeave();
     }
     has_files_ = false;
-    const EncodableValue id(++owner_->last_drop_);
+    const int32_t drop = ++owner_->last_drop_;
+    const EncodableValue id(drop);
     EncodableMap dropped = owner_->Position(point);
     dropped[EncodableValue("id")] = id;
     owner_->Tell("dropped", std::move(dropped));
     // Another app may run meanwhile, and the window close: what is used next
     // is looked up again.
     ComPtr<DropTarget> self(this);
-    EncodableMap files = ReadFiles(data);
+    std::wstring folder;
+    EncodableMap files = ReadFiles(data, &folder);
     files[EncodableValue("id")] = id;
-    if (owner_ != nullptr) {
-      owner_->Tell("files", std::move(files));
+    if (owner_ == nullptr) {
+      DeleteFolder(folder);
+      return S_OK;
     }
+    if (!folder.empty()) {
+      owner_->folders_[drop] = folder;
+    }
+    owner_->Tell("files", std::move(files));
     return S_OK;
   }
 
@@ -403,7 +475,9 @@ IncomingFiles::IncomingFiles(flutter::BinaryMessenger* messenger, HWND view)
       accepted_ = accepted != nullptr && *accepted;
       result->Success();
     } else if (call.method_name() == "release") {
-      // Dart deletes the copies itself, so nothing is held here.
+      if (const auto* drop = std::get_if<int32_t>(call.arguments())) {
+        Release(*drop);
+      }
       result->Success();
     } else {
       result->NotImplemented();
@@ -427,8 +501,19 @@ IncomingFiles::~IncomingFiles() {
     target_->Release();
   }
   channel_->SetMethodCallHandler(nullptr);
+  while (!folders_.empty()) {
+    Release(folders_.begin()->first);
+  }
   if (ole_ready_) {
     ::OleUninitialize();
+  }
+}
+
+void IncomingFiles::Release(int32_t drop) {
+  const auto held = folders_.find(drop);
+  if (held != folders_.end()) {
+    DeleteFolder(held->second);
+    folders_.erase(held);
   }
 }
 

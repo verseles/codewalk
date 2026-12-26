@@ -381,6 +381,20 @@ void main() {
       expect(port.accepted, isFalse);
     });
 
+    testWidgets('what may be words is taken without an invitation', (
+      tester,
+    ) async {
+      await tester.pumpWidget(zone());
+      final at = tester.getCenter(_bubble);
+      port.over(at, mayBeText: true);
+      await tester.pump();
+      expect(_here, findsNothing);
+      expect(port.accepted, isTrue);
+      port.drop(at, [textFile('notes.txt')]);
+      await tester.pumpAndSettle();
+      expect(_names(attachments), ['notes.txt']);
+    });
+
     testWidgets('a drop outside the target is refused', (tester) async {
       await tester.pumpWidget(zone());
       port.drop(const Offset(20, 20), [textFile('no')]);

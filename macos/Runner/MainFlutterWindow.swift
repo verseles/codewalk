@@ -5,42 +5,68 @@ class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
-    self.contentViewController = flutterViewController
+    self.contentViewController = IncomingFilesView.container(of: flutterViewController)
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
-    IncomingFilesView.attach(to: flutterViewController)
 
     super.awakeFromNib()
   }
 }
 
-/// Takes files dragged from other apps (#738). It lies over the Flutter view,
-/// sees nothing but such drags, and passes every other event on to it.
+/// Takes files dragged from other apps (#738). It holds the Flutter view, and
+/// lies behind it: every click, cursor and screen reader request finds Flutter
+/// first, as without it, while a drag that no view above takes comes here.
 class IncomingFilesView: NSView {
-  /// What one drop holds until Dart releases it.
-  private struct Batch {
+  /// All that one drop holds. `letGo` alone frees it.
+  private final class Batch {
+    /// Files of the user's whose access was started.
     var scoped: [URL] = []
+
+    /// Where other apps write the files they promised.
     var folder: URL?
+
+    /// Files still to be written there, as far as is known.
+    var missing = 0
+    var arrived: [(order: Int, path: String)] = []
+    var failed = false
+    var told = false
+    var released = false
+    var deadline: Timer?
   }
 
   private let channel: FlutterMethodChannel
 
   /// Dart's last word on whether a drop here would go in.
   private var accepted = false
+
+  /// The drops Dart has not released.
   private var batches: [Int: Batch] = [:]
   private var lastDrop = 0
+  private var ending: NSObjectProtocol?
 
-  /// Where other apps write the files they promised.
+  /// Runs what is told of the promised files.
   private let promises = OperationQueue()
 
-  static func attach(to controller: FlutterViewController) {
+  /// How long other apps may take to write what they promised: less than Dart
+  /// waits, so that one that never ends keeps out no other.
+  private static let writtenWithin: TimeInterval = 90
+
+  /// How long after one failed, since the count of those to come may be off.
+  private static let writtenAfterFailure: TimeInterval = 10
+
+  static func container(of controller: FlutterViewController) -> NSViewController {
     let channel = FlutterMethodChannel(
       name: "com.verseles.codewalk/v2-incoming-files",
       binaryMessenger: controller.engine.binaryMessenger)
-    let view = IncomingFilesView(frame: controller.view.bounds, channel: channel)
-    view.autoresizingMask = [.width, .height]
-    controller.view.addSubview(view)
+    let view = IncomingFilesView(frame: controller.view.frame, channel: channel)
+    let container = NSViewController()
+    container.view = view
+    container.addChild(controller)
+    controller.view.frame = view.bounds
+    controller.view.autoresizingMask = [.width, .height]
+    view.addSubview(controller.view)
+    return container
   }
 
   init(frame: NSRect, channel: FlutterMethodChannel) {
@@ -61,6 +87,23 @@ class IncomingFilesView: NSView {
         result(FlutterMethodNotImplemented)
       }
     }
+    // The app ends without freeing its views.
+    ending = NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+    ) { [weak self] _ in self?.close() }
+  }
+
+  deinit {
+    if let ending = ending { NotificationCenter.default.removeObserver(ending) }
+    close()
+  }
+
+  /// No drop is heard of any more, and what each one holds is let go.
+  private func close() {
+    channel.setMethodCallHandler(nil)
+    promises.cancelAllOperations()
+    for batch in batches.values { IncomingFilesView.letGo(batch, whole: true) }
+    batches.removeAll()
   }
 
   @available(*, unavailable)
@@ -70,9 +113,6 @@ class IncomingFilesView: NSView {
 
   /// Flutter counts from the top.
   override var isFlipped: Bool { return true }
-
-  /// As the Flutter view: the click that brings the window forward counts.
-  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { return true }
 
   private func position(_ sender: NSDraggingInfo) -> [String: Any] {
     let point = convert(sender.draggingLocation, from: nil)
@@ -122,7 +162,9 @@ class IncomingFilesView: NSView {
         forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     if !urls.isEmpty {
       // The sandbox lets the app read them while this access lasts.
-      batches[id] = Batch(scoped: urls.filter { $0.startAccessingSecurityScopedResource() })
+      let batch = Batch()
+      batch.scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+      batches[id] = batch
       let files = urls.map { url -> [String: Any] in
         ["path": ((url as NSURL).filePathURL ?? url).path]
       }
@@ -141,8 +183,7 @@ class IncomingFilesView: NSView {
 
   /// Files that exist nowhere yet, as an image of Photos or a mail's
   /// attachment: the other app writes them to a folder of their own. Dart
-  /// deletes it with the batch, and sweeps older ones at its start by the
-  /// prefix.
+  /// sweeps those of runs that ended abruptly at its start, by the prefix.
   private func receive(_ receivers: [NSFilePromiseReceiver], id: Int) {
     let folder = FileManager.default.temporaryDirectory
       .appendingPathComponent("cw2_incoming_" + UUID().uuidString, isDirectory: true)
@@ -154,39 +195,86 @@ class IncomingFilesView: NSView {
       tell(id, files: [], refused: ["unreadable"])
       return
     }
-    batches[id] = Batch(folder: folder)
-    // Each promise answers once per file, in any order.
-    let expected = receivers.reduce(0) { $0 + max(1, $1.fileTypes.count) }
-    var answers = 0
-    var arrived: [(order: Int, path: String)] = []
-    var refused: [String] = []
+    let batch = Batch()
+    batch.folder = folder
+    batches[id] = batch
     for (order, receiver) in receivers.enumerated() {
       receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promises) {
         [weak self] url, error in
         DispatchQueue.main.async {
-          answers += 1
-          if error == nil {
-            arrived.append((order: order, path: url.path))
-          } else {
-            refused.append("unreadable")
-          }
-          if answers == expected {
-            let files = arrived.sorted { $0.order < $1.order }.map { ["path": $0.path] }
-            self?.tell(id, files: files, refused: refused, folder: folder)
+          IncomingFilesView.written(batch, order: order, url: url, error: error)
+          if batch.missing <= 0 {
+            self?.finish(id, batch)
+          } else if error != nil {
+            self?.expect(id, batch, within: IncomingFilesView.writtenAfterFailure)
           }
         }
       }
     }
+    // Their names are known once they were asked for; their types may be told
+    // once for several files. What is written is told on this same queue, so
+    // never before this.
+    batch.missing = receivers.reduce(0) {
+      $0 + max(1, $1.fileNames.isEmpty ? $1.fileTypes.count : $1.fileNames.count)
+    }
+    expect(id, batch, within: IncomingFilesView.writtenWithin)
   }
 
-  private func tell(_ id: Int, files: [[String: Any]], refused: [String], folder: URL? = nil) {
-    var arguments: [String: Any] = ["id": id, "files": files, "refused": refused]
-    if let folder = folder { arguments["folder"] = folder.path }
-    channel.invokeMethod("files", arguments: arguments)
+  /// One promised file is there, or will not be. It does not need the view,
+  /// which may be gone: a copy nobody waits for goes at once.
+  private static func written(_ batch: Batch, order: Int, url: URL, error: Error?) {
+    batch.missing -= 1
+    if error != nil {
+      batch.failed = true
+    } else if batch.told {
+      try? FileManager.default.removeItem(at: url)
+    } else {
+      batch.arrived.append((order: order, path: url.path))
+    }
+    if batch.released { letGo(batch) }
+  }
+
+  private func expect(_ id: Int, _ batch: Batch, within limit: TimeInterval) {
+    if batch.told { return }
+    batch.deadline?.invalidate()
+    batch.deadline = Timer.scheduledTimer(withTimeInterval: limit, repeats: false) {
+      [weak self] _ in self?.finish(id, batch)
+    }
+  }
+
+  /// Tells Dart of the promised files that came, once.
+  private func finish(_ id: Int, _ batch: Batch) {
+    if batch.told { return }
+    batch.told = true
+    batch.deadline?.invalidate()
+    tell(
+      id,
+      files: batch.arrived.sorted { $0.order < $1.order }.map { ["path": $0.path] },
+      refused: batch.failed || batch.missing > 0 ? ["unreadable"] : [])
+  }
+
+  private func tell(_ id: Int, files: [[String: Any]], refused: [String]) {
+    channel.invokeMethod("files", arguments: ["id": id, "files": files, "refused": refused])
   }
 
   private func release(_ id: Int) {
     guard let batch = batches.removeValue(forKey: id) else { return }
+    IncomingFilesView.letGo(batch)
+  }
+
+  /// Frees what `batch` holds. A folder still being written to loses only what
+  /// is there, and goes with the last file, unless the app is ending: `whole`.
+  private static func letGo(_ batch: Batch, whole: Bool = false) {
+    batch.released = true
+    batch.told = true
+    batch.deadline?.invalidate()
     batch.scoped.forEach { $0.stopAccessingSecurityScopedResource() }
+    batch.scoped = []
+    batch.arrived.forEach { try? FileManager.default.removeItem(atPath: $0.path) }
+    batch.arrived = []
+    if let folder = batch.folder, whole || batch.missing <= 0 {
+      try? FileManager.default.removeItem(at: folder)
+      batch.folder = nil
+    }
   }
 }

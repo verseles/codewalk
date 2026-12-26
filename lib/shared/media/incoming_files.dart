@@ -34,8 +34,12 @@ sealed class IncomingDragEvent {
 }
 
 final class IncomingDragOver extends IncomingDragEvent {
-  const IncomingDragOver(this.position);
+  const IncomingDragOver(this.position, {this.mayBeText = false});
   final Offset position;
+
+  /// The system does not tell files from dragged words before the drop, and
+  /// these may be words: they are taken if they are files, but not invited.
+  final bool mayBeText;
 }
 
 /// The files left the window, or the drag ended.

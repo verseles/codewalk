@@ -47,6 +47,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
 
   /// Where the files are, while they are over the window.
   Offset? _position;
+  bool _mayBeText = false;
 
   @override
   void initState() {
@@ -76,8 +77,9 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
 
   void _told(IncomingDragEvent event) {
     switch (event) {
-      case IncomingDragOver(:final position):
+      case IncomingDragOver(:final position, :final mayBeText):
         _position = position;
+        _mayBeText = mayBeText;
       case IncomingDragLeft():
         _position = null;
       case IncomingDropped(:final position):
@@ -97,7 +99,8 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
     final open = position != null && _open;
     _over.value = open && _target.contains(position);
     _port?.accept(this, _over.value);
-    if (open != _portal.isShowing) open ? _portal.show() : _portal.hide();
+    final shown = open && !_mayBeText;
+    if (shown != _portal.isShowing) shown ? _portal.show() : _portal.hide();
   }
 
   RenderBox? get _box {

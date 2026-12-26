@@ -17,7 +17,9 @@ IncomingFilesPort? createIncomingFilesPort() =>
 ///
 /// They tell `over`, `left`, `dropped` (at once) and `files` (what the drop
 /// held, once it is known) and answer `accept`, `read` (Android) and
-/// `release`. A desktop file comes as a path of this computer, which stays
+/// `release`. What a drop holds (permissions, streams, copies and their
+/// folder) is the runner's, which lets it go at `release` and nowhere else:
+/// each drop gets one, also when its files never come. A desktop file comes as a path of this computer, which stays
 /// here: only its name and bytes go on.
 final class ChannelIncomingFiles extends IncomingFilesBase {
   static const _channel = MethodChannel(
@@ -25,11 +27,13 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
   );
 
   /// How the runners name the folders of the copies they make, for files that
-  /// exist nowhere else. Keep in step with them.
+  /// exist nowhere else; those an abrupt end left behind go at a later start.
+  /// Keep in step with them.
   static const temporaryPrefix = 'cw2_incoming_';
 
   /// How long another app may take to hand its files over, and to give each
-  /// piece of one; a composer never waits forever.
+  /// piece of one; a composer never waits forever. The runners give up on a
+  /// single slow file sooner, and tell of the others.
   static const _filesWithin = Duration(minutes: 2);
   static const _pieceWithin = Duration(minutes: 1);
 
@@ -65,7 +69,10 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
     final data = call.arguments;
     switch (call.method) {
       case 'over':
-        tell(IncomingDragOver(_position(data as Map)));
+        final map = data as Map;
+        tell(
+          IncomingDragOver(_position(map), mayBeText: map['text'] == true),
+        );
       case 'left':
         tell(const IncomingDragLeft());
       case 'dropped':
@@ -74,6 +81,7 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
         final coming = _coming[id] = Completer<IncomingBatch>();
         final limit = Timer(_filesWithin, () {
           _coming.remove(id);
+          _ask('release', id);
           coming.complete(
             IncomingBatch(refused: const {IncomingRefusal.unreadable}),
           );
@@ -99,7 +107,6 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
   @visibleForTesting
   Future<IncomingBatch> batchOf(Map<Object?, Object?> data) async {
     final id = data['id'] as int;
-    final folder = data['folder'] as String?;
     final refused = {
       for (final reason in (data['refused'] as List?) ?? const [])
         IncomingRefusal.values.asNameMap()[reason] ??
@@ -148,17 +155,7 @@ final class ChannelIncomingFiles extends IncomingFilesBase {
     return IncomingBatch(
       files: files,
       refused: refused,
-      release: () async {
-        _ask('release', id);
-        if (folder == null || !_nameOf(folder).startsWith(temporaryPrefix)) {
-          return;
-        }
-        try {
-          await Directory(folder).delete(recursive: true);
-        } on FileSystemException {
-          // Swept at a later start.
-        }
-      },
+      release: () async => _ask('release', id),
     );
   }
 

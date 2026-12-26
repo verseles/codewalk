@@ -137,34 +137,34 @@ void main() {
     ]);
   });
 
-  test(
-    'a copy made for the drop goes with the batch, and nothing else',
-    () async {
-      final folder = Directory('${temp.path}/cw2_incoming_1')..createSync();
-      File('${folder.path}/0').writeAsStringSync('copy');
-      await told('dropped', {'id': 2, 'x': 0.0, 'y': 0.0});
-      await told('files', {
-        'id': 2,
-        'files': [
-          {'name': 'photo.png', 'path': '${folder.path}/0'},
-          {'name': 'huge.iso', 'size': maxAttachmentFileBytes + 1},
-        ],
-        'refused': <String>[],
-        'folder': folder.path,
-      });
-      final batch = await batches.single;
-      expect(batch.files.first.name, 'photo.png');
-      expect(batch.files.last.byteSize, greaterThan(maxAttachmentFileBytes));
-      await batch.release();
-      expect(folder.existsSync(), isFalse);
+  test('a copy is read by its path, and the runner alone deletes it', () async {
+    final folder = Directory('${temp.path}/cw2_incoming_1')..createSync();
+    File('${folder.path}/0').writeAsStringSync('copy');
+    await told('dropped', {'id': 2, 'x': 0.0, 'y': 0.0});
+    await told('files', {
+      'id': 2,
+      'files': [
+        {'name': 'photo.png', 'path': '${folder.path}/0'},
+        {'name': 'huge.iso', 'size': maxAttachmentFileBytes + 1},
+      ],
+      'refused': <String>[],
+    });
+    final batch = await batches.single;
+    expect(batch.files.first.name, 'photo.png');
+    expect(batch.files.last.byteSize, greaterThan(maxAttachmentFileBytes));
+    await batch.release();
+    await pumpEventQueue();
+    expect(calls('release').map((call) => call.arguments), [2]);
+    expect(folder.existsSync(), isTrue, reason: 'one owner, not two');
+  });
 
-      // Another folder named as if it were ours stays.
-      await told('dropped', {'id': 3, 'x': 0.0, 'y': 0.0});
-      await told('files', {'id': 3, 'files': <Object>[], 'folder': temp.path});
-      await (await batches.last).release();
-      expect(temp.existsSync(), isTrue);
-    },
-  );
+  test('a drag that may be of words is told as such', () async {
+    await told('over', {'x': 1.0, 'y': 2.0, 'text': true});
+    await told('over', {'x': 1.0, 'y': 2.0});
+    expect([
+      for (final event in events) (event as IncomingDragOver).mayBeText,
+    ], [true, false]);
+  });
 
   test('files that come for no drop are released at once', () async {
     await told('files', {'id': 9, 'files': <Object>[]});
@@ -189,9 +189,14 @@ void main() {
     unawaited(batches.single.then((value) => batch = value));
     await tester.pump(const Duration(minutes: 3));
     expect(batch?.refused, {IncomingRefusal.unreadable});
+    expect(
+      calls('release').map((call) => call.arguments),
+      [5],
+      reason: 'what the runner holds goes at the limit',
+    );
     await told('files', {'id': 5, 'files': <Object>[]});
     await tester.pump();
-    expect(calls('release').map((call) => call.arguments), [5]);
+    expect(calls('release').map((call) => call.arguments), [5, 5]);
   });
 
   group('the runners', () {
@@ -230,11 +235,6 @@ void main() {
         at(drop, 'requestDragAndDropPermissions'),
         lessThan(at(drop, 'hand(')),
       );
-      expect('permission?.release()'.allMatches(kotlin), hasLength(1));
-      expect(
-        at(kotlin, 'permission?.release()'),
-        greaterThan(at(kotlin, 'private fun release(')),
-      );
       expect(kotlin, contains('PIECE = 256 * 1024'));
       expect(
         read(
@@ -270,10 +270,97 @@ void main() {
       expect(linux, isNot(contains('g_file_new_for_uri')));
     });
 
+    String part(String source, String from, String to) {
+      final start = at(source, from);
+      final end = source.indexOf(to, start + from.length);
+      expect(end, isNonNegative, reason: to);
+      return source.substring(start, end);
+    }
+
+    int count(String source, Pattern text) => text.allMatches(source).length;
+
+    test('Android lets go in one place, after the work under way', () {
+      final settle = part(kotlin, 'private fun settle(', '\n    }\n');
+      expect(
+        settle,
+        stringContainsInOrder([
+          'if (!batch.released || batch.working > 0) return',
+          'items.forEach(::close)',
+          'batch.permission?.release()',
+        ]),
+      );
+      expect(count(kotlin, 'permission?.release()'), 1);
+      expect(count(kotlin, 'stream?.close()'), 1);
+      // Every piece of work is counted, and settled at its end.
+      expect(count(kotlin, 'executor.execute'), 2, reason: 'work and settle');
+      expect(
+        part(kotlin, 'private fun <T> work(', '\n    }\n'),
+        stringContainsInOrder([
+          'batch.working++',
+          'executor.execute',
+          'mainHandler.post',
+          'batch.working--',
+          'then(outcome)',
+          'settle(batch)',
+        ]),
+      );
+    });
+
+    test('Android looks at the release before each step', () {
+      expect(
+        part(kotlin, 'private fun look(', '\n    }\n'),
+        stringContainsInOrder([
+          'if (batch.released) return null',
+          'getType(uri)',
+          'if (batch.released) return null',
+          'describe(context, uri)',
+        ]),
+      );
+      expect(
+        part(kotlin, 'private fun piece(context', '\n        }\n'),
+        stringContainsInOrder([
+          'synchronized(item)',
+          'if (batch.released) return null',
+          'openInputStream',
+          'batch.released) null else piece(stream)',
+        ]),
+      );
+      expect(kotlin, contains('if (told || batch.released) return@Runnable'));
+      expect(kotlin, contains('close(item: Item) = synchronized(item)'));
+    });
+
+    test('one slow file keeps out no other', () {
+      final hand = part(kotlin, 'private fun hand(', '\n    }\n');
+      expect(hand, contains('postDelayed(tell, DESCRIBED_WITHIN_MS)'));
+      expect(hand, contains('uris.forEachIndexed { index, uri ->\n'));
+      expect(hand, contains('work(batch, { look(context, batch, uri) })'));
+      expect(hand, contains('it?.refusal ?: "unreadable"'));
+      expect(kotlin, contains('DESCRIBED_WITHIN_MS = 90_000L'));
+      expect(swift, contains('writtenWithin: TimeInterval = 90'));
+    });
+
+    test('Android takes words for words', () {
+      final drop = part(kotlin, 'private fun drop(', '\n    }\n');
+      expect(
+        at(drop, 'if (uris.all { it == null }) return false'),
+        lessThan(at(drop, 'requestDragAndDropPermissions')),
+      );
+      expect(kotlin, contains('startsWith("text/")'));
+      expect(kotlin, contains('("text" to mayBeText)'));
+    });
+
+    test('Linux is not called once it is gone', () {
+      final free = part(linux, 'void incoming_files_free(', '\n}\n');
+      expect(
+        at(free, 'fl_method_channel_set_method_call_handler'),
+        lessThan(at(free, 'g_free(self)')),
+      );
+    });
+
     test('Windows asks for each length and lets go before the view', () {
       expect(windows, contains('DragQueryFileW(drop, i, nullptr, 0)'));
-      expect('OleInitialize('.allMatches(windows), hasLength(1));
-      expect('OleUninitialize('.allMatches(windows), hasLength(1));
+      expect(count(windows, 'OleInitialize('), 1);
+      expect(count(windows, 'OleUninitialize('), 1);
       final window = read('windows/runner/flutter_window.cpp');
       expect(
         at(window, 'incoming_files_ = nullptr'),
@@ -281,15 +368,109 @@ void main() {
       );
     });
 
-    test('macOS ends every access it starts', () {
+    test('Windows deletes every folder it makes', () {
+      // Made in one place, handed on, and deleted by Release or, for a window
+      // closed meanwhile, at once.
+      expect(count(windows, ' MakeFolder()'), 2, reason: 'and its one use');
       expect(
-        'startAccessingSecurityScopedResource'.allMatches(swift),
-        hasLength(1),
+        part(windows, 'EncodableMap files = ReadFiles(data, &folder);', '\n  }'),
+        stringContainsInOrder([
+          'if (owner_ == nullptr) {',
+          'DeleteFolder(folder);',
+          'return S_OK;',
+          'owner_->folders_[drop] = folder;',
+          'owner_->Tell("files"',
+        ]),
       );
       expect(
-        'stopAccessingSecurityScopedResource'.allMatches(swift),
-        hasLength(1),
+        part(windows, 'void IncomingFiles::Release(', '\n}\n'),
+        stringContainsInOrder(['DeleteFolder(', 'folders_.erase(']),
       );
+      expect(
+        part(windows, 'IncomingFiles::~IncomingFiles()', '\n}\n'),
+        contains('while (!folders_.empty()) {\n    Release('),
+      );
+      expect(windows, isNot(contains('EncodableValue("folder")')));
+    });
+
+    test('Windows trusts neither a size nor a kind of memory', () {
+      expect(windows, isNot(contains('std::max(declared')));
+      expect(windows, contains('static_cast<int64_t>(kMaxFileBytes + 1)'));
+      expect(
+        part(windows, 'bool GetBlock(', '\n}\n'),
+        stringContainsInOrder([
+          'medium->tymed != TYMED_HGLOBAL || medium->hGlobal == nullptr',
+          'ReleaseStgMedium(medium)',
+          'return false',
+        ]),
+      );
+      expect(count(windows, 'GetBlock(data, '), 2);
+      expect(count(windows, '->GetData('), 2, reason: 'GetBlock and contents');
+    });
+
+    test("Windows takes a browser's picture, not its link", () {
+      expect(
+        part(windows, 'bool HasFiles(', '\n}\n'),
+        stringContainsInOrder(['CF_HDROP', 'OffersLink', 'IsShortcut']),
+      );
+      expect(
+        windows,
+        stringContainsInOrder([
+          'if (from_link && IsShortcut(name)) {',
+          'AddRefusal(refused, "notAFile")',
+        ]),
+      );
+    });
+
+    test('macOS lets go in one place, on every way out', () {
+      final letGo = part(swift, 'static func letGo(', '\n  }\n');
+      for (final (text, times) in [
+        ('stopAccessingSecurityScopedResource()', 1),
+        ('removeItem(at: folder)', 1),
+        ('removeItem(atPath: ', 1),
+      ]) {
+        expect(count(swift, text), times, reason: text);
+        expect(letGo, contains(text));
+      }
+      expect(count(swift, 'startAccessingSecurityScopedResource'), 1);
+      expect(letGo, contains('whole || batch.missing <= 0'));
+      expect(
+        part(swift, 'private func close() {', '\n  }\n'),
+        stringContainsInOrder([
+          'setMethodCallHandler(nil)',
+          'cancelAllOperations()',
+          'letGo(batch, whole: true)',
+          'removeAll()',
+        ]),
+      );
+      expect(swift, contains('NSApplication.willTerminateNotification'));
+      expect(part(swift, 'deinit {', '\n  }\n'), contains('close()'));
+      expect(
+        part(swift, 'static func written(', '\n  }\n'),
+        stringContainsInOrder([
+          'batch.missing -= 1',
+          'else if batch.told',
+          'removeItem(at: url)',
+          'if batch.released { letGo(batch) }',
+        ]),
+      );
+    });
+
+    test('macOS counts the promised files once they were asked for', () {
+      expect(
+        part(swift, 'private func receive(', '\n  }\n'),
+        stringContainsInOrder([
+          'receivePromisedFiles(',
+          'batch.missing = receivers.reduce(0)',
+          r'$1.fileNames.isEmpty ? $1.fileTypes.count : $1.fileNames.count',
+          'within: IncomingFilesView.writtenWithin',
+        ]),
+      );
+    });
+
+    test('macOS puts nothing over Flutter', () {
+      expect(swift, contains('view.addSubview(controller.view)'));
+      expect(swift, isNot(contains('controller.view.addSubview')));
     });
   });
 }

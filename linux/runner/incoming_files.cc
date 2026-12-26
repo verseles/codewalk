@@ -7,6 +7,9 @@ namespace {
 // Where a drag keeps the number Dart knows its drop by.
 const char kDropId[] = "incoming-files-drop";
 
+// Owned by the view, whose end frees it in incoming_files_free, the one place
+// that lets go of what it holds. A drop holds nothing here: Dart reads the
+// user's own files by their paths.
 struct IncomingFiles {
   GtkWidget* view;
   FlMethodChannel* channel;
@@ -166,6 +169,9 @@ void incoming_files_free(gpointer user_data) {
   IncomingFiles* self = static_cast<IncomingFiles*>(user_data);
   stay(self);
   g_clear_object(&self->over);
+  // The messenger may outlive the view, and would still call with |self|.
+  fl_method_channel_set_method_call_handler(self->channel, nullptr, nullptr,
+                                            nullptr);
   g_object_unref(self->channel);
   g_free(self);
 }
