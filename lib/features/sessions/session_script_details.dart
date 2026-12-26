@@ -10,6 +10,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/message_render_budget.dart';
 import '../../shared/rendering/render_code_block.dart';
 import '../../shared/rendering/render_highlight_theme.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/theme/opencode_theme_presets.dart';
 import 'session_request_details.dart';
 
@@ -101,8 +102,9 @@ class _ScriptCallState extends State<_ScriptCall> {
                       textDirection: TextDirection.ltr,
                       child: Text(
                         name,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontFamily: 'monospace',
+                        style: conversationCodeStyle(
+                          context,
+                          theme.textTheme.bodyMedium,
                         ),
                       ),
                     ),
@@ -135,6 +137,7 @@ class _ScriptCallState extends State<_ScriptCall> {
               ),
             ),
             moreKey: ValueKey('script-call-more-${call.index}'),
+            codeFont: ConversationCodeFont.of(context),
           ),
       ],
     );

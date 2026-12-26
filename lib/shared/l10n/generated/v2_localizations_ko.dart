@@ -2612,6 +2612,22 @@ class V2LocalizationsKo extends V2Localizations {
   String get settingsAppearanceFontSize => '텍스트 크기';
 
   @override
+  String get settingsAppearanceFonts => '글꼴';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      '대화의 텍스트와 코드에 사용됩니다. 앱의 나머지 부분은 그대로 유지됩니다.';
+
+  @override
+  String get settingsAppearanceTextFont => '텍스트';
+
+  @override
+  String get settingsAppearanceCodeFont => '코드';
+
+  @override
+  String get settingsAppearanceSystemFont => '시스템 글꼴';
+
+  @override
   String get settingsAppearanceMathRendering => '수식 렌더링';
 
   @override

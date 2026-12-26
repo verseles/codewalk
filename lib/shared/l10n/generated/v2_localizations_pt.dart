@@ -2766,6 +2766,22 @@ class V2LocalizationsPt extends V2Localizations {
   String get settingsAppearanceFontSize => 'Tamanho do texto';
 
   @override
+  String get settingsAppearanceFonts => 'Fontes';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'Para o texto e o código das conversas; o resto do app mantém a sua.';
+
+  @override
+  String get settingsAppearanceTextFont => 'Texto';
+
+  @override
+  String get settingsAppearanceCodeFont => 'Código';
+
+  @override
+  String get settingsAppearanceSystemFont => 'Fonte do sistema';
+
+  @override
   String get settingsAppearanceMathRendering => 'Renderização de matemática';
 
   @override

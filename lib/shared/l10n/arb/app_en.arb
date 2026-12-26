@@ -3278,6 +3278,26 @@
   "@settingsAppearanceFontSize": {
     "description": "CodeWalk UI string — settingsAppearanceFontSize"
   },
+  "settingsAppearanceFonts": "Fonts",
+  "@settingsAppearanceFonts": {
+    "description": "CodeWalk UI string — settingsAppearanceFonts"
+  },
+  "settingsAppearanceFontsDescription": "For the text and the code of conversations; the rest of the app keeps its own.",
+  "@settingsAppearanceFontsDescription": {
+    "description": "CodeWalk UI string — settingsAppearanceFontsDescription"
+  },
+  "settingsAppearanceTextFont": "Text",
+  "@settingsAppearanceTextFont": {
+    "description": "CodeWalk UI string — settingsAppearanceTextFont"
+  },
+  "settingsAppearanceCodeFont": "Code",
+  "@settingsAppearanceCodeFont": {
+    "description": "CodeWalk UI string — settingsAppearanceCodeFont"
+  },
+  "settingsAppearanceSystemFont": "System font",
+  "@settingsAppearanceSystemFont": {
+    "description": "CodeWalk UI string — settingsAppearanceSystemFont"
+  },
   "settingsAppearanceMathRendering": "Math rendering",
   "@settingsAppearanceMathRendering": {
     "description": "CodeWalk UI string — settingsAppearanceMathRendering"

@@ -10,6 +10,7 @@ import 'package:mermaid_flutter/mermaid_flutter.dart';
 import '../l10n/l10n_context.dart';
 import '../layout/window_size_class.dart';
 import '../theme/app_shapes.dart';
+import '../theme/conversation_fonts.dart';
 import 'mermaid_flowchart_scene.dart';
 import 'mermaid_flowchart_view.dart';
 import 'mermaid_image_export.dart';
@@ -21,9 +22,17 @@ import 'message_render_budget.dart';
 /// so every platform, the Web included, draws the same diagram types. The
 /// source shows, selectable, whenever the diagram cannot be drawn.
 class RenderMermaidBlock extends StatefulWidget {
-  const RenderMermaidBlock({super.key, required this.code, this.onCopySource});
+  const RenderMermaidBlock({
+    super.key,
+    required this.code,
+    this.onCopySource,
+    this.codeFont = ConversationCodeFont.system,
+  });
 
   final String code;
+
+  /// The font of the source of a diagram that cannot be drawn (#714).
+  final ConversationCodeFont codeFont;
   final VoidCallback? onCopySource;
 
   @override
@@ -89,6 +98,8 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
                         flow: flow,
                         flowTheme: theme,
                         layoutWidth: width,
+                        codeFont: widget.codeFont,
+                        conversation: ConversationFonts.above(context),
                       ),
                     ),
                   ),
@@ -98,7 +109,7 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
             child: !drawable
                 ? ConstrainedBox(
                     constraints: BoxConstraints(minWidth: visible),
-                    child: _CappedSource(code: code),
+                    child: _CappedSource(code: code, codeFont: widget.codeFont),
                   )
                 // A diagram narrower than the message is centered; a wider
                 // one scrolls from its start (#622).
@@ -126,7 +137,10 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
                                   // does not draw.
                                   keepLastGoodSceneOnError: true,
                                   errorBuilder: (_, _) => _previous == null
-                                      ? _CappedSource(code: code)
+                                      ? _CappedSource(
+                                          code: code,
+                                          codeFont: widget.codeFont,
+                                        )
                                       : Opacity(
                                           opacity: 0.5,
                                           child: FlowchartCanvas(
@@ -154,6 +168,8 @@ class MermaidFullscreenPage extends StatefulWidget {
     this.flow,
     this.flowTheme,
     this.layoutWidth = double.infinity,
+    this.codeFont = ConversationCodeFont.system,
+    this.conversation = false,
   });
 
   final String code;
@@ -161,6 +177,11 @@ class MermaidFullscreenPage extends StatefulWidget {
   final core.RenderScene? flow;
   final core.MermaidTheme? flowTheme;
   final double layoutWidth;
+  final ConversationCodeFont codeFont;
+
+  /// Whether it was opened from a conversation, whose text font the diagram
+  /// keeps: this page stands outside it, on the root navigator.
+  final bool conversation;
 
   @override
   State<MermaidFullscreenPage> createState() => _MermaidFullscreenPageState();
@@ -180,7 +201,10 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
     final onCopySource = widget.onCopySource;
     final l10n = context.v2L10n;
     final colorScheme = Theme.of(context).colorScheme;
-    final theme = mermaidThemeFor(context);
+    final theme = mermaidThemeFor(
+      context,
+      textTheme: widget.conversation ? conversationTextTheme(context) : null,
+    );
     final input = (code, theme, widget.layoutWidth);
     if (_input != input) {
       _input = input;
@@ -228,7 +252,10 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
             child: _failed
                 ? SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                    child: MermaidSourceView(code: code),
+                    child: MermaidSourceView(
+                      code: code,
+                      codeFont: widget.codeFont,
+                    ),
                   )
                 : _flow != null
                 ? MermaidFlowchartView(scene: _flow!)
@@ -328,8 +355,9 @@ class _MermaidHeader extends StatelessWidget {
 
 /// The source in the card, as tall as a long code block at most.
 class _CappedSource extends StatelessWidget {
-  const _CappedSource({required this.code});
+  const _CappedSource({required this.code, required this.codeFont});
   final String code;
+  final ConversationCodeFont codeFont;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -339,15 +367,20 @@ class _CappedSource extends StatelessWidget {
     // Not the route's primary scroller, like a code block.
     child: SingleChildScrollView(
       primary: false,
-      child: MermaidSourceView(code: code),
+      child: MermaidSourceView(code: code, codeFont: codeFont),
     ),
   );
 }
 
 /// The diagram's source, selectable, when it cannot be drawn.
 class MermaidSourceView extends StatelessWidget {
-  const MermaidSourceView({super.key, required this.code});
+  const MermaidSourceView({
+    super.key,
+    required this.code,
+    this.codeFont = ConversationCodeFont.system,
+  });
   final String code;
+  final ConversationCodeFont codeFont;
 
   @override
   Widget build(BuildContext context) {
@@ -363,11 +396,9 @@ class MermaidSourceView extends StatelessWidget {
       ),
       child: SelectableText(
         code,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontFamily: 'monospace',
-          color: colorScheme.onSurfaceVariant,
-          height: 1.5,
-        ),
+        style: codeFont
+            .apply(Theme.of(context).textTheme.bodySmall!)
+            .copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
       ),
     );
   }
@@ -375,7 +406,11 @@ class MermaidSourceView extends StatelessWidget {
 
 /// The app theme as a Mermaid theme: each fill pairs with its Material
 /// "on" color, so labels keep Material's contrast, over the card's surface.
-core.MermaidTheme mermaidThemeFor(BuildContext context) {
+/// [textTheme] gives the labels' font instead of the theme's.
+core.MermaidTheme mermaidThemeFor(
+  BuildContext context, {
+  TextTheme? textTheme,
+}) {
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
   // The diagram sits on the message's own surface (#624).
@@ -398,7 +433,7 @@ core.MermaidTheme mermaidThemeFor(BuildContext context) {
   core.Color c(Color value) => core.Color(value.toARGB32());
   return MaterialMermaidTheme.fromColorScheme(
     scheme,
-    textTheme: theme.textTheme,
+    textTheme: textTheme ?? theme.textTheme,
   ).copyWith(
     background: c(surface),
     textColor: c(text),

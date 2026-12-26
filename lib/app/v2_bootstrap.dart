@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -43,6 +44,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/appearance_theme_resolver.dart';
 import '../shared/theme/chat_appearance.dart';
+import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
@@ -81,9 +83,36 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(widget.dependencies.preferences.initialize());
+    unawaited(_startFonts());
     _startHealth();
     unawaited(widget.dependencies.updateScheduler?.start());
     unawaited(widget.dependencies.releaseAnnouncements?.start());
+  }
+
+  /// The preferences whose font choices are followed.
+  AppPreferencesController? _fontChoices;
+
+  Future<void> _startFonts() async {
+    // The Web downloads them, only once its first frame is on the screen;
+    // elsewhere they were read before the app started.
+    if (kIsWeb) await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    if (mounted) _followFonts(widget.dependencies);
+  }
+
+  void _followFonts(AppDependencies dependencies) {
+    _fontChoices?.removeListener(_useFonts);
+    _fontChoices = dependencies.preferences..addListener(_useFonts);
+    _useFonts();
+  }
+
+  void _useFonts() {
+    final preferences = widget.dependencies.preferences;
+    unawaited(
+      widget.dependencies.conversationFonts?.use(
+        preferences.textFont,
+        preferences.codeFont,
+      ),
+    );
   }
 
   bool _visible(AppLifecycleState? state) =>
@@ -115,6 +144,8 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
   void didUpdateWidget(CodeWalkV2Bootstrap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.dependencies, widget.dependencies)) {
+      // Not yet following: the first frame starts it, with these.
+      if (_fontChoices != null) _followFonts(widget.dependencies);
       oldWidget.dependencies.dispose();
       _startHealth();
       unawaited(widget.dependencies.updateScheduler?.start());
@@ -125,6 +156,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _fontChoices?.removeListener(_useFonts);
     widget.dependencies.dispose();
     super.dispose();
   }
@@ -183,6 +215,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<MarkdownImageCache?>.value(value: dependencies.markdownImages),
         ChangeNotifierProvider<ReadAloudController?>.value(
           value: dependencies.readAloud,
+        ),
+        ListenableProvider<ConversationFontLoader?>.value(
+          value: dependencies.conversationFonts,
         ),
         ListenableProvider<VoiceModeController?>.value(
           value: dependencies.voiceMode,
@@ -293,6 +328,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
               final media = MediaQuery.of(context);
               final systemScale = preferences.systemTextScale;
               final voice = context.watch<VoiceModeController?>();
+              final fonts = context.watch<ConversationFontLoader?>();
               return MediaQuery(
                 data: systemScale == 1
                     ? media
@@ -308,6 +344,10 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                     2.0,
                     preferences.conversationTextScale * (voice?.scale ?? 1),
                   ),
+                  textFont:
+                      fonts?.text(preferences.textFont) ?? preferences.textFont,
+                  codeFont:
+                      fonts?.code(preferences.codeFont) ?? preferences.codeFont,
                   renderMode: preferences.chatRenderMode,
                   showReasoning: preferences.showReasoning,
                   showToolCalls: preferences.showToolCalls,

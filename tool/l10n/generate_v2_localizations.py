@@ -117,6 +117,10 @@ APPEARANCE_KEYS = {
     "settingsAppearanceFontSize", "settingsAppearanceSystemFontScale",
     "settingsAppearanceSystemFontScaleDescription", "settingsAppearanceChatFontScale",
     "settingsAppearanceChatFontScaleDescription",
+    # The fonts of the conversation (#714).
+    "settingsAppearanceFonts", "settingsAppearanceFontsDescription",
+    "settingsAppearanceTextFont", "settingsAppearanceCodeFont",
+    "settingsAppearanceSystemFont",
     "settingsAppearanceThinkingBubbles",
     "settingsAppearanceThinkingBubblesDescription",
     "settingsAppearanceToolCallBubbles",

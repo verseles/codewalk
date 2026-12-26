@@ -2754,6 +2754,22 @@ class V2LocalizationsRu extends V2Localizations {
   String get settingsAppearanceFontSize => 'Размер текста';
 
   @override
+  String get settingsAppearanceFonts => 'Шрифты';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'Для текста и кода в беседах; остальная часть приложения сохраняет свой шрифт.';
+
+  @override
+  String get settingsAppearanceTextFont => 'Текст';
+
+  @override
+  String get settingsAppearanceCodeFont => 'Код';
+
+  @override
+  String get settingsAppearanceSystemFont => 'Системный шрифт';
+
+  @override
   String get settingsAppearanceMathRendering => 'Отображение формул';
 
   @override

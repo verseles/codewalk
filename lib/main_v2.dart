@@ -6,12 +6,15 @@ import 'app/v2_bootstrap.dart';
 import 'platform/notifications/attention_notices.dart';
 import 'platform/push/push_distributor.dart';
 import 'platform/window/desktop_window.dart';
+import 'shared/theme/conversation_font_loader.dart';
+import 'shared/theme/conversation_fonts.dart';
 
 /// Temporary explicit entry point while the legacy reference is retained.
 Future<void> main([List<String> args = const []]) async {
   WidgetsFlutterBinding.ensureInitialized();
   // A push arrived while the app is closed: nothing is drawn.
   if (args.contains('--unifiedpush-bg')) return runPushBackground();
+  registerFontLicenses();
   Uri? link;
   for (final argument in args.take(8)) {
     if (argument.length <= 4096) {
@@ -31,6 +34,7 @@ Future<void> main([List<String> args = const []]) async {
         desktopWindow: platformDesktopWindow(),
         attentionNotices: platformAttentionNotices(),
         pushDistributor: platformPushDistributor(),
+        conversationFonts: ConversationFontLoader(),
       ),
     ),
   );

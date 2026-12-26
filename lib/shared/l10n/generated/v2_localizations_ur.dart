@@ -2736,6 +2736,22 @@ class V2LocalizationsUr extends V2Localizations {
   String get settingsAppearanceFontSize => 'متن کا سائز';
 
   @override
+  String get settingsAppearanceFonts => 'فونٹس';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'گفتگو کے متن اور کوڈ کے لیے؛ باقی ایپ اپنا فونٹ برقرار رکھتی ہے۔';
+
+  @override
+  String get settingsAppearanceTextFont => 'متن';
+
+  @override
+  String get settingsAppearanceCodeFont => 'کوڈ';
+
+  @override
+  String get settingsAppearanceSystemFont => 'سسٹم فونٹ';
+
+  @override
   String get settingsAppearanceMathRendering => 'ریاضی رینڈرنگ';
 
   @override

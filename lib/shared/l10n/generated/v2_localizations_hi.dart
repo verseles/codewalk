@@ -2741,6 +2741,22 @@ class V2LocalizationsHi extends V2Localizations {
   String get settingsAppearanceFontSize => 'टेक्स्ट आकार';
 
   @override
+  String get settingsAppearanceFonts => 'फ़ॉन्ट';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'बातचीत के टेक्स्ट और कोड के लिए; बाकी ऐप अपना फ़ॉन्ट रखता है।';
+
+  @override
+  String get settingsAppearanceTextFont => 'टेक्स्ट';
+
+  @override
+  String get settingsAppearanceCodeFont => 'कोड';
+
+  @override
+  String get settingsAppearanceSystemFont => 'सिस्टम फ़ॉन्ट';
+
+  @override
   String get settingsAppearanceMathRendering => 'गणित रेंडरिंग';
 
   @override

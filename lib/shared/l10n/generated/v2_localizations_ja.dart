@@ -2610,6 +2610,22 @@ class V2LocalizationsJa extends V2Localizations {
   String get settingsAppearanceFontSize => '文字サイズ';
 
   @override
+  String get settingsAppearanceFonts => 'フォント';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      '会話の文章とコードに使います。アプリの他の部分は変わりません。';
+
+  @override
+  String get settingsAppearanceTextFont => '文章';
+
+  @override
+  String get settingsAppearanceCodeFont => 'コード';
+
+  @override
+  String get settingsAppearanceSystemFont => 'システムフォント';
+
+  @override
   String get settingsAppearanceMathRendering => '数式レンダリング';
 
   @override

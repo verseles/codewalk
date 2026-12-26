@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n_context.dart';
 import '../theme/chat_appearance.dart';
+import '../theme/conversation_fonts.dart';
 import 'markdown_content.dart';
 import 'message_render_budget.dart';
 import 'render_stream_throttle.dart';
@@ -66,8 +67,8 @@ class CanonicalMessageBody extends StatelessWidget {
   /// the emoji.
   final bool dictationIcon;
 
-  Widget _rich(BuildContext context, String verbatimSource) {
-    return MarkdownContent(
+  Widget _rich(BuildContext context, String verbatimSource, TextStyle? style) {
+    final body = MarkdownContent(
       // Named after the body's key, the message part, so the code blocks
       // and galleries of each message keep their own state (#623).
       key: switch (key) {
@@ -90,7 +91,8 @@ class CanonicalMessageBody extends StatelessWidget {
                 onTapFilePath!(match.path, match.lineNumber, match.columnNumber)
           : null,
       onCopyCode: onCopyCode,
-      bodyStyle: bodyStyle,
+      bodyStyle: style,
+      codeFont: ConversationCodeFont.of(context),
       onCopyInlineCode: onCopyInlineCode,
       onReply: onReply,
       trailingText: trailingText,
@@ -99,11 +101,19 @@ class CanonicalMessageBody extends StatelessWidget {
       trailingSemanticsLabel: trailingSemanticsLabel,
       dictationIcon: dictationIcon,
     );
+    return ConversationFonts(child: body);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
+    final style = bodyStyle == null
+        ? null
+        : conversationTextStyle(context, bodyStyle!);
+    // Text drawn outside the Markdown, whose own default is the same.
+    final plain =
+        style ??
+        conversationTextStyle(context, Theme.of(context).textTheme.bodyMedium!);
     final decision = MessageRenderBudget.decide(source);
     switch (decision.kind) {
       case RenderDecisionKind.empty:
@@ -118,7 +128,7 @@ class CanonicalMessageBody extends StatelessWidget {
           children: [
             Text(
               '${prefixMissing ? '…' : ''}$truncated',
-              style: bodyStyle,
+              style: plain,
               maxLines: MessageRenderBudget.plainFallbackMaxLines,
               overflow: TextOverflow.ellipsis,
             ),
@@ -144,10 +154,10 @@ class CanonicalMessageBody extends StatelessWidget {
             text: source,
             complete: complete,
             isDesktop: isDesktop,
-            builder: (rendered) => _rich(context, rendered),
+            builder: (rendered) => _rich(context, rendered, style),
           );
         } else {
-          body = _rich(context, source);
+          body = _rich(context, source, style);
         }
         if (!prefixMissing) return body;
         // Ellipsis outside the parser so line-leading block constructs
@@ -156,12 +166,7 @@ class CanonicalMessageBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '…',
-              style: bodyStyle,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-            ),
+            Text('…', style: plain, maxLines: 1, overflow: TextOverflow.clip),
             body,
           ],
         );

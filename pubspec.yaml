@@ -183,6 +183,14 @@ flutter:
     - assets/images/icon.png
     - assets/sounds/sent.wav
     - assets/sounds/failed.wav
+    # The conversation's fonts (#714) and their terms, unmodified: Monaspace's
+    # license reserves its name, so it may not be subset. Sources and versions
+    # are in NOTICE. Not under `fonts:`, which the Web fetches whole before its
+    # first frame: ConversationFontLoader registers the ones in use.
+    - assets/fonts/roboto_flex/RobotoFlex.ttf
+    - assets/fonts/roboto_flex/OFL.txt
+    - assets/fonts/monaspace_neon/MonaspaceNeonNF-Regular.otf
+    - assets/fonts/monaspace_neon/OFL.txt
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

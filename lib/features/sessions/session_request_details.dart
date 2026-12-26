@@ -6,6 +6,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/theme/conversation_fonts.dart';
 
 /// Everything a request's card says, ready to be read by the person who
 /// approves it: redacted, and with every character that cannot be seen, or
@@ -297,6 +298,7 @@ class RequestBlocks extends StatelessWidget {
               label: label,
               part: part,
               moreKey: ValueKey('live-request-more-$name-$keyId'),
+              codeFont: ConversationCodeFont.of(context),
             ),
       ],
     );
@@ -310,11 +312,15 @@ class RequestBlock extends StatefulWidget {
     required this.label,
     required this.part,
     required this.moreKey,
+    this.codeFont = ConversationCodeFont.system,
   });
 
   final String label;
   final RequestPart part;
   final Key moreKey;
+
+  /// The conversation's code font there; the platform's elsewhere (#714).
+  final ConversationCodeFont codeFont;
 
   @override
   State<RequestBlock> createState() => _RequestBlockState();
@@ -349,9 +355,7 @@ class _RequestBlockState extends State<RequestBlock> {
                 child: SelectionArea(
                   child: Text(
                     shown,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
-                    ),
+                    style: widget.codeFont.apply(theme.textTheme.bodySmall!),
                   ),
                 ),
               ),

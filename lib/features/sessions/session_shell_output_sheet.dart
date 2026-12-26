@@ -12,6 +12,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import 'session_capsule_shell_entries.dart';
 import 'session_live_controller.dart';
 
@@ -446,8 +447,9 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
                                 key: ValueKey(
                                   'shell-output-command-${shell.id}',
                                 ),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontFamily: 'monospace',
+                                style: conversationCodeStyle(
+                                  context,
+                                  theme.textTheme.titleMedium,
                                 ),
                               ),
                             ),
@@ -554,8 +556,10 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
                                       key: ValueKey(
                                         'shell-output-text-${shell.id}',
                                       ),
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(fontFamily: 'monospace'),
+                                      style: conversationCodeStyle(
+                                        context,
+                                        theme.textTheme.bodySmall,
+                                      ),
                                     ),
                                   ),
                                 ),

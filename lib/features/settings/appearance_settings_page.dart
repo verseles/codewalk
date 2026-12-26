@@ -6,6 +6,7 @@ import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/brand_colors.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/theme/opencode_theme_preferences.dart';
 import '../../shared/theme/opencode_theme_presets.dart';
 import '../../shared/theme/theme_preferences.dart';
@@ -208,6 +209,31 @@ class AppearanceSettingsPage extends StatelessWidget {
                 description: l.settingsAppearanceChatFontScaleDescription,
                 value: p.conversationTextScale,
                 onChanged: p.setConversationTextScale,
+              ),
+            ]),
+            _card(context, l.settingsAppearanceFonts, [
+              Text(l.settingsAppearanceFontsDescription),
+              const SizedBox(height: 12),
+              SearchablePickerField<ConversationTextFont>(
+                key: ValueKey('settings_text_font_${p.textFont.name}'),
+                label: l.settingsAppearanceTextFont,
+                value: p.textFont,
+                options: {
+                  ConversationTextFont.robotoFlex: 'Roboto Flex',
+                  ConversationTextFont.system: l.settingsAppearanceSystemFont,
+                },
+                onChanged: p.setTextFont,
+              ),
+              const SizedBox(height: 12),
+              SearchablePickerField<ConversationCodeFont>(
+                key: ValueKey('settings_code_font_${p.codeFont.name}'),
+                label: l.settingsAppearanceCodeFont,
+                value: p.codeFont,
+                options: {
+                  ConversationCodeFont.monaspaceNeon: 'Monaspace Neon',
+                  ConversationCodeFont.system: l.settingsAppearanceSystemFont,
+                },
+                onChanged: p.setCodeFont,
               ),
             ]),
             _card(context, l.settingsAppearanceQuotaBars, [

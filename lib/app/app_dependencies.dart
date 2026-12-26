@@ -39,6 +39,7 @@ import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
@@ -98,6 +99,7 @@ class AppDependencies {
     this.locationFixSource,
     this.messageImages,
     this.fileExport,
+    this.conversationFonts,
     this.externalImageFetcher,
     this.markdownImages,
     this.readAloud,
@@ -231,6 +233,9 @@ class AppDependencies {
   /// Saves, shares or opens a project file (#692).
   final FileExportPort? fileExport;
 
+  /// Loads the conversation's bundled fonts; without it they count as ready.
+  final ConversationFontLoader? conversationFonts;
+
   /// Fetches uncredentialed external Markdown timeline images (#561).
   final ExternalImageFetcher? externalImageFetcher;
 
@@ -296,6 +301,7 @@ class AppDependencies {
     // It asks the reader what it is doing, so it leaves first.
     voiceMode?.dispose();
     readAloud?.dispose();
+    conversationFonts?.dispose();
     // It listens to the server list, so it leaves before it.
     providerQuotas?.dispose();
     unawaited(audioPlayback?.dispose());

@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/markdown_content.dart';
 import '../../shared/sessions/session_side_question.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_live_controller.dart';
 
@@ -280,8 +281,9 @@ class _SideQuestionTile extends StatelessWidget {
         children: [
           Text(
             entry.question,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+            style: conversationTextStyle(
+              context,
+              theme.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(height: 6),
@@ -297,9 +299,12 @@ class _SideQuestionTile extends StatelessWidget {
             )
           else
             SelectionArea(
-              child: MarkdownContent(
-                source: answer!,
-                enableCodeHighlight: true,
+              child: ConversationFonts(
+                child: MarkdownContent(
+                  source: answer!,
+                  codeFont: ConversationCodeFont.of(context),
+                  enableCodeHighlight: true,
+                ),
               ),
             ),
         ],

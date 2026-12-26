@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:ui' show AppExitType;
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ScaffoldMessenger;
 import 'package:flutter/services.dart';
@@ -107,6 +108,7 @@ import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_catalog_source.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
@@ -164,6 +166,7 @@ AppDependencies createAppDependencies({
   LocationFixSource? locationFixSource,
   MessageImageSink? messageImages,
   FileExportPort? fileExport,
+  ConversationFontLoader? conversationFonts,
   ExternalImageFetcher? externalImageFetcher,
   MarkdownImageCache? markdownImages,
   AttentionNoticePort? attentionNotices,
@@ -608,6 +611,7 @@ AppDependencies createAppDependencies({
     locationFixSource: locationFixSource ?? createLocationFixSource(),
     messageImages: messageImages ?? createMessageImageSink(),
     fileExport: fileExport ?? createFileExportPort(),
+    conversationFonts: conversationFonts,
     externalImageFetcher: externalImageFetcher ?? createExternalImageFetcher(),
     markdownImages: markdownImages ?? MarkdownImageCache(),
     unrestrictedOwnership: unrestrictedOwnership,
@@ -650,6 +654,7 @@ Future<AppDependencies> loadAppDependencies({
   DesktopWindowPort? desktopWindow,
   AttentionNoticePort? attentionNotices,
   PushDistributor? pushDistributor,
+  ConversationFontLoader? conversationFonts,
 }) async {
   final dependencies = createAppDependencies(
     initialLink: initialLink,
@@ -659,8 +664,17 @@ Future<AppDependencies> loadAppDependencies({
     desktopWindow: desktopWindow,
     attentionNotices: attentionNotices,
     pushDistributor: pushDistributor,
+    conversationFonts: conversationFonts,
   );
   await dependencies.preferences.initialize();
+  // Ready at the first frame, read while the rest loads; the Web would have
+  // to download them, so it starts with the system's.
+  final fonts = kIsWeb
+      ? null
+      : conversationFonts?.use(
+          dependencies.preferences.textFont,
+          dependencies.preferences.codeFont,
+        );
   // The saved title bar choice is applied before the first frame shows the
   // window, so the system title bar never flashes.
   await dependencies.desktopWindow?.attach();
@@ -708,5 +722,6 @@ Future<AppDependencies> loadAppDependencies({
   }
   // Copies of project files a run left behind may be large.
   unawaited(dependencies.fileExport?.sweep());
+  await fonts;
   return dependencies;
 }

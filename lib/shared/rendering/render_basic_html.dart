@@ -4,6 +4,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../l10n/l10n_context.dart';
+import '../theme/conversation_fonts.dart';
 import '../widgets/app_indeterminate_progress.dart';
 import 'render_math_syntax.dart';
 
@@ -325,7 +326,10 @@ class BasicHtmlTextBuilder extends MarkdownElementBuilder {
                 offset: Offset(0, script == 'sup' ? -shift : shift),
                 child: Text(
                   element.textContent,
-                  style: style.copyWith(fontSize: size * 0.75),
+                  style: withOpticalSize(
+                    context,
+                    style.copyWith(fontSize: size * 0.75),
+                  ),
                 ),
               ),
             ),
@@ -357,6 +361,11 @@ class BasicHtmlLinkPaddingBuilder extends MarkdownPaddingBuilder {
 }
 
 class BasicHtmlMathBuilder extends MarkdownElementBuilder {
+  BasicHtmlMathBuilder({this.codeFont = ConversationCodeFont.system});
+
+  /// The font of the source of math that cannot be typeset (#714).
+  final ConversationCodeFont codeFont;
+
   @override
   Widget? visitElementAfterWithContext(
     BuildContext context,
@@ -365,8 +374,8 @@ class BasicHtmlMathBuilder extends MarkdownElementBuilder {
     TextStyle? parentStyle,
   ) {
     final builder = element.attributes['display'] == 'true'
-        ? BlockMathBuilder()
-        : InlineMathBuilder();
+        ? BlockMathBuilder(codeFont: codeFont)
+        : InlineMathBuilder(codeFont: codeFont);
     return builder.visitElementAfterWithContext(
       context,
       element,

@@ -2709,6 +2709,22 @@ class V2LocalizationsAr extends V2Localizations {
   String get settingsAppearanceFontSize => 'حجم النص';
 
   @override
+  String get settingsAppearanceFonts => 'الخطوط';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'لنص المحادثات وشيفرتها؛ أما بقية التطبيق فتحتفظ بخطها.';
+
+  @override
+  String get settingsAppearanceTextFont => 'النص';
+
+  @override
+  String get settingsAppearanceCodeFont => 'الشيفرة';
+
+  @override
+  String get settingsAppearanceSystemFont => 'خط النظام';
+
+  @override
   String get settingsAppearanceMathRendering => 'عرض الرياضيات';
 
   @override

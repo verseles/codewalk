@@ -4931,6 +4931,36 @@ abstract class V2Localizations {
   /// **'Text size'**
   String get settingsAppearanceFontSize;
 
+  /// CodeWalk UI string — settingsAppearanceFonts
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts'**
+  String get settingsAppearanceFonts;
+
+  /// CodeWalk UI string — settingsAppearanceFontsDescription
+  ///
+  /// In en, this message translates to:
+  /// **'For the text and the code of conversations; the rest of the app keeps its own.'**
+  String get settingsAppearanceFontsDescription;
+
+  /// CodeWalk UI string — settingsAppearanceTextFont
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get settingsAppearanceTextFont;
+
+  /// CodeWalk UI string — settingsAppearanceCodeFont
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get settingsAppearanceCodeFont;
+
+  /// CodeWalk UI string — settingsAppearanceSystemFont
+  ///
+  /// In en, this message translates to:
+  /// **'System font'**
+  String get settingsAppearanceSystemFont;
+
   /// CodeWalk UI string — settingsAppearanceMathRendering
   ///
   /// In en, this message translates to:

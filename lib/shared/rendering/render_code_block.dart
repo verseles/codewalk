@@ -14,6 +14,7 @@ import '../l10n/generated/v2_localizations.dart';
 import '../l10n/l10n_context.dart';
 import '../theme/app_shapes.dart';
 import '../theme/chat_appearance.dart';
+import '../theme/conversation_fonts.dart';
 import '../theme/opencode_theme_presets.dart';
 import 'message_render_budget.dart';
 import 'reading_place.dart';
@@ -37,6 +38,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
     this.enableMermaid = true,
     this.enableHighlight = true,
     this.enableSvg = false,
+    this.codeFont = ConversationCodeFont.system,
   });
 
   final OpenCodeThemeTokens themeTokens;
@@ -49,6 +51,9 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
 
   /// Draws a ```svg block the guard accepts as its picture (#619).
   final bool enableSvg;
+
+  /// The font the code is drawn in (#714).
+  final ConversationCodeFont codeFont;
 
   @override
   bool isBlockElement() => true;
@@ -72,21 +77,23 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
       return RenderMermaidBlock(
         key: ValueKey<String>('mermaid_${partId}_$blockIndex'),
         code: code,
+        codeFont: codeFont,
         onCopySource: () => onCopyCode(code),
       );
     }
     final body = Theme.of(context).textTheme.bodyMedium;
     final inheritedStyle =
         preferredStyle ?? parentStyle ?? body ?? const TextStyle();
-    final style = inheritedStyle.copyWith(
-      // A block keeps the body size where running text is larger (#489).
-      fontSize: body?.fontSize,
-      letterSpacing: body?.letterSpacing,
-      fontFamily: 'monospace',
-      color: themeTokens.markdownCodeBlock,
-      backgroundColor: Colors.transparent,
-      height: 1.45,
-    );
+    final style = codeFont
+        .apply(inheritedStyle)
+        .copyWith(
+          // A block keeps the body size where running text is larger (#489).
+          fontSize: body?.fontSize,
+          letterSpacing: body?.letterSpacing,
+          color: themeTokens.markdownCodeBlock,
+          backgroundColor: Colors.transparent,
+          height: 1.45,
+        );
     final useHighlight =
         enableHighlight &&
         language != null &&
@@ -104,6 +111,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
       themeTokens: themeTokens,
       language: language,
       code: code,
+      codeFont: codeFont,
       onCopy: () => onCopyCode(code),
       child: useHighlight
           ? HighlightedCode(
@@ -151,12 +159,14 @@ class RenderScrollableCodeBlock extends StatefulWidget {
     required this.code,
     required this.onCopy,
     required this.child,
+    this.codeFont = ConversationCodeFont.system,
   });
 
   final OpenCodeThemeTokens themeTokens;
   final String? language;
   final String code;
   final VoidCallback onCopy;
+  final ConversationCodeFont codeFont;
   final Widget child;
 
   @override
@@ -200,7 +210,8 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
   void didUpdateWidget(covariant RenderScrollableCodeBlock oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.code != widget.code ||
-        oldWidget.language != widget.language) {
+        oldWidget.language != widget.language ||
+        oldWidget.codeFont != widget.codeFont) {
       _updateMetrics();
     }
   }
@@ -463,9 +474,10 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
           Expanded(
             child: Text(
               widget.language ?? 'code',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontFamily: 'monospace',
+              style: widget.codeFont.apply(
+                Theme.of(context).textTheme.labelSmall!.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -540,7 +552,6 @@ class HighlightedCode extends StatelessWidget {
             DefaultSelectionStyle.defaultColor,
         text: TextSpan(
           style: TextStyle(
-            fontFamily: 'monospace',
             color: root?.color ?? const Color(0xff000000),
           ).merge(style),
           children: _spans(

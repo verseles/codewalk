@@ -2559,6 +2559,22 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceFontSize => '文字大小';
 
   @override
+  String get settingsAppearanceFonts => '字体';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      '用于对话中的文字和代码；应用的其他部分保持自己的字体。';
+
+  @override
+  String get settingsAppearanceTextFont => '文字';
+
+  @override
+  String get settingsAppearanceCodeFont => '代码';
+
+  @override
+  String get settingsAppearanceSystemFont => '系统字体';
+
+  @override
   String get settingsAppearanceMathRendering => '数学公式渲染';
 
   @override

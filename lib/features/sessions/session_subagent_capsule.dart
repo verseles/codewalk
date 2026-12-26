@@ -12,6 +12,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_work_stop.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_capsule_shell_entries.dart';
 import 'session_interaction_cards.dart';
@@ -1152,7 +1153,7 @@ class _SubagentPopinState extends State<_SubagentPopin> {
         title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'),
+        style: conversationCodeStyle(context, theme.textTheme.bodyMedium),
       ),
       subtitle: Text(
         subtitle,

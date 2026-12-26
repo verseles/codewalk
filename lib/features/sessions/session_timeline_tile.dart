@@ -11,6 +11,7 @@ import '../../shared/rendering/canonical_message_body.dart';
 import '../../shared/rendering/message_render_budget.dart';
 import '../../shared/rendering/reply_code.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'message_action_bar.dart';
 import 'message_image_share.dart';
@@ -824,11 +825,22 @@ class _SessionLightNoteState extends State<SessionLightNote> {
                       onCopyCode: widget.onCopyCode,
                     ),
                   )
-                : Text(
-                    _open ? text : text.replaceAll(RegExp(r'\s+'), ' '),
-                    maxLines: _open ? null : 1,
-                    overflow: _open ? null : TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                // Below the conversation's text scale.
+                : Builder(
+                    builder: (context) {
+                      final style = theme.textTheme.labelMedium!.copyWith(
+                        color: muted,
+                      );
+                      return Text(
+                        _open ? text : text.replaceAll(RegExp(r'\s+'), ' '),
+                        maxLines: _open ? null : 1,
+                        overflow: _open ? null : TextOverflow.ellipsis,
+                        // The font it opens with.
+                        style: widget.rich
+                            ? conversationTextStyle(context, style)
+                            : style,
+                      );
+                    },
                   ),
           ),
         ],

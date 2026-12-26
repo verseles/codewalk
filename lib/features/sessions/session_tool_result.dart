@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import 'session_message_info.dart';
 import 'session_output_media.dart';
 import 'session_tool_details_dialog.dart';
@@ -45,6 +46,7 @@ class SessionToolResult extends StatelessWidget {
         item is ShellRun ||
         (item is ToolCall && (item as ToolCall).kind.known == ToolKind.shell) ||
         (item is Notice && (item as Notice).shellReport != null);
+    final title = theme.textTheme.bodyMedium;
     final semanticsLabel = status == null ? summary : '$summary, $status';
 
     final content = LayoutBuilder(
@@ -75,10 +77,13 @@ class SessionToolResult extends StatelessWidget {
                     key: ValueKey('tool-title-$key'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: failed ? scheme.error : scheme.onSurface,
-                      fontFamily: isShell ? 'monospace' : null,
-                    ),
+                    style:
+                        (isShell
+                                ? conversationCodeStyle(context, title)
+                                : title)
+                            ?.copyWith(
+                              color: failed ? scheme.error : scheme.onSurface,
+                            ),
                   ),
                 ),
                 if (status != null) ...[

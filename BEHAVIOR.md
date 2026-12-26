@@ -1392,6 +1392,16 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** highlighted code follows both sizes, and changes apply immediately without restarting the response
 - **Then** the values persist under `cw2.settings.systemTextScale` (100 % is not written) and `cw2.settings.conversationTextScale` (115 % default is not written; explicit 100 % is persisted, #594), and a stored value outside the range is clamped on load
 
+- **Given** Settings > Appearance > Fonts (#714)
+- **When** a conversation shows the text of a message, a plan, reasoning or a quick question, or its code: inline code, code blocks, shell commands and their output, tool input, output and diffs, the parts of a request, the source of math or a diagram that cannot be drawn
+- **Then** text is drawn in Roboto Flex, whose optical size follows the size on screen (font size times both text sizes), and code in Monaspace Neon, with its Nerd Font icons and without joining characters such as `!=` into one sign; both come with the app
+- **Then** on Android and the desktops they are ready at the first frame; on the Web only the ones chosen are downloaded, after the first frame, and a bundled font chosen later is downloaded then, while "System font" downloads nothing; until a font is ready, or when it cannot be read, the system's stands in with no error, and the text is laid out again when it arrives; one that failed is tried again at the next settings change or start
+- **Then** Text and Code are chosen apart, each between its font and "System font", the platform's own as before; a change applies at once and persists under `cw2.settings.textFont` and `cw2.settings.codeFont` (only `system` is written, an unknown value keeps the default), so an existing install gets the new fonts too
+- **Then** characters the bundled fonts lack, such as Arabic, Bengali, Devanagari, Chinese, Japanese and Korean, still come from the system's fonts, or on the Web from the ones Flutter downloads, as before
+- **Then** a diagram opened full screen from a conversation keeps its fonts there
+- **Then** an offered reply's button has the font of the words around it, not the code's; the speed and time that end an answer are metadata and stay in the interface's font; a note of the conversation has the same font closed and open
+- **Then** the rest of the interface, the message field, Files (its Markdown, math and diagrams included), Changes, Manage (automations and saved approvals) and the terminal keep their fonts
+
 - **Given** the user turns off Settings > Appearance > Math rendering
 - **When** a message contains `$...$` or `$$...$$`
 - **Then** the delimiters render as literal text; turning it back on typesets them on the next rebuild; the choice persists under `cw2.settings.mathRendering` (on by default)

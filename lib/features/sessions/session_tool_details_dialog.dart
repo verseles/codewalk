@@ -11,6 +11,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/theme/app_surface_tokens.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import 'session_attachment_scope.dart';
 import 'session_output_media.dart';
 import 'session_request_details.dart';
@@ -318,7 +319,7 @@ class _ToolDetailsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
     final theme = Theme.of(context);
-    final mono = theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace');
+    final mono = conversationCodeStyle(context, theme.textTheme.bodyMedium);
     final sections = _sections(item, l10n);
     final key = item.id.value;
     return SingleChildScrollView(

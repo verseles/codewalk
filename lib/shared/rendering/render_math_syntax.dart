@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../theme/conversation_fonts.dart';
 import 'render_math_expression.dart';
 
 /// Inline math syntax: `$...$` (single-dollar, must contain LaTeX tokens).
@@ -75,9 +76,7 @@ class SingleLineBlockMathSyntax extends md.InlineSyntax {
   @override
   bool onMatch(md.InlineParser parser, Match match) {
     final expression = match[1]!;
-    final element = md.Element('blockMath', <md.Node>[
-      md.Text(expression),
-    ]);
+    final element = md.Element('blockMath', <md.Node>[md.Text(expression)]);
     parser.addNode(element);
     return true;
   }
@@ -85,6 +84,11 @@ class SingleLineBlockMathSyntax extends md.InlineSyntax {
 
 /// Markdown element builder for `inlineMath` elements.
 class InlineMathBuilder extends MarkdownElementBuilder {
+  InlineMathBuilder({this.codeFont = ConversationCodeFont.system});
+
+  /// The font of the source of math that cannot be typeset (#714).
+  final ConversationCodeFont codeFont;
+
   @override
   bool isBlockElement() => false;
 
@@ -98,19 +102,23 @@ class InlineMathBuilder extends MarkdownElementBuilder {
     final expression = element.attributes['expression'] ?? element.textContent;
     if (expression.trim().isEmpty) return null;
     final textStyle =
-        parentStyle ??
-        preferredStyle ??
-        DefaultTextStyle.of(context).style;
+        parentStyle ?? preferredStyle ?? DefaultTextStyle.of(context).style;
     return RenderMathExpression(
       expression: expression,
       isBlock: false,
       textStyle: textStyle,
+      codeFont: codeFont,
     );
   }
 }
 
 /// Markdown element builder for `blockMath` elements.
 class BlockMathBuilder extends MarkdownElementBuilder {
+  BlockMathBuilder({this.codeFont = ConversationCodeFont.system});
+
+  /// The font of the source of math that cannot be typeset (#714).
+  final ConversationCodeFont codeFont;
+
   @override
   bool isBlockElement() => true;
 
@@ -128,6 +136,7 @@ class BlockMathBuilder extends MarkdownElementBuilder {
       expression: expression,
       isBlock: true,
       textStyle: textStyle,
+      codeFont: codeFont,
     );
   }
 }

@@ -1679,12 +1679,24 @@ void defineFakeClaudeScenarios() {
         ];
       }
 
+      /// Sends [text] and waits for its own answer: an earlier one is on the
+      /// timeline already.
+      Future<void> tell(ClaudeLiveHandle handle, String text) async {
+        await send(handle, text);
+        await until(() {
+          final items = handle.current.state?.timeline.toList() ?? const [];
+          final at = items.lastIndexWhere(
+            (item) => item is UserInput && item.text == text,
+          );
+          return at >= 0 && items.skip(at).any((item) => item is AssistantText);
+        }, 'the answer to $text');
+        await waitSettled(handle);
+      }
+
       Future<ClaudeLiveHandle> talk(_Env h, List<String> prompts) async {
         final (_, handle) = await create(h);
         for (final prompt in prompts) {
-          await send(handle, prompt);
-          await waitAnswer(handle);
-          await waitSettled(handle);
+          await tell(handle, prompt);
         }
         return handle;
       }
@@ -1729,9 +1741,7 @@ void defineFakeClaudeScenarios() {
         expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text two']);
 
         await cut();
-        await send(handle, 'SCRIPT:text three');
-        await waitAnswer(handle);
-        await waitSettled(handle);
+        await tell(handle, 'SCRIPT:text three');
         expect(turns.state.staged, isFalse);
         expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text three']);
         // Claude Code's own record agrees, read again from the server.
@@ -1761,9 +1771,7 @@ void defineFakeClaudeScenarios() {
           id: mintCommandId(),
         );
         for (final text in ['three', 'four']) {
-          await send(handle, 'SCRIPT:text $text');
-          await waitAnswer(handle);
-          await waitSettled(handle);
+          await tell(handle, 'SCRIPT:text $text');
         }
         // Only the messages of the new run are told by it.
         await cuts(handle).stageConversation(
@@ -1812,9 +1820,7 @@ void defineFakeClaudeScenarios() {
           expect(sent.entry?.state, SubmissionKind.rejected);
           expect(handle.turnActions!.state.staged, isTrue);
           shell.failing = null;
-          await send(handle, 'SCRIPT:text four');
-          await waitAnswer(handle);
-          await waitSettled(handle);
+          await tell(handle, 'SCRIPT:text four');
           expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text four']);
         },
       );
@@ -1841,9 +1847,7 @@ void defineFakeClaudeScenarios() {
         expect(back.applied, isTrue);
         await waitSettled(handle);
         expect(said(handle), ['SCRIPT:text one', 'SCRIPT:text two']);
-        await send(handle, 'SCRIPT:text four');
-        await waitAnswer(handle);
-        await waitSettled(handle);
+        await tell(handle, 'SCRIPT:text four');
         await turns.refresh();
         await waitSettled(handle);
         // The next run knows the whole conversation.

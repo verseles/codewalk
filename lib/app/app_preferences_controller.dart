@@ -11,6 +11,7 @@ import '../shared/l10n/l10n_bridge.dart';
 import '../shared/shortcuts/shortcut_action.dart';
 import '../shared/shortcuts/shortcut_binding_codec.dart';
 import '../shared/theme/chat_appearance.dart';
+import '../shared/theme/conversation_fonts.dart';
 import '../shared/theme/opencode_theme_preferences.dart';
 import '../shared/theme/theme_preferences.dart';
 
@@ -303,6 +304,24 @@ class AppPreferencesController extends ChangeNotifier {
     if (_disposed || _conversationTextScale == value) return;
     _conversationTextScale = value;
     _changed('conversationTextScale');
+  }
+
+  /// The fonts of the conversation's text and code (#714).
+  ConversationTextFont _textFont = ConversationTextFont.robotoFlex;
+  ConversationCodeFont _codeFont = ConversationCodeFont.monaspaceNeon;
+  ConversationTextFont get textFont => _textFont;
+  ConversationCodeFont get codeFont => _codeFont;
+
+  void setTextFont(ConversationTextFont value) {
+    if (_disposed || _textFont == value) return;
+    _textFont = value;
+    _changed('textFont');
+  }
+
+  void setCodeFont(ConversationCodeFont value) {
+    if (_disposed || _codeFont == value) return;
+    _codeFont = value;
+    _changed('codeFont');
   }
 
   void setMathRendering(bool value) {
@@ -681,6 +700,12 @@ class AppPreferencesController extends ChangeNotifier {
         (_conversationTextScale - conversationTextScaleDefault).abs() < 1e-9
         ? null
         : _conversationTextScale,
+    'textFont': _textFont == ConversationTextFont.robotoFlex
+        ? null
+        : _textFont.name,
+    'codeFont': _codeFont == ConversationCodeFont.monaspaceNeon
+        ? null
+        : _codeFont.name,
     'mathRendering': _mathRendering ? null : false,
     'wrapCode': _wrapCode ? true : null,
     'chatRenderMode': _chatRenderMode == ChatRenderMode.live
@@ -862,6 +887,19 @@ class AppPreferencesController extends ChangeNotifier {
       _systemTextScale = scale('systemTextScale') ?? _systemTextScale;
       _conversationTextScale =
           scale('conversationTextScale') ?? _conversationTextScale;
+      // An unknown stored font keeps the default.
+      final textFont = value('textFont');
+      _textFont =
+          ConversationTextFont.values
+              .where((f) => f.name == textFont)
+              .firstOrNull ??
+          _textFont;
+      final codeFont = value('codeFont');
+      _codeFont =
+          ConversationCodeFont.values
+              .where((f) => f.name == codeFont)
+              .firstOrNull ??
+          _codeFont;
       final math = value('mathRendering');
       if (math is bool) _mathRendering = math;
       final wrapCode = value('wrapCode');

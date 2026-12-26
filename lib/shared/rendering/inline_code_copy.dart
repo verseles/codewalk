@@ -8,6 +8,7 @@ import 'package:markdown/markdown.dart' as md;
 
 import '../l10n/l10n_context.dart';
 import '../theme/app_shapes.dart';
+import '../theme/conversation_fonts.dart';
 
 /// Inline code (`like this`) that copies itself on a tap (#492). It returns
 /// a plain `Text.rich`, which the Markdown builder merges into the paragraph
@@ -55,11 +56,18 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
       return _ReplyButton(
         text: code,
         // The words around it, not the code's font.
-        style: base?.copyWith(
-          fontFamily: parentStyle?.fontFamily,
-          fontFamilyFallback: parentStyle?.fontFamilyFallback,
-          backgroundColor: Colors.transparent,
-        ),
+        style: base == null
+            ? null
+            : withOpticalSize(
+                context,
+                base.copyWith(
+                  fontFamily: parentStyle?.fontFamily,
+                  fontFamilyFallback:
+                      parentStyle?.fontFamilyFallback ?? const [],
+                  fontFeatures: parentStyle?.fontFeatures ?? const [],
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
         onTap: () => reply(code),
       );
     }

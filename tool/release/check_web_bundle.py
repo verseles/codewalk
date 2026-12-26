@@ -25,7 +25,11 @@ import sys
 
 REQUIRED = ("index.html", "flutter_bootstrap.js", "flutter.js", "main.dart.js", "version.json",
             "flutter_service_worker.js", "manifest.json", "favicon.png",
-            "assets/FontManifest.json", "assets/AssetManifest.bin", "assets/AssetManifest.bin.json")
+            "assets/FontManifest.json", "assets/AssetManifest.bin", "assets/AssetManifest.bin.json",
+            # The conversation's fonts, loaded after the first frame (#714): without
+            # them the app would quietly keep the system's.
+            "assets/assets/fonts/roboto_flex/RobotoFlex.ttf",
+            "assets/assets/fonts/monaspace_neon/MonaspaceNeonNF-Regular.otf")
 PUBSPEC_VERSION = re.compile(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\+([0-9]+)\s*$", re.M)
 
 

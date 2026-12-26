@@ -7,6 +7,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../theme/app_shapes.dart';
+import '../theme/conversation_fonts.dart';
 import '../theme/opencode_theme_presets.dart';
 import 'dictation_icon.dart';
 import 'file_path_detector.dart';
@@ -53,6 +54,7 @@ class MarkdownContent extends StatefulWidget {
     this.autoLoadStandaloneImages = true,
     this.maxRichCharsForRender = MessageRenderBudget.richRenderMaxChars,
     this.bodyStyle,
+    this.codeFont = ConversationCodeFont.system,
     this.onCopyInlineCode,
     this.onReply,
     this.trailingText,
@@ -83,6 +85,10 @@ class MarkdownContent extends StatefulWidget {
   /// `bodyMedium` when null. Fenced code blocks keep the theme's body size,
   /// and headings their own.
   final TextStyle? bodyStyle;
+
+  /// The font of inline and fenced code (#714); the platform's outside the
+  /// conversation.
+  final ConversationCodeFont codeFont;
 
   /// Copies an inline code span on a tap; inline code is plain when null.
   final ValueChanged<String>? onCopyInlineCode;
@@ -260,6 +266,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
             fontWeight: FontWeight.bold,
           )
         : widget.bodyStyle,
+    codeFont: widget.codeFont,
     onCopyInlineCode: widget.onCopyInlineCode,
     onReply: widget.onReply,
   );
@@ -284,7 +291,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
         String.fromCharCodes(
           widget.source.runes.take(widget.maxRichCharsForRender),
         ).replaceAll(replyCodeMark, ''),
-        style: widget.bodyStyle,
+        style: widget.bodyStyle ?? theme.textTheme.bodyMedium,
         maxLines: MessageRenderBudget.plainFallbackMaxLines,
         overflow: TextOverflow.ellipsis,
       );
@@ -300,7 +307,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
             ),
           );
     // Tables match v1: a rounded themed border and a raised header row.
-    final styleSheet = MarkdownStyleSheet.fromTheme(sheet).copyWith(
+    final base = MarkdownStyleSheet.fromTheme(sheet);
+    final styleSheet = base.copyWith(
+      code: widget.codeFont.apply(base.code!),
       tableHead: sheet.textTheme.bodyMedium?.copyWith(
         color: tokens.textBase,
         fontWeight: FontWeight.bold,
@@ -363,9 +372,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
       blockSyntaxes.add(const BlockMathSyntax());
       inlineSyntaxes.add(InlineMathSyntax());
       inlineSyntaxes.add(SingleLineBlockMathSyntax());
-      builders['inlineMath'] = InlineMathBuilder();
-      builders['blockMath'] = BlockMathBuilder();
-      builders['cwHtmlMath'] = BasicHtmlMathBuilder();
+      builders['inlineMath'] = InlineMathBuilder(codeFont: widget.codeFont);
+      builders['blockMath'] = BlockMathBuilder(codeFont: widget.codeFont);
+      builders['cwHtmlMath'] = BasicHtmlMathBuilder(codeFont: widget.codeFont);
     }
     if (widget.enableCodeHighlight ||
         widget.enableMermaid ||
@@ -373,6 +382,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['pre'] = RenderCodeBlockBuilder(
         themeTokens: tokens,
         partId: partId,
+        codeFont: widget.codeFont,
         // A full-screen diagram may copy after this body is gone; the copy
         // itself is done, only the notice is skipped then.
         onCopyCode: (code) {

@@ -17,6 +17,15 @@ Third-party components keep their own licenses. Among them:
   downloaded with those models.
 - Parakeet TDT 0.6B v3 by NVIDIA, CC BY 4.0, converted by sherpa-onnx (k2-fsa,
   Apache-2.0): the larger speech model the app downloads on request.
+- Roboto Flex 3.200 (https://github.com/google/fonts, ofl/robotoflex), SIL Open
+  Font License 1.1: the text of conversations, unmodified. Full text:
+  assets/fonts/roboto_flex/OFL.txt.
+- Monaspace Neon NF 1.400 (https://github.com/githubnext/monaspace), SIL Open
+  Font License 1.1: the code of conversations. It is the Nerd Fonts variant
+  published by GitHub Next itself, the holder of the copyright and of the
+  Reserved Font Name "Monaspace", in its release v1.400
+  (monaspace-nerdfonts-v1.400.zip, MonaspaceNeonNF-Regular.otf), shipped as
+  published. Full text: assets/fonts/monaspace_neon/OFL.txt.
 - Lobe Icons (https://github.com/lobehub/lobe-icons), MIT: the OpenAI mark
   beside the Codex quotas, redrawn from its SVG path. Its notice:
 

@@ -2730,6 +2730,22 @@ class V2LocalizationsBn extends V2Localizations {
   String get settingsAppearanceFontSize => 'টেক্সটের আকার';
 
   @override
+  String get settingsAppearanceFonts => 'ফন্ট';
+
+  @override
+  String get settingsAppearanceFontsDescription =>
+      'কথোপকথনের টেক্সট ও কোডের জন্য; অ্যাপের বাকি অংশ নিজের ফন্ট রাখে।';
+
+  @override
+  String get settingsAppearanceTextFont => 'টেক্সট';
+
+  @override
+  String get settingsAppearanceCodeFont => 'কোড';
+
+  @override
+  String get settingsAppearanceSystemFont => 'সিস্টেম ফন্ট';
+
+  @override
   String get settingsAppearanceMathRendering => 'গণিত রেন্ডারিং';
 
   @override

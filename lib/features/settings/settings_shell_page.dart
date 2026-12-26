@@ -346,6 +346,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     final appearance = matches(
       l.settingsAppearanceTitle,
       '$appearanceDescription ${l.settingsAppearanceFontSize} '
+      '${l.settingsAppearanceFonts} '
       '${l.settingsAppearanceQuotaBars} '
       '${l.settingsAppearanceMathRendering} '
       '${l.settingsAppearanceThinkingBubbles} '

@@ -1,19 +1,23 @@
 import 'package:flutter/widgets.dart';
 
+import 'conversation_fonts.dart';
+
 /// How assistant responses reach the timeline: as they stream, or each
 /// block once it is finished.
 enum ChatRenderMode { live, block }
 
 /// Conversation display preferences for timeline and composer surfaces.
 ///
-/// Absent in isolated widgets, where math renders, text keeps its scale,
-/// responses render live, reasoning and tool calls show and composers spell
+/// Absent in isolated widgets, where math renders, text keeps its scale
+/// and the platform's fonts, responses render live, reasoning and tool calls show and composers spell
 /// check.
 class ChatAppearance extends InheritedWidget {
   const ChatAppearance({
     super.key,
     required this.mathRendering,
     required this.conversationTextScale,
+    this.textFont = ConversationTextFont.system,
+    this.codeFont = ConversationCodeFont.system,
     this.renderMode = ChatRenderMode.live,
     this.showReasoning = true,
     this.showToolCalls = true,
@@ -30,6 +34,10 @@ class ChatAppearance extends InheritedWidget {
 
   final bool mathRendering;
   final double conversationTextScale;
+
+  /// The fonts of the conversation's text and code (#714).
+  final ConversationTextFont textFont;
+  final ConversationCodeFont codeFont;
   final ChatRenderMode renderMode;
 
   /// Desktop timeline widening beyond its default reading width (#578).
@@ -80,6 +88,8 @@ class ChatAppearance extends InheritedWidget {
   bool updateShouldNotify(ChatAppearance oldWidget) =>
       mathRendering != oldWidget.mathRendering ||
       conversationTextScale != oldWidget.conversationTextScale ||
+      textFont != oldWidget.textFont ||
+      codeFont != oldWidget.codeFont ||
       renderMode != oldWidget.renderMode ||
       showReasoning != oldWidget.showReasoning ||
       showToolCalls != oldWidget.showToolCalls ||

@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../l10n/l10n_context.dart';
 import '../theme/app_shapes.dart';
+import '../theme/conversation_fonts.dart';
 import '../widgets/app_snack_bar.dart';
 
 /// Renders a LaTeX math expression using flutter_math_fork (pure Dart
@@ -19,11 +20,15 @@ class RenderMathExpression extends StatelessWidget {
     required this.expression,
     required this.isBlock,
     this.textStyle,
+    this.codeFont = ConversationCodeFont.system,
   });
 
   final String expression;
   final bool isBlock;
   final TextStyle? textStyle;
+
+  /// The font of the source shown when it cannot be typeset (#714).
+  final ConversationCodeFont codeFont;
 
   @override
   Widget build(BuildContext context) {
@@ -148,10 +153,9 @@ class RenderMathExpression extends StatelessWidget {
   Widget _buildInlineFallback(BuildContext context, TextStyle style) {
     return SelectableText(
       expression,
-      style: style.copyWith(
-        fontFamily: 'monospace',
-        fontSize: (style.fontSize ?? 14) * 0.85,
-      ),
+      style: codeFont
+          .apply(style)
+          .copyWith(fontSize: (style.fontSize ?? 14) * 0.85),
     );
   }
 
@@ -168,11 +172,9 @@ class RenderMathExpression extends StatelessWidget {
       ),
       child: SelectableText(
         expression,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontFamily: 'monospace',
-          color: colorScheme.onSurfaceVariant,
-          height: 1.5,
-        ),
+        style: codeFont
+            .apply(Theme.of(context).textTheme.bodySmall!)
+            .copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
       ),
     );
   }
