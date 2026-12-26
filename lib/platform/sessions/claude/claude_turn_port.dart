@@ -31,7 +31,8 @@ final class ClaudeTurnPort
         boundary: cut.point.boundary,
         anchor: cut.anchor,
       ),
-      null => null,
+      // The cut is this app's own, so having none is known, also offline.
+      null => const RevertState(kind: OpenValue.known(RevertKind.none)),
     },
   );
 

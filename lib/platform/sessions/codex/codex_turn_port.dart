@@ -21,6 +21,8 @@ final class CodexTurnPort
   SessionTurnState get state => SessionTurnState(
     phase: _pending ? SessionTurnPhase.pending : SessionTurnPhase.idle,
     compacting: _slot.sessions.compacting(_ref),
+    revert: const RevertState(kind: OpenValue.known(RevertKind.none)),
+    redoSupported: false,
   );
 
   @override
