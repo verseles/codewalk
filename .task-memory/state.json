@@ -494,9 +494,17 @@
     {
       "at": "2026-12-26T06:51:01Z",
       "text": "OWNER 26/12 (standing): whenever a release needs README changes for users' success or for what agents know about CodeWalk, update it in the same unit, without asking: README.md and docs/agent-instructions.md (the text users give their agents). Replaces the 'ask first' of AGENTS.md for that file. Checklist line added."
+    },
+    {
+      "at": "2026-12-26T06:51:54Z",
+      "text": "OWNER clarified 26/12: the standing rule is mainly about docs/agent-instructions.md (rules for agents): in every release ask 'what should an agent now write or do differently?' and update it in the same unit; README and the rest stay current too. TODO in a docs commit after 2.100.0 lands: agent rules: a .md file opens formatted, with the same diagrams, math, SVG and pictures (#689); README: themes (Claude, Codex) and the new fonts under 'Made for your device'."
+    },
+    {
+      "at": "2026-12-26T06:52:27Z",
+      "text": "v2.99.0 cut, #714 closed. The environment's GITHUB_TOKEN expired (401): prefix gh with 'unset GITHUB_TOKEN;' so it uses the login saved in ~/.config/gh (insign, admin); the cw* scripts do it already. Landing 2.100.0 now (/tmp/opencode/land-2.100.0.log)."
     }
   ],
-  "generation": 82,
+  "generation": 84,
   "next_action": "#714: senior applying round 1 fixes; Haiku pending; then CI and cwland s714 2.99.0 '714'. #705: owner's approval of the colours, restack on s714, review, CI, 2.100.0. Then new Issues as they appear, #644 and #642.",
   "pending_operation": null,
   "queued_followups": [],
@@ -511,6 +519,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-26T06:51:01Z",
+  "updated_at": "2026-12-26T06:52:27Z",
   "validations": []
 }
