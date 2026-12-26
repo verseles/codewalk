@@ -9,6 +9,15 @@ import '../../shared/media/attachment_picker.dart';
 import '../../shared/media/attachment_sniff.dart';
 import '../../shared/sessions/session_attachments.dart';
 
+/// What became of one batch of files: how many were [added], what kept others
+/// out, and whether it was [cut] short because the composer left the
+/// conversation the files were given to.
+typedef AttachmentStageOutcome = ({
+  int added,
+  Set<AttachmentStageFailure> failures,
+  bool cut,
+});
+
 /// Manages staged attachments for one composer (a live session or workspace
 /// draft). Raw file bytes live in [AttachmentBlobRepository]; this controller
 /// keeps only lightweight metadata + SHA-256 digests and persists manifests
@@ -21,7 +30,10 @@ class ComposerAttachmentsController extends ChangeNotifier {
   final _rng = Random.secure();
   List<StagedAttachment> _items = const [];
   String? _scopeKey;
-  bool _picking = false;
+
+  /// The batches of this scope that wait or are being read, in turn.
+  Future<void>? _queue;
+  int _queued = 0;
   bool _edited = false;
   bool _disposed = false;
   int _loadGeneration = 0;
@@ -29,7 +41,9 @@ class ComposerAttachmentsController extends ChangeNotifier {
   List<StagedAttachment> get items => _items;
   bool get isEmpty => _items.isEmpty;
   bool get isNotEmpty => _items.isNotEmpty;
-  bool get picking => _picking;
+
+  /// Whether files are still being prepared; a send waits for them.
+  bool get picking => _queued > 0;
 
   String _mintId() =>
       'att_${List.generate(8, (_) => _rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
@@ -45,11 +59,14 @@ class ComposerAttachmentsController extends ChangeNotifier {
     AttachmentStagingStore? storeOverride,
   }) async {
     final effectiveStore = storeOverride ?? _store;
-    if (_scopeKey == scopeKey && _edited) return;
+    // Files on their way to this same scope count as an edit of it.
+    if (_scopeKey == scopeKey && (_edited || picking)) return;
     _scopeKey = scopeKey;
     final generation = ++_loadGeneration;
     _edited = false;
-    _picking = false;
+    // What the previous scope still reads never holds this one up.
+    _queued = 0;
+    _queue = null;
     if (scopeKey == null || effectiveStore == null) {
       if (_items.isNotEmpty) {
         _items = const [];
@@ -69,110 +86,119 @@ class ComposerAttachmentsController extends ChangeNotifier {
     _notify();
   }
 
-  /// Stages one or more picked files into [blobs], sniffing magic bytes and
-  /// image dimensions without buffering oversized payloads in RAM. Returns the
-  /// first failure encountered (if any) so the caller can show localized copy.
-  Future<AttachmentStageFailure?> stagePickedFiles(
-    List<PickedAttachmentFile> files,
+  /// Stages [files] into [blobs], sniffing magic bytes and image dimensions
+  /// without buffering oversized payloads in RAM. Batches go one at a time, in
+  /// the order they came, each to the scope that was bound at the call; files
+  /// that are not there yet may come as a future, which keeps their turn.
+  Future<AttachmentStageOutcome> stagePickedFiles(
+    FutureOr<List<PickedAttachmentFile>> files,
     AttachmentBlobRepository blobs, {
     AttachmentStagingStore? storeOverride,
   }) async {
-    if (_disposed || files.isEmpty) return null;
-    final startGeneration = _loadGeneration;
-    final startScope = _scopeKey;
-    _picking = true;
+    if (_disposed) {
+      return (added: 0, failures: const <AttachmentStageFailure>{}, cut: true);
+    }
+    final generation = _loadGeneration;
+    _queued++;
     _notify();
-    AttachmentStageFailure? failure;
-    final added = <StagedAttachment>[];
+    Future<AttachmentStageOutcome> stage() =>
+        _stage(files, blobs, generation, storeOverride);
+    final turn = _queue?.then((_) => stage()) ?? stage();
+    _queue = turn.then((_) {}, onError: (_) {});
     try {
-      for (final file in files) {
-        if (_disposed ||
-            startGeneration != _loadGeneration ||
-            startScope != _scopeKey) {
-          break;
-        }
-        if (_items.length + added.length >= maxComposerAttachments) {
-          failure ??= AttachmentStageFailure.tooMany;
-          break;
-        }
-        final declared = file.byteSize;
-        if (declared != null && declared > maxAttachmentFileBytes) {
-          failure ??= AttachmentStageFailure.tooLarge;
-          continue;
-        }
-        if (declared != null && declared == 0) {
-          failure ??= AttachmentStageFailure.emptyFile;
-          continue;
-        }
-        try {
-          final stored = await blobs.putStream(
-            file.openRead(),
-            maxBytes: maxAttachmentFileBytes,
-          );
-          if (_disposed ||
-              startGeneration != _loadGeneration ||
-              startScope != _scopeKey) {
-            break;
-          }
-          final safeName = sanitizeAttachmentFilename(file.name);
-          final mime = sniffAttachmentMime(
-            stored.head,
-            byteSize: stored.byteSize,
-            filename: safeName,
-            hintMime: file.mimeHint,
-          );
-          final kind = attachmentKindForMime(mime);
-          final dims = kind == AttachmentKind.image
-              ? probeImageDimensions(stored.head, mime)
-              : null;
-          added.add(
-            StagedAttachment(
-              id: _mintId(),
-              kind: kind,
-              name: safeName,
-              mimeType: mime,
-              byteSize: stored.byteSize,
-              sha256: stored.sha256,
-              width: dims?.width,
-              height: dims?.height,
-            ),
-          );
-        } on AttachmentStageException catch (e) {
-          failure ??= e.failure;
-        } on Object {
-          failure ??= AttachmentStageFailure.readFailed;
-        }
-      }
-      if (!_disposed &&
-          startGeneration == _loadGeneration &&
-          startScope == _scopeKey &&
-          added.isNotEmpty) {
-        final room = maxComposerAttachments - _items.length;
-        if (room <= 0) {
-          failure ??= AttachmentStageFailure.tooMany;
-        } else {
-          final accepted = added.length > room ? added.sublist(0, room) : added;
-          if (accepted.length < added.length) {
-            failure ??= AttachmentStageFailure.tooMany;
-          }
-          _edited = true;
-          _items = List<StagedAttachment>.unmodifiable([
-            ..._items,
-            ...accepted,
-          ]);
-          await _persist(
-            storeOverride: storeOverride,
-            expectedGeneration: startGeneration,
-          );
-        }
-      }
-      return failure;
+      return await turn;
     } finally {
-      if (startGeneration == _loadGeneration) {
-        _picking = false;
+      if (generation == _loadGeneration) {
+        if (--_queued == 0) _queue = null;
         _notify();
       }
     }
+  }
+
+  Future<AttachmentStageOutcome> _stage(
+    FutureOr<List<PickedAttachmentFile>> coming,
+    AttachmentBlobRepository blobs,
+    int generation,
+    AttachmentStagingStore? storeOverride,
+  ) async {
+    bool left() => _disposed || generation != _loadGeneration;
+    final failures = <AttachmentStageFailure>{};
+    final added = <StagedAttachment>[];
+    final files = await coming;
+    for (final file in files) {
+      if (left()) break;
+      if (_items.length + added.length >= maxComposerAttachments) {
+        failures.add(AttachmentStageFailure.tooMany);
+        break;
+      }
+      final declared = file.byteSize;
+      if (declared != null && declared > maxAttachmentFileBytes) {
+        failures.add(AttachmentStageFailure.tooLarge);
+        continue;
+      }
+      if (declared != null && declared == 0) {
+        failures.add(AttachmentStageFailure.emptyFile);
+        continue;
+      }
+      try {
+        final stored = await blobs.putStream(
+          // A scope left behind stops the reading, not only its result.
+          file.openRead().map(
+            (chunk) => left()
+                ? throw const AttachmentStageException(
+                    AttachmentStageFailure.readFailed,
+                  )
+                : chunk,
+          ),
+          maxBytes: maxAttachmentFileBytes,
+        );
+        final safeName = sanitizeAttachmentFilename(file.name);
+        final mime = sniffAttachmentMime(
+          stored.head,
+          byteSize: stored.byteSize,
+          filename: safeName,
+          hintMime: file.mimeHint,
+        );
+        final kind = attachmentKindForMime(mime);
+        final dims = kind == AttachmentKind.image
+            ? probeImageDimensions(stored.head, mime)
+            : null;
+        added.add(
+          StagedAttachment(
+            id: _mintId(),
+            kind: kind,
+            name: safeName,
+            mimeType: mime,
+            byteSize: stored.byteSize,
+            sha256: stored.sha256,
+            width: dims?.width,
+            height: dims?.height,
+          ),
+        );
+      } on AttachmentStageException catch (e) {
+        failures.add(e.failure);
+      } on Object {
+        failures.add(AttachmentStageFailure.readFailed);
+      }
+    }
+    if (left()) {
+      return (added: 0, failures: const <AttachmentStageFailure>{}, cut: true);
+    }
+    // A place may have been added meanwhile.
+    final room = max(0, maxComposerAttachments - _items.length);
+    final accepted = added.take(room).toList(growable: false);
+    if (accepted.length < added.length) {
+      failures.add(AttachmentStageFailure.tooMany);
+    }
+    if (accepted.isNotEmpty) {
+      _edited = true;
+      _items = List<StagedAttachment>.unmodifiable([..._items, ...accepted]);
+      await _persist(
+        storeOverride: storeOverride,
+        expectedGeneration: generation,
+      );
+    }
+    return (added: accepted.length, failures: failures, cut: false);
   }
 
   /// Stages a validated geographic pin.

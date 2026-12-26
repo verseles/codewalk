@@ -8,6 +8,7 @@
 
 #include "win32_window.h"
 
+class IncomingFiles;
 class WindowsMicrophonePlugin;
 
 // A window that does nothing but host a Flutter view.
@@ -33,6 +34,9 @@ class FlutterWindow : public Win32Window {
 
   // Runner-owned Windows microphone bridge for on-device STT capture.
   std::unique_ptr<WindowsMicrophonePlugin> windows_microphone_plugin_;
+
+  // Files dragged from other apps onto the view (#738).
+  std::unique_ptr<IncomingFiles> incoming_files_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

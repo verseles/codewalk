@@ -4256,6 +4256,40 @@
   "@composerAttachReadFailed": {
     "description": "V2 attachments (#473)"
   },
+  "composerDropHere": "Drop files here",
+  "@composerDropHere": {
+    "description": "Files dragged into the composer (#738)"
+  },
+  "composerAttachFolder": "Folders can’t be attached",
+  "@composerAttachFolder": {
+    "description": "Files dragged into the composer (#738)"
+  },
+  "composerAttachNotAFile": "Only files and images can be attached",
+  "@composerAttachNotAFile": {
+    "description": "Files dragged into the composer (#738)"
+  },
+  "composerAttachSome": "Some items weren’t attached: {reason}",
+  "@composerAttachSome": {
+    "description": "Notice when more than one kind of problem kept items out; reason is the first one's own message",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "composerAttachLeft": "Not attached: you left that conversation",
+  "@composerAttachLeft": {
+    "description": "Files dragged into the composer (#738)"
+  },
+  "composerAttachAdded": "Attachments added: {count}",
+  "@composerAttachAdded": {
+    "description": "Spoken by screen readers once files are attached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "composerAttachUploadFailed": "Couldn’t upload attachment",
   "@composerAttachUploadFailed": {
     "description": "V2 attachments (#473)"

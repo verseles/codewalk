@@ -3413,6 +3413,28 @@ class V2LocalizationsKo extends V2Localizations {
   String get composerAttachReadFailed => '선택한 파일을 읽을 수 없습니다';
 
   @override
+  String get composerDropHere => '여기에 파일을 놓으세요';
+
+  @override
+  String get composerAttachFolder => '폴더는 첨부할 수 없습니다';
+
+  @override
+  String get composerAttachNotAFile => '파일과 이미지만 첨부할 수 있습니다';
+
+  @override
+  String composerAttachSome(String reason) {
+    return '일부 항목이 첨부되지 않았습니다: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => '해당 대화를 떠나서 첨부되지 않았습니다';
+
+  @override
+  String composerAttachAdded(int count) {
+    return '추가된 첨부 파일: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => '첨부 파일을 업로드하지 못했습니다';
 
   @override

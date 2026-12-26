@@ -3351,6 +3351,28 @@ class V2LocalizationsZh extends V2Localizations {
   String get composerAttachReadFailed => '无法读取所选文件';
 
   @override
+  String get composerDropHere => '将文件拖放到此处';
+
+  @override
+  String get composerAttachFolder => '无法附加文件夹';
+
+  @override
+  String get composerAttachNotAFile => '只能附加文件和图片';
+
+  @override
+  String composerAttachSome(String reason) {
+    return '部分项目未附加：$reason';
+  }
+
+  @override
+  String get composerAttachLeft => '未附加：你已离开该对话';
+
+  @override
+  String composerAttachAdded(int count) {
+    return '已添加附件：$count';
+  }
+
+  @override
   String get composerAttachUploadFailed => '附件上传失败';
 
   @override

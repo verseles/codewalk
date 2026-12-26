@@ -3591,6 +3591,29 @@ class V2LocalizationsRu extends V2Localizations {
   String get composerAttachReadFailed => 'Не удалось прочитать выбранный файл';
 
   @override
+  String get composerDropHere => 'Перетащите файлы сюда';
+
+  @override
+  String get composerAttachFolder => 'Папки нельзя прикрепить';
+
+  @override
+  String get composerAttachNotAFile =>
+      'Можно прикрепить только файлы и изображения';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Некоторые элементы не прикреплены: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'Не прикреплено: вы покинули ту беседу';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Добавлено вложений: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'Не удалось загрузить вложение';
 
   @override

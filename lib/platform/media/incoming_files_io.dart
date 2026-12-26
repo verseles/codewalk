@@ -1,0 +1,174 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
+import 'package:flutter/services.dart';
+
+import '../../shared/media/attachment_picker.dart';
+import '../../shared/media/incoming_files.dart';
+import 'private_media_folder.dart';
+
+IncomingFilesPort? createIncomingFilesPort() =>
+    defaultTargetPlatform == TargetPlatform.iOS ? null : ChannelIncomingFiles();
+
+/// The runners' bridges: `IncomingFilesBridge.kt`, `linux/runner` and
+/// `windows/runner/incoming_files`, and `MainFlutterWindow.swift`.
+///
+/// They tell `over`, `left`, `dropped` (at once) and `files` (what the drop
+/// held, once it is known) and answer `accept`, `read` (Android) and
+/// `release`. A desktop file comes as a path of this computer, which stays
+/// here: only its name and bytes go on.
+final class ChannelIncomingFiles extends IncomingFilesBase {
+  static const _channel = MethodChannel(
+    'com.verseles.codewalk/v2-incoming-files',
+  );
+
+  /// How the runners name the folders of the copies they make, for files that
+  /// exist nowhere else. Keep in step with them.
+  static const temporaryPrefix = 'cw2_incoming_';
+
+  /// How long another app may take to hand its files over, and to give each
+  /// piece of one; a composer never waits forever.
+  static const _filesWithin = Duration(minutes: 2);
+  static const _pieceWithin = Duration(minutes: 1);
+
+  final _coming = <int, Completer<IncomingBatch>>{};
+  bool _started = false;
+
+  @override
+  void listening() {
+    _channel.setMethodCallHandler(_told);
+    if (_started) return;
+    _started = true;
+    if (const {
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+    }.contains(defaultTargetPlatform)) {
+      unawaited(
+        PrivateMediaFolder(
+          temporaryPrefix,
+          base: () async => Directory.systemTemp,
+        ).sweep(),
+      );
+    }
+  }
+
+  @override
+  void acceptedChanged() => _ask('accept', accepted);
+
+  void _ask(String method, Object? arguments) => unawaited(
+    _channel.invokeMethod<void>(method, arguments).catchError((_) {}),
+  );
+
+  Future<void> _told(MethodCall call) async {
+    final data = call.arguments;
+    switch (call.method) {
+      case 'over':
+        tell(IncomingDragOver(_position(data as Map)));
+      case 'left':
+        tell(const IncomingDragLeft());
+      case 'dropped':
+        final map = data as Map;
+        final id = map['id'] as int;
+        final coming = _coming[id] = Completer<IncomingBatch>();
+        final limit = Timer(_filesWithin, () {
+          _coming.remove(id);
+          coming.complete(
+            IncomingBatch(refused: const {IncomingRefusal.unreadable}),
+          );
+        });
+        unawaited(coming.future.whenComplete(limit.cancel));
+        tell(IncomingDropped(_position(map), coming.future));
+      case 'files':
+        final map = data as Map;
+        final batch = await batchOf(map);
+        final coming = _coming.remove(map['id'] as int);
+        // Too late: nobody waits for it any more.
+        coming == null ? await batch.release() : coming.complete(batch);
+    }
+  }
+
+  static String _nameOf(String path) => Uri.file(path).pathSegments.last;
+
+  static Offset _position(Map<Object?, Object?> data) => Offset(
+    (data['x'] as num?)?.toDouble() ?? 0,
+    (data['y'] as num?)?.toDouble() ?? 0,
+  );
+
+  @visibleForTesting
+  Future<IncomingBatch> batchOf(Map<Object?, Object?> data) async {
+    final id = data['id'] as int;
+    final folder = data['folder'] as String?;
+    final refused = {
+      for (final reason in (data['refused'] as List?) ?? const [])
+        IncomingRefusal.values.asNameMap()[reason] ??
+            IncomingRefusal.unreadable,
+    };
+    final files = <PickedAttachmentFile>[];
+    for (final (index, entry)
+        in ((data['files'] as List?) ?? const []).cast<Map>().indexed) {
+      final path = entry['path'] as String?;
+      final name = entry['name'] as String?;
+      if (path == null) {
+        files.add(
+          PickedAttachmentFile(
+            name: name ?? '',
+            byteSize: entry['size'] as int?,
+            mimeHint: entry['mime'] as String?,
+            openRead: () => _pieces(id, index),
+          ),
+        );
+        continue;
+      }
+      try {
+        // A device or a pipe has no end, so only a regular file is opened.
+        // Not in one go: it may be on a slow network drive.
+        // ignore: avoid_slow_async_io
+        switch (await FileSystemEntity.type(path)) {
+          case FileSystemEntityType.file:
+            files.add(
+              PickedAttachmentFile(
+                name: name ?? _nameOf(path),
+                byteSize: await File(path).length(),
+                openRead: File(path).openRead,
+              ),
+            );
+          case FileSystemEntityType.directory:
+            refused.add(IncomingRefusal.folder);
+          case FileSystemEntityType.notFound:
+            refused.add(IncomingRefusal.unreadable);
+          default:
+            refused.add(IncomingRefusal.notAFile);
+        }
+      } on FileSystemException {
+        refused.add(IncomingRefusal.unreadable);
+      }
+    }
+    return IncomingBatch(
+      files: files,
+      refused: refused,
+      release: () async {
+        _ask('release', id);
+        if (folder == null || !_nameOf(folder).startsWith(temporaryPrefix)) {
+          return;
+        }
+        try {
+          await Directory(folder).delete(recursive: true);
+        } on FileSystemException {
+          // Swept at a later start.
+        }
+      },
+    );
+  }
+
+  Stream<List<int>> _pieces(int id, int index) async* {
+    while (true) {
+      final piece = await _channel
+          .invokeMethod<Uint8List>('read', {'id': id, 'index': index})
+          .timeout(_pieceWithin);
+      if (piece == null || piece.isEmpty) return;
+      yield piece;
+    }
+  }
+}

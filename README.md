@@ -190,7 +190,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 - **Commands and mentions.** `/` runs commands and skills; `@` references files, agents, and skills.
 - **Models and agents.** Switch model, effort, and agent in the composer, keep favorites on top, and see each model's limits and accepted files before you pick it.
-- **Attachments.** Add images, files, audio, or a location.
+- **Attachments.** Add images, files, audio, or a location, or drag files in from other apps.
 - **Goals.** Give the agent an objective and it keeps working, round after round, until it is met; see its state on the + button, and pause, resume or clear it.
 - **Quick replies.** Save the prompts you repeat, each with its own agent and model if you want.
 
@@ -213,7 +213,7 @@ In the browser, Codex and Claude Code quotas need the Codex CLI and Claude Code 
 
 ### Not available yet
 
-iOS, session export, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
+iOS, session export, pasting files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
 
 ## Tell Your Agent What CodeWalk Shows
 

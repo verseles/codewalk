@@ -23,6 +23,7 @@ import '../voice/voice_mode_controller.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
+import 'composer_drop_zone.dart';
 import 'composer_input.dart';
 import 'composer_large_actions.dart';
 import 'composer_mention_picker.dart';
@@ -442,6 +443,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
               WorkspaceDraftStatus.bound,
             }.contains(c.status);
         final failed = c.status == WorkspaceDraftStatus.failed;
+        // The one answer to whether files go in: for +, a drop and a paste.
+        final attaches = !c.sending && !c.endpointOffline;
         final notice = uncertain
             ? c.status == WorkspaceDraftStatus.bound ||
                       (c.status == WorkspaceDraftStatus.creating &&
@@ -660,15 +663,19 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                 onHeight: _fieldMeasured,
                                 child: ComposerFrame(
                                   attachTooltip: l10n.composerAttach,
-                                  anchor: (bubble) => _quick.anchor(
-                                    bubble,
+                                  anchor: (bubble) => ComposerDropZone(
                                     attachments: c.attachments,
-                                    fieldFocus: _composerFocus,
+                                    accepts: attaches,
+                                    child: _quick.anchor(
+                                      bubble,
+                                      attachments: c.attachments,
+                                      fieldFocus: _composerFocus,
+                                    ),
                                   ),
                                   attach: ComposerAttachButton(
                                     extras: _quick.extras,
                                     attachments: c.attachments,
-                                    enabled: !c.sending && !c.endpointOffline,
+                                    enabled: attaches,
                                   ),
                                   attachmentsStrip: ComposerAttachmentStrip(
                                     attachments: c.attachments,

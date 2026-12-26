@@ -3571,6 +3571,29 @@ class V2LocalizationsHi extends V2Localizations {
   String get composerAttachReadFailed => 'चयनित फ़ाइल नहीं पढ़ी जा सकी';
 
   @override
+  String get composerDropHere => 'फ़ाइलें यहाँ छोड़ें';
+
+  @override
+  String get composerAttachFolder => 'फ़ोल्डर अटैच नहीं किए जा सकते';
+
+  @override
+  String get composerAttachNotAFile =>
+      'केवल फ़ाइलें और इमेज अटैच की जा सकती हैं';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'कुछ आइटम अटैच नहीं हुए: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'अटैच नहीं हुआ: आपने वह बातचीत छोड़ दी';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'जोड़े गए अटैचमेंट: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'अटैचमेंट अपलोड नहीं हो सका';
 
   @override

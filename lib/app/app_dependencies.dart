@@ -33,6 +33,7 @@ import '../shared/manage/server_manage.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/file_export.dart';
+import '../shared/media/incoming_files.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
@@ -94,6 +95,7 @@ class AppDependencies {
     this.attachmentBlobs,
     this.attachmentStaging,
     this.attachmentPicker,
+    this.incomingFiles,
     this.attachmentFileOpener,
     this.mapUriLauncher,
     this.audioPlayback,
@@ -224,6 +226,9 @@ class AppDependencies {
   final AttachmentBlobRepository? attachmentBlobs;
   final AttachmentStagingStore? attachmentStaging;
   final AttachmentPickerPort? attachmentPicker;
+
+  /// Files dragged in from other apps (#738).
+  final IncomingFilesPort? incomingFiles;
   final AttachmentFileOpener? attachmentFileOpener;
   final MapUriLauncher? mapUriLauncher;
   final AudioPlaybackPort? audioPlayback;

@@ -3627,6 +3627,30 @@ class V2LocalizationsFr extends V2Localizations {
       'Impossible de lire le fichier sélectionné';
 
   @override
+  String get composerDropHere => 'Déposez les fichiers ici';
+
+  @override
+  String get composerAttachFolder => 'Les dossiers ne peuvent pas être joints';
+
+  @override
+  String get composerAttachNotAFile =>
+      'Seuls les fichiers et les images peuvent être joints';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Certains éléments n’ont pas été joints : $reason';
+  }
+
+  @override
+  String get composerAttachLeft =>
+      'Non joint : vous avez quitté cette conversation';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Pièces jointes ajoutées : $count';
+  }
+
+  @override
   String get composerAttachUploadFailed =>
       'Échec de l’envoi de la pièce jointe';
 

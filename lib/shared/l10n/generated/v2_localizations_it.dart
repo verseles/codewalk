@@ -3629,6 +3629,30 @@ class V2LocalizationsIt extends V2Localizations {
       'Impossibile leggere il file selezionato';
 
   @override
+  String get composerDropHere => 'Rilascia qui i file';
+
+  @override
+  String get composerAttachFolder => 'Le cartelle non possono essere allegate';
+
+  @override
+  String get composerAttachNotAFile =>
+      'Si possono allegare solo file e immagini';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Alcuni elementi non sono stati allegati: $reason';
+  }
+
+  @override
+  String get composerAttachLeft =>
+      'Non allegato: hai lasciato quella conversazione';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Allegati aggiunti: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'Impossibile caricare l’allegato';
 
   @override

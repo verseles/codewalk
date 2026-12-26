@@ -81,6 +81,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-081: Notifications while the App Is Closed, through OpenCode's Push and UnifiedPush
 - ADR-082: The Microphone's Dictionary Shared between Devices through a Public Store
 - ADR-083: A Google Play Bundle without the Self-Updater, from One Define
+- ADR-084: Files from Other Apps through Small Bridges in the Runners
 
 ---
 
@@ -5033,3 +5034,35 @@ The Android app updates itself from GitHub releases. Google Play accepts only Ap
 - ⚠️ With one certificate, Google Play may take over the updates of an APK installed from GitHub.
 - ⚠️ New code of the updater must stay behind the same constant and source set, and a new trace belongs in the shared list.
 - **Rollback:** delete the workflow; the define, `src/play` and the verifier can go with it, and `src/github` back into `src/main`.
+
+## ADR-084: Files from Other Apps through Small Bridges in the Runners (2026-12-26)
+
+**Status**: Accepted (product owner request in #738)
+
+**Related**: #738, #739 (paste, on the same readers); ADR-058 (capabilities), ADR-083 (the Play bundle's permissions). Files: `lib/shared/media/incoming_files.dart`, `lib/platform/media/incoming_files_*.dart`, `IncomingFilesBridge.kt`, `linux/runner/incoming_files.*`, `windows/runner/incoming_files.*`, `macos/Runner/MainFlutterWindow.swift`.
+
+### Context
+
+Files dragged from other apps must reach the composer on Android, Linux, Windows, macOS and the Web, and #739 will paste them. CodeWalk 1 used `desktop_drop`. Its 0.9 does not resolve (`cross_file ^0.4`, while `share_plus`, `file_picker` and `file_selector` need `^0.3`), and 0.8.4 gives up Android's permission before Dart reads, cuts Windows paths at `MAX_PATH`, prints them, and reads no virtual files. `super_drag_and_drop` adds a second Rust build on five platforms.
+
+### Decision
+
+1. **One small reader per platform, no package.** Each one separates the drag's events from the reading of the data object (`ClipData`, `GtkSelectionData`, `IDataObject`, `NSPasteboard`, `DataTransfer`), which paste will share.
+2. **One port, `IncomingFilesPort`, and one entry, `stageIncoming`.** The port gives the picker's own `PickedAttachmentFile`, what was refused, and a release that runs once. The + button goes through the same entry, so limits and messages are the same. A drop is told at once, with its files as a future, because another app may only write them then; that fixes the conversation they belong to.
+3. **Dart decides, natively remembered.** Whether a drop goes in depends on what is on screen, and the system wants an answer in the event, so the bridge answers with Dart's last word and Dart judges again at the drop.
+4. **Android reads foreign `content://` only.** The bridge refuses `file:` and any authority of CodeWalk itself, also behind a user ID; otherwise another app could make it read, and send, its private files. The drag's permission is asked before the first read and kept until the release; bytes go to Dart in pieces of 256 KiB, and no URI does. No manifest permission is added.
+5. **Local paths stay in the port.** Desktop files are opened in Dart from their paths, and only regular ones. Nothing remote is fetched.
+6. **Files that exist nowhere yet** (Windows virtual files, macOS promises) are copied to a private temporary folder, deleted at the release and swept at a later start. Windows stops a copy at 100 MiB; on macOS the other app writes the file, so its size is checked afterwards.
+
+### Rationale
+
+- The bridges are small, use only what each system offers, and the runners already hold others (`windows_microphone_plugin.cpp`, `FileSaveBridge.kt`).
+- Rejected: `desktop_drop` 0.8.4 with fixes on Android alone (two listeners on one window, and the Windows defects stay); a dependency override of `cross_file` (0.4 removed members its users call).
+
+### Consequences
+
+- ✅ One path for +, drop and, next, paste; no new dependency, permission or entitlement.
+- ⚠️ Four native files to maintain. CI compiles them, but no automated test drags a file on Android, Windows or macOS.
+- ⚠️ Windows copies virtual files on the UI thread, so a slow source holds the window until it ends.
+- ⚠️ The macOS view lies over Flutter's and passes the mouse on through the responder chain; a native view placed in Flutter's would be under it.
+- **Rollback:** return null from `createIncomingFilesPort`; the composers then offer no target and + stays.

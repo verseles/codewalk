@@ -3576,6 +3576,28 @@ class V2LocalizationsEn extends V2Localizations {
   String get composerAttachReadFailed => 'Couldn’t read the selected file';
 
   @override
+  String get composerDropHere => 'Drop files here';
+
+  @override
+  String get composerAttachFolder => 'Folders can’t be attached';
+
+  @override
+  String get composerAttachNotAFile => 'Only files and images can be attached';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Some items weren’t attached: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'Not attached: you left that conversation';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Attachments added: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'Couldn’t upload attachment';
 
   @override

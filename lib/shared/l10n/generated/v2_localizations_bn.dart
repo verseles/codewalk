@@ -3566,6 +3566,29 @@ class V2LocalizationsBn extends V2Localizations {
   String get composerAttachReadFailed => 'নির্বাচিত ফাইল পড়া যায়নি';
 
   @override
+  String get composerDropHere => 'ফাইল এখানে ছাড়ুন';
+
+  @override
+  String get composerAttachFolder => 'ফোল্ডার সংযুক্ত করা যায় না';
+
+  @override
+  String get composerAttachNotAFile => 'শুধু ফাইল ও ছবি সংযুক্ত করা যায়';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'কিছু আইটেম সংযুক্ত হয়নি: $reason';
+  }
+
+  @override
+  String get composerAttachLeft =>
+      'সংযুক্ত হয়নি: আপনি সেই কথোপকথন ছেড়ে গেছেন';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'যোগ করা সংযুক্তি: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'সংযুক্তি আপলোড করা যায়নি';
 
   @override

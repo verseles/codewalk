@@ -3633,6 +3633,30 @@ class V2LocalizationsDe extends V2Localizations {
       'Ausgewählte Datei konnte nicht gelesen werden';
 
   @override
+  String get composerDropHere => 'Dateien hier ablegen';
+
+  @override
+  String get composerAttachFolder => 'Ordner können nicht angehängt werden';
+
+  @override
+  String get composerAttachNotAFile =>
+      'Nur Dateien und Bilder können angehängt werden';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Einige Elemente wurden nicht angehängt: $reason';
+  }
+
+  @override
+  String get composerAttachLeft =>
+      'Nicht angehängt: Du hast diese Unterhaltung verlassen';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Anhänge hinzugefügt: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed =>
       'Anhang konnte nicht hochgeladen werden';
 
