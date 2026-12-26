@@ -5052,7 +5052,7 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 3. **Dart decides, natively remembered.** Whether a drop goes in depends on what is on screen, and the system wants an answer in the event, so the bridge answers with Dart's last word and Dart judges again at the drop.
 4. **Android reads foreign `content://` only.** The bridge refuses `file:` and any authority of CodeWalk itself, also behind a user ID; otherwise another app could make it read, and send, its private files. The drag's permission is asked before the first read and kept until the release; bytes go to Dart in pieces of 256 KiB, and no URI does. No manifest permission is added.
 5. **Local paths stay in the port.** Desktop files are opened in Dart from their paths, and only regular ones. No web address is fetched. A path on the user's own network share is accepted, as with +, so the system may use the network to read it.
-6. **Files that exist nowhere yet** (Windows virtual files, macOS promises) are copied to a private temporary folder, deleted at the release and, after an abrupt end, swept at a later start. Windows stops a copy at 100 MiB, asks for a stream, and takes a file as one block of memory only when it is known to be at most 16 MiB or is a browser's picture, which comes with no size; on macOS the other app writes the file, so its size is checked afterwards. A browser's link, which Windows offers as a `.url` file, is not one.
+6. **Files that exist nowhere yet** (Windows virtual files, macOS promises) are copied to a private temporary folder, deleted at the release and, after an abrupt end, swept at a later start. Windows stops a copy at 100 MiB, asks for a stream, and takes a file as one block of memory only when its size is told and at most 16 MiB; on macOS the other app writes the file, so its size is checked afterwards. A browser's link, which Windows offers as a `.url` file, is not one.
 7. **The runner owns what a drop holds, and frees it in one place.** Dart sends one `release` for each drop, also when its own 2-minute limit passes; a runner whose window or app closes first releases them all itself.
 
    | Platform | Owner | Holds | Freed only in |
@@ -5063,9 +5063,10 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
    | Linux | nothing | the user's own files, by path | |
    | Web | the browser | file handles | |
 
-   On Android and macOS each file has its own answer, and 90 seconds after the drop, less than Dart waits and never moved, those that are ready go in and the rest are refused. A desktop path has 20 seconds to say what it is.
+   On Android and macOS each file has its own answer, and 90 seconds after the drop, less than Dart waits and never moved, those that are ready go in and the rest are refused. A desktop path has 20 seconds to say what it is. Any source, + included, may give nothing for a minute while it is read; then that file is refused and the next is read.
 8. **On macOS the drag view holds Flutter's view, behind it.** A drag goes to the nearest registered view up from the one under it, and nothing else changes hands. A view on top would have had to pass on clicks, cursors and the screen reader.
-9. **A batch holds its files in the store until the draft does.** The store evicts what nobody pins past 256 MiB, so each file is pinned under a `stage:` owner before the next is read, and that owner goes once the draft is saved or the batch ends in any other way.
+9. **A batch holds its files in the store until the draft does.** The store evicts what nobody pins past 256 MiB, so it publishes and pins each file for a `stage:` owner in one operation, and refuses to pin what is not there. That owner goes once the draft is saved or the batch ends in any other way; a draft that cannot be saved keeps none of the batch. What an ended process was still writing goes at a later start, an hour after its last write.
+10. **Calls to other Android apps are bounded.** Each query has its own cancellation, since a signal ends only one, and at most 16 calls run at once for all drops. What still waits at its deadline is refused; closing files needs no such place.
 
 ### Rationale
 
@@ -5077,6 +5078,9 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 - ✅ One path for +, drop and, next, paste; no new dependency, permission or entitlement.
 - ⚠️ Four native files to maintain. CI compiles them, but no automated test drags a file on Android, Windows or macOS.
 - ⚠️ Windows copies virtual files on the UI thread, so a slow source holds the window until it ends.
+- ⚠️ A Windows app that gives a file of untold size only as a block of memory, as older Chromium-based ones do with a dragged picture, has it refused with the usual message. Chromium now gives a stream.
+- ⚠️ On macOS a drag whose promises cannot be matched to its files may attach one twice, rather than lose it.
+- ⚠️ Android apps that never answer a call that cannot be cancelled may use up the 16; later drops are then refused until one ends.
 - ⚠️ On macOS a native view inside Flutter's that takes drags itself would get those over it.
 - ⚠️ An Android app that never answers a read keeps that drop's permission until the activity ends, since the permission outlives the work that uses it.
 - ⚠️ The Web's store, older than this, takes a file whole: preparing one may for a moment hold more than one copy of it in memory. Its own Issue will change that.

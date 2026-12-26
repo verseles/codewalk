@@ -31,6 +31,11 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   final _rng = Random.secure();
   final _activePassingOwners = <String>{};
   Map<String, Set<String>>? _pinsCache;
+  bool _swept = false;
+
+  /// How long ago a temporary file was last written to be one of a process
+  /// that ended; a live one writes, or gives up, within minutes.
+  static const _abandonedAfter = Duration(hours: 1);
 
   static Future<Directory> _defaultDirectory() async {
     final support = await getApplicationSupportDirectory();
@@ -42,7 +47,25 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
+    if (!_swept) {
+      _swept = true;
+      unawaited(_queue.run('blobs', () => _sweep(dir)).catchError((_) {}));
+    }
     return dir;
+  }
+
+  /// Removes what a process that ended abruptly was still writing.
+  static Future<void> _sweep(Directory dir) async {
+    final since = DateTime.now().subtract(_abandonedAfter);
+    await for (final entry in dir.list(followLinks: false)) {
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (entry is! File || !name.contains('.tmp.')) continue;
+      try {
+        if ((await entry.stat()).modified.isBefore(since)) await entry.delete();
+      } on FileSystemException {
+        // Gone, or in use: left alone.
+      }
+    }
   }
 
   String _blobPath(Directory dir, String digest) =>
@@ -113,6 +136,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
+    String? holder,
   }) async {
     final dir = await _ensureDir();
     final tmp = File(
@@ -159,6 +183,12 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
           if (await tmp.exists()) await tmp.delete();
         } else {
           await tmp.rename(target.path);
+        }
+        if (holder != null) {
+          if (passingOwner(holder)) _activePassingOwners.add(holder);
+          final pins = await _loadPins(dir);
+          (pins[holder] ??= {}).add(digest);
+          await _savePins(dir, pins);
         }
         await _evictLocked(dir, keepDigest: digest);
       });
@@ -274,6 +304,11 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
             existing.containsAll(valid)) {
           return;
         }
+        requirePinnable(
+          valid,
+          existing,
+          (digest) => File(_blobPath(dir, digest)).existsSync(),
+        );
         pins[ownerId] = valid;
       }
       await _savePins(dir, pins);

@@ -41,10 +41,17 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     /** How many of a drop's files are asked about at once. */
     private const val LOOKS_AT_ONCE = 8
 
+    /**
+     * How many calls to other apps may run at once, of all drops together. Some
+     * cannot be cancelled, so apps that never answer may use them all up; what
+     * waits then is refused at its deadline.
+     */
+    private const val CALLS_AT_ONCE = 16
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // One provider that never answers must not hold up the others. Few threads
-    // are used: a drop looks at LOOKS_AT_ONCE files, and Dart reads one.
+    // One provider that never answers must not hold up the others. No more than
+    // CALLS_AT_ONCE of its threads call one; closing needs none of those.
     private val executor = Executors.newCachedThreadPool()
 
     private var activity: Activity? = null
@@ -73,10 +80,17 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         var items = emptyList<Item>()
         var working = 0
 
-        /** Ends the looks, at the release or once Dart was told. */
-        val looks = CancellationSignal()
+        /** One for each look under way: a signal can end only one query. */
+        val looks = mutableSetOf<CancellationSignal>()
+
+        /** Dart was told, or never will be. */
+        var looked = false
         var deadline: Runnable? = null
     }
+
+    /** The calls under way, and those waiting for one to end; main thread only. */
+    private var calls = 0
+    private val waiting = ArrayDeque<Pair<Batch, () -> Unit>>()
 
     private val batches = HashMap<Int, Batch>()
     private var lastId = 0
@@ -149,10 +163,16 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     }
 
     /**
-     * Runs [work] for [batch] off the main thread, and [then] back on it with
-     * what it gave, or null when it failed.
+     * Runs [work] for [batch] off the main thread, in its turn, and [then] back
+     * on it with what it gave, or null when it failed or came too late.
      */
     private fun <T> work(batch: Batch, work: () -> T, then: (T?) -> Unit) {
+        if (batch.released) return then(null)
+        if (calls == CALLS_AT_ONCE) {
+            waiting.addLast(batch to { work(batch, work, then) })
+            return
+        }
+        calls++
         batch.working++
         executor.execute {
             val outcome = try {
@@ -161,9 +181,14 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
                 null
             }
             mainHandler.post {
+                calls--
                 batch.working--
                 then(outcome)
                 settle(batch)
+                while (calls < CALLS_AT_ONCE) {
+                    val (_, start) = waiting.removeFirstOrNull() ?: break
+                    start()
+                }
             }
         }
     }
@@ -192,10 +217,13 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
             )
         }
         fun lookAtNext() {
-            if (next == uris.size || batch.looks.isCanceled) return
+            if (next == uris.size || batch.looked) return
             val index = next++
-            work(batch, { look(context, batch.looks, uris[index]) }) { answer ->
-                if (!batch.looks.isCanceled) {
+            val signal = CancellationSignal()
+            batch.looks += signal
+            work(batch, { look(context, signal, uris[index]) }) { answer ->
+                batch.looks -= signal
+                if (!batch.looked) {
                     answers[index] = answer
                     if (--missing == 0) tell.run() else lookAtNext()
                 }
@@ -209,16 +237,17 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     /** Dart is told now, or never: what is not known yet is asked no more. */
     private fun endLooks(batch: Batch) {
         batch.deadline?.let { mainHandler.removeCallbacks(it) }
-        batch.looks.cancel()
+        batch.looked = true
+        batch.looks.forEach { it.cancel() }
     }
 
-    private fun look(context: Context, looks: CancellationSignal, uri: Uri?): Answer? {
+    private fun look(context: Context, signal: CancellationSignal, uri: Uri?): Answer? {
+        if (signal.isCanceled) return null
         if (uri == null || !isForeignContent(context, uri)) return Answer(null, "notAFile")
-        if (looks.isCanceled) return null
         val type = context.contentResolver.getType(uri)
         if (type == DocumentsContract.Document.MIME_TYPE_DIR) return Answer(null, "folder")
-        if (looks.isCanceled) return null
-        return Answer(describe(context, looks, uri) + ("mime" to type), null)
+        if (signal.isCanceled) return null
+        return Answer(describe(context, signal, uri) + ("mime" to type), null)
     }
 
     /**
@@ -235,7 +264,7 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         return context.packageManager.resolveContentProvider(authority, 0)?.packageName != own
     }
 
-    private fun describe(context: Context, looks: CancellationSignal, uri: Uri): Map<String, Any?> {
+    private fun describe(context: Context, signal: CancellationSignal, uri: Uri): Map<String, Any?> {
         var name: String? = null
         var size: Long? = null
         context.contentResolver.query(
@@ -244,7 +273,7 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
             null,
             null,
             null,
-            looks,
+            signal,
         )?.use { row ->
             if (row.moveToFirst()) {
                 val names = row.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -317,6 +346,10 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         val batch = batches.remove(id) ?: return
         batch.released = true
         endLooks(batch)
+        // Its calls that still wait are not made: each ends here, with nothing.
+        val mine = waiting.filter { it.first === batch }
+        waiting.removeAll(mine)
+        mine.forEach { (_, end) -> end() }
         settle(batch)
     }
 

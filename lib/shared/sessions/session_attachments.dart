@@ -221,9 +221,12 @@ final class AttachmentStageException implements Exception {
 /// Content-addressed local blob storage for staged attachments, downloaded
 /// timeline media, and out-of-band outbox payloads.
 abstract interface class AttachmentBlobRepository {
+  /// Stores [stream]. With a [holder] it is pinned for it too, besides what
+  /// that owner holds already, before anything can evict it.
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
+    String? holder,
   });
 
   Future<({String sha256, int byteSize})> putBytes(Uint8List bytes);
@@ -234,6 +237,8 @@ abstract interface class AttachmentBlobRepository {
 
   Future<int?> byteSizeOf(String sha256);
 
+  /// Makes [ownerId] hold [digests] and nothing else. Fails, changing nothing,
+  /// when one it did not hold yet is not here any more.
   Future<void> pin(String ownerId, Iterable<String> digests);
 
   Future<void> unpin(String ownerId);

@@ -353,6 +353,30 @@ void main() {
       );
     });
 
+    test('Android bounds the calls of all drops, and not the closing', () {
+      expect(
+        part(kotlin, 'private fun <T> work(', '\n    }\n'),
+        stringContainsInOrder([
+          'if (batch.released) return then(null)',
+          'if (calls == CALLS_AT_ONCE) {',
+          'waiting.addLast(',
+          'calls++',
+          'executor.execute',
+          'calls--',
+          'waiting.removeFirstOrNull()',
+        ]),
+      );
+      expect(
+        part(kotlin, 'private fun release(', '\n    }\n'),
+        stringContainsInOrder([
+          'batch.released = true',
+          'waiting.removeAll(mine)',
+          'settle(batch)',
+        ]),
+      );
+      expect(kotlin, contains('executor.execute { close(stream) }'));
+    });
+
     test('Android reads a file with one hand at a time', () {
       expect(
         part(kotlin, 'private fun read(', '\n    }\n'),
@@ -381,8 +405,11 @@ void main() {
         stringContainsInOrder([
           'endLooks(batch)',
           'it?.refusal ?: "unreadable"',
-          'if (next == uris.size || batch.looks.isCanceled) return',
-          'work(batch, { look(context, batch.looks, uris[index]) })',
+          'if (next == uris.size || batch.looked) return',
+          'val signal = CancellationSignal()',
+          'batch.looks += signal',
+          'work(batch, { look(context, signal, uris[index]) })',
+          'batch.looks -= signal',
           'if (--missing == 0) tell.run() else lookAtNext()',
           'postDelayed(tell, DESCRIBED_WITHIN_MS)',
           'repeat(LOOKS_AT_ONCE) { lookAtNext() }',
@@ -390,20 +417,23 @@ void main() {
       );
       expect(
         part(kotlin, 'private fun endLooks(', '\n    }\n'),
-        allOf(contains('removeCallbacks(it)'), contains('looks.cancel()')),
+        allOf(
+          contains('removeCallbacks(it)'),
+          contains('looks.forEach { it.cancel() }'),
+        ),
       );
       expect(
         part(kotlin, 'private fun look(', '\n    }\n'),
         stringContainsInOrder([
-          'if (looks.isCanceled) return null',
+          'if (signal.isCanceled) return null',
           'getType(uri)',
-          'if (looks.isCanceled) return null',
-          'describe(context, looks, uri)',
+          'if (signal.isCanceled) return null',
+          'describe(context, signal, uri)',
         ]),
       );
       expect(
         part(kotlin, 'contentResolver.query(', ')?.use'),
-        contains('looks,'),
+        contains('signal,'),
       );
       expect(kotlin, contains('DESCRIBED_WITHIN_MS = 90_000L'));
     });
@@ -471,7 +501,6 @@ void main() {
 
     test('Windows trusts neither a size nor a kind of memory', () {
       expect(windows, isNot(contains('std::max(declared')));
-      expect(windows, contains('static_cast<int64_t>(kMaxFileBytes + 1)'));
       expect(
         part(windows, 'bool GetBlock(', '\n}\n'),
         stringContainsInOrder([
@@ -489,13 +518,11 @@ void main() {
         stringContainsInOrder([
           'Format(ContentsFormat(), index, TYMED_ISTREAM)',
           'format.tymed = TYMED_HGLOBAL',
-          'if (!block || FAILED(',
+          'declared == 0 || declared > kMaxBlockBytes ||',
+          'FAILED(data->GetData(&format, &medium))',
         ]),
       );
-      expect(
-        windows,
-        contains('declared > 0 ? declared <= kMaxBlockBytes : from_link'),
-      );
+      expect(windows, isNot(contains('TYMED_ISTREAM | TYMED_HGLOBAL')));
     });
 
     test('Windows counts only the copies it made', () {
@@ -506,6 +533,7 @@ void main() {
         stringContainsInOrder([
           'if (i == kMaxLooked) {\n      AddRefusal(refused, "unreadable")',
           'if (result == Copied::kDone) {\n      copies++;',
+          'result == Copied::kEmpty ? 0 : kMaxFileBytes + 1',
         ]),
       );
     });
@@ -596,8 +624,9 @@ void main() {
       expect(
         part(swift, 'private func read(', '\n  }\n'),
         stringContainsInOrder([
-          'promising.count != receivers.count',
+          'if !urls.isEmpty && promising.count == receivers.count {',
           'availableType(from: [.fileURL]) == nil',
+          'batch.failed = receivers.count < onlyPromised.count',
           'receive(receivers, id: id, batch)',
         ]),
       );

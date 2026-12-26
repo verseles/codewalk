@@ -648,15 +648,21 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                               const SizedBox(
                                 height: SessionComposerStatus.height,
                               ),
-                              SessionCommandPicker(
-                                menu: _commands,
-                                onRun: _run,
-                                onPickServerCommand: _pickServerCommand,
-                                maxHeight: pickerRoom,
+                              MetaData(
+                                metaData: ComposerDropZone.closed,
+                                child: SessionCommandPicker(
+                                  menu: _commands,
+                                  onRun: _run,
+                                  onPickServerCommand: _pickServerCommand,
+                                  maxHeight: pickerRoom,
+                                ),
                               ),
-                              ComposerMentionPicker(
-                                completion: _completion,
-                                maxHeight: pickerRoom,
+                              MetaData(
+                                metaData: ComposerDropZone.closed,
+                                child: ComposerMentionPicker(
+                                  completion: _completion,
+                                  maxHeight: pickerRoom,
+                                ),
                               ),
                               ComposerSendCountdownBar(countdown: _countdown),
                               SessionFieldHeightReporter(

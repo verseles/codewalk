@@ -32,6 +32,10 @@ class ComposerDropZone extends StatefulWidget {
   final bool accepts;
   final Widget child;
 
+  /// What a [MetaData] says of a list open above the composer, in its own
+  /// column: it takes no files, though the target reaches over it.
+  static const closed = #composerDropClosed;
+
   /// The least height of the target.
   static const minTarget = 96.0;
 
@@ -131,11 +135,16 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
 
   /// Whether files let go at [position] go in: it is on the target, and what
   /// is there is the composer, or the page behind the target's strip above it.
-  /// A panel or a message on top keeps its own place.
+  /// A panel, a list or a message there keeps its own place.
   bool _takes(Offset position) {
     final box = _box;
     if (box == null || !_target.contains(position)) return false;
     final under = _under(position, View.of(context).viewId);
+    if (under.any(
+      (at) => at is RenderMetaData && at.metaData == ComposerDropZone.closed,
+    )) {
+      return false;
+    }
     return under.contains(box) ||
         under.isEmpty ||
         !_paintsOver(under.first, box);

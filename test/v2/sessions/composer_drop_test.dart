@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
-import 'package:codewalk/features/sessions/composer_attachments_controller.dart';
 import 'package:codewalk/features/sessions/composer_attach_button.dart';
+import 'package:codewalk/features/sessions/composer_attachments_controller.dart';
 import 'package:codewalk/features/sessions/composer_drop_zone.dart';
 import 'package:codewalk/features/sessions/composer_extras_panel.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
@@ -28,6 +28,7 @@ import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/widgets/app_snack_bar.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -220,6 +221,33 @@ void main() {
         expect((pins()! as Map).keys, ['draft-attach:a'], reason: 'one holder');
       });
 
+      test('a file is held from the moment it is there', () async {
+        await attachments.bindScope('a');
+        // Other writes, as of pictures shown meanwhile, at every step.
+        var busy = true;
+        var i = 0;
+        Future<void> others() async {
+          while (busy) {
+            await disk.putBytes(utf8.encode('other ${i++}'.padRight(18)));
+          }
+        }
+
+        final writing = [for (var n = 0; n < 4; n++) others()];
+        for (var n = 0; n < 4; n++) {
+          await attachments.stagePickedFiles([
+            textFile('file $n'),
+            textFile('next $n'),
+          ], disk);
+          if (n == 1) await attachments.clear();
+        }
+        busy = false;
+        await Future.wait(writing);
+        expect(attachments.items, hasLength(4));
+        for (final item in attachments.items) {
+          expect(await disk.byteSizeOf(item.sha256!), isNotNull);
+        }
+      });
+
       test('a batch cut short holds nothing', () async {
         await attachments.bindScope('a');
         final slow = StreamController<List<int>>();
@@ -237,6 +265,61 @@ void main() {
         expect(pins(), isEmpty);
         await slow.close();
       });
+    });
+
+    test('a draft that cannot be saved gets no file, and says so', () async {
+      final payloads = OutboxStore();
+      final blobs = MemoryAttachmentBlobStore(maxBytes: 30);
+      final store = AttachmentStagingStore(payloads: payloads, blobs: blobs);
+      final draft = ComposerAttachmentsController(store: store);
+      addTearDown(draft.dispose);
+      await draft.bindScope('a');
+      await draft.stagePickedFiles([textFile('before')], blobs);
+      payloads.failWrite = true;
+      final outcome = await draft.stagePickedFiles([textFile('new')], blobs);
+      expect(outcome.added, 0);
+      expect(outcome.failures, {AttachmentStageFailure.storageFailed});
+      final refused = sha256.convert(utf8.encode('body of new')).toString();
+      expect(await blobs.byteSizeOf(refused), isNotNull);
+      await blobs.putBytes(Uint8List(16));
+      expect(
+        await blobs.byteSizeOf(refused),
+        isNull,
+        reason: 'nobody holds it',
+      );
+      expect(
+        await draft.addLocation(GeoPoint(latitude: 1, longitude: 2)),
+        AttachmentStageFailure.storageFailed,
+      );
+      expect(_names(draft), ['before']);
+      payloads.failWrite = false;
+      expect((await store.load('a')).single.name, 'before');
+    });
+
+    testWidgets('a file that stalls keeps out no other', (tester) async {
+      // Neither its bytes nor its end ever come.
+      // ignore: close_sinks
+      final stuck = StreamController<List<int>>(
+        onCancel: () => Completer<void>().future,
+      );
+      AttachmentStageOutcome? outcome;
+      unawaited(
+        attachments
+            .stagePickedFiles([
+              textFile('stuck', read: () => stuck.stream),
+              textFile('good'),
+            ], blobs)
+            .then((value) => outcome = value),
+      );
+      await tester.pump(const Duration(seconds: 50));
+      stuck.add([65]);
+      await tester.pump(const Duration(seconds: 50));
+      expect(outcome, isNull, reason: 'it gave something meanwhile');
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+      expect(outcome?.failures, {AttachmentStageFailure.readFailed});
+      expect(_names(attachments), ['good']);
+      expect(attachments.picking, isFalse);
     });
 
     test('waits for what the draft has already', () async {
@@ -864,6 +947,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('live-composer-send')));
       await tester.pumpAndSettle();
       expect(c.outbox.drafts.single.attachments, hasLength(1));
+    });
+
+    testWidgets('an open command list takes no files', (tester) async {
+      final c = await open(tester, platform: TargetPlatform.linux);
+      try {
+        await tester.enterText(_liveInput, '/');
+        await tester.pumpAndSettle();
+        final list = find.byKey(const ValueKey('live-command-picker'));
+        // The target reaches a little over it.
+        final at = tester.getRect(list).bottomCenter - const Offset(0, 1);
+        c.port.over(at);
+        await tester.pump();
+        expect(tester.getRect(_here).contains(at), isTrue);
+        expect(c.port.accepted, isFalse);
+        c.port.over(tester.getCenter(_bubble));
+        expect(c.port.accepted, isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('refuses while a send holds the field', (tester) async {

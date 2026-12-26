@@ -162,7 +162,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
       try {
         final stored = await blobs.putStream(
           // A scope left behind stops the reading, not only its result.
-          file.openRead().map(
+          _steady(file.openRead()).map(
             (chunk) => left()
                 ? throw const AttachmentStageException(
                     AttachmentStageFailure.readFailed,
@@ -170,11 +170,8 @@ class ComposerAttachmentsController extends ChangeNotifier {
                 : chunk,
           ),
           maxBytes: maxAttachmentFileBytes,
+          holder: holder,
         );
-        await blobs.pin(holder, [
-          for (final item in added) ?item.sha256,
-          stored.sha256,
-        ]);
         final safeName = sanitizeAttachmentFilename(file.name);
         final mime = sniffAttachmentMime(
           stored.head,
@@ -214,14 +211,50 @@ class ComposerAttachmentsController extends ChangeNotifier {
       failures.add(AttachmentStageFailure.tooMany);
     }
     if (accepted.isNotEmpty) {
-      _edited = true;
-      _items = List<StagedAttachment>.unmodifiable([..._items, ...accepted]);
-      await _persist(
-        storeOverride: storeOverride,
-        expectedGeneration: generation,
-      );
+      if (!await _add(accepted, generation, storeOverride)) {
+        failures.add(AttachmentStageFailure.storageFailed);
+        return (added: 0, failures: failures, cut: false);
+      }
     }
     return (added: accepted.length, failures: failures, cut: false);
+  }
+
+  /// Adds [added] to the draft, or nothing when it cannot be saved: they would
+  /// be gone at the next start.
+  Future<bool> _add(
+    List<StagedAttachment> added,
+    int generation,
+    AttachmentStagingStore? storeOverride,
+  ) async {
+    Future<bool> save() =>
+        _persist(storeOverride: storeOverride, expectedGeneration: generation);
+    _edited = true;
+    _items = List<StagedAttachment>.unmodifiable([..._items, ...added]);
+    if (await save()) return true;
+    if (_disposed || generation != _loadGeneration) return false;
+    final ids = {for (final item in added) item.id};
+    _items = List<StagedAttachment>.unmodifiable(
+      _items.where((item) => !ids.contains(item.id)),
+    );
+    // The draft may hold them already.
+    await save();
+    return false;
+  }
+
+  /// How long a file may give nothing before it counts as unreadable.
+  static const _pieceWithin = Duration(minutes: 1);
+
+  /// [source], which fails when it stalls, as a file on a network drive that
+  /// is gone. Its end is not waited for: that may never come either.
+  static Stream<List<int>> _steady(Stream<List<int>> source) async* {
+    final pieces = StreamIterator(source);
+    try {
+      while (await pieces.moveNext().timeout(_pieceWithin)) {
+        yield pieces.current;
+      }
+    } finally {
+      unawaited(pieces.cancel().then<void>((_) {}, onError: (_) {}));
+    }
   }
 
   /// Stages a validated geographic pin.
@@ -235,14 +268,13 @@ class ComposerAttachmentsController extends ChangeNotifier {
     if (_items.length >= maxComposerAttachments) {
       return AttachmentStageFailure.tooMany;
     }
-    _edited = true;
-    _items = List<StagedAttachment>.unmodifiable([
-      ..._items,
-      StagedAttachment.location(id: _mintId(), location: point),
-    ]);
-    await _persist(storeOverride: storeOverride);
+    final saved = await _add(
+      [StagedAttachment.location(id: _mintId(), location: point)],
+      generation,
+      storeOverride,
+    );
     _notify();
-    return null;
+    return saved ? null : AttachmentStageFailure.storageFailed;
   }
 
   /// Removes a single staged attachment by [id].

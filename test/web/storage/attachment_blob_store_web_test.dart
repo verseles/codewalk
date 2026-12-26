@@ -114,6 +114,30 @@ void main() {
     expect(await store.byteSizeOf(second.sha256), 100);
   });
 
+  test('a file is held from the moment it is there', () async {
+    final store = page(maxBytes: 150);
+    final held = [
+      for (var i = 1; i < 4; i++)
+        (await store.putStream(
+          Stream.value(_bytes(100, i)),
+          maxBytes: 100,
+          holder: 'stage:1:a',
+        )).sha256,
+    ];
+    await store.putBytes(_bytes(100, 9));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    for (final digest in held) {
+      expect(await store.byteSizeOf(digest), 100);
+    }
+    await store.pin('draft', held);
+    await store.unpin('stage:1:a');
+    expect(await store.byteSizeOf(held.first), 100);
+    await expectLater(
+      store.pin('draft', [...held, 'a' * 64]),
+      throwsA(isA<AttachmentStageException>()),
+    );
+  });
+
   test('a forward pin of an earlier day no longer holds its blob', () async {
     final store = page(maxBytes: 50);
     final blob = await store.putBytes(_bytes(100, 1));

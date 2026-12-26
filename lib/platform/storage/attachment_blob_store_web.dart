@@ -54,9 +54,10 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
+    String? holder,
   }) async {
     final bytes = await collectBlob(stream, maxBytes: maxBytes);
-    final stored = await putBytes(bytes);
+    final stored = await putBytes(bytes, holder: holder);
     return (
       sha256: stored.sha256,
       byteSize: stored.byteSize,
@@ -67,27 +68,31 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   }
 
   @override
-  Future<({String sha256, int byteSize})> putBytes(Uint8List bytes) async {
+  Future<({String sha256, int byteSize})> putBytes(
+    Uint8List bytes, {
+    String? holder,
+  }) async {
     final digest = sha256.convert(bytes).toString();
+    if (holder != null) _forwards.add(holder);
     try {
-      await _put(digest, bytes);
+      await _put(digest, bytes, holder);
     } on Object {
       try {
         // Perhaps no room: what nothing needs goes first, but not what was
         // used lately, whose draft or prompt may be about to pin it.
         await _evict(limit: 0, spare: _fresh);
-        await _put(digest, bytes);
+        await _put(digest, bytes, holder);
       } on Object {
-        return _memory.putBytes(bytes);
+        return _memory.putBytes(bytes, holder: holder);
       }
     }
     return (sha256: digest, byteSize: bytes.length);
   }
 
-  Future<void> _put(String digest, Uint8List bytes) async {
+  Future<void> _put(String digest, Uint8List bytes, String? holder) async {
     final db = await _open();
     final transaction = db.transaction(
-      [_blobs.toJS, _sizes.toJS].toJS,
+      [_blobs.toJS, _sizes.toJS, _pins.toJS].toJS,
       'readwrite',
     );
     final done = _completion(transaction);
@@ -98,6 +103,14 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
     transaction
         .objectStore(_sizes)
         .put(_entry(bytes.length, _now()), digest.toJS);
+    if (holder != null) {
+      final pins = transaction.objectStore(_pins);
+      final held = pins.get(holder.toJS);
+      held.onsuccess = ((web.Event _) {
+        final digests = {..._digestsOf(held.result), digest};
+        pins.put([for (final one in digests) one.toJS].toJS, holder.toJS);
+      }).toJS;
+    }
     await done;
     unawaited(_evict(keep: digest, spare: _fresh).catchError((Object _) {}));
   }
@@ -167,22 +180,47 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   Future<void> pin(String ownerId, Iterable<String> digests) async {
     final valid = {for (final digest in digests) requireBlobDigest(digest)};
     valid.isEmpty ? _forwards.remove(ownerId) : _forwards.add(ownerId);
-    await _memory.pin(ownerId, valid);
+    AttachmentStageException? missing;
     try {
       final db = await _open();
-      final transaction = db.transaction(_pins.toJS, 'readwrite');
+      final transaction = db.transaction(
+        [_sizes.toJS, _pins.toJS].toJS,
+        'readwrite',
+      );
       final done = _completion(transaction);
       final pins = transaction.objectStore(_pins);
       if (valid.isEmpty) {
         pins.delete(ownerId.toJS);
       } else {
-        pins.put([for (final digest in valid) digest.toJS].toJS, ownerId.toJS);
+        final held = pins.get(ownerId.toJS);
+        final stored = transaction.objectStore(_sizes).getAllKeys();
+        // The last request: the one before it has answered by then.
+        stored.onsuccess = ((web.Event _) {
+          final here = _digestsOf(stored.result);
+          try {
+            requirePinnable(
+              valid,
+              _digestsOf(held.result),
+              (digest) => here.contains(digest) || _memory.holds(digest),
+            );
+          } on AttachmentStageException catch (error) {
+            missing = error;
+            return;
+          }
+          pins.put(
+            [for (final digest in valid) digest.toJS].toJS,
+            ownerId.toJS,
+          );
+        }).toJS;
       }
       await done;
-      await _evict();
     } on Object {
       // Memory holds the pin for as long as it holds the blob.
+      requirePinnable(valid, null, _memory.holds);
     }
+    if (missing case final error?) throw error;
+    await _memory.pin(ownerId, valid.where(_memory.holds));
+    await _evict().catchError((Object _) {});
   }
 
   @override
@@ -254,6 +292,12 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
 
   static int _now() => DateTime.now().millisecondsSinceEpoch;
 }
+
+/// The digests in what the browser keeps as a list of them.
+Set<String> _digestsOf(JSAny? list) => switch (list.dartify()) {
+  final List<Object?> digests => digests.whereType<String>().toSet(),
+  _ => const {},
+};
 
 const _blobs = 'blobs';
 const _sizes = 'sizes';

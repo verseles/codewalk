@@ -189,16 +189,15 @@ class IncomingFilesView: NSView {
     var receivers =
       pasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self], options: nil)
       as? [NSFilePromiseReceiver] ?? []
-    if !urls.isEmpty {
+    let promising = (pasteboard.pasteboardItems ?? []).filter {
+      $0.availableType(from: IncomingFilesView.promiseTypes) != nil
+    }
+    let onlyPromised = promising.filter { $0.availableType(from: [.fileURL]) == nil }
+    if !urls.isEmpty && promising.count == receivers.count {
       // A file that is both there and promised goes in once, as it is there.
-      let promising = (pasteboard.pasteboardItems ?? []).filter {
-        $0.availableType(from: IncomingFilesView.promiseTypes) != nil
-      }
-      receivers =
-        promising.count != receivers.count
-        ? []
-        : zip(receivers, promising).filter { $1.availableType(from: [.fileURL]) == nil }
-          .map { $0.0 }
+      // When the two lists do not match, one twice is better than one lost.
+      receivers = zip(receivers, promising)
+        .filter { $1.availableType(from: [.fileURL]) == nil }.map { $0.0 }
     }
     if urls.isEmpty && receivers.isEmpty {
       tell(id, files: [], refused: ["notAFile"])
@@ -207,6 +206,8 @@ class IncomingFilesView: NSView {
     let batch = Batch()
     batches[id] = batch
     batch.urls = urls
+    // A promise that could not be read is told of.
+    batch.failed = receivers.count < onlyPromised.count
     // The sandbox lets the app read them while this access lasts.
     batch.scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
     if !receivers.isEmpty { receive(receivers, id: id, batch) }

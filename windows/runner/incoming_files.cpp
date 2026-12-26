@@ -217,7 +217,7 @@ void DeleteFolder(const std::wstring& folder) {
   ::RemoveDirectoryW(folder.c_str());
 }
 
-enum class Copied { kDone, kTooLarge, kFailed };
+enum class Copied { kDone, kEmpty, kTooLarge, kFailed };
 
 bool WritePiece(HANDLE file, const void* bytes, DWORD size) {
   DWORD written = 0;
@@ -237,7 +237,7 @@ Copied CopyStream(IStream* stream, HANDLE file) {
       return Copied::kFailed;
     }
     if (read == 0) {
-      return Copied::kDone;
+      return total == 0 ? Copied::kEmpty : Copied::kDone;
     }
     total += read;
     if (total > kMaxFileBytes) {
@@ -250,16 +250,17 @@ Copied CopyStream(IStream* stream, HANDLE file) {
 }
 
 // Writes the contents of the described file |index| to |path|. |declared| is
-// its size, or 0 when the source does not know it; |block| allows for a source
-// that gives no stream, only all of it in memory.
+// its size, or 0 when the source does not know it: then it must come as a
+// stream, which ends at the limit, and never whole in memory.
 Copied CopyContents(IDataObject* data, LONG index, uint64_t declared,
-                    bool block, const std::wstring& path) {
+                    const std::wstring& path) {
   FORMATETC format = Format(ContentsFormat(), index, TYMED_ISTREAM);
   STGMEDIUM medium = {};
   if (FAILED(data->GetData(&format, &medium))) {
     format.tymed = TYMED_HGLOBAL;
     medium = {};
-    if (!block || FAILED(data->GetData(&format, &medium))) {
+    if (declared == 0 || declared > kMaxBlockBytes ||
+        FAILED(data->GetData(&format, &medium))) {
       return Copied::kFailed;
     }
   }
@@ -279,6 +280,8 @@ Copied CopyContents(IDataObject* data, LONG index, uint64_t declared,
       const void* bytes = ::GlobalLock(medium.hGlobal);
       if (size > kMaxFileBytes) {
         result = Copied::kTooLarge;
+      } else if (size == 0) {
+        result = Copied::kEmpty;
       } else if (bytes != nullptr &&
                  WritePiece(file, bytes, static_cast<DWORD>(size))) {
         result = Copied::kDone;
@@ -334,13 +337,9 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
         folder = MakeFolder();
       }
       path = folder + L"\\" + std::to_wstring(i);
-      // A browser's picture comes as a block with no size told, but the
-      // browser holds it in memory already.
-      const bool block =
-          declared > 0 ? declared <= kMaxBlockBytes : from_link;
       result = folder.empty() ? Copied::kFailed
                               : CopyContents(data, static_cast<LONG>(i),
-                                             declared, block, path);
+                                             declared, path);
     }
     EncodableMap file{
         {EncodableValue("name"), EncodableValue(Utf8(name))}};
@@ -354,8 +353,8 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
     } else {
       // Dart refuses it for its size, with the same message as any other.
       // What the source declares may not fit a Dart number.
-      file[EncodableValue("size")] =
-          EncodableValue(static_cast<int64_t>(kMaxFileBytes + 1));
+      file[EncodableValue("size")] = EncodableValue(static_cast<int64_t>(
+          result == Copied::kEmpty ? 0 : kMaxFileBytes + 1));
     }
     files->push_back(EncodableValue(std::move(file)));
   }

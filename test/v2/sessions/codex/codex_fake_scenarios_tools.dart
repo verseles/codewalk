@@ -10,6 +10,7 @@ final class _TooBigBlobs implements AttachmentBlobRepository {
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
+    String? holder,
   }) async => throw UnimplementedError();
   @override
   Future<({String sha256, int byteSize})> putBytes(Uint8List bytes) async =>

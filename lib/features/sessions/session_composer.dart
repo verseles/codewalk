@@ -1131,15 +1131,21 @@ class _SessionComposerState extends State<SessionComposer> {
                   hasStagedAttachments: c.live.attachments.isNotEmpty,
                 )
               else ...[
-                SessionCommandPicker(
-                  menu: _commands,
-                  onRun: _pick,
-                  onPickServerCommand: _pickServerCommand,
-                  maxHeight: _pickerRoom,
+                MetaData(
+                  metaData: ComposerDropZone.closed,
+                  child: SessionCommandPicker(
+                    menu: _commands,
+                    onRun: _pick,
+                    onPickServerCommand: _pickServerCommand,
+                    maxHeight: _pickerRoom,
+                  ),
                 ),
-                ComposerMentionPicker(
-                  completion: _completion,
-                  maxHeight: _pickerRoom,
+                MetaData(
+                  metaData: ComposerDropZone.closed,
+                  child: ComposerMentionPicker(
+                    completion: _completion,
+                    maxHeight: _pickerRoom,
+                  ),
                 ),
               ],
               ComposerSendCountdownBar(countdown: _countdown),
