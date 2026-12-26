@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.100.0 - 2026-12-26
+
+> 📣 CodeWalk has a new look: a renewed Classic theme, six more palettes, and themes inspired by Claude and Codex.
+
+### Appearance
+
+- **Renewed Classic:** cleaner backgrounds, a stronger blue, and green for what went well.
+- **New palettes:** Jade, Ocean, Coral, Amber, Aurora and Graphite, plus Claude and Codex, inspired by the colors of those apps. Choose one in Settings > Appearance > Brand color, with the CodeWalk Classic theme selected.
+- **Your theme stays:** if you use another theme or your wallpaper's colors, nothing changes. If you picked one of the old brand colors, you get the closest new palette. New installs now start on the renewed Classic.
+
 ## v2.99.0 - 2026-12-26
 
 > 📣 New fonts for conversations: Roboto Flex for text and Monaspace Neon for code.
