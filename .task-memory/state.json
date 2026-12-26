@@ -406,10 +406,98 @@
     {
       "at": "2026-12-25T21:31:30Z",
       "text": "v2.93.0 to v2.97.0 landed, issues closed. #729's CI failed because a test did not know the new script (claude_sources_support, claude_history_test); fixed, restacked on main (e9f8aa02f), CI and cwchain running in background (/tmp/opencode/q8.out)."
+    },
+    {
+      "at": "2026-12-25T22:31:35Z",
+      "text": "v2.98.0 published (#729); #646 closed, record on main f1e16e1bd; owner's checkout pulled, edits intact; check/* deleted. 17 of 19 issues closed."
+    },
+    {
+      "at": "2026-12-26T03:02:04Z",
+      "text": "Owner answered: #714 = Roboto Flex for conversation text (code font not said; JetBrains Mono recommended). #705 (Dec 26): not decided, wants SVGs with the colours applied, and maybe a renewed classic palette. CORRECTION: without Material You today's fallback scheme is the blue seed 0xFF3A6EA5 (tonalSpot), Jade only colours the leaf icon."
+    },
+    {
+      "at": "2026-12-26T03:02:56Z",
+      "text": "#714 was ALREADY decided in the Issue's comments (24/12), which had not been read: text Roboto Flex variable with optical size (opsz), code Monaspace Neon NF; font choice in Appearance; confirm licences, measure sizes. Always read Issue comments. #705 SVGs ready in ~/cw/plans/705 (gen.py)."
+    },
+    {
+      "at": "2026-12-26T03:11:47Z",
+      "text": "#705 owner 26/12: renewed classic approved; other CodeWalk colours renewed the same way; add themes imitating Claude and ChatGPT/Codex (colours sampled from the owner's screenshots). Design in ~/cw/plans/705-desenho.md. #714 being implemented by senior ses_d4fb297e0ffeGxSy5G6aq2Pkmd in lane s714."
+    },
+    {
+      "at": "2026-12-26T03:38:14Z",
+      "text": "#714 implemented (lane s714 44b21b7db); senior amending so Web loads fonts after the first frame. #705 palettes being implemented in lane s705 (stacked). Notes v2.99.0 and close-714 written. Owner has not answered the default question (a new installs only, recommended; b everyone)."
+    },
+    {
+      "at": "2026-12-26T04:22:06Z",
+      "text": "#705 owner answered (a): renewed Classic is the start theme of NEW installs only (replaces GitHub, Material You off); existing installs keep what they have. Sent to senior ses_d4f925656ffeyOP7uhjdSYUa38 (lane s705). Show the real-app PNGs (~/cw/plans/705/real) to the owner before the release."
+    },
+    {
+      "at": "2026-12-26T04:33:53Z",
+      "text": "#714: Web loads fonts after the first frame; Neon Bold dropped (unused); committed in lane s714; round 1 (five reviewers) sent, payload ~/cw/reviews/s714/payload-claude.md. s705 must be restacked on it."
+    },
+    {
+      "at": "2026-12-26T04:35:07Z",
+      "text": "#705 real-app sheets shown to the owner (build/705 in the checkout, ignored by git; delete after the release). #714 r1: Sonnet approved; Opus, Haiku, Helium, Neon pending. Proposed next: #644, #642; #643 waits for the owner's phone check."
+    },
+    {
+      "at": "2026-12-26T04:45:53Z",
+      "text": "Owner 26/12: 'criei novas issues, vai ficando de olho e implementando' = standing order to watch new Issues and implement them with the same process. None newer than #731 on GitHub at 04:45 UTC. Automation aut_2b0ab59970012QtX4GZkL8oQ6R checks every 10 min (only insign/verseles) and wakes this session."
+    },
+    {
+      "at": "2026-12-26T04:48:01Z",
+      "text": "#705 done in lane s705 647b8e4b6 (tests ok, 4 appearance goldens to regenerate in the Goldens workflow on check/705); round 1 sent to five reviewers (~/cw/reviews/s705). Notes 2.100.0, close-705, check-2.100.0 written. Must be restacked on s714 when that one is final."
+    },
+    {
+      "at": "2026-12-26T04:56:05Z",
+      "text": "Queue: #732 (owner, 26/12: audio links in messages become an inline player, local paths and URLs; update the agent instructions). Design in ~/cw/plans/732-desenho.md; starts in lane s732 after s714 is final (same Markdown files). Order: #714 v2.99.0, #705 v2.100.0, #732 v2.101.0, then #644 and #642."
+    },
+    {
+      "at": "2026-12-26T05:25:19Z",
+      "text": "#714 final 916fc90ec in lane s714: CI + cwchain in background (/tmp/opencode/q9.out). #705 round 1 fixes applied, checks running (senior ses_d4f925656ffeyOP7uhjdSYUa38). #732 being implemented by a senior in lane s732 (on lane-s714). Flaky seen: claude_live_app_test undo #724 group under load."
+    },
+    {
+      "at": "2026-12-26T05:35:15Z",
+      "text": "#705 round 1 closed, rebased on s714; Goldens workflow running on branch goldens-705 (delete it after), artifact to /tmp/opencode/g705, comparison printed by the background shell. Then commit the changed PNGs into the single commit, CI on check/705, and land 2.100.0 only after the owner's 'pode publicar'."
+    },
+    {
+      "at": "2026-12-26T05:37:58Z",
+      "text": "#705 goldens committed in lane s705; CI queued on check/705 (/tmp/opencode/q10.out). Landing 2.100.0 waits for BOTH: s714 landed and the owner's 'pode publicar'."
+    },
+    {
+      "at": "2026-12-26T05:47:17Z",
+      "text": "Owner 26/12: 'use todos os helpers disponíveis nas próximas' = from #732 on, reviews use the FULL helper pool through the reviewer skill (helper_batch.py run --all, YAML contract, metrics, dissent with frontier helpers), replacing the fixed five. #714 and #705 keep their finished reviews. 45-minute helper limit of the project's AGENTS.md: --timeout 2690."
+    },
+    {
+      "at": "2026-12-26T06:01:33Z",
+      "text": "Owner reported (26/12): Read aloud with NVIDIA NIM lists neither models nor voices (#706 delivered voices untested with a real key and models only for dictation). Issue created; queue it right after #732, before #644/#642. Asked the owner what the app shows when tapping Voice."
+    },
+    {
+      "at": "2026-12-26T06:14:46Z",
+      "text": "#705 CI green on d73fd1f66 (run 51904020629); restacked cb83bb403 (only the #724 test wait changed): land 2.100.0 with cwland after 2.99.0 AND the owner's ok. #714 CI again after fixing the flaky undo test (8a00cce38, /tmp/opencode/q9.out, cwchain). #732 committed 99b61d435 in lane s732 on s705; review round 1 with ALL helpers: job key codewalk-732-audio-links-20261226T061445Z-e60e, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-732-audio-links, dir /home/ubuntu/cw/s732, payload /tmp/opencode/rev732/payload.md, metrics /tmp/opencode/rev732/metrics.json. #733 (NVIDIA NIM read aloud) starts in lane s733 on s732."
+    },
+    {
+      "at": "2026-12-26T06:29:43Z",
+      "text": "#733 committed 5b79e830b in lane s733 (on s732); review round 1 with ALL helpers: job key codewalk-733-nvidia-voices-20261226T062941Z-8509, WORK ITEM codewalk-733-nvidia-voices, dir /home/ubuntu/cw/s733, payload and metrics in /tmp/opencode/rev733. Version 2.102.0, notes/close/check written. Needs the owner's real key test."
+    },
+    {
+      "at": "2026-12-26T06:31:01Z",
+      "text": "OWNER 26/12 (standing): everything is already authorized; flow straight, release after release, without asking for approval to publish. Ask only for real product decisions, and never hold a release for them when a recommended default exists. #705 lands right after 2.99.0 automatically (/tmp/opencode/land705.out)."
+    },
+    {
+      "at": "2026-12-26T06:33:11Z",
+      "text": "#732 r1 judged: 14 accepted (A-N), 2 rejected, in ~/cw/reviews/s732/r1.md; reports in /tmp/opencode/helper-out/<job key>. Senior ses_d4f3066d9ffeOV4PqidEg894hQ fixing in lane s732; round 2 with the same job key after it (security + concurrency). Then restack s733."
+    },
+    {
+      "at": "2026-12-26T06:41:09Z",
+      "text": "#733 r1 judged: 8 accepted (A-H, ~/cw/reviews/s733/r1.md); Neon and Helium failed the handshake, start them in round 2. Senior ses_d4f02ff4bffeZ2k58n7KmuQRRB fixing in lane s733 as a second commit."
+    },
+    {
+      "at": "2026-12-26T06:51:01Z",
+      "text": "OWNER 26/12 (standing): whenever a release needs README changes for users' success or for what agents know about CodeWalk, update it in the same unit, without asking: README.md and docs/agent-instructions.md (the text users give their agents). Replaces the 'ask first' of AGENTS.md for that file. Checklist line added."
     }
   ],
-  "generation": 60,
-  "next_action": "When the background shell ends: if v2.98.0 landed, rebase lane s646 on main, push its commit, close #646 with close-646.md, git pull --ff-only in the owner's checkout if safe, delete check/* branches. If red, fix, requeue. Then #705+#714 (owner's choice) and the final report.",
+  "generation": 82,
+  "next_action": "#714: senior applying round 1 fixes; Haiku pending; then CI and cwland s714 2.99.0 '714'. #705: owner's approval of the colours, restack on s714, review, CI, 2.100.0. Then new Issues as they appear, #644 and #642.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -423,6 +511,6 @@
   "status": "in_progress",
   "task_id": "tm_20261225T151340Z_f20c0859",
   "title": "CodeWalk: issues abertas de 22 a 25/12, uma versao por entrega",
-  "updated_at": "2026-12-25T21:31:30Z",
+  "updated_at": "2026-12-26T06:51:01Z",
   "validations": []
 }
