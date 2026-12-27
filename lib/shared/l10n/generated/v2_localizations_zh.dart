@@ -3373,6 +3373,15 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => '粘贴的图片';
+
+  @override
+  String get composerPasteNothing => '没有可粘贴的内容';
+
+  @override
+  String get composerAttachNotNow => '现在无法附加文件';
+
+  @override
   String get composerAttachUploadFailed => '附件上传失败';
 
   @override

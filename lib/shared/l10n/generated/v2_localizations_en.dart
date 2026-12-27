@@ -3598,6 +3598,15 @@ class V2LocalizationsEn extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Pasted image';
+
+  @override
+  String get composerPasteNothing => 'There is nothing to paste';
+
+  @override
+  String get composerAttachNotNow => 'Files can’t be attached now';
+
+  @override
   String get composerAttachUploadFailed => 'Couldn’t upload attachment';
 
   @override

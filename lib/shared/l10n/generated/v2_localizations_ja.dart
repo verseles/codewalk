@@ -3435,6 +3435,15 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => '貼り付けた画像';
+
+  @override
+  String get composerPasteNothing => '貼り付けるものがありません';
+
+  @override
+  String get composerAttachNotNow => '今はファイルを添付できません';
+
+  @override
   String get composerAttachUploadFailed => '添付ファイルをアップロードできませんでした';
 
   @override

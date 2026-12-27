@@ -37,6 +37,9 @@ class ComposerAttachmentsController extends ChangeNotifier {
   /// The batches of this scope that wait or are being read, in turn.
   Future<void>? _queue;
   int _queued = 0;
+
+  /// Those of them that may still turn out to hold no files.
+  int _undecided = 0;
   bool _edited = false;
   bool _disposed = false;
   int _loadGeneration = 0;
@@ -45,11 +48,17 @@ class ComposerAttachmentsController extends ChangeNotifier {
 
   /// The conversation these attachments are of.
   String? get scopeKey => _scopeKey;
+
+  /// Another one each time a conversation is bound, also the same again.
+  int get binding => _loadGeneration;
   bool get isEmpty => _items.isEmpty;
   bool get isNotEmpty => _items.isNotEmpty;
 
   /// Whether files are still being prepared; a send waits for them.
   bool get picking => _queued > 0;
+
+  /// Whether files are known to be coming: a paste may still be one of text.
+  bool get preparing => _queued > _undecided;
 
   String _mintId() =>
       'att_${List.generate(8, (_) => _rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
@@ -72,6 +81,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
     _edited = false;
     // What the previous scope still reads never holds this one up.
     _queued = 0;
+    _undecided = 0;
     _queue = null;
     _loading = null;
     if (scopeKey == null || effectiveStore == null) {
@@ -100,11 +110,15 @@ class ComposerAttachmentsController extends ChangeNotifier {
   /// Stages [files] into [blobs], sniffing magic bytes and image dimensions
   /// without buffering oversized payloads in RAM. Batches go one at a time, in
   /// the order they came, each to the scope that was bound at the call; files
-  /// that are not there yet may come as a future, which keeps their turn.
+  /// that are not there yet may come as a future, which keeps their turn. A
+  /// picture without a name is called [unnamed], with its own extension. Until
+  /// [decided] the batch may turn out empty, which is then no failure.
   Future<AttachmentStageOutcome> stagePickedFiles(
     FutureOr<List<PickedAttachmentFile>> files,
     AttachmentBlobRepository blobs, {
     AttachmentStagingStore? storeOverride,
+    String? unnamed,
+    Future<void>? decided,
   }) async {
     if (_disposed) {
       return (added: 0, failures: const <AttachmentStageFailure>{}, cut: true);
@@ -115,9 +129,19 @@ class ComposerAttachmentsController extends ChangeNotifier {
     final holder =
         'stage:${DateTime.now().microsecondsSinceEpoch}:${_mintId()}';
     _queued++;
+    if (decided != null) {
+      _undecided++;
+      unawaited(
+        decided.whenComplete(() {
+          if (generation != _loadGeneration) return;
+          _undecided--;
+          _notify();
+        }),
+      );
+    }
     _notify();
     Future<AttachmentStageOutcome> stage() =>
-        _stage(files, blobs, holder, generation, storeOverride);
+        _stage(files, blobs, holder, generation, storeOverride, unnamed);
     final turn = _queue?.then((_) => stage()) ?? stage();
     _queue = turn.then((_) {}, onError: (_) {});
     try {
@@ -137,11 +161,13 @@ class ComposerAttachmentsController extends ChangeNotifier {
     String holder,
     int generation,
     AttachmentStagingStore? storeOverride,
+    String? unnamed,
   ) async {
     bool left() => _disposed || generation != _loadGeneration;
     final failures = <AttachmentStageFailure>{};
     final added = <StagedAttachment>[];
     final files = await coming;
+    if (files.isEmpty) return (added: 0, failures: failures, cut: false);
     // What the draft has already takes its places, and is saved with these.
     await _loading;
     for (final file in files) {
@@ -172,7 +198,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
           maxBytes: maxAttachmentFileBytes,
           holder: holder,
         );
-        final safeName = sanitizeAttachmentFilename(file.name);
+        var safeName = sanitizeAttachmentFilename(file.name);
         final mime = sniffAttachmentMime(
           stored.head,
           byteSize: stored.byteSize,
@@ -180,6 +206,11 @@ class ComposerAttachmentsController extends ChangeNotifier {
           hintMime: file.mimeHint,
         );
         final kind = attachmentKindForMime(mime);
+        if (unnamed != null &&
+            file.name.isEmpty &&
+            kind == AttachmentKind.image) {
+          safeName = pastedImageName(unnamed, mime);
+        }
         final dims = kind == AttachmentKind.image
             ? probeImageDimensions(stored.head, mime)
             : null;

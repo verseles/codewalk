@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import ImageIO
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
@@ -19,7 +20,8 @@ class MainFlutterWindow: NSWindow {
   }
 }
 
-/// Takes files dragged from other apps (#738). It holds the Flutter view, and
+/// Takes files dragged from other apps (#738), and tells what the clipboard
+/// holds for a paste (#739). It holds the Flutter view, and
 /// lies behind it: every click, cursor and screen reader request finds Flutter
 /// first, as without it, while a drag that no view above takes comes here.
 class IncomingFilesView: NSView {
@@ -69,8 +71,26 @@ class IncomingFilesView: NSView {
 
   /// The drops Dart has not released, and those still written to.
   private var batches: [Int: Batch] = [:]
+
+  /// Also counts the pastes.
   private var lastDrop = 0
   private var ending: NSObjectProtocol?
+
+  /// What the clipboard's owner had put there when a paste looked at it.
+  private var pastes: [Int: Int] = [:]
+
+  /// The pictures a clipboard may offer, the best first; Dart makes PNG of the
+  /// last.
+  private static let pictures: [(type: NSPasteboard.PasteboardType, mime: String)] = [
+    (.png, "image/png"),
+    (NSPasteboard.PasteboardType("public.jpeg"), "image/jpeg"),
+    (NSPasteboard.PasteboardType("com.compuserve.gif"), "image/gif"),
+    (.tiff, "image/tiff"),
+  ]
+
+  /// Makes PNG of copied pictures, one at a time.
+  private static let conversions = DispatchQueue(
+    label: "com.verseles.codewalk.conversions", qos: .userInitiated)
 
   /// Runs what is told of the promised files.
   private let promises = OperationQueue()
@@ -109,6 +129,11 @@ class IncomingFilesView: NSView {
       case "release":
         if let id = call.arguments as? Int { self?.release(id) }
         result(nil)
+      case "clipboard":
+        result(self?.lookAtClipboard())
+      case "attach":
+        if let id = call.arguments as? Int { self?.attach(id) }
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -130,6 +155,7 @@ class IncomingFilesView: NSView {
     promises.cancelAllOperations()
     for batch in batches.values { IncomingFilesView.letGo(batch, whole: true) }
     batches.removeAll()
+    pastes.removeAll()
   }
 
   @available(*, unavailable)
@@ -181,11 +207,47 @@ class IncomingFilesView: NSView {
     return true
   }
 
+  private func fileURLs(_ pasteboard: NSPasteboard) -> [URL] {
+    return pasteboard.readObjects(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+  }
+
+  private func picture(_ pasteboard: NSPasteboard) -> (
+    type: NSPasteboard.PasteboardType, mime: String
+  )? {
+    let types = pasteboard.types ?? []
+    return IncomingFilesView.pictures.first { types.contains($0.type) }
+  }
+
+  /// What the clipboard holds besides text, or nil.
+  private func lookAtClipboard() -> [String: Any]? {
+    let pasteboard = NSPasteboard.general
+    let urls = fileURLs(pasteboard)
+    if urls.isEmpty && picture(pasteboard) == nil { return nil }
+    lastDrop += 1
+    pastes[lastDrop] = pasteboard.changeCount
+    return [
+      "id": lastDrop,
+      "text": pasteboard.string(forType: .string) ?? "",
+      "names": urls.map { (($0 as NSURL).filePathURL ?? $0).path },
+      "files": !urls.isEmpty,
+      "image": urls.isEmpty,
+    ]
+  }
+
+  private func attach(_ id: Int) {
+    let pasteboard = NSPasteboard.general
+    if pastes.removeValue(forKey: id) == pasteboard.changeCount {
+      read(pasteboard, id: id)
+    } else {
+      // Another copy came in between: it is not what was pasted.
+      tell(id, files: [], refused: ["unreadable"])
+    }
+  }
+
   /// Tells Dart the files of `pasteboard`. The one reader of its files.
   private func read(_ pasteboard: NSPasteboard, id: Int) {
-    let urls =
-      pasteboard.readObjects(
-        forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    let urls = fileURLs(pasteboard)
     var receivers =
       pasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self], options: nil)
       as? [NSFilePromiseReceiver] ?? []
@@ -198,6 +260,18 @@ class IncomingFilesView: NSView {
       // When the two lists do not match, one twice is better than one lost.
       receivers = zip(receivers, promising)
         .filter { $1.availableType(from: [.fileURL]) == nil }.map { $0.0 }
+    }
+    if urls.isEmpty, receivers.isEmpty, let picture = picture(pasteboard) {
+      let data = pasteboard.data(forType: picture.type)
+      if picture.type != .tiff { return tellPicture(id, data, mime: picture.mime) }
+      IncomingFilesView.conversions.async { [weak self] in
+        if self == nil { return }
+        let png = data.flatMap { IncomingFilesView.png(fromTIFF: $0) }
+        DispatchQueue.main.async { [weak self] in
+          self?.tellPicture(id, png, mime: "image/png")
+        }
+      }
+      return
     }
     if urls.isEmpty && receivers.isEmpty {
       tell(id, files: [], refused: ["notAFile"])
@@ -212,6 +286,45 @@ class IncomingFilesView: NSView {
     batch.scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
     if !receivers.isEmpty { receive(receivers, id: id, batch) }
     if !batch.writing { finish(id, batch) }
+  }
+
+  /// Tells Dart a copied picture, or only its size where that is too much.
+  private func tellPicture(_ id: Int, _ data: Data?, mime: String) {
+    guard let data = data, !data.isEmpty else {
+      return tell(id, files: [], refused: ["unreadable"])
+    }
+    let content: [String: Any] =
+      data.count > IncomingFilesView.maxFileBytes
+      ? ["size": data.count] : ["bytes": FlutterStandardTypedData(bytes: data)]
+    tell(id, files: [content.merging(["mime": mime]) { $1 }], refused: [])
+  }
+
+  /// Keep in step with maxAttachmentFileBytes, maxBitmapPixels and
+  /// maxBitmapBytes.
+  private static let maxFileBytes = 100 * 1024 * 1024
+  private static let maxBitmapPixels = 64 * 1000 * 1000
+  private static let maxBitmapBytes = 64 * 1000 * 1000 * 4 + 64 * 1024
+
+  /// The first picture of `tiff` as PNG. Its size is read, and judged, before
+  /// any pixel is.
+  private static func png(fromTIFF tiff: Data) -> Data? {
+    let uncached = [kCGImageSourceShouldCache: false] as CFDictionary
+    guard tiff.count <= maxBitmapBytes,
+      let source = CGImageSourceCreateWithData(tiff as CFData, uncached),
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, uncached)
+        as? [CFString: Any],
+      let width = properties[kCGImagePropertyPixelWidth] as? Int,
+      let height = properties[kCGImagePropertyPixelHeight] as? Int,
+      width > 0, height > 0, width <= maxBitmapPixels / height,
+      let image = CGImageSourceCreateImageAtIndex(source, 0, uncached)
+    else { return nil }
+    let png = NSMutableData()
+    guard
+      let destination = CGImageDestinationCreateWithData(
+        png as CFMutableData, "public.png" as CFString, 1, nil)
+    else { return nil }
+    CGImageDestinationAddImage(destination, image, nil)
+    return CGImageDestinationFinalize(destination) ? png as Data : nil
   }
 
   /// Files that exist nowhere yet, as an image of Photos or a mail's
@@ -278,6 +391,7 @@ class IncomingFilesView: NSView {
   }
 
   private func release(_ id: Int) {
+    pastes[id] = nil
     guard let batch = batches[id] else { return }
     IncomingFilesView.letGo(batch)
     forget(id, batch)

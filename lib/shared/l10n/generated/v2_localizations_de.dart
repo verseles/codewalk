@@ -3657,6 +3657,16 @@ class V2LocalizationsDe extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Bild aus Zwischenablage';
+
+  @override
+  String get composerPasteNothing => 'Es gibt nichts zum Einfügen';
+
+  @override
+  String get composerAttachNotNow =>
+      'Dateien können gerade nicht angehängt werden';
+
+  @override
   String get composerAttachUploadFailed =>
       'Anhang konnte nicht hochgeladen werden';
 

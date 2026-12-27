@@ -3627,6 +3627,15 @@ class V2LocalizationsPt extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Imagem colada';
+
+  @override
+  String get composerPasteNothing => 'Não há nada para colar';
+
+  @override
+  String get composerAttachNotNow => 'Não é possível anexar arquivos agora';
+
+  @override
   String get composerAttachUploadFailed => 'Não foi possível enviar o anexo';
 
   @override

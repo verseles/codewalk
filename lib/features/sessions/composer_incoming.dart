@@ -14,15 +14,19 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'composer_attachments_controller.dart';
 
-/// Stages files in the composer, wherever they come from: the picker (#473)
-/// or another app (#738). They stay with the conversation shown now; what was
+/// Stages files in the composer, wherever they come from: the picker (#473),
+/// another app (#738) or the clipboard (#739), whose pictures without a name
+/// are called [unnamed]. They stay with the conversation shown now; what was
 /// left out is told in one message, also from another page. [coming] is
-/// released once, whatever happens.
+/// released once, whatever happens. It takes its turn, and Send waits, from
+/// the call on; until [decided] it may still turn out to hold none.
 Future<void> stageIncoming(
   BuildContext context,
   ComposerAttachmentsController attachments,
-  Future<IncomingBatch> coming,
-) async {
+  Future<IncomingBatch> coming, {
+  String? unnamed,
+  Future<void>? decided,
+}) async {
   final l10n = context.v2L10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final view = View.of(context);
@@ -39,6 +43,8 @@ Future<void> stageIncoming(
             arrived.then((batch) => batch.files),
             blobs,
             storeOverride: staging,
+            unnamed: unnamed,
+            decided: decided,
           );
   } on Object {
     outcome = (
@@ -54,11 +60,7 @@ Future<void> stageIncoming(
       ? {l10n.composerAttachLeft}
       : {
           for (final refusal in batch?.refused ?? const <IncomingRefusal>{})
-            switch (refusal) {
-              IncomingRefusal.folder => l10n.composerAttachFolder,
-              IncomingRefusal.notAFile => l10n.composerAttachNotAFile,
-              IncomingRefusal.unreadable => l10n.composerAttachReadFailed,
-            },
+            refusalText(l10n, refusal),
           for (final failure in outcome.failures)
             attachmentFailureText(l10n, failure),
         };
@@ -80,6 +82,15 @@ Future<void> stageIncoming(
     );
   }
 }
+
+String refusalText(V2Localizations l10n, IncomingRefusal refusal) =>
+    switch (refusal) {
+      IncomingRefusal.folder => l10n.composerAttachFolder,
+      IncomingRefusal.notAFile => l10n.composerAttachNotAFile,
+      IncomingRefusal.unreadable => l10n.composerAttachReadFailed,
+      IncomingRefusal.notNow => l10n.composerAttachNotNow,
+      IncomingRefusal.left => l10n.composerAttachLeft,
+    };
 
 String attachmentFailureText(
   V2Localizations l10n,

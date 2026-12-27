@@ -108,7 +108,10 @@ String sniffAttachmentMime(
       head[6] == 0x79 &&
       head[7] == 0x70) {
     final brand = String.fromCharCodes(head.sublist(8, 12));
-    if (brand == 'M4A ' || brand == 'M4B ' || brand == 'isom' || brand == 'mp42') {
+    if (brand == 'M4A ' ||
+        brand == 'M4B ' ||
+        brand == 'isom' ||
+        brand == 'mp42') {
       final lower = (filename ?? '').toLowerCase();
       if (brand.startsWith('M4') ||
           lower.endsWith('.m4a') ||
@@ -238,10 +241,7 @@ AttachmentKind attachmentKindForMime(String mimeType) {
       if (w > 0 && h > 0) return (width: w, height: h);
     } else if (chunk == 'VP8L' && bytes.length >= 25) {
       final bits =
-          bytes[21] |
-          (bytes[22] << 8) |
-          (bytes[23] << 16) |
-          (bytes[24] << 24);
+          bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
       final w = (bits & 0x3FFF) + 1;
       final h = ((bits >> 14) & 0x3FFF) + 1;
       if (w > 0 && h > 0) return (width: w, height: h);
@@ -251,7 +251,10 @@ AttachmentKind attachmentKindForMime(String mimeType) {
 }
 
 /// Sanitizes an arbitrary filename into a safe, bounded single basename.
-String sanitizeAttachmentFilename(String raw, {String fallback = 'attachment'}) {
+String sanitizeAttachmentFilename(
+  String raw, {
+  String fallback = 'attachment',
+}) {
   final parts = raw.split(RegExp(r'[/\\]'));
   final base = parts.isEmpty ? '' : parts.last.trim();
   final cleaned = base
@@ -266,6 +269,18 @@ String sanitizeAttachmentFilename(String raw, {String fallback = 'attachment'}) 
   return noLeadingDots.length <= 120
       ? noLeadingDots
       : noLeadingDots.substring(0, 120);
+}
+
+/// The file name of a picture that came without one: [name], in the user's
+/// language, with the extension of its [mime]. File names keep only ASCII
+/// (see [sanitizeAttachmentFilename]), so a language that would lose its
+/// letters gets the English words.
+String pastedImageName(String name, String mime) {
+  final words = sanitizeAttachmentFilename(name) == name
+      ? name
+      : 'Pasted image';
+  final extension = mime == 'image/jpeg' ? 'jpg' : mime.split('/').last;
+  return '$words.$extension';
 }
 
 /// Human-readable byte count (e.g. `1.4 MB`, `24 KB`, `512 B`).

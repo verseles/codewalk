@@ -41,6 +41,9 @@ NEW_KEYS = (
     "composerAttachSome",
     "composerAttachLeft",
     "composerAttachAdded",
+    "composerPastedImage",
+    "composerPasteNothing",
+    "composerAttachNotNow",
 )
 
 METADATA = {
@@ -104,6 +107,9 @@ COPY = {
         "Some items weren’t attached: {reason}",
         "Not attached: you left that conversation",
         "Attachments added: {count}",
+        "Pasted image",
+        "There is nothing to paste",
+        "Files can’t be attached now",
     ),
     "pt": (
         "Anexar",
@@ -146,6 +152,9 @@ COPY = {
         "Alguns itens não foram anexados: {reason}",
         "Não anexado: você saiu daquela conversa",
         "Anexos adicionados: {count}",
+        "Imagem colada",
+        "Não há nada para colar",
+        "Não é possível anexar arquivos agora",
     ),
     "es": (
         "Adjuntar",
@@ -188,6 +197,9 @@ COPY = {
         "Algunos elementos no se adjuntaron: {reason}",
         "No se adjuntó: saliste de esa conversación",
         "Adjuntos añadidos: {count}",
+        "Imagen pegada",
+        "No hay nada que pegar",
+        "Ahora no se pueden adjuntar archivos",
     ),
     "fr": (
         "Joindre",
@@ -230,6 +242,9 @@ COPY = {
         "Certains éléments n’ont pas été joints : {reason}",
         "Non joint : vous avez quitté cette conversation",
         "Pièces jointes ajoutées : {count}",
+        "Image du presse-papiers",
+        "Il n’y a rien à coller",
+        "Impossible de joindre des fichiers maintenant",
     ),
     "de": (
         "Anhängen",
@@ -272,6 +287,9 @@ COPY = {
         "Einige Elemente wurden nicht angehängt: {reason}",
         "Nicht angehängt: Du hast diese Unterhaltung verlassen",
         "Anhänge hinzugefügt: {count}",
+        "Bild aus Zwischenablage",
+        "Es gibt nichts zum Einfügen",
+        "Dateien können gerade nicht angehängt werden",
     ),
     "it": (
         "Allega",
@@ -314,6 +332,9 @@ COPY = {
         "Alcuni elementi non sono stati allegati: {reason}",
         "Non allegato: hai lasciato quella conversazione",
         "Allegati aggiunti: {count}",
+        "Immagine incollata",
+        "Non c’è nulla da incollare",
+        "Ora non è possibile allegare file",
     ),
     "ru": (
         "Прикрепить",
@@ -356,6 +377,9 @@ COPY = {
         "Некоторые элементы не прикреплены: {reason}",
         "Не прикреплено: вы покинули ту беседу",
         "Добавлено вложений: {count}",
+        "Вставленное изображение",
+        "Нечего вставлять",
+        "Сейчас нельзя прикрепить файлы",
     ),
     "ja": (
         "添付",
@@ -398,6 +422,9 @@ COPY = {
         "一部の項目を添付できませんでした: {reason}",
         "その会話を離れたため、添付されませんでした",
         "追加した添付ファイル: {count}",
+        "貼り付けた画像",
+        "貼り付けるものがありません",
+        "今はファイルを添付できません",
     ),
     "ko": (
         "첨부",
@@ -440,6 +467,9 @@ COPY = {
         "일부 항목이 첨부되지 않았습니다: {reason}",
         "해당 대화를 떠나서 첨부되지 않았습니다",
         "추가된 첨부 파일: {count}",
+        "붙여넣은 이미지",
+        "붙여넣을 내용이 없습니다",
+        "지금은 파일을 첨부할 수 없습니다",
     ),
     "zh": (
         "添加附件",
@@ -482,6 +512,9 @@ COPY = {
         "部分项目未附加：{reason}",
         "未附加：你已离开该对话",
         "已添加附件：{count}",
+        "粘贴的图片",
+        "没有可粘贴的内容",
+        "现在无法附加文件",
     ),
     "hi": (
         "संलग्न करें",
@@ -524,6 +557,9 @@ COPY = {
         "कुछ आइटम अटैच नहीं हुए: {reason}",
         "अटैच नहीं हुआ: आपने वह बातचीत छोड़ दी",
         "जोड़े गए अटैचमेंट: {count}",
+        "पेस्ट की गई इमेज",
+        "पेस्ट करने के लिए कुछ नहीं है",
+        "अभी फ़ाइलें अटैच नहीं की जा सकतीं",
     ),
     "bn": (
         "সংযুক্ত করুন",
@@ -566,6 +602,9 @@ COPY = {
         "কিছু আইটেম সংযুক্ত হয়নি: {reason}",
         "সংযুক্ত হয়নি: আপনি সেই কথোপকথন ছেড়ে গেছেন",
         "যোগ করা সংযুক্তি: {count}",
+        "পেস্ট করা ছবি",
+        "পেস্ট করার কিছু নেই",
+        "এখন ফাইল সংযুক্ত করা যাবে না",
     ),
     "ar": (
         "إرفاق",
@@ -608,6 +647,9 @@ COPY = {
         "لم تُرفق بعض العناصر: {reason}",
         "لم يُرفق: لقد غادرت تلك المحادثة",
         "المرفقات المضافة: {count}",
+        "صورة ملصقة",
+        "لا يوجد ما يمكن لصقه",
+        "لا يمكن إرفاق الملفات الآن",
     ),
     "ur": (
         "منسلک کریں",
@@ -650,5 +692,8 @@ COPY = {
         "کچھ آئٹمز منسلک نہیں ہوئے: {reason}",
         "منسلک نہیں ہوا: آپ نے وہ گفتگو چھوڑ دی",
         "شامل کردہ منسلکات: {count}",
+        "پیسٹ کی گئی تصویر",
+        "پیسٹ کرنے کے لیے کچھ نہیں ہے",
+        "ابھی فائلیں منسلک نہیں کی جا سکتیں",
     ),
 }

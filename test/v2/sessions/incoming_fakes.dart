@@ -39,3 +39,33 @@ PickedAttachmentFile textFile(
   byteSize: size,
   openRead: read ?? () => Stream.value('body of $name'.codeUnits),
 );
+
+/// Another app's copy, looked at by hand.
+final class FakeClipboardFiles extends FakeIncomingFiles {
+  int looks = 0;
+  int closed = 0;
+
+  /// What the next look answers with; it may wait, or throw.
+  Future<IncomingClipboard?> Function() answer = () async => null;
+
+  @override
+  Future<IncomingClipboard?> readClipboard() {
+    looks++;
+    return answer();
+  }
+
+  IncomingClipboard holds(
+    List<PickedAttachmentFile> files, {
+    String? text,
+    List<String> names = const [],
+    bool image = false,
+    Set<IncomingRefusal> refused = const {},
+  }) => IncomingClipboard(
+    text: text,
+    names: names,
+    files: !image,
+    image: image,
+    open: () async => batch(files, refused: refused),
+    close: () => closed++,
+  );
+}

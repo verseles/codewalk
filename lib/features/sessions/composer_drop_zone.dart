@@ -14,6 +14,36 @@ import '../../shared/theme/app_surface_tokens.dart';
 import 'composer_attachments_controller.dart';
 import 'composer_incoming.dart';
 
+/// Whether what [context] draws is there to be touched, at least in part: its
+/// page is shown, and no dialog or panel covers it whole.
+bool composerInReach(BuildContext context) {
+  final box = _boxOf(context);
+  if (box == null) return false;
+  final view = View.of(context).viewId;
+  final inside = (Offset.zero & box.size).deflate(6);
+  return [
+    inside.center,
+    inside.centerLeft,
+    inside.centerRight,
+    inside.topCenter,
+    inside.bottomCenter,
+  ].any((point) => _under(box.localToGlobal(point), view).contains(box));
+}
+
+RenderBox? _boxOf(BuildContext context) {
+  final box = context.findRenderObject();
+  return box is RenderBox && box.attached && box.hasSize ? box : null;
+}
+
+List<RenderObject> _under(Offset position, int view) {
+  final result = HitTestResult();
+  WidgetsBinding.instance.hitTestInView(result, position, view);
+  return [
+    for (final entry in result.path)
+      if (entry.target case final RenderObject target) target,
+  ];
+}
+
 /// Takes files dragged from other apps over the composer, its [child] (#738).
 ///
 /// While files are over the window it says where to drop them, over the
@@ -107,10 +137,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
     if (shown != _portal.isShowing) shown ? _portal.show() : _portal.hide();
   }
 
-  RenderBox? get _box {
-    final box = context.findRenderObject();
-    return box is RenderBox && box.attached && box.hasSize ? box : null;
-  }
+  RenderBox? get _box => _boxOf(context);
 
   /// Whether files would go in: they are taken, can be kept, and the composer
   /// is there to be touched. A hidden page or a dialog leaves no part of it.
@@ -118,19 +145,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
     if (!widget.accepts || context.read<AttachmentBlobRepository?>() == null) {
       return false;
     }
-    final box = _box;
-    if (box == null) return false;
-    final view = View.of(context).viewId;
-    final inside = (Offset.zero & box.size).deflate(6);
-    return [
-      inside.center,
-      inside.centerLeft,
-      inside.centerRight,
-      inside.topCenter,
-      inside.bottomCenter,
-    ].any((point) {
-      return _under(box.localToGlobal(point), view).contains(box);
-    });
+    return composerInReach(context);
   }
 
   /// Whether files let go at [position] go in: it is on the target, and what
@@ -148,15 +163,6 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
     return under.contains(box) ||
         under.isEmpty ||
         !_paintsOver(under.first, box);
-  }
-
-  static List<RenderObject> _under(Offset position, int view) {
-    final result = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(result, position, view);
-    return [
-      for (final entry in result.path)
-        if (entry.target case final RenderObject target) target,
-    ];
   }
 
   /// Whether [other] comes after [box] where their ancestors part, as what is

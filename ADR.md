@@ -5037,9 +5037,9 @@ The Android app updates itself from GitHub releases. Google Play accepts only Ap
 
 ## ADR-084: Files from Other Apps through Small Bridges in the Runners (2026-12-26)
 
-**Status**: Accepted (product owner request in #738)
+**Status**: Accepted (product owner request in #738 and #739)
 
-**Related**: #738, #739 (paste, on the same readers); ADR-058 (capabilities), ADR-083 (the Play bundle's permissions). Files: `lib/shared/media/incoming_files.dart`, `lib/platform/media/incoming_files_*.dart`, `IncomingFilesBridge.kt`, `linux/runner/incoming_files.*`, `windows/runner/incoming_files.*`, `macos/Runner/MainFlutterWindow.swift`.
+**Related**: #738 (dragging), #739 (pasting); ADR-058 (capabilities), ADR-083 (the Play bundle's permissions). Files: `lib/shared/media/incoming_files.dart`, `lib/platform/media/incoming_files_*.dart`, `IncomingFilesBridge.kt`, `linux/runner/incoming_files.*`, `windows/runner/incoming_files.*`, `macos/Runner/MainFlutterWindow.swift`.
 
 ### Context
 
@@ -5047,7 +5047,7 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 
 ### Decision
 
-1. **One small reader per platform, no package.** Each one separates the drag's events from the reading of the data object (`ClipData`, `GtkSelectionData`, `IDataObject`, `NSPasteboard`, `DataTransfer`), which paste will share.
+1. **One small reader per platform, no package.** Each one separates the drag's events from the reading of the data object (`ClipData`, `GtkSelectionData`, `IDataObject`, `NSPasteboard`, `DataTransfer`), which paste shares.
 2. **One port, `IncomingFilesPort`, and one entry, `stageIncoming`.** The port gives the picker's own `PickedAttachmentFile`, what was refused, and a release that runs once. The + button goes through the same entry, so limits and messages are the same. A drop is told at once, with its files as a future, because another app may only write them then; that fixes the conversation they belong to.
 3. **Dart decides, natively remembered.** Whether a drop goes in depends on what is on screen, and the system wants an answer in the event, so the bridge answers with Dart's last word and Dart judges again at the drop.
 4. **Android reads foreign `content://` only.** The bridge refuses `file:` and any authority of CodeWalk itself, also behind a user ID; otherwise another app could make it read, and send, its private files. The drag's permission is asked before the first read and kept until the release; bytes go to Dart in pieces of 256 KiB, and no URI does. No manifest permission is added.
@@ -5058,15 +5058,18 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
    | Platform | Owner | Holds | Freed only in |
    |---|---|---|---|
    | Android | `Batch`, on the main thread | the drag's permission, each file's stream | `settle`: a stream at its file's end or the release, once nothing reads it; the permission once released and with no work under way; `detach` releases all |
-   | Windows | `folders_`, by drop | the folder of copies (OLE's data object ends with the drop) | `Release`; the destructor releases all; a window closed during the reading deletes at once |
-   | macOS | `Batch`, by drop | security-scoped access, the folder of promised files | `letGo`; a drop stays registered until its folder is gone, so `willTerminate` and `deinit` reach all; a file written later deletes itself |
-   | Linux | nothing | the user's own files, by path | |
+   | Windows | `folders_` and `pastes_`, by drop or paste | the folder of copies; the clipboard's data object of a paste (a drop's ends with it) | `Release`; the destructor releases all; a window closed during the reading deletes at once |
+   | macOS | `Batch`, by drop or paste | security-scoped access, the folder of promised files | `letGo`; a drop stays registered until its folder is gone, so `willTerminate` and `deinit` reach all; a file written later deletes itself |
+   | Linux | `pastes`, by paste | the list of files a paste looked at; a drop holds nothing | `release`; the view's end frees all |
    | Web | the browser | file handles | |
 
    On Android and macOS each file has its own answer, and 90 seconds after the drop, less than Dart waits and never moved, those that are ready go in and the rest are refused. A desktop path has 20 seconds to say what it is. Any source, + included, may give nothing for a minute while it is read; then that file is refused and the next is read.
 8. **On macOS the drag view holds Flutter's view, behind it.** A drag goes to the nearest registered view up from the one under it, and nothing else changes hands. A view on top would have had to pass on clicks, cursors and the screen reader.
 9. **A batch holds its files in the store until the draft does.** The store evicts what nobody pins past 256 MiB, so it publishes and pins each file for a `stage:` owner in one operation, and refuses to pin what is not there. That owner goes once the draft is saved or the batch ends in any other way; a draft that cannot be saved keeps none of the batch. What an ended process was still writing goes at a later start, an hour after its last write.
 10. **Calls to other Android apps are bounded.** Each query has its own cancellation, since a signal ends only one, and at most 16 calls run at once for all drops. What still waits at its deadline is refused; closing files needs no such place.
+11. **A paste looks first and reads after (#739).** The bridge says what the clipboard holds besides text (`clipboard`), a pure function in Dart, `clipboardAttaches`, chooses, and only then do the files come (`attach`), as a drop's. On Android the clip's description is asked first, so a clip of plain text is never read here. The paste reserves its place in the attachments' queue at the gesture, with a batch that turns out empty for text, so Send and later files wait with the mechanism they have. Each paste gets its text at once, from the one look at its own clipboard, or from Flutter's `Clipboard` when the look found text alone or failed; only putting it in waits for the pastes before it. A bridge that knows the clipboard is neither text nor files, or that it changed during the look (Linux counts its changes and asks at each answer), says `refused`, so that nothing is read again. The paste is for the binding of the attachments and the mode (message or command) of the gesture; any other takes nothing. The composer then puts the text in itself, through the field's `userUpdateTextEditingValue` as Flutter's `pasteText` does, because that one reads the clipboard again and cannot check, after its wait, that the conversation is the same.
+12. **The paste keys through `PasteTextIntent`, the menu through its button, the browser through its `paste` event**, since the menu bypasses the intent and the browser pastes by itself. Flutter offers Paste only for text, so the composer adds it otherwise without looking at the clipboard.
+13. **Bitmaps become PNG in Dart**, off the main isolate with the `image` package already in use, after their header is checked against their bytes, since the decoder allocates what a header says; TIFF never goes there (its decoder follows directories without end): macOS makes the PNG with ImageIO, and Linux does not take it; the bridges hand them over as they are. A clipboard keeps a picture whole in memory, so these bytes are not streamed. `IncomingClipboard.open` therefore lets one copied picture be held at a time in the app, from before its bytes are read until its batch is released and its PNG made; another is refused. macOS converts on a serial queue. Files the Windows clipboard only describes follow the rule of a drop: a stream, or a block of told size.
 
 ### Rationale
 
@@ -5075,7 +5078,7 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 
 ### Consequences
 
-- ✅ One path for +, drop and, next, paste; no new dependency, permission or entitlement.
+- ✅ One path for +, drop and paste; no new dependency, permission or entitlement.
 - ⚠️ Four native files to maintain. CI compiles them, but no automated test drags a file on Android, Windows or macOS.
 - ⚠️ Windows copies virtual files on the UI thread, so a slow source holds the window until it ends.
 - ⚠️ A Windows app that gives a file of untold size only as a block of memory, as older Chromium-based ones do with a dragged picture, has it refused with the usual message. Chromium now gives a stream.
@@ -5084,4 +5087,8 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 - ⚠️ On macOS a native view inside Flutter's that takes drags itself would get those over it.
 - ⚠️ An Android app that never answers a read keeps that drop's permission until the activity ends, since the permission outlives the work that uses it.
 - ⚠️ The Web's store, older than this, takes a file whole: preparing one may for a moment hold more than one copy of it in memory. Its own Issue will change that.
-- **Rollback:** return null from `createIncomingFilesPort`; the composers then offer no target and + stays.
+- ⚠️ GTK and AppKit hand a copied picture over whole, before its size is known, so the byte limits there bound what goes on to Dart, not that one copy.
+- ⚠️ A paste started in shell mode is not looked at for files and pastes the clipboard's text form, a path included, as before #739: a path is useful in a command.
+- ⚠️ Pictures inserted straight from an Android keyboard are not taken: the composer offers no `ContentInsertionConfiguration`. Flutter's `InputConnectionAdaptor.commitContent` reads the whole stream into memory without a limit and never closes it, before Dart hears of it, and `FlutterView` is created where no other reader can be put (Flutter 3.50.1). Revisit when the pinned engine reads it with a limit and closes it.
+- ⚠️ File names keep only ASCII, so a pasted picture has its English name in languages of other scripts.
+- **Rollback:** return null from `createIncomingFilesPort`; the composers then offer no target, paste only text, and + stays.

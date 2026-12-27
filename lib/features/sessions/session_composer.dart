@@ -36,6 +36,7 @@ import 'composer_goal.dart';
 import 'composer_input.dart';
 import 'composer_large_actions.dart';
 import 'composer_mention_picker.dart';
+import 'composer_paste.dart';
 import 'composer_quick_replies.dart';
 import 'composer_send_countdown.dart';
 import 'composer_text_controller.dart';
@@ -1018,6 +1019,8 @@ class _SessionComposerState extends State<SessionComposer> {
       // The one answer to whether files go in: for +, a drop and a paste.
       final attaches =
           !(c.holdsField && !_continuing) && !c.live.endpointOffline;
+      // A shell command takes no files.
+      final takesFiles = attaches && !_shellMode.active;
       if (_goal.goal?.isComplete ?? false) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _goal.follow();
@@ -1166,8 +1169,7 @@ class _SessionComposerState extends State<SessionComposer> {
                     attachTooltip: l10n.composerAttach,
                     anchor: (bubble) => ComposerDropZone(
                       attachments: c.live.attachments,
-                      // A shell command takes no files.
-                      accepts: attaches && !_shellMode.active,
+                      accepts: takesFiles,
                       child: _quick.anchor(
                         bubble,
                         attachments: c.live.attachments,
@@ -1204,40 +1206,47 @@ class _SessionComposerState extends State<SessionComposer> {
                       child: ConversationTextScale(
                         child: ComposerMentionPaint(
                           controller: _text,
-                          child: TextField(
-                            key: const ValueKey('live-composer-input'),
-                            controller: _text,
+                          child: ComposerPaste(
+                            attachments: c.live.attachments,
+                            accepts: takesFiles,
                             focusNode: _focus,
-                            // A text that a failed resend hands back needs the
-                            // field untouched until the send ends.
-                            readOnly:
-                                (c.holdsField && !_continuing) ||
-                                c.live.endpointOffline,
-                            minLines: 1,
-                            // A closed phone composer stays one line.
-                            // Dictated words show up to three lines, as
-                            // they come; a field with the focus keeps its
-                            // own limit (#546).
-                            maxLines: !open
-                                ? 1
-                                : _dictating && !_focus.hasFocus
-                                ? 3
-                                : 4,
-                            keyboardType: TextInputType.multiline,
-                            autocorrect: composerSuggests(context),
-                            enableSuggestions: composerSuggests(context),
-                            spellCheckConfiguration:
-                                composerSpellCheckConfiguration(
-                                  context,
-                                  field: _text,
-                                ),
-                            decoration: composerDecoration(
-                              context,
-                              _shellMode.active
-                                  ? l10n.composerShellHint
-                                  : open
-                                  ? l10n.composerHintCommands
-                                  : l10n.composerHint,
+                            shell: () => _shellMode.active,
+                            builder: (context, menu) => TextField(
+                              key: const ValueKey('live-composer-input'),
+                              controller: _text,
+                              focusNode: _focus,
+                              // A text that a failed resend hands back needs the
+                              // field untouched until the send ends.
+                              readOnly:
+                                  (c.holdsField && !_continuing) ||
+                                  c.live.endpointOffline,
+                              minLines: 1,
+                              // A closed phone composer stays one line.
+                              // Dictated words show up to three lines, as
+                              // they come; a field with the focus keeps its
+                              // own limit (#546).
+                              maxLines: !open
+                                  ? 1
+                                  : _dictating && !_focus.hasFocus
+                                  ? 3
+                                  : 4,
+                              keyboardType: TextInputType.multiline,
+                              autocorrect: composerSuggests(context),
+                              enableSuggestions: composerSuggests(context),
+                              spellCheckConfiguration:
+                                  composerSpellCheckConfiguration(
+                                    context,
+                                    field: _text,
+                                  ),
+                              decoration: composerDecoration(
+                                context,
+                                _shellMode.active
+                                    ? l10n.composerShellHint
+                                    : open
+                                    ? l10n.composerHintCommands
+                                    : l10n.composerHint,
+                              ),
+                              contextMenuBuilder: menu,
                             ),
                           ),
                         ),

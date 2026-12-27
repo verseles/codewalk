@@ -3589,6 +3589,15 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'পেস্ট করা ছবি';
+
+  @override
+  String get composerPasteNothing => 'পেস্ট করার কিছু নেই';
+
+  @override
+  String get composerAttachNotNow => 'এখন ফাইল সংযুক্ত করা যাবে না';
+
+  @override
   String get composerAttachUploadFailed => 'সংযুক্তি আপলোড করা যায়নি';
 
   @override

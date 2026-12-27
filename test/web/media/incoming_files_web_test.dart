@@ -32,6 +32,14 @@ void main() {
   });
   tearDown(() => port.dispose());
 
+  /// What [clipboard] gives. Let go after the test: a picture is held until
+  /// then, and the next one refused.
+  Future<IncomingBatch> open(IncomingClipboard clipboard) async {
+    final batch = await clipboard.open();
+    addTearDown(batch.release);
+    return batch;
+  }
+
   web.DataTransfer files([List<web.File> files = const []]) {
     final data = web.DataTransfer();
     for (final file in files) {
@@ -131,6 +139,105 @@ void main() {
     expect(events.last, isA<IncomingDragLeft>());
   });
 
+  bool paste(web.DataTransfer data) => web.document.body!.dispatchEvent(
+    web.ClipboardEvent(
+      'paste',
+      web.ClipboardEventInit(
+        bubbles: true,
+        cancelable: true,
+        clipboardData: data,
+      ),
+    ),
+  );
+
+  test('a paste goes on in the browser unless its files are taken', () async {
+    final pastes = <IncomingPaste>[];
+    var take = false;
+    port.pastes.listen((paste) {
+      pastes.add(paste);
+      paste.taken = take;
+    });
+    expect(paste(web.DataTransfer()..setData('text/plain', 'words')), isTrue);
+    expect(pastes, isEmpty, reason: 'text alone is not told');
+
+    final data = files([
+      file('a.txt', [3]),
+    ])..setData('text/plain', 'a.txt');
+    expect(paste(data), isTrue);
+    final clipboard = pastes.single.clipboard;
+    expect(clipboard.text, 'a.txt');
+    expect(clipboard.names, ['a.txt']);
+    expect((clipboard.files, clipboard.image), (true, false));
+
+    take = true;
+    expect(paste(data), isFalse);
+    final batch = await open(pastes.last.clipboard);
+    expect(batch.files.single.name, 'a.txt');
+  });
+
+  test('a file keeps its name, also the one browsers give a picture', () async {
+    final picture = web.File(
+      [_Bytes(4)].toJS,
+      'image.png',
+      web.FilePropertyBag(type: 'image/png'),
+    );
+    final clipboard = BrowserIncomingFiles.clipboardOf(files([picture]))!;
+    expect(clipboard.image, isTrue);
+    expect((await open(clipboard)).files.single.name, 'image.png');
+  });
+
+  test('the menu finds a copied picture, and the text beside it', () async {
+    web.Blob blob(String type, JSAny part) =>
+        web.Blob([part].toJS, web.BlobPropertyBag(type: type));
+    final item = web.ClipboardItem(
+      {
+            'text/plain': blob('text/plain', 'words'.toJS),
+            'image/png': blob('image/png', _Bytes(4)),
+          }.jsify()!
+          as JSObject,
+    );
+    final found = await BrowserIncomingFiles.clipboardOfItems([item]);
+    expect((found.text, found.image, found.files), ('words', true, false));
+    final batch = await open(found);
+    expect(batch.refused, isEmpty);
+    final file = batch.files.single;
+    expect((file.name, file.byteSize), ('', 4));
+    expect(await file.openRead().single, hasLength(4));
+  });
+
+  test('the menu takes every picture, in order, each at its best', () async {
+    final asked = <String>[];
+    web.ClipboardItem item(String name, List<String> types) =>
+        _Fake.copied(
+              types: [for (final type in types) type.toJS].toJS,
+              getType: ((JSString type) {
+                asked.add('$name ${type.toDart}');
+                if (name == 'gone') throw StateError('gone');
+                return Future<JSAny?>.value(
+                  web.Blob(
+                    [_Bytes(4)].toJS,
+                    web.BlobPropertyBag(type: type.toDart),
+                  ),
+                ).toJS;
+              }).toJS,
+            )
+            as web.ClipboardItem;
+    final found = await BrowserIncomingFiles.clipboardOfItems([
+      item('a', ['image/svg+xml', 'image/webp', 'image/png']),
+      item('gone', ['image/png']),
+      item('b', ['image/tiff', 'image/gif', 'image/jpeg']),
+      item('c', ['image/avif']),
+    ]);
+    expect(found.image, isTrue);
+    expect(asked, isEmpty, reason: 'nothing is read before it is wanted');
+    final batch = await open(found);
+    expect(
+      [for (final file in batch.files) file.mimeHint],
+      ['image/png', 'image/jpeg', 'image/avif'],
+    );
+    expect(batch.refused, {IncomingRefusal.unreadable});
+  });
+
   test('a folder is told apart from the files beside it', () {
     final folder = _entry(isDirectory: true);
     final batch = BrowserIncomingFiles.batchOf(
@@ -152,6 +259,7 @@ extension type _Fake._(JSObject _) implements JSObject {
     JSFunction webkitGetAsEntry,
     JSFunction getAsFile,
   });
+  external factory _Fake.copied({JSArray<JSString> types, JSFunction getType});
   external factory _Fake.transfer({JSArray<JSObject> items});
 }
 

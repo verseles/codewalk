@@ -3590,6 +3590,15 @@ class V2LocalizationsUr extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'پیسٹ کی گئی تصویر';
+
+  @override
+  String get composerPasteNothing => 'پیسٹ کرنے کے لیے کچھ نہیں ہے';
+
+  @override
+  String get composerAttachNotNow => 'ابھی فائلیں منسلک نہیں کی جا سکتیں';
+
+  @override
   String get composerAttachUploadFailed => 'منسلک فائل اپ لوڈ نہیں ہو سکی';
 
   @override

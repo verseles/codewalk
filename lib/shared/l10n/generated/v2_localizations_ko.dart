@@ -3435,6 +3435,15 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => '붙여넣은 이미지';
+
+  @override
+  String get composerPasteNothing => '붙여넣을 내용이 없습니다';
+
+  @override
+  String get composerAttachNotNow => '지금은 파일을 첨부할 수 없습니다';
+
+  @override
   String get composerAttachUploadFailed => '첨부 파일을 업로드하지 못했습니다';
 
   @override

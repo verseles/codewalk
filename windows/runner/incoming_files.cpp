@@ -32,6 +32,9 @@ constexpr size_t kMaxLooked = 64;
 // The largest file taken as one block of memory rather than as a stream.
 constexpr uint64_t kMaxBlockBytes = 16ull * 1024 * 1024;
 constexpr ULONG kPiece = 256 * 1024;
+// The most a bitmap may hold: 64 million pixels, as in clipboard_bitmap.dart,
+// of 4 bytes, and its header.
+constexpr uint64_t kMaxBitmapBytes = 256ull * 1000 * 1000 + 64 * 1024;
 
 FORMATETC Format(CLIPFORMAT format, LONG index, DWORD medium) {
   FORMATETC value = {};
@@ -135,17 +138,18 @@ bool HasFiles(IDataObject* data) {
 }
 
 // |text| in UTF-8, or empty when it has no such form: a name on Windows may
-// hold half a character.
-std::string Utf8(const std::wstring& text) {
+// hold half a character. With no |flags| that half becomes a mark instead.
+std::string Utf8(const std::wstring& text,
+                 DWORD flags = WC_ERR_INVALID_CHARS) {
   const int length = static_cast<int>(text.size());
   const int needed =
-      ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), length,
+      ::WideCharToMultiByte(CP_UTF8, flags, text.data(), length,
                             nullptr, 0, nullptr, nullptr);
   if (length == 0 || needed <= 0) {
     return std::string();
   }
   std::string utf8(static_cast<size_t>(needed), '\0');
-  ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), length,
+  ::WideCharToMultiByte(CP_UTF8, flags, text.data(), length,
                         utf8.data(), needed, nullptr, nullptr);
   return utf8;
 }
@@ -361,13 +365,98 @@ std::wstring ReadDescribed(IDataObject* data, EncodableList* files,
   return folder;
 }
 
+struct Picture {
+  CLIPFORMAT format;
+  const char* mime;
+};
+
+// The best picture |data| offers, or one with no format. Windows makes a
+// bitmap of any other kind it knows.
+Picture FindPicture(IDataObject* data) {
+  static const Picture pictures[] = {
+      {static_cast<CLIPFORMAT>(::RegisterClipboardFormatW(L"PNG")),
+       "image/png"},
+      {static_cast<CLIPFORMAT>(::RegisterClipboardFormatW(L"image/png")),
+       "image/png"},
+      {static_cast<CLIPFORMAT>(::RegisterClipboardFormatW(L"JFIF")),
+       "image/jpeg"},
+      {static_cast<CLIPFORMAT>(::RegisterClipboardFormatW(L"GIF")),
+       "image/gif"},
+      {CF_DIB, "image/x-dib"},
+  };
+  for (const Picture& picture : pictures) {
+    if (picture.format != 0 && Offers(data, picture.format)) {
+      return picture;
+    }
+  }
+  return {0, nullptr};
+}
+
+// Adds |picture|, whose bytes the clipboard holds whole.
+void ReadPicture(IDataObject* data, const Picture& picture,
+                 EncodableList* files, EncodableList* refused) {
+  STGMEDIUM medium = {};
+  if (!GetBlock(data, picture.format, &medium)) {
+    AddRefusal(refused, "unreadable");
+    return;
+  }
+  const uint64_t size = ::GlobalSize(medium.hGlobal);
+  const uint64_t most =
+      picture.format == CF_DIB ? kMaxBitmapBytes : kMaxFileBytes;
+  EncodableMap file;
+  file[EncodableValue("mime")] = EncodableValue(std::string(picture.mime));
+  const auto* bytes = static_cast<const uint8_t*>(::GlobalLock(medium.hGlobal));
+  if (bytes == nullptr || size == 0) {
+    AddRefusal(refused, "unreadable");
+  } else {
+    if (size > most) {
+      file[EncodableValue("size")] =
+          EncodableValue(static_cast<int64_t>(size));
+    } else {
+      file[EncodableValue("bytes")] = EncodableValue(
+          std::vector<uint8_t>(bytes, bytes + static_cast<size_t>(size)));
+    }
+    files->push_back(EncodableValue(std::move(file)));
+  }
+  if (bytes != nullptr) {
+    ::GlobalUnlock(medium.hGlobal);
+  }
+  ::ReleaseStgMedium(&medium);
+}
+
+// The text of |data|, empty without one.
+std::string ReadText(IDataObject* data) {
+  std::string text;
+  STGMEDIUM medium = {};
+  if (!GetBlock(data, CF_UNICODETEXT, &medium)) {
+    return text;
+  }
+  const auto* units =
+      static_cast<const wchar_t*>(::GlobalLock(medium.hGlobal));
+  if (units != nullptr) {
+    const size_t room = ::GlobalSize(medium.hGlobal) / sizeof(wchar_t);
+    const std::wstring wide(units, ::wcsnlen(units, room));
+    text = Utf8(wide, 0);
+    ::GlobalUnlock(medium.hGlobal);
+  }
+  ::ReleaseStgMedium(&medium);
+  return text;
+}
+
 // The files |data| holds, as Dart reads them. The one reader of a data
 // object's files. |folder| is then the caller's to delete, if not empty.
 EncodableMap ReadFiles(IDataObject* data, std::wstring* folder) {
   EncodableList files;
   EncodableList refused;
-  if (!ReadPaths(data, &files, &refused)) {
+  // What HasFiles calls none, as a browser's shortcut, may have a picture.
+  if (!ReadPaths(data, &files, &refused) && HasFiles(data)) {
     *folder = ReadDescribed(data, &files, &refused);
+  }
+  if (files.empty() && refused.empty()) {
+    const Picture picture = FindPicture(data);
+    if (picture.format != 0) {
+      ReadPicture(data, picture, &files, &refused);
+    }
   }
   if (files.empty() && refused.empty()) {
     AddRefusal(&refused, "notAFile");
@@ -494,13 +583,28 @@ IncomingFiles::IncomingFiles(flutter::BinaryMessenger* messenger, HWND view)
         Release(*drop);
       }
       result->Success();
+    } else if (call.method_name() == "clipboard") {
+      EncodableValue found;
+      // Nothing of this object is used once the window closed meanwhile.
+      if (LookAtClipboard(&found)) {
+        result->Success(found);
+      }
+    } else if (call.method_name() == "attach") {
+      const auto* id = std::get_if<int32_t>(call.arguments());
+      if (id == nullptr || pastes_.count(*id) == 0) {
+        result->Error("gone");
+      } else {
+        // Answered first: the window may close while the files are read.
+        result->Success();
+        Attach(*id);
+      }
     } else {
       result->NotImplemented();
     }
   });
   // Drag and drop needs more of COM than main() sets up.
-  ole_ready_ = SUCCEEDED(::OleInitialize(nullptr));
-  if (ole_ready_) {
+  if (SUCCEEDED(::OleInitialize(nullptr))) {
+    ole_ = std::shared_ptr<void>(this, [](void*) { ::OleUninitialize(); });
     target_ = new DropTarget(this);
     if (FAILED(::RegisterDragDrop(view_, target_))) {
       target_->Release();
@@ -519,12 +623,12 @@ IncomingFiles::~IncomingFiles() {
   while (!folders_.empty()) {
     Release(folders_.begin()->first);
   }
-  if (ole_ready_) {
-    ::OleUninitialize();
-  }
+  // OLE itself ends with |ole_|, which a look still under way holds too.
+  pastes_.clear();
 }
 
 void IncomingFiles::Release(int32_t drop) {
+  pastes_.erase(drop);
   const auto held = folders_.find(drop);
   if (held != folders_.end()) {
     DeleteFolder(held->second);
@@ -545,4 +649,75 @@ EncodableMap IncomingFiles::Position(POINTL point) const {
       {EncodableValue("x"), EncodableValue(at.x / scale)},
       {EncodableValue("y"), EncodableValue(at.y / scale)},
   };
+}
+
+bool IncomingFiles::LookAtClipboard(EncodableValue* found) {
+  // Another app may run at every call to |data|, and the window close: only
+  // locals are used until the end. OLE outlives |data|.
+  const std::weak_ptr<bool> alive = alive_;
+  const std::shared_ptr<void> ole = ole_;
+  ComPtr<IDataObject> data;
+  const DWORD sequence = ::GetClipboardSequenceNumber();
+  if (ole == nullptr || FAILED(::OleGetClipboard(&data))) {
+    return !alive.expired();
+  }
+  const bool files = HasFiles(data.Get());
+  if (!files && FindPicture(data.Get()).format == 0) {
+    return !alive.expired();
+  }
+  EncodableList names;
+  EncodableList paths;
+  EncodableList refused;
+  if (files && ReadPaths(data.Get(), &paths, &refused)) {
+    for (const EncodableValue& file : paths) {
+      names.push_back(std::get<EncodableMap>(file).at(EncodableValue("path")));
+    }
+  } else if (files) {
+    for (const FILEDESCRIPTORW& item : ReadDescriptors(data.Get())) {
+      names.push_back(EncodableValue(Utf8(NameOf(item))));
+    }
+  }
+  EncodableMap value;
+  value[EncodableValue("text")] = EncodableValue(ReadText(data.Get()));
+  value[EncodableValue("names")] = EncodableValue(std::move(names));
+  value[EncodableValue("files")] = EncodableValue(files);
+  value[EncodableValue("image")] = EncodableValue(!files);
+  if (alive.expired()) {
+    return false;
+  }
+  const int32_t id = ++last_drop_;
+  value[EncodableValue("id")] = EncodableValue(id);
+  pastes_[id] = Paste{std::move(data), sequence};
+  *found = EncodableValue(std::move(value));
+  return true;
+}
+
+void IncomingFiles::Attach(int32_t id) {
+  const auto held = pastes_.find(id);
+  if (held == pastes_.end()) {
+    return;
+  }
+  // Kept here too: another app may run while its files are read.
+  const std::shared_ptr<void> ole = ole_;
+  const ComPtr<IDataObject> data = held->second.data;
+  const std::weak_ptr<bool> alive = alive_;
+  std::wstring folder;
+  EncodableMap files;
+  if (held->second.sequence == ::GetClipboardSequenceNumber()) {
+    files = ReadFiles(data.Get(), &folder);
+  } else {
+    // Another copy came in between: it is not what was pasted.
+    EncodableList refused;
+    AddRefusal(&refused, "unreadable");
+    files[EncodableValue("refused")] = EncodableValue(std::move(refused));
+  }
+  if (alive.expired()) {
+    DeleteFolder(folder);
+    return;
+  }
+  if (!folder.empty()) {
+    folders_[id] = folder;
+  }
+  files[EncodableValue("id")] = EncodableValue(id);
+  Tell("files", std::move(files));
 }

@@ -3594,6 +3594,15 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'पेस्ट की गई इमेज';
+
+  @override
+  String get composerPasteNothing => 'पेस्ट करने के लिए कुछ नहीं है';
+
+  @override
+  String get composerAttachNotNow => 'अभी फ़ाइलें अटैच नहीं की जा सकतीं';
+
+  @override
   String get composerAttachUploadFailed => 'अटैचमेंट अपलोड नहीं हो सका';
 
   @override

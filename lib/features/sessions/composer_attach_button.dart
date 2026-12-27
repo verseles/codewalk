@@ -72,7 +72,7 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
     final button = ListenableBuilder(
       listenable: Listenable.merge([widget.attachments, extras, widget.goal]),
       builder: (context, _) {
-        final picking = widget.attachments.picking;
+        final picking = widget.attachments.preparing;
         final goal = widget.goal;
         final set = goal?.goal;
         final sign = goal?.sign ?? ComposerGoalSign.none;

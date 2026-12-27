@@ -3558,6 +3558,15 @@ class V2LocalizationsAr extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'صورة ملصقة';
+
+  @override
+  String get composerPasteNothing => 'لا يوجد ما يمكن لصقه';
+
+  @override
+  String get composerAttachNotNow => 'لا يمكن إرفاق الملفات الآن';
+
+  @override
   String get composerAttachUploadFailed => 'تعذر رفع المرفق';
 
   @override

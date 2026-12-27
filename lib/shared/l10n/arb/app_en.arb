@@ -4290,6 +4290,18 @@
       }
     }
   },
+  "composerPastedImage": "Pasted image",
+  "@composerPastedImage": {
+    "description": "File name, without extension, of a pasted picture that has none; ASCII letters only, or the English words are used (#739)"
+  },
+  "composerPasteNothing": "There is nothing to paste",
+  "@composerPasteNothing": {
+    "description": "Pasting into the composer (#739)"
+  },
+  "composerAttachNotNow": "Files can’t be attached now",
+  "@composerAttachNotNow": {
+    "description": "Pasting into the composer (#739)"
+  },
   "composerAttachUploadFailed": "Couldn’t upload attachment",
   "@composerAttachUploadFailed": {
     "description": "V2 attachments (#473)"

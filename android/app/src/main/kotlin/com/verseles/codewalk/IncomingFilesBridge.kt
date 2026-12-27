@@ -1,7 +1,9 @@
 package com.verseles.codewalk
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -19,9 +21,10 @@ import java.io.InputStream
 import java.util.concurrent.Executors
 
 /**
- * Files dragged into the window from other apps (#738). Their bytes go to Dart
- * in pieces, read off the main thread while the other app's permission holds,
- * which is until Dart releases them. Dart never sees a URI.
+ * Files dragged into the window from other apps (#738) or pasted from them
+ * (#739). Their bytes go to Dart in pieces, read off the main thread while the
+ * other app's permission holds, which is until Dart releases them. Dart never
+ * sees a URI.
  *
  * A [Batch] owns all a drop holds: the permission and each file's stream. It
  * lives on the main thread, which knows the work it has under way. What it
@@ -37,6 +40,9 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
      * than Dart waits, so that one that never answers keeps out no other.
      */
     private const val DESCRIBED_WITHIN_MS = 90_000L
+
+    /** Less than Dart waits to hear what the clipboard holds. */
+    private const val NAMED_WITHIN_MS = 800L
 
     /** How many of a drop's files are asked about at once. */
     private const val LOOKS_AT_ONCE = 8
@@ -74,7 +80,11 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     /** What one URI turned out to be: a file, or why it is none. */
     private class Answer(val file: Map<String, Any?>?, val refusal: String?)
 
-    private class Batch(val permission: DragAndDropPermissions?) {
+    /** [uris] wait for the paste to be one of files. */
+    private class Batch(
+        val permission: DragAndDropPermissions?,
+        val uris: List<Uri?> = emptyList(),
+    ) {
         /** Read off the main thread too, before each step of work. */
         @Volatile var released = false
         var items = emptyList<Item>()
@@ -86,6 +96,9 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         /** Dart was told, or never will be. */
         var looked = false
         var deadline: Runnable? = null
+
+        /** Ends the look at the clipboard under way, with what is known. */
+        var giveUp: (() -> Unit)? = null
     }
 
     /** The calls under way, and those waiting for one to end; main thread only. */
@@ -150,7 +163,7 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         val host = activity ?: return false
         val clip = event.clipData
         if (!accepted || clip == null) return false
-        val uris = (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+        val uris = urisOf(clip)
         // Dragged words: nothing of this app's to say.
         if (uris.all { it == null }) return false
         // Asked for before anything is read, and kept until the release.
@@ -161,6 +174,102 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
         hand(host.applicationContext, id, batch, uris)
         return true
     }
+
+    private fun urisOf(clip: ClipData): List<Uri?> =
+        (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+
+    /**
+     * Answers what the clipboard holds besides text, nothing for text alone,
+     * or that what it holds is refused. Its description comes first: Android
+     * tells the user of every read of the clip itself, and one of text alone is
+     * Flutter's to read.
+     */
+    private fun clipboard(result: MethodChannel.Result) {
+        val host = activity
+        val manager = host?.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val description = manager?.primaryClipDescription
+        if (host == null || manager == null || description == null) {
+            result.success(null)
+            return
+        }
+        val types = (0 until description.mimeTypeCount).map(description::getMimeType)
+        val clip = try {
+            if (types.isNotEmpty() && types.all(::isPlainText)) null else manager.primaryClip
+        } catch (_: Exception) {
+            null
+        }
+        val uris = clip?.let(::urisOf).orEmpty().filterNotNull()
+        if (clip == null || uris.isEmpty()) {
+            result.success(null)
+            return
+        }
+        // An item's own address is no text, and Dart never sees one.
+        val addresses = uris.map { it.toString() }.toSet()
+        val text = (0 until clip.itemCount)
+            .mapNotNull { clip.getItemAt(it).text?.toString() }
+            .filter { it.trim() !in addresses }
+            .joinToString("\n")
+        // Held from here on, so that its release, at the deadline or when the
+        // activity goes away, ends the look too.
+        val context = host.applicationContext
+        val id = ++lastId
+        val batch = Batch(null, uris)
+        batches[id] = batch
+        val naming = CancellationSignal()
+        batch.looks += naming
+        var reply: MethodChannel.Result? = result
+
+        /** Once: with the [names] of files, or with the text alone. */
+        fun answer(names: List<String>?) {
+            val to = reply ?: return
+            reply = null
+            if (names == null) release(id)
+            batch.giveUp = null
+            batch.deadline?.let { mainHandler.removeCallbacks(it) }
+            batch.looks -= naming
+            val found = mapOf(
+                "id" to id,
+                "text" to text,
+                "names" to names.orEmpty(),
+                "files" to (names != null),
+                "image" to (names != null && types.filterNot(::isTextKind).let { kinds ->
+                    kinds.isNotEmpty() && kinds.all { it.startsWith("image/") }
+                }),
+            )
+            try {
+                // Without real text Flutter would open the URI to make some.
+                to.success(
+                    if (names == null && text.isBlank()) mapOf("refused" to listOf("notAFile"))
+                    else found,
+                )
+            } catch (_: Exception) {
+                // The engine that asked is gone.
+                release(id)
+            }
+        }
+        batch.giveUp = { answer(null) }
+        val late = Runnable { answer(null) }
+        batch.deadline = late
+        mainHandler.postDelayed(late, NAMED_WITHIN_MS)
+        work(batch, {
+            val foreign = uris.filter { isForeignContent(context, it) }
+            // Asked for only when there is text to tell them from.
+            val names = if (text.isBlank()) emptyList() else foreign.mapNotNull {
+                try {
+                    describe(context, naming, it)["name"] as String?
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (foreign.isEmpty()) null else names
+        }) { names -> answer(if (batch.released || activity !== host) null else names) }
+    }
+
+    private fun isPlainText(type: String): Boolean =
+        type == ClipDescription.MIMETYPE_TEXT_PLAIN || type == ClipDescription.MIMETYPE_TEXT_HTML
+
+    private fun isTextKind(type: String): Boolean =
+        isPlainText(type) || type == ClipDescription.MIMETYPE_TEXT_URILIST
 
     /**
      * Runs [work] for [batch] off the main thread, in its turn, and [then] back
@@ -292,6 +401,18 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
                 accepted = call.arguments == true
                 result.success(null)
             }
+            "clipboard" -> clipboard(result)
+            "attach" -> {
+                val id = call.arguments as? Int
+                val context = activity?.applicationContext
+                val batch = batches[id]
+                if (id == null || context == null || batch == null) {
+                    result.error("gone", null, null)
+                } else {
+                    hand(context, id, batch, batch.uris)
+                    result.success(null)
+                }
+            }
             "read" -> read(call.argument<Int>("id"), call.argument<Int>("index"), result)
             "release" -> {
                 (call.arguments as? Int)?.let(::release)
@@ -345,7 +466,9 @@ object IncomingFilesBridge : MethodChannel.MethodCallHandler, View.OnDragListene
     private fun release(id: Int) {
         val batch = batches.remove(id) ?: return
         batch.released = true
+        // Before the answer, which forgets the look it ends.
         endLooks(batch)
+        batch.giveUp?.invoke()
         // Its calls that still wait are not made: each ends here, with nothing.
         val mine = waiting.filter { it.first === batch }
         waiting.removeAll(mine)

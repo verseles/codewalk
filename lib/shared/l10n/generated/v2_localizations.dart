@@ -6256,6 +6256,24 @@ abstract class V2Localizations {
   /// **'Attachments added: {count}'**
   String composerAttachAdded(int count);
 
+  /// File name, without extension, of a pasted picture that has none; ASCII letters only, or the English words are used (#739)
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted image'**
+  String get composerPastedImage;
+
+  /// Pasting into the composer (#739)
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to paste'**
+  String get composerPasteNothing;
+
+  /// Pasting into the composer (#739)
+  ///
+  /// In en, this message translates to:
+  /// **'Files can’t be attached now'**
+  String get composerAttachNotNow;
+
   /// V2 attachments (#473)
   ///
   /// In en, this message translates to:

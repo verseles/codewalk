@@ -3653,6 +3653,15 @@ class V2LocalizationsIt extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Immagine incollata';
+
+  @override
+  String get composerPasteNothing => 'Non c’è nulla da incollare';
+
+  @override
+  String get composerAttachNotNow => 'Ora non è possibile allegare file';
+
+  @override
   String get composerAttachUploadFailed => 'Impossibile caricare l’allegato';
 
   @override

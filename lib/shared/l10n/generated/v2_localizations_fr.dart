@@ -3651,6 +3651,16 @@ class V2LocalizationsFr extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Image du presse-papiers';
+
+  @override
+  String get composerPasteNothing => 'Il n’y a rien à coller';
+
+  @override
+  String get composerAttachNotNow =>
+      'Impossible de joindre des fichiers maintenant';
+
+  @override
   String get composerAttachUploadFailed =>
       'Échec de l’envoi de la pièce jointe';
 

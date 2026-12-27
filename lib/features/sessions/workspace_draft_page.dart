@@ -27,6 +27,7 @@ import 'composer_drop_zone.dart';
 import 'composer_input.dart';
 import 'composer_large_actions.dart';
 import 'composer_mention_picker.dart';
+import 'composer_paste.dart';
 import 'composer_quick_replies.dart';
 import 'composer_send_countdown.dart';
 import 'composer_text_controller.dart';
@@ -749,45 +750,52 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     child: ConversationTextScale(
                                       child: ComposerMentionPaint(
                                         controller: c.draft,
-                                        child: TextField(
-                                          key: const ValueKey(
-                                            'workspace-draft-text',
-                                          ),
-                                          controller: c.draft,
+                                        child: ComposerPaste(
+                                          attachments: c.attachments,
+                                          accepts: attaches,
                                           focusNode: _composerFocus,
-                                          enabled: !c.sending,
-                                          readOnly: c.endpointOffline,
-                                          minLines: 1,
-                                          // A closed phone composer stays
-                                          // one line; dictated words show up
-                                          // to three lines as they come, the
-                                          // field keeping its focus limit
-                                          // where it has the focus (#546).
-                                          maxLines: !open
-                                              ? 1
-                                              : _dictating &&
-                                                    !_composerFocus.hasFocus
-                                              ? 3
-                                              : 6,
-                                          keyboardType: TextInputType.multiline,
-                                          textCapitalization:
-                                              TextCapitalization.sentences,
-                                          autocorrect: composerSuggests(
-                                            context,
-                                          ),
-                                          enableSuggestions: composerSuggests(
-                                            context,
-                                          ),
-                                          spellCheckConfiguration:
-                                              composerSpellCheckConfiguration(
-                                                context,
-                                                field: c.draft,
-                                              ),
-                                          decoration: composerDecoration(
-                                            context,
-                                            open
-                                                ? l10n.composerHintCommands
-                                                : l10n.composerHint,
+                                          builder: (context, menu) => TextField(
+                                            key: const ValueKey(
+                                              'workspace-draft-text',
+                                            ),
+                                            controller: c.draft,
+                                            focusNode: _composerFocus,
+                                            enabled: !c.sending,
+                                            readOnly: c.endpointOffline,
+                                            minLines: 1,
+                                            // A closed phone composer stays
+                                            // one line; dictated words show up
+                                            // to three lines as they come, the
+                                            // field keeping its focus limit
+                                            // where it has the focus (#546).
+                                            maxLines: !open
+                                                ? 1
+                                                : _dictating &&
+                                                      !_composerFocus.hasFocus
+                                                ? 3
+                                                : 6,
+                                            keyboardType:
+                                                TextInputType.multiline,
+                                            textCapitalization:
+                                                TextCapitalization.sentences,
+                                            autocorrect: composerSuggests(
+                                              context,
+                                            ),
+                                            enableSuggestions: composerSuggests(
+                                              context,
+                                            ),
+                                            spellCheckConfiguration:
+                                                composerSpellCheckConfiguration(
+                                                  context,
+                                                  field: c.draft,
+                                                ),
+                                            decoration: composerDecoration(
+                                              context,
+                                              open
+                                                  ? l10n.composerHintCommands
+                                                  : l10n.composerHint,
+                                            ),
+                                            contextMenuBuilder: menu,
                                           ),
                                         ),
                                       ),

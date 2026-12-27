@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:codewalk/platform/media/clipboard_bitmap.dart';
 import 'package:codewalk/platform/media/incoming_files_io.dart';
 import 'package:codewalk/shared/media/attachment_sniff.dart';
 import 'package:codewalk/shared/media/incoming_files.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
 
 const _name = 'com.verseles.codewalk/v2-incoming-files';
 const _codec = StandardMethodCodec();
@@ -25,6 +27,7 @@ void main() {
   late Directory temp;
   late List<MethodCall> asked;
   late List<Uint8List?> pieces;
+  late Object? Function(String method) answers;
   late ChannelIncomingFiles port;
   late List<IncomingDragEvent> events;
   late List<Future<IncomingBatch>> batches;
@@ -34,13 +37,14 @@ void main() {
     temp = Directory.systemTemp.createTempSync('cw-incoming-test');
     asked = [];
     pieces = [];
+    answers = (_) => null;
     events = [];
     batches = [];
     messenger.setMockMethodCallHandler(const MethodChannel(_name), (
       call,
     ) async {
       asked.add(call);
-      return call.method == 'read' ? pieces.removeAt(0) : null;
+      return call.method == 'read' ? pieces.removeAt(0) : answers(call.method);
     });
     port = ChannelIncomingFiles();
     listening = port.drags.listen((event) {
@@ -238,6 +242,128 @@ void main() {
     expect(calls('release').map((call) => call.arguments), [5, 5]);
   });
 
+  test('a clipboard of text alone is nobody\'s here', () async {
+    expect(await port.readClipboard(), isNull);
+    expect(asked.map((call) => call.method), ['clipboard']);
+  });
+
+  test(
+    'a clipboard is looked at first, and its files come when asked',
+    () async {
+      final file = File('${temp.path}/a.txt')..writeAsStringSync('hello');
+      answers = (method) => method != 'clipboard'
+          ? null
+          : {
+              'id': 11,
+              'text': 'a.txt',
+              'names': [file.path],
+              'files': true,
+              'image': false,
+            };
+      final clipboard = (await port.readClipboard())!;
+      expect(clipboard.text, 'a.txt');
+      expect(clipboard.names, [file.path]);
+      expect((clipboard.files, clipboard.image), (true, false));
+      expect(calls('attach'), isEmpty);
+      final opening = clipboard.open();
+      await pumpEventQueue();
+      expect(calls('attach').single.arguments, 11);
+      await told('files', {
+        'id': 11,
+        'files': [
+          {'path': file.path},
+          {'path': temp.path},
+        ],
+      });
+      final batch = await opening;
+      expect(batch.files.single.name, 'a.txt');
+      expect(batch.refused, {IncomingRefusal.folder});
+      await batch.release();
+      expect(calls('release').map((call) => call.arguments), [11]);
+    },
+  );
+
+  test('a clipboard that is not wanted is let go', () async {
+    answers = (method) => method == 'clipboard' ? {'id': 12} : null;
+    (await port.readClipboard())!.close();
+    await pumpEventQueue();
+    expect(calls('release').map((call) => call.arguments), [12]);
+    expect(calls('attach'), isEmpty);
+  });
+
+  test('a clipboard the runner refuses is no text to read again', () async {
+    answers = (method) => {
+      'refused': ['notAFile'],
+    };
+    final clipboard = (await port.readClipboard())!;
+    expect((clipboard.files, clipboard.text), (true, null));
+    expect((await clipboard.open()).refused, {IncomingRefusal.notAFile});
+    expect(calls('attach'), isEmpty);
+  });
+
+  test('a picture is held until its PNG is made', () async {
+    final batch = await port.batchOf({
+      'id': 16,
+      'files': [
+        {
+          'mime': 'image/bmp',
+          'bytes': image.encodeBmp(image.Image(width: 2, height: 2)),
+        },
+      ],
+    });
+    var made = false;
+    final making = batch.files.single.openRead().drain<void>().whenComplete(
+      () => made = true,
+    );
+    await batch.release();
+    await pumpEventQueue();
+    expect(made, isTrue);
+    await making;
+  });
+
+  test('a clipboard gone meanwhile is told, not waited for', () async {
+    answers = (method) => method == 'clipboard'
+        ? {'id': 13, 'image': true}
+        : method == 'attach'
+        ? throw PlatformException(code: 'gone')
+        : null;
+    final batch = await (await port.readClipboard())!.open();
+    expect(batch.refused, {IncomingRefusal.unreadable});
+  });
+
+  test('a picture comes with its bytes, and a bitmap as PNG', () async {
+    final bitmap = image.encodeBmp(image.Image(width: 2, height: 2));
+    final batch = await port.batchOf({
+      'id': 14,
+      'files': [
+        {
+          'mime': 'image/png',
+          'bytes': Uint8List.fromList([1, 2]),
+        },
+        {'mime': 'image/bmp', 'bytes': bitmap},
+      ],
+    });
+    final [plain, made] = batch.files;
+    expect((plain.name, plain.byteSize, plain.mimeHint), ('', 2, 'image/png'));
+    expect(await plain.openRead().single, [1, 2]);
+    expect((made.byteSize, made.mimeHint), (null, null));
+    final png = Uint8List.fromList(await made.openRead().single);
+    expect(image.decodePng(png)!.width, 2);
+  });
+
+  test('a picture of too many bytes is not even decoded', () async {
+    final batch = await port.batchOf({
+      'id': 15,
+      'files': [
+        {'mime': 'image/bmp', 'bytes': Uint8List(maxBitmapBytes + 1)},
+        {'mime': 'image/png', 'size': maxAttachmentFileBytes + 1},
+      ],
+    });
+    for (final file in batch.files) {
+      expect(file.byteSize, greaterThan(maxAttachmentFileBytes));
+    }
+  });
+
   group('the runners', () {
     String read(String path) => File(path).readAsStringSync();
     final kotlin = read(
@@ -300,6 +426,41 @@ void main() {
       expect(kotlin, contains('!isForeignContent(context, uri)'));
       // Dart hears a name, a size and a type, never where the file is.
       expect(kotlin, isNot(contains('uri.toString()')));
+    });
+
+    test('Android looks at what the clip is before the clip itself', () {
+      final look = kotlin.substring(
+        at(kotlin, 'private fun clipboard('),
+        at(kotlin, 'private fun isPlainText('),
+      );
+      expect(
+        look,
+        stringContainsInOrder([
+          'primaryClipDescription',
+          'if (types.isNotEmpty() && types.all(::isPlainText)) null else',
+          'manager.primaryClip\n',
+          'filter { it.trim() !in addresses }',
+          'isForeignContent(context, it)',
+        ]),
+      );
+      expect('.primaryClip\n'.allMatches(kotlin), hasLength(1));
+      expect(kotlin, isNot(contains('addPrimaryClipChangedListener')));
+    });
+
+    test('each runner answers a paste, and holds nothing after it', () {
+      for (final source in [kotlin, linux, windows, swift]) {
+        expect(source, contains('"clipboard"'));
+        expect(source, contains('"attach"'));
+      }
+      expect(linux, contains('g_hash_table_remove(self->pastes'));
+      expect(windows, contains('pastes_.erase(drop)'));
+      expect(windows, contains('pastes_.clear();'));
+      expect(swift, contains('pastes[id] = nil'));
+      expect(
+        maxBitmapPixels * 4,
+        256 * 1000 * 1000,
+        reason: 'kMaxBitmapBytes in windows/runner/incoming_files.cpp',
+      );
     });
 
     test('Linux takes no plain text and fetches nothing', () {
@@ -438,6 +599,181 @@ void main() {
       expect(kotlin, contains('DESCRIBED_WITHIN_MS = 90_000L'));
     });
 
+    test('Android settles each look at the clipboard once, in time', () {
+      final look = part(kotlin, 'private fun clipboard(', '\n    }\n');
+      expect(
+        look,
+        stringContainsInOrder([
+          'batches[id] = batch',
+          'batch.looks += naming',
+          'val to = reply ?: return',
+          'reply = null',
+          'if (names == null) release(id)',
+          'removeCallbacks(it)',
+          'batch.giveUp = { answer(null) }',
+          'Runnable { answer(null) }',
+          'batch.deadline = late',
+          'postDelayed(late, NAMED_WITHIN_MS)',
+          'work(batch',
+          'batch.released || activity !== host',
+        ]),
+      );
+      expect(count(look, 'to.success('), 1);
+      // The text of a clip with files too comes from this same look.
+      // Without any, Flutter would open the URI to make some.
+      expect(
+        look,
+        contains(
+          'if (names == null && text.isBlank()) mapOf("refused" to '
+          'listOf("notAFile"))',
+        ),
+      );
+      // Also when the activity goes, whatever the other app still does.
+      expect(
+        part(kotlin, 'private fun release(', '\n    }\n'),
+        stringContainsInOrder(['endLooks(batch)', 'batch.giveUp?.invoke()']),
+      );
+      expect(
+        part(kotlin, 'fun detach(', '\n    }\n'),
+        contains('forEach(::release)'),
+      );
+      expect(kotlin, contains('NAMED_WITHIN_MS = 800L'));
+      expect(
+        port.clipboardWithin,
+        greaterThan(const Duration(milliseconds: 800)),
+      );
+    });
+
+    test('Linux pastes the picture that was there at the gesture', () {
+      expect(
+        linux,
+        stringContainsInOrder([
+          'paste->change == paste->self->changes',
+          'paste->change = self->changes;\n    gtk_clipboard_request_targets',
+          '(user_data)->changes++',
+          '"owner-change"',
+        ]),
+      );
+      expect(linux, isNot(contains('image/tiff')));
+    });
+
+    test('Linux answers nobody once the view goes', () {
+      expect(
+        part(linux, 'void picture_cb(', '\n}\n'),
+        contains('gone) {\n    paste_free(paste);\n    return;'),
+      );
+      // Each step of a look asks first, before it reads or asks for more.
+      expect(
+        part(linux, 'gboolean paste_goes_on(', '\n}\n'),
+        stringContainsInOrder([
+          '!self->gone && paste->change == self->changes) return TRUE',
+          'if (!self->gone) {',
+          '"refused"',
+          'paste_free(paste)',
+          'return FALSE',
+        ]),
+      );
+      for (final (from, next) in [
+        ('void paste_targets_cb(', 'count = 0'),
+        ('void paste_files_cb(', 'read_files('),
+        ('void paste_text_cb(', 'paste_answer('),
+      ]) {
+        final step = part(linux, from, '\n}\n');
+        expect(at(step, 'paste_goes_on(paste)'), lessThan(at(step, next)));
+      }
+      expect(
+        part(linux, 'void destroy_cb(', '\n}\n'),
+        stringContainsInOrder([
+          'self->gone = TRUE',
+          'g_hash_table_remove_all(self->pastes)',
+          'g_clear_signal_handler(&self->counting',
+          'set_method_call_handler(self->channel, nullptr',
+        ]),
+      );
+      expect(linux, contains('(view, "destroy", G_CALLBACK(destroy_cb)'));
+    });
+
+    test('no runner sends a picture over the limits', () {
+      expect(maxBitmapBytes, 256 * 1000 * 1000 + 64 * 1024);
+      expect(linux, contains('kMaxFileBytes = 100 * 1024 * 1024'));
+      expect(
+        linux,
+        contains('kMaxBitmapBytes = 64 * 1000 * 1000 * 4 + 64 * 1024'),
+      );
+      expect(
+        part(linux, 'void picture_cb(', '\n}\n'),
+        stringContainsInOrder(['length > most', 'fl_value_new_uint8_list']),
+      );
+      expect(swift, contains('maxFileBytes = 100 * 1024 * 1024'));
+      expect(
+        swift,
+        contains('maxBitmapBytes = 64 * 1000 * 1000 * 4 + 64 * 1024'),
+      );
+      expect(
+        part(swift, 'private func tellPicture(', '\n  }\n'),
+        stringContainsInOrder([
+          'data.count > IncomingFilesView.maxFileBytes',
+          'FlutterStandardTypedData(bytes: data)',
+        ]),
+      );
+      expect(count(swift, 'FlutterStandardTypedData('), 1);
+    });
+
+    test('macOS judges a TIFF by its size, off the main thread', () {
+      expect(
+        part(swift, 'static func png(fromTIFF', '\n  }\n'),
+        stringContainsInOrder([
+          'tiff.count <= maxBitmapBytes',
+          'CGImageSourceCopyPropertiesAtIndex',
+          'width <= maxBitmapPixels / height',
+          'CGImageSourceCreateImageAtIndex',
+        ]),
+      );
+      expect(
+        part(swift, 'private func read(', '\n  }\n'),
+        stringContainsInOrder(['.conversions.async', 'png(fromTIFF:']),
+      );
+    });
+
+    test('macOS makes one PNG at a time', () {
+      expect(swift, isNot(contains('DispatchQueue.global(')));
+      expect(swift, contains('static let conversions = DispatchQueue('));
+      expect(swift, isNot(contains('.concurrent')));
+    });
+
+    test('Windows looks at the clipboard with nothing of its own', () {
+      final look = part(
+        windows,
+        'bool IncomingFiles::LookAtClipboard(',
+        '\n}\n',
+      );
+      expect(
+        look,
+        stringContainsInOrder([
+          'alive = alive_;',
+          'ole = ole_;',
+          'ComPtr<IDataObject> data;',
+          'OleGetClipboard',
+          'ReadText(',
+          'if (alive.expired()) {\n    return false;',
+          'last_drop_',
+          'pastes_[id]',
+        ]),
+      );
+      expect(windows, contains('if (LookAtClipboard(&found)) {'));
+      expect(
+        part(windows, 'void IncomingFiles::Attach(', '\n}\n'),
+        stringContainsInOrder(['ole = ole_;', 'ComPtr<IDataObject> data']),
+      );
+    });
+
+    test('Windows reads as files only what it told of as such', () {
+      expect(
+        windows,
+        contains('if (!ReadPaths(data, &files, &refused) && HasFiles(data)) {'),
+      );
+    });
+
     test('Android takes words for words', () {
       final drop = part(kotlin, 'private fun drop(', '\n    }\n');
       expect(
@@ -454,7 +790,7 @@ void main() {
     test('Linux is not called once it is gone', () {
       final free = part(linux, 'void incoming_files_free(', '\n}\n');
       expect(
-        at(free, 'fl_method_channel_set_method_call_handler'),
+        at(free, 'destroy_cb(nullptr, self)'),
         lessThan(at(free, 'g_free(self)')),
       );
     });
@@ -509,7 +845,7 @@ void main() {
           'return false',
         ]),
       );
-      expect(count(windows, 'GetBlock(data, '), 2);
+      expect(count(windows, 'GetBlock(data, '), 4);
     });
 
     test('Windows asks for a stream, and for a block only if small', () {
@@ -588,7 +924,7 @@ void main() {
 
     test('macOS remembers a drop until its folder is gone', () {
       expect(count(swift, 'batches[id] = nil'), 1);
-      expect(swift, isNot(contains('removeValue(')));
+      expect(swift, isNot(contains('batches.removeValue(')));
       expect(
         swift,
         contains(
@@ -626,6 +962,8 @@ void main() {
         stringContainsInOrder([
           'if !urls.isEmpty && promising.count == receivers.count {',
           'availableType(from: [.fileURL]) == nil',
+          // A copied picture's pixels only where nothing better is.
+          'if urls.isEmpty, receivers.isEmpty, let picture',
           'batch.failed = receivers.count < onlyPromised.count',
           'receive(receivers, id: id, batch)',
         ]),

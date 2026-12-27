@@ -1802,6 +1802,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-26 | Android gets a second distribution, an App Bundle for Google Play without the self-updater (#737, ADR-083), beside the unchanged GitHub APK. It is a property of the build, not of a harness: no capability. |
 | 2026-12-26 | Files dragged from other apps go into the composer (#738, ADR-084), through small bridges in the runners instead of a package. No new capability and no field in `codewalk_core`: one value of each composer says whether files go in, for +, a drop and, with #739, a paste. All four adapters take attachments; a harness that takes none would turn that value off, with no target and no control. Audio follows the **File** choice of +. |
 | 2026-12-26 | A configured color no longer hides the project image (#741, owner decision), a deliberate difference from the official client, whose avatar puts the color above the image; an override still replaces it. See `BEHAVIOR.md`, V2 project icons. `ProjectInfo.icon` is unchanged: no new capability, and harnesses without project images are not affected. |
+| 2026-12-26 | Files and pictures are pasted into the composer (#739, ADR-084), by the readers of #738 and the same value that opens + and the drop. Real text wins; the clipboard is read only at a paste. No new capability: a harness that takes no attachments would paste text only. |
 
 ---
 

@@ -3614,6 +3614,15 @@ class V2LocalizationsRu extends V2Localizations {
   }
 
   @override
+  String get composerPastedImage => 'Вставленное изображение';
+
+  @override
+  String get composerPasteNothing => 'Нечего вставлять';
+
+  @override
+  String get composerAttachNotNow => 'Сейчас нельзя прикрепить файлы';
+
+  @override
   String get composerAttachUploadFailed => 'Не удалось загрузить вложение';
 
   @override
