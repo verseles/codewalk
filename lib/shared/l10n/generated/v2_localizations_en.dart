@@ -5860,6 +5860,86 @@ class V2LocalizationsEn extends V2Localizations {
       'With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'Add the CodeWalk instructions to my global agent instructions, or update them if they are already there.\n\n1. Find the instructions file that you load in every project ($agents, $claude, $gemini or your own equivalent), not one of a single project. If there is none, create it. If it is a link, edit the file it points to.\n2. Download $url word for word, for example with curl. If the download fails, or does not start with the $begin comment and end with the $end comment, change nothing and tell me.\n3. If my file already has those two comments, once each, compare what goes from the first through the second with the download. If they are identical, change nothing and tell me so; otherwise replace all of it with the download. If my file has only one of them or repeats them, ask me first.\n4. If it has an older section titled \"$section\" without the comments, replace only the text that came from CodeWalk, which ends at \"$ending\", and keep every line I added. If you are not sure where it ends, ask me first.\n5. Otherwise add the download at the end.\n6. Change nothing else. Compare the block you wrote with the download, and check that nothing outside it changed. Then tell me which file you changed and what is different.';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return 'Once my file holds the block exactly as downloaded, whether you wrote it now or it was already identical, end your last reply with this line alone, as plain text: $marker\nIf anything failed, or you have a question for me, don\'t write that line.';
+  }
+
+  @override
+  String get agentRulesInvite =>
+      'CodeWalk works much better when your agent knows it.';
+
+  @override
+  String get agentRulesInstall => 'Install';
+
+  @override
+  String get agentRulesUpdateInvite => 'Make the most of what\'s new.';
+
+  @override
+  String get agentRulesUpdate => 'Update';
+
+  @override
+  String get agentRulesAlways => 'Always update';
+
+  @override
+  String agentRulesModel(String model) {
+    return 'Uses $model.';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return 'Uses this server\'s default model, $model, which may have a cost.';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      'The provider of a free model may keep what it reads, including your agent\'s instructions file.';
+
+  @override
+  String get agentRulesAlready =>
+      'If your agent already has the rules, it just updates them.';
+
+  @override
+  String get agentRulesRunning => 'Teaching your agent about CodeWalk…';
+
+  @override
+  String get agentRulesNeedsAnswer => 'Your agent needs an answer from you.';
+
+  @override
+  String get agentRulesDone => 'Your agent says it now knows CodeWalk.';
+
+  @override
+  String get agentRulesFailed => 'Couldn\'t send the request to your agent.';
+
+  @override
+  String get agentRulesUnknown =>
+      'Your agent didn\'t confirm that it finished. Check the conversation.';
+
+  @override
+  String get agentRulesView => 'View conversation';
+
+  @override
+  String get agentRulesAlwaysTitle => 'Always update the rules';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'When CodeWalk brings new rules, your agent on $server gets them without asking you.';
+  }
+
+  @override
   String get agentInstructionsTitle => 'Teach your agent about CodeWalk';
 
   @override

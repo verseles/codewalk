@@ -15,3 +15,4 @@ export 'src/codex_sessions.dart';
 export 'src/codex_ssh.dart';
 export 'src/codex_threads.dart';
 export 'src/codex_title.dart';
+export 'src/light_models.dart';

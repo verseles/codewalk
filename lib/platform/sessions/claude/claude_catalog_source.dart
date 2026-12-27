@@ -864,11 +864,13 @@ final class ClaudeCatalogSource
     final native = Selection(permissionMode: defaultMode);
     Selection effective(Selection? selection) =>
         selection?.modelId == null ? model : selection!;
+    final models = claudeModels(catalog);
     return DraftDefaults(
       // Settings that could not be read may name another one.
       model: read == null ? null : claudeDefaultModelName(catalog, saved),
       selection: claudeAppSelection(native),
-      models: claudeModels(catalog),
+      models: models,
+      lightModel: pickLightModel(models, claudeLightModels),
       agents: claudeEntries(catalog?.agents, CatalogKind.agent),
       modes: claudeModes(catalog, model),
       modelModes: (selection) {

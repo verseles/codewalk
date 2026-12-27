@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/agent_rules/agent_rules_controller.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/push/push_controller.dart';
 import '../features/quotas/provider_quota_controller.dart';
@@ -90,6 +91,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
     _startHealth();
     unawaited(widget.dependencies.updateScheduler?.start());
     unawaited(widget.dependencies.releaseAnnouncements?.start());
+    widget.dependencies.agentRules?.start();
   }
 
   /// The preferences whose font choices are followed.
@@ -167,6 +169,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
       _startHealth();
       unawaited(widget.dependencies.updateScheduler?.start());
       unawaited(widget.dependencies.releaseAnnouncements?.start());
+      widget.dependencies.agentRules?.start();
     }
   }
 
@@ -194,6 +197,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<WorkspaceChromeController?>.value(
           value: dependencies.workspaceChrome,
+        ),
+        ListenableProvider<AgentRulesController?>.value(
+          value: dependencies.agentRules,
         ),
         ListenableProvider<AttentionController?>.value(
           value: dependencies.attention,

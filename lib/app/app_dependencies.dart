@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 
+import '../features/agent_rules/agent_rules_controller.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
@@ -65,6 +66,7 @@ class AppDependencies {
     required this.hosts,
     this.endpointHealth,
     this.workspaceChrome,
+    this.agentRules,
     this.pairing,
     this.diagnostics,
     this.releaseHistory,
@@ -172,6 +174,9 @@ class AppDependencies {
   final HostsController hosts;
   final EndpointHealthController? endpointHealth;
   final WorkspaceChromeController? workspaceChrome;
+
+  /// The invite to teach the user's agent about CodeWalk (#744).
+  final AgentRulesController? agentRules;
   final SessionsController? sessions;
   final SessionHistoryFactory? historyFactory;
   final SessionLiveDirectory? liveDirectory;
@@ -288,6 +293,8 @@ class AppDependencies {
     links?.dispose();
     router.routeInformationProvider.removeListener(_routeIntentChanged);
     router.routerDelegate.removeListener(_routeConfigChanged);
+    // It listens to the chrome, so it leaves first.
+    agentRules?.dispose();
     workspaceChrome?.dispose();
     // It listens to the tabs, the list and the preferences.
     push?.dispose();

@@ -656,9 +656,11 @@ final class AntigravityCatalogSource
     Future<DraftDefaults>? newer,
   }) {
     final native = saved?.selection ?? const Selection();
+    final models = antigravityModels(saved?.models);
     return DraftDefaults(
       selection: antigravityAppSelection(native),
-      models: antigravityModels(saved?.models),
+      models: models,
+      lightModel: pickLightModel(models, antigravityLightModels),
       agents: const [],
       modes: antigravityModes(saved?.modes, native),
       modelModes: (selection) {

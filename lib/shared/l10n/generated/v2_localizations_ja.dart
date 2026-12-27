@@ -5597,6 +5597,83 @@ class V2LocalizationsJa extends V2Localizations {
       'CodeWalk を閉じている間は、「実験的機能」に表示されたサーバーからのみ届き、遅れたり届かなかったりすることがあります。';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'CodeWalk の説明を私のグローバルなエージェント指示に追加してください。すでにある場合は更新してください。\n\n1. すべてのプロジェクトで読み込む指示ファイル（$agents、$claude、$gemini、またはそれに相当するもの）を探してください。特定のプロジェクトだけのファイルではありません。なければ作成してください。リンクの場合は、リンク先のファイルを編集してください。\n2. $url を curl などで一字一句そのままダウンロードしてください。ダウンロードに失敗した場合や、$begin コメントで始まり $end コメントで終わっていない場合は、何も変更せずに知らせてください。\n3. 私のファイルにその 2 つのコメントがすでに 1 つずつある場合は、最初のコメントから 2 つ目のコメントまでをダウンロードした内容と比べてください。同じなら何も変更せずにそう伝え、違えば全体をダウンロードした内容に置き換えてください。片方しかない場合や重複している場合は、先に私に聞いてください。\n4. コメントのない古い \"$section\" というセクションがある場合は、CodeWalk 由来の文章（\"$ending\" で終わります）だけを置き換え、私が追加した行はすべて残してください。どこで終わるか確信がなければ、先に私に聞いてください。\n5. それ以外の場合は、ダウンロードした内容を末尾に追加してください。\n6. ほかは何も変更しないでください。書き込んだブロックをダウンロードした内容と比べ、ブロックの外が何も変わっていないことを確認してください。そのうえで、どのファイルを変更し、何が変わったかを教えてください。';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return '私のファイルのブロックがダウンロードした内容と完全に一致したら、今書き込んだ場合も、もともと同じだった場合も、最後の返信の末尾に次の行だけをプレーンテキストで書いてください：$marker\n何かに失敗した場合や、私に質問がある場合は、その行を書かないでください。';
+  }
+
+  @override
+  String get agentRulesInvite => 'エージェントが CodeWalk を知っていると、ずっと使いやすくなります。';
+
+  @override
+  String get agentRulesInstall => 'インストール';
+
+  @override
+  String get agentRulesUpdateInvite => '新機能を最大限に活用しましょう。';
+
+  @override
+  String get agentRulesUpdate => '更新';
+
+  @override
+  String get agentRulesAlways => '常に更新';
+
+  @override
+  String agentRulesModel(String model) {
+    return '$model を使用します。';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return 'このサーバーの既定のモデル $model を使用します。料金がかかる場合があります。';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      '無料モデルの提供元は、エージェントの指示ファイルを含め、モデルが読んだ内容を保存することがあります。';
+
+  @override
+  String get agentRulesAlready => 'エージェントにすでにルールがある場合は、更新だけを行います。';
+
+  @override
+  String get agentRulesRunning => 'エージェントに CodeWalk を教えています…';
+
+  @override
+  String get agentRulesNeedsAnswer => 'エージェントがあなたの回答を待っています。';
+
+  @override
+  String get agentRulesDone => 'エージェントから、CodeWalk を理解したと報告がありました。';
+
+  @override
+  String get agentRulesFailed => 'エージェントに依頼を送信できませんでした。';
+
+  @override
+  String get agentRulesUnknown => 'エージェントから完了の報告がありませんでした。会話を確認してください。';
+
+  @override
+  String get agentRulesView => '会話を表示';
+
+  @override
+  String get agentRulesAlwaysTitle => 'ルールを常に更新';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'CodeWalk に新しいルールが加わると、$server のエージェントに確認なしで反映されます。';
+  }
+
+  @override
   String get agentInstructionsTitle => 'エージェントに CodeWalk を教える';
 
   @override

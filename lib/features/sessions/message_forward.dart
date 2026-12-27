@@ -137,6 +137,7 @@ class MessageForwardRun extends ChangeNotifier {
     required List<SessionSummary> targets,
     required this.open,
     required this.available,
+    this.forwarded = true,
     this.confirm,
     this.offline,
     this.readyTimeout = const Duration(seconds: 20),
@@ -144,6 +145,10 @@ class MessageForwardRun extends ChangeNotifier {
 
   final String text;
   final List<AttachmentRef> attachments;
+
+  /// Marked as a forward in the outbox; false for a request of the app
+  /// itself (#744).
+  final bool forwarded;
   final List<ForwardTarget> targets;
 
   /// Opens a lease of the target session.
@@ -301,7 +306,7 @@ class MessageForwardRun extends ChangeNotifier {
           draft: PromptDraft(
             text: text,
             attachments: attachments,
-            forwarded: true,
+            forwarded: forwarded,
           ),
           delivery: Delivery.queue,
           cancellation: _halt.future,

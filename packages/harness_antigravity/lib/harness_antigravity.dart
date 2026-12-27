@@ -26,3 +26,4 @@ export 'src/antigravity_runs.dart';
 export 'src/antigravity_endpoint.dart';
 export 'src/antigravity_history.dart';
 export 'src/antigravity_sessions.dart';
+export 'src/light_models.dart';

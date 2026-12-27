@@ -12,6 +12,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/releases/linux_update.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../agent_rules/agent_rules_controller.dart';
 import '../sessions/sessions_controller.dart';
 import '../sessions/workspace_draft_page.dart';
 import 'apk_update_controller.dart';
@@ -144,34 +145,58 @@ class AboutSettingsPage extends StatelessWidget {
 }
 
 /// Asks the user's agent to write down what CodeWalk shows (#702). The request
-/// is only written, in a new conversation, for the user to read and send.
-class _AgentInstructionsCard extends StatelessWidget {
+/// is only written, in a new conversation, for the user to read and send; the
+/// invite of #744 is what sends it by itself.
+class _AgentInstructionsCard extends StatefulWidget {
   const _AgentInstructionsCard();
+
+  @override
+  State<_AgentInstructionsCard> createState() => _AgentInstructionsCardState();
+}
+
+class _AgentInstructionsCardState extends State<_AgentInstructionsCard> {
+  AgentRulesController? get _rules => context.read<AgentRulesController?>();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_rules?.load());
+  }
 
   Future<void> _write(BuildContext context) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final copied = context.v2L10n.commonCopiedToClipboard;
-    if (await openWorkspaceDraftWith(context, agentInstructionsRequest)) return;
+    final request = agentInstructionsRequest(context.v2L10n);
+    unawaited(_rules?.asked());
+    if (await openWorkspaceDraftWith(context, request)) return;
     // The draft is on its way out, say: the request is not lost.
-    await Clipboard.setData(
-      const ClipboardData(text: agentInstructionsRequest),
-    );
+    await Clipboard.setData(ClipboardData(text: request));
     showAppSnackBar(messenger, copied);
   }
 
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final copied = context.v2L10n.commonCopiedToClipboard;
+    unawaited(_rules?.asked());
     await Clipboard.setData(
-      const ClipboardData(text: agentInstructionsRequest),
+      ClipboardData(text: agentInstructionsRequest(context.v2L10n)),
     );
     showAppSnackBar(messenger, copied);
+  }
+
+  Future<void> _setAlways(bool value) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = context.v2L10n.settingsStorageError;
+    if (!(await _rules?.setAlways(value) ?? false)) {
+      showAppSnackBar(messenger, failed);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final theme = Theme.of(context);
+    final always = context.watch<AgentRulesController?>()?.always;
     final catalog = context.watch<SessionsController?>();
     return Card(
       key: const ValueKey('about_agent_instructions'),
@@ -208,6 +233,19 @@ class _AgentInstructionsCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (always != null)
+              SwitchListTile(
+                key: const ValueKey('about_agent_rules_always'),
+                contentPadding: EdgeInsets.zero,
+                value: always,
+                onChanged: (value) => unawaited(_setAlways(value)),
+                title: Text(l.agentRulesAlwaysTitle),
+                subtitle: Text(
+                  l.agentRulesAlwaysDescription(
+                    catalog?.selectedProfile?.label ?? '',
+                  ),
+                ),
+              ),
           ],
         ),
       ),

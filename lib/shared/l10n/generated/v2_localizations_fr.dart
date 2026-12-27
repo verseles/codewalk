@@ -5948,6 +5948,89 @@ class V2LocalizationsFr extends V2Localizations {
       'Quand CodeWalk est fermé, elles ne viennent que des serveurs indiqués dans Expérimental et peuvent tarder ou ne pas arriver.';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'Ajoute les instructions de CodeWalk à mes instructions globales d\'agent, ou mets-les à jour si elles y sont déjà.\n\n1. Trouve le fichier d\'instructions que tu charges dans tous les projets ($agents, $claude, $gemini ou ton équivalent), pas celui d\'un seul projet. S\'il n\'existe pas, crée-le. Si c\'est un lien, modifie le fichier vers lequel il pointe.\n2. Télécharge $url mot pour mot, par exemple avec curl. Si le téléchargement échoue, ou s\'il ne commence pas par le commentaire $begin et ne finit pas par le commentaire $end, ne change rien et dis-le-moi.\n3. Si mon fichier contient déjà ces deux commentaires, une fois chacun, compare ce qui va du premier au second, tous deux compris, avec le téléchargement. S\'ils sont identiques, ne change rien et dis-le-moi ; sinon, remplace le tout par le téléchargement. S\'il n\'en contient qu\'un ou les répète, demande-moi d\'abord.\n4. S\'il contient une section plus ancienne intitulée \"$section\" sans les commentaires, remplace seulement le texte venu de CodeWalk, qui finit à \"$ending\", et garde toutes les lignes que j\'ai ajoutées. Si tu ne sais pas où elle finit, demande-moi d\'abord.\n5. Sinon, ajoute le téléchargement à la fin.\n6. Ne change rien d\'autre. Compare le bloc que tu as écrit avec le téléchargement et vérifie que rien n\'a changé en dehors. Dis-moi ensuite quel fichier tu as modifié et ce qui est différent.';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return 'Une fois que mon fichier contient le bloc exactement tel que téléchargé, que tu viennes de l\'écrire ou qu\'il ait déjà été identique, termine ta dernière réponse par cette seule ligne, en texte brut : $marker\nSi quelque chose a échoué, ou si tu as une question à me poser, n\'écris pas cette ligne.';
+  }
+
+  @override
+  String get agentRulesInvite =>
+      'CodeWalk fonctionne bien mieux quand votre agent le connaît.';
+
+  @override
+  String get agentRulesInstall => 'Installer';
+
+  @override
+  String get agentRulesUpdateInvite => 'Profitez pleinement des nouveautés.';
+
+  @override
+  String get agentRulesUpdate => 'Mettre à jour';
+
+  @override
+  String get agentRulesAlways => 'Toujours mettre à jour';
+
+  @override
+  String agentRulesModel(String model) {
+    return 'Utilise $model.';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return 'Utilise le modèle par défaut de ce serveur, $model, qui peut être payant.';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      'Le fournisseur d\'un modèle gratuit peut conserver ce qu\'il lit, y compris le fichier d\'instructions de votre agent.';
+
+  @override
+  String get agentRulesAlready =>
+      'Si votre agent a déjà les règles, il les met simplement à jour.';
+
+  @override
+  String get agentRulesRunning => 'Votre agent découvre CodeWalk…';
+
+  @override
+  String get agentRulesNeedsAnswer =>
+      'Votre agent attend une réponse de votre part.';
+
+  @override
+  String get agentRulesDone =>
+      'Votre agent indique qu\'il connaît maintenant CodeWalk.';
+
+  @override
+  String get agentRulesFailed =>
+      'Impossible d\'envoyer la demande à votre agent.';
+
+  @override
+  String get agentRulesUnknown =>
+      'Votre agent n\'a pas confirmé avoir terminé. Consultez la conversation.';
+
+  @override
+  String get agentRulesView => 'Voir la conversation';
+
+  @override
+  String get agentRulesAlwaysTitle => 'Toujours mettre à jour les règles';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'Quand CodeWalk apporte de nouvelles règles, votre agent sur $server les reçoit sans vous demander.';
+  }
+
+  @override
   String get agentInstructionsTitle => 'Apprenez CodeWalk à votre agent';
 
   @override

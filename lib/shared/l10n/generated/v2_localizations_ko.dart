@@ -5599,6 +5599,83 @@ class V2LocalizationsKo extends V2Localizations {
       'CodeWalk이 닫혀 있으면 실험적 기능에 표시된 서버의 알림만 오며, 늦거나 오지 않을 수 있습니다.';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'CodeWalk 지침을 내 전역 에이전트 지침에 추가해 주세요. 이미 있으면 업데이트해 주세요.\n\n1. 모든 프로젝트에서 불러오는 지침 파일($agents, $claude, $gemini 또는 그에 해당하는 파일)을 찾아 주세요. 특정 프로젝트의 파일이 아닙니다. 없으면 만들어 주세요. 링크라면 링크가 가리키는 파일을 수정해 주세요.\n2. $url 을 curl 등으로 글자 그대로 다운로드해 주세요. 다운로드에 실패하거나, 내용이 $begin 주석으로 시작해 $end 주석으로 끝나지 않으면 아무것도 바꾸지 말고 알려 주세요.\n3. 내 파일에 그 두 주석이 이미 하나씩 있으면, 첫 번째 주석부터 두 번째 주석까지를 다운로드한 내용과 비교해 주세요. 똑같으면 아무것도 바꾸지 말고 그렇다고 알려 주고, 다르면 전체를 다운로드한 내용으로 바꿔 주세요. 하나만 있거나 중복되어 있으면 먼저 나에게 물어봐 주세요.\n4. 주석 없이 \"$section\" 제목으로 된 예전 섹션이 있으면, \"$ending\" 에서 끝나는 CodeWalk의 텍스트만 바꾸고 내가 추가한 줄은 모두 유지해 주세요. 어디서 끝나는지 확실하지 않으면 먼저 나에게 물어봐 주세요.\n5. 그 외의 경우에는 다운로드한 내용을 끝에 추가해 주세요.\n6. 다른 것은 바꾸지 마세요. 작성한 블록을 다운로드한 내용과 비교하고, 블록 밖이 바뀌지 않았는지 확인해 주세요. 그런 다음 어떤 파일을 바꿨고 무엇이 달라졌는지 알려 주세요.';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return '내 파일의 블록이 다운로드한 내용과 정확히 같아지면, 지금 작성했든 이미 같았든, 마지막 답변의 끝에 다음 줄만 일반 텍스트로 적어 주세요: $marker\n실패한 것이 있거나 나에게 질문이 있으면 그 줄을 적지 마세요.';
+  }
+
+  @override
+  String get agentRulesInvite => '에이전트가 CodeWalk를 알면 훨씬 더 잘 작동합니다.';
+
+  @override
+  String get agentRulesInstall => '설치';
+
+  @override
+  String get agentRulesUpdateInvite => '새로운 기능을 최대한 활용하세요.';
+
+  @override
+  String get agentRulesUpdate => '업데이트';
+
+  @override
+  String get agentRulesAlways => '항상 업데이트';
+
+  @override
+  String agentRulesModel(String model) {
+    return '$model 모델을 사용합니다.';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return '이 서버의 기본 모델인 $model 모델을 사용하며, 비용이 발생할 수 있습니다.';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      '무료 모델 제공업체는 에이전트의 지침 파일을 포함해 모델이 읽은 내용을 보관할 수 있습니다.';
+
+  @override
+  String get agentRulesAlready => '에이전트에 이미 규칙이 있으면 업데이트만 합니다.';
+
+  @override
+  String get agentRulesRunning => '에이전트에게 CodeWalk를 알려주는 중…';
+
+  @override
+  String get agentRulesNeedsAnswer => '에이전트가 답변을 기다리고 있습니다.';
+
+  @override
+  String get agentRulesDone => '에이전트가 이제 CodeWalk를 안다고 알려 왔습니다.';
+
+  @override
+  String get agentRulesFailed => '에이전트에게 요청을 보낼 수 없습니다.';
+
+  @override
+  String get agentRulesUnknown => '에이전트가 완료를 확인하지 않았습니다. 대화를 확인하세요.';
+
+  @override
+  String get agentRulesView => '대화 보기';
+
+  @override
+  String get agentRulesAlwaysTitle => '규칙 항상 업데이트';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'CodeWalk에 새 규칙이 생기면 $server의 에이전트가 묻지 않고 바로 받습니다.';
+  }
+
+  @override
   String get agentInstructionsTitle => '에이전트에게 CodeWalk 알려주기';
 
   @override

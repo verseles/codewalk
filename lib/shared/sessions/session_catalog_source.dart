@@ -116,6 +116,7 @@ final class DraftDefaults {
     this.agentModels = const {},
     this.providers = const {},
     this.supportsSelection = true,
+    this.lightModel,
     this.newer,
   });
 
@@ -126,6 +127,10 @@ final class DraftDefaults {
   /// Whether the harness takes an agent and model when it creates a session;
   /// an adapter whose harness does not says false.
   final bool supportsSelection;
+
+  /// The offered model the harness recommends for a short errand of the app
+  /// (#744); null when it offers none of those.
+  final LightModel? lightModel;
 
   /// The agent's display name, or its id when the location does not name it.
   final String? agent;

@@ -459,6 +459,7 @@ final class CodexCatalogSource
             selection.modelId,
         selection: selection,
         models: models,
+        lightModel: pickLightModel(models, codexLightModels),
         modes: modes,
         supportsAgents: false,
         providers: codexProviders,

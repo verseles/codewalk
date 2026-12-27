@@ -10090,6 +10090,129 @@ abstract class V2Localizations {
   /// **'With CodeWalk closed, they come only from the servers listed in Experimental, and may be late or never arrive.'**
   String get pushLimitAndroid;
 
+  /// Sent to the user's agent, in the user's voice; every placeholder is a literal
+  ///
+  /// In en, this message translates to:
+  /// **'Add the CodeWalk instructions to my global agent instructions, or update them if they are already there.\n\n1. Find the instructions file that you load in every project ({agents}, {claude}, {gemini} or your own equivalent), not one of a single project. If there is none, create it. If it is a link, edit the file it points to.\n2. Download {url} word for word, for example with curl. If the download fails, or does not start with the {begin} comment and end with the {end} comment, change nothing and tell me.\n3. If my file already has those two comments, once each, compare what goes from the first through the second with the download. If they are identical, change nothing and tell me so; otherwise replace all of it with the download. If my file has only one of them or repeats them, ask me first.\n4. If it has an older section titled \"{section}\" without the comments, replace only the text that came from CodeWalk, which ends at \"{ending}\", and keep every line I added. If you are not sure where it ends, ask me first.\n5. Otherwise add the download at the end.\n6. Change nothing else. Compare the block you wrote with the download, and check that nothing outside it changed. Then tell me which file you changed and what is different.'**
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  );
+
+  /// Added to agentRulesRequest when the app itself sends it; the marker is a literal
+  ///
+  /// In en, this message translates to:
+  /// **'Once my file holds the block exactly as downloaded, whether you wrote it now or it was already identical, end your last reply with this line alone, as plain text: {marker}\nIf anything failed, or you have a question for me, don\'\'t write that line.'**
+  String agentRulesReport(String marker);
+
+  /// The invite to teach the agent about CodeWalk: Invite
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk works much better when your agent knows it.'**
+  String get agentRulesInvite;
+
+  /// The invite to teach the agent about CodeWalk: Install
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get agentRulesInstall;
+
+  /// The invite to teach the agent about CodeWalk: UpdateInvite
+  ///
+  /// In en, this message translates to:
+  /// **'Make the most of what\'\'s new.'**
+  String get agentRulesUpdateInvite;
+
+  /// The invite to teach the agent about CodeWalk: Update
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get agentRulesUpdate;
+
+  /// The invite to teach the agent about CodeWalk: Always
+  ///
+  /// In en, this message translates to:
+  /// **'Always update'**
+  String get agentRulesAlways;
+
+  /// The invite to teach the agent about CodeWalk: Model
+  ///
+  /// In en, this message translates to:
+  /// **'Uses {model}.'**
+  String agentRulesModel(String model);
+
+  /// The invite to teach the agent about CodeWalk: DefaultModel
+  ///
+  /// In en, this message translates to:
+  /// **'Uses this server\'\'s default model, {model}, which may have a cost.'**
+  String agentRulesDefaultModel(String model);
+
+  /// The invite to teach the agent about CodeWalk: FreePrivacy
+  ///
+  /// In en, this message translates to:
+  /// **'The provider of a free model may keep what it reads, including your agent\'\'s instructions file.'**
+  String get agentRulesFreePrivacy;
+
+  /// The invite to teach the agent about CodeWalk: Already
+  ///
+  /// In en, this message translates to:
+  /// **'If your agent already has the rules, it just updates them.'**
+  String get agentRulesAlready;
+
+  /// The invite to teach the agent about CodeWalk: Running
+  ///
+  /// In en, this message translates to:
+  /// **'Teaching your agent about CodeWalk…'**
+  String get agentRulesRunning;
+
+  /// The invite to teach the agent about CodeWalk: NeedsAnswer
+  ///
+  /// In en, this message translates to:
+  /// **'Your agent needs an answer from you.'**
+  String get agentRulesNeedsAnswer;
+
+  /// The invite to teach the agent about CodeWalk: Done
+  ///
+  /// In en, this message translates to:
+  /// **'Your agent says it now knows CodeWalk.'**
+  String get agentRulesDone;
+
+  /// The invite to teach the agent about CodeWalk: Failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'\'t send the request to your agent.'**
+  String get agentRulesFailed;
+
+  /// The invite to teach the agent about CodeWalk: Unknown
+  ///
+  /// In en, this message translates to:
+  /// **'Your agent didn\'\'t confirm that it finished. Check the conversation.'**
+  String get agentRulesUnknown;
+
+  /// The invite to teach the agent about CodeWalk: View
+  ///
+  /// In en, this message translates to:
+  /// **'View conversation'**
+  String get agentRulesView;
+
+  /// The invite to teach the agent about CodeWalk: AlwaysTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Always update the rules'**
+  String get agentRulesAlwaysTitle;
+
+  /// The invite to teach the agent about CodeWalk: AlwaysDescription
+  ///
+  /// In en, this message translates to:
+  /// **'When CodeWalk brings new rules, your agent on {server} gets them without asking you.'**
+  String agentRulesAlwaysDescription(String server);
+
   /// Settings > About: the card that asks the agent to write the CodeWalk rules in its own instructions file
   ///
   /// In en, this message translates to:

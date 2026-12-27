@@ -285,6 +285,7 @@ final class _NativeSource
           ),
       ],
       models: models ?? const [],
+      lightModel: pickLightModel(models ?? const [], openCodeLightModels),
       providers: providers ?? const {},
       agentModels: {
         for (final entry in details?.agents ?? const <OpenCodeAgentDetails>[])

@@ -16,6 +16,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_visibility.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../agent_rules/agent_rules_card.dart';
 import '../hosts/endpoint_health_controller.dart';
 import '../voice/voice_mode_controller.dart';
 import 'project_contexts_controller.dart';
@@ -325,7 +326,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
                       tabs: tabs,
                       current: _ref,
                       project: catalog.families.projectOf(live.summary),
-                      child: body,
+                      child: AgentRulesHost(child: body),
                     ),
         ownsController: context.read<SessionTabsController?>() == null,
       );
@@ -428,7 +429,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
                       tabs: tabs,
                       current: ref,
                       project: catalog.families.projectOf(summary),
-                      child: body,
+                      child: AgentRulesHost(child: body),
                     ),
       );
     }

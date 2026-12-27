@@ -82,6 +82,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-082: The Microphone's Dictionary Shared between Devices through a Public Store
 - ADR-083: A Google Play Bundle without the Self-Updater, from One Define
 - ADR-084: Files from Other Apps through Small Bridges in the Runners
+- ADR-085: An Invite that Sends, and a Standing Consent to Renew the Agent's Rules
 
 ---
 
@@ -5095,3 +5096,39 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 - ⚠️ Pictures inserted straight from an Android keyboard are not taken: the composer offers no `ContentInsertionConfiguration`. Flutter's `InputConnectionAdaptor.commitContent` reads the whole stream into memory without a limit and never closes it, before Dart hears of it, and `FlutterView` is created where no other reader can be put (Flutter 3.50.1). Revisit when the pinned engine reads it with a limit and closes it.
 - ⚠️ File names keep only ASCII, so a pasted picture has its English name in languages of other scripts.
 - **Rollback:** return null from `createIncomingFilesPort`; the composers then offer no target, paste only text, and + stays.
+
+## ADR-085: An Invite that Sends, and a Standing Consent to Renew the Agent's Rules (2026-12-27)
+
+**Status**: Accepted (product owner request in #744)
+
+**Related**: #744, #702 (the request in About), #447 (the tour, which shares the gate); ADR-058 (capabilities), ADR-059 (permission modes). Files: `lib/features/agent_rules/`, `lib/platform/agent/agent_rules_store.dart`, `lib/shared/agent/agent_instructions.dart`, `packages/codewalk_core/lib/src/light_model.dart`, `packages/harness_*/lib/src/light_models.dart`.
+
+### Context
+
+The rules of `docs/agent-instructions.md` make replies display well, but only whoever opened Settings > About knew of them, and nobody heard when they changed. They live in the agent's global instructions, outside any project, in a file that CodeWalk cannot see. Until now CodeWalk only wrote the request, and the user sent it.
+
+### Decision
+
+1. **A tap on the card sends.** It is the consent for that one request; About still only writes it.
+2. **Always update is a standing consent**, off until the user taps it on an update card, per server, and turned off in About. It covers one thing: the same request, for a newer revision, on a server where the agent already confirmed the rules, with a model the adapter recommends. The app runs it only in the foreground, on the selected server, at the moment it would otherwise have shown the card, checked again after the list is refreshed. The card names the model while it runs.
+3. **At most one unattended try for each revision on a device.** The try is saved, under a lock and after a fresh read, before the conversation is created; if it cannot be saved, nothing runs. What is not known to have worked is never sent again without a tap.
+4. **The agent downloads the rules from `main`**, byte for byte, and compares what it wrote. The app keeps a revision, raised by hand when an agent should behave differently, and a digest that a test checks against the file.
+5. **The user's permission mode is followed, never raised.** The run holds a lease that counts as a screen on the conversation, so that Allow all answers there as in any conversation the user starts; in Ask the card says that the agent waits. A mode that the light model lacks becomes that model's default. Every run ends: one whose turn never shows is in doubt after 30 seconds, and gives the lease back.
+6. **Success is the agent's word**: a fixed last line, and the card says so.
+7. **The model is a neutral recommendation of each adapter.** Only OpenCode's own provider counts as free, since a zero price elsewhere may spend a subscription.
+
+### Rationale
+
+- Rejected: the rules inside the request, since a small model that retypes them could damage the file; a URL fixed to the app's version, since an older phone would undo what a newer computer wrote; inviting for each changed digest, since a typo would call everyone; a claim shared between devices, since no harness offers a lock, and two that race replace the same marked block with the same bytes.
+
+### Consequences
+
+- ✅ The user learns of the rules, and of their changes, without looking for them.
+- ⚠️ With Always update, a change on `main` reaches the user's global instructions without their review. Only a new revision in an installed version of CodeWalk starts it.
+- ⚠️ With Allow all, whatever that conversation asks is approved, as in any other, and the user may not be looking.
+- ⚠️ A small model edits the user's own file. The markers, the comparison and "ask me first" limit the harm; there is no backup.
+- ⚠️ The provider of a free model may keep the file it reads. The card says so.
+- ⚠️ Whoever installed the rules by hand is invited once; the request then finds them in place.
+- ⚠️ The model lists need care as harnesses rename their models; without a match nothing runs by itself.
+- ⚠️ No real agent has run the request from the card yet.
+- **Rollback:** do not start `AgentRulesController`; no card shows and nothing runs, and About works as before.

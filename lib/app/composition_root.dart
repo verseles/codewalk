@@ -12,6 +12,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../features/agent_rules/agent_rules_controller.dart';
 import '../features/attention/attention_responder.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
@@ -31,6 +32,7 @@ import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../features/voice/voice_mode_controller.dart';
+import '../platform/agent/agent_rules_store.dart';
 import '../platform/connectivity/network_changes.dart';
 import '../platform/endpoints/connect_options.dart';
 import '../platform/endpoints/pairing_factory.dart';
@@ -104,6 +106,7 @@ import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
 import '../shared/push/push_ports.dart';
 import '../shared/quotas/provider_quota_source.dart';
+import '../shared/releases/linux_update.dart';
 import '../shared/releases/play_build.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
@@ -561,6 +564,58 @@ AppDependencies createAppDependencies({
   } else {
     push = null;
   }
+  final releaseAnnouncements = ReleaseAnnouncementsController(
+    store: metadata,
+    checks: updates,
+    installedVersion:
+        installedVersion ??
+        () async => (await PackageInfo.fromPlatform()).version,
+    existingInstallation: existingV2Installation,
+  );
+  final linuxUpdates = kPlayBuild
+      ? null
+      : LinuxUpdateController(
+          createLinuxInstaller(),
+          checks: updates,
+          beforeRestart: () async {
+            await sessionDrafts.flush();
+            await workspaceDrafts.flush();
+            await locator<AppPreferencesController>().flush();
+            await metadata.flush();
+          },
+          afterRestart: () async {
+            await ServicesBinding.instance.exitApplication(
+              AppExitType.required,
+            );
+          },
+        );
+  final workspaceChrome = WorkspaceChromeController(
+    health: endpointHealth,
+    catalog: locator<SessionsController>(),
+    tabs: sessionTabs,
+    apkUpdates: apkUpdates,
+    updates: updates,
+  );
+  final agentRules = AgentRulesController(
+    catalog: locator<SessionsController>(),
+    health: endpointHealth,
+    drafts: workspaceDrafts,
+    chrome: workspaceChrome,
+    directory: liveDirectory,
+    store: AgentRulesStore(metadata),
+    localizations: l10nBridge,
+    gates: [updates, releaseAnnouncements, ?linuxUpdates],
+    // The app's own notices come first, one thing at a time.
+    blocked: () =>
+        !releaseAnnouncements.initialized ||
+        (releaseAnnouncements.pendingAnnouncements?.isNotEmpty ?? false) ||
+        updates.visibleCandidate != null ||
+        updates.automaticNewsNotice != null ||
+        (apkUpdates?.blocksNotices ?? false) ||
+        (linuxUpdates != null &&
+            (linuxUpdates.busy ||
+                linuxUpdates.status == LinuxUpdateStatus.ready)),
+  );
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
@@ -568,13 +623,8 @@ AppDependencies createAppDependencies({
     router: locator<GoRouter>(),
     hosts: locator<HostsController>(),
     endpointHealth: endpointHealth,
-    workspaceChrome: WorkspaceChromeController(
-      health: endpointHealth,
-      catalog: locator<SessionsController>(),
-      tabs: sessionTabs,
-      apkUpdates: apkUpdates,
-      updates: updates,
-    ),
+    workspaceChrome: workspaceChrome,
+    agentRules: agentRules,
     sessions: locator<SessionsController>(),
     historyFactory:
         sessionHistoryFactory ??
@@ -652,32 +702,9 @@ AppDependencies createAppDependencies({
     releaseHistory: locator<ReleaseHistoryController>(),
     updates: updates,
     updateScheduler: updateScheduler,
-    releaseAnnouncements: ReleaseAnnouncementsController(
-      store: metadata,
-      checks: updates,
-      installedVersion:
-          installedVersion ??
-          () async => (await PackageInfo.fromPlatform()).version,
-      existingInstallation: existingV2Installation,
-    ),
+    releaseAnnouncements: releaseAnnouncements,
     apkUpdates: apkUpdates,
-    linuxUpdates: kPlayBuild
-        ? null
-        : LinuxUpdateController(
-            createLinuxInstaller(),
-            checks: updates,
-            beforeRestart: () async {
-              await sessionDrafts.flush();
-              await workspaceDrafts.flush();
-              await locator<AppPreferencesController>().flush();
-              await metadata.flush();
-            },
-            afterRestart: () async {
-              await ServicesBinding.instance.exitApplication(
-                AppExitType.required,
-              );
-            },
-          ),
+    linuxUpdates: linuxUpdates,
   );
 }
 

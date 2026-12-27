@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../features/agent_rules/agent_rules_card.dart';
 import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_controller.dart';
@@ -185,7 +186,7 @@ class AppShell extends StatelessWidget {
             final files = ProjectFilesSidebarFrame.fits(width);
             final chat = ProjectFilesSidebarFrame(
               enabled: files,
-              chat: _WorkspaceBack(child: child),
+              chat: _WorkspaceBack(child: AgentRulesHost(child: child)),
             );
             // With the tabs turned off the toolbar rides in the window band,
             // and its free space drags the window (#607).
@@ -317,12 +318,15 @@ class AppShell extends StatelessWidget {
     bool home,
   ) {
     final catalog = context.watch<SessionsController?>();
-    if (!home || tabs == null || catalog?.selectedProfile == null) return child;
+    // A session's page holds the card itself, under its own tabs.
+    if (!home) return child;
+    final chat = AgentRulesHost(child: child);
+    if (tabs == null || catalog?.selectedProfile == null) return chat;
     return SessionTabsFrame(
       tabs: tabs,
       current: null,
       project: catalog?.selectedProject?.project,
-      child: child,
+      child: chat,
     );
   }
 

@@ -5945,6 +5945,89 @@ class V2LocalizationsIt extends V2Localizations {
       'Con CodeWalk chiuso arrivano solo dai server elencati in Sperimentale e possono tardare o non arrivare.';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'Aggiungi le istruzioni di CodeWalk alle mie istruzioni globali per gli agenti, o aggiornale se ci sono già.\n\n1. Trova il file di istruzioni che carichi in ogni progetto ($agents, $claude, $gemini o il tuo equivalente), non quello di un singolo progetto. Se non c\'è, crealo. Se è un collegamento, modifica il file a cui punta.\n2. Scarica $url parola per parola, per esempio con curl. Se il download non riesce, o non inizia con il commento $begin e non finisce con il commento $end, non cambiare nulla e dimmelo.\n3. Se il mio file ha già quei due commenti, una volta ciascuno, confronta ciò che va dal primo al secondo, compresi, con il download. Se sono identici, non cambiare nulla e dimmelo; altrimenti sostituisci tutto con il download. Se ne ha solo uno o li ripete, chiedi prima a me.\n4. Se ha una sezione più vecchia intitolata \"$section\" senza i commenti, sostituisci solo il testo che viene da CodeWalk, che finisce con \"$ending\", e conserva ogni riga che ho aggiunto io. Se non sei sicuro di dove finisca, chiedi prima a me.\n5. Negli altri casi aggiungi il download alla fine.\n6. Non cambiare altro. Confronta il blocco che hai scritto con il download e controlla che fuori da esso non sia cambiato nulla. Poi dimmi quale file hai modificato e che cosa è diverso.';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return 'Quando il mio file contiene il blocco esattamente come scaricato, che tu l\'abbia scritto ora o che fosse già identico, termina la tua ultima risposta con questa riga da sola, come testo semplice: $marker\nSe qualcosa non è riuscito, o se hai una domanda per me, non scrivere quella riga.';
+  }
+
+  @override
+  String get agentRulesInvite =>
+      'CodeWalk funziona molto meglio quando il tuo agente lo conosce.';
+
+  @override
+  String get agentRulesInstall => 'Installa';
+
+  @override
+  String get agentRulesUpdateInvite => 'Sfrutta al massimo le novità.';
+
+  @override
+  String get agentRulesUpdate => 'Aggiorna';
+
+  @override
+  String get agentRulesAlways => 'Aggiorna sempre';
+
+  @override
+  String agentRulesModel(String model) {
+    return 'Usa $model.';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return 'Usa il modello predefinito di questo server, $model, che può avere un costo.';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      'Il fornitore di un modello gratuito può conservare ciò che legge, compreso il file di istruzioni del tuo agente.';
+
+  @override
+  String get agentRulesAlready =>
+      'Se il tuo agente ha già le regole, le aggiorna soltanto.';
+
+  @override
+  String get agentRulesRunning =>
+      'Sto facendo conoscere CodeWalk al tuo agente…';
+
+  @override
+  String get agentRulesNeedsAnswer =>
+      'Il tuo agente ha bisogno di una tua risposta.';
+
+  @override
+  String get agentRulesDone => 'Il tuo agente dice che ora conosce CodeWalk.';
+
+  @override
+  String get agentRulesFailed =>
+      'Impossibile inviare la richiesta al tuo agente.';
+
+  @override
+  String get agentRulesUnknown =>
+      'Il tuo agente non ha confermato di aver finito. Controlla la conversazione.';
+
+  @override
+  String get agentRulesView => 'Vedi conversazione';
+
+  @override
+  String get agentRulesAlwaysTitle => 'Aggiorna sempre le regole';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'Quando CodeWalk porta nuove regole, il tuo agente su $server le riceve senza chiedertelo.';
+  }
+
+  @override
   String get agentInstructionsTitle => 'Insegna CodeWalk al tuo agente';
 
   @override

@@ -5804,6 +5804,85 @@ class V2LocalizationsAr extends V2Localizations {
       'عند إغلاق CodeWalk، تصل فقط من الخوادم المدرجة في القسم التجريبي، وقد تتأخر أو لا تصل.';
 
   @override
+  String agentRulesRequest(
+    String agents,
+    String claude,
+    String gemini,
+    String url,
+    String begin,
+    String end,
+    String section,
+    String ending,
+  ) {
+    return 'أضف تعليمات CodeWalk إلى تعليماتي العامة للوكيل، أو حدّثها إن كانت موجودة بالفعل.\n\n1. ابحث عن ملف التعليمات الذي تحمّله في كل مشروع ($agents أو $claude أو $gemini أو ما يعادله لديك)، وليس ملف مشروع واحد. إن لم يوجد فأنشئه. وإن كان رابطًا فعدّل الملف الذي يشير إليه.\n2. نزّل $url حرفيًا كما هو، باستخدام curl مثلًا. إذا فشل التنزيل، أو لم يبدأ بالتعليق $begin وينتهِ بالتعليق $end، فلا تغيّر شيئًا وأخبرني.\n3. إذا كان ملفي يحتوي بالفعل على هذين التعليقين، مرة واحدة لكل منهما، فقارن كل ما يمتد من الأول إلى نهاية الثاني بما نزّلته. إن كانا متطابقين فلا تغيّر شيئًا وأخبرني بذلك، وإلا فاستبدل ذلك كله بما نزّلته. وإذا كان فيه واحد منهما فقط أو كانا مكررين، فاسألني أولًا.\n4. إذا كان فيه قسم أقدم بعنوان \"$section\" من دون التعليقين، فاستبدل فقط النص الذي جاء من CodeWalk، وهو ينتهي عند \"$ending\"، واحتفظ بكل سطر أضفته أنا. وإن لم تكن متأكدًا أين ينتهي، فاسألني أولًا.\n5. في غير ذلك، أضف ما نزّلته في النهاية.\n6. لا تغيّر أي شيء آخر. قارن الكتلة التي كتبتها بما نزّلته، وتأكد من أن شيئًا خارجها لم يتغير. ثم أخبرني أي ملف غيّرته وما الذي اختلف.';
+  }
+
+  @override
+  String agentRulesReport(String marker) {
+    return 'عندما يحتوي ملفي على الكتلة كما نُزّلت تمامًا، سواء كتبتها الآن أو كانت مطابقة من قبل، اختم ردك الأخير بهذا السطر وحده كنص عادي: $marker\nإذا فشل أي شيء، أو كان لديك سؤال لي، فلا تكتب هذا السطر.';
+  }
+
+  @override
+  String get agentRulesInvite =>
+      'يعمل CodeWalk بشكل أفضل بكثير عندما يعرفه وكيلك.';
+
+  @override
+  String get agentRulesInstall => 'تثبيت';
+
+  @override
+  String get agentRulesUpdateInvite => 'استفد إلى أقصى حد من الجديد.';
+
+  @override
+  String get agentRulesUpdate => 'تحديث';
+
+  @override
+  String get agentRulesAlways => 'التحديث دائمًا';
+
+  @override
+  String agentRulesModel(String model) {
+    return 'يستخدم $model.';
+  }
+
+  @override
+  String agentRulesDefaultModel(String model) {
+    return 'يستخدم النموذج الافتراضي لهذا الخادم، $model، وقد تترتب عليه تكلفة.';
+  }
+
+  @override
+  String get agentRulesFreePrivacy =>
+      'قد يحتفظ مزوّد النموذج المجاني بما يقرأه، بما في ذلك ملف تعليمات وكيلك.';
+
+  @override
+  String get agentRulesAlready =>
+      'إذا كانت القواعد لدى وكيلك بالفعل، فسيكتفي بتحديثها.';
+
+  @override
+  String get agentRulesRunning => 'جارٍ تعريف وكيلك على CodeWalk…';
+
+  @override
+  String get agentRulesNeedsAnswer => 'يحتاج وكيلك إلى إجابة منك.';
+
+  @override
+  String get agentRulesDone => 'أفاد وكيلك بأنه يعرف CodeWalk الآن.';
+
+  @override
+  String get agentRulesFailed => 'تعذر إرسال الطلب إلى وكيلك.';
+
+  @override
+  String get agentRulesUnknown => 'لم يؤكد وكيلك أنه انتهى. راجع المحادثة.';
+
+  @override
+  String get agentRulesView => 'عرض المحادثة';
+
+  @override
+  String get agentRulesAlwaysTitle => 'تحديث القواعد دائمًا';
+
+  @override
+  String agentRulesAlwaysDescription(String server) {
+    return 'عندما يأتي CodeWalk بقواعد جديدة، يحصل عليها وكيلك على $server من دون سؤالك.';
+  }
+
+  @override
   String get agentInstructionsTitle => 'عرّف وكيلك على CodeWalk';
 
   @override
