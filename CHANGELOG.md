@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.108.0 - 2026-12-27
+
+> 📣 Projects now show their own picture in the Recent list and in the tabs, even when a color is set for them in OpenCode.
+
+### Projects
+
+- **Project pictures:** a color chosen for a project in OpenCode no longer hides its picture. Projects without a picture keep the folder icon or their name, as before.
+
 ## v2.107.0 - 2026-12-27
 
 > 📣 Drag files and images from other apps straight into the message box, on desktop, on the Web, and on Android tablets, DeX and phones.
