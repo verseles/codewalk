@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 9,
+  "artifact_seq": 15,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -144,6 +144,102 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#745 review round 7 delivered"
+    },
+    "A0010": {
+      "active": true,
+      "bytes": 116,
+      "created_at": "2026-12-27T19:55:29Z",
+      "evidence": "https://github.com/verseles/codewalk/actions/runs/52157670615",
+      "id": "A0010",
+      "impact": "Fast-forward main to this candidate and cut the authorized minor release; confirm publication before closing #746.",
+      "origin": "GitHub Actions",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0010.md",
+      "purpose": "Gate v2.113.0 candidate on check/746",
+      "rerun_when": "Exact candidate changes",
+      "sha256": "c22461b798b41a57ad307e382b18bd18d83a87674bc76bc65192d76684c3849c",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#746 exact release candidate CI passed"
+    },
+    "A0011": {
+      "active": true,
+      "bytes": 229,
+      "created_at": "2026-12-27T19:56:59Z",
+      "evidence": "Remote refs verified by releaser; exact candidate green in GitHub Actions run 52157670615.",
+      "id": "A0011",
+      "impact": "Fast-forward owner checkout if safe. Confirm release assets and close #746; prepare #745 recovery redesign without touching release commit.",
+      "origin": "releaser",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0011.md",
+      "purpose": "Cut reviewed #746 minor release from exact green candidate",
+      "rerun_when": "Do not move the published tag; retry failed release jobs on that tag if needed.",
+      "sha256": "df28138776cc85487dbbccadd9c2aca837cfa0669cf819f5bc07c1fe5e0a34a4",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "v2.113.0 tag pushed"
+    },
+    "A0012": {
+      "active": true,
+      "bytes": 127,
+      "created_at": "2026-12-27T19:59:04Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-durable-prompt-recovery-20261227T195825Z-9752/w001-run/index.json",
+      "id": "A0012",
+      "impact": "#745 planning cannot be synthesized until transport restored or prescribed fallback available.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0012.md",
+      "purpose": "Evaluate recovery redesign alternatives independently",
+      "rerun_when": "Shared handshake failure is fixed or an eligible planning transport becomes available.",
+      "sha256": "a82498790e36552548d1eb0fedf15fa6a62e5998a20cda515cfad3dc81290853",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 planning batch handshake failure"
+    },
+    "A0013": {
+      "active": true,
+      "bytes": 144,
+      "created_at": "2026-12-27T20:20:36Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-durable-prompt-recovery-20261227T195948Z-1afe/w001-run/index.json",
+      "id": "A0013",
+      "impact": "Two plans available for synthesis.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0013.md",
+      "purpose": "Independent plans for durable per-entry recovery",
+      "rerun_when": "Failed helpers become available and a material conflict remains",
+      "sha256": "b496f2ede8301dc6f2d5d1e7460c0a02dcd713784732dbcfdd6c30f1349733ee",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 recovery plans, corrected batch"
+    },
+    "A0014": {
+      "active": true,
+      "bytes": 95,
+      "created_at": "2026-12-27T20:38:14Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w010-continue/index.json",
+      "id": "A0014",
+      "impact": "Judge, then squash and CI",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0014.md",
+      "purpose": "Final focused review of the simplified recovery",
+      "rerun_when": "Boundary changes",
+      "sha256": "3a3c783b1cfca74c953ec57792e070a0fd75342090c4d48378505c8abfc6d5e7",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 review r8 delivered"
+    },
+    "A0015": {
+      "active": true,
+      "bytes": 91,
+      "created_at": "2026-12-27T20:56:09Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-747-project-links-20261227T204424Z-6207/*/001.md",
+      "id": "A0015",
+      "impact": "Judge, record metrics (rev747/metrics.json), fix in ~/cw/link747, CI check/747",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0015.md",
+      "purpose": "Review titled project links",
+      "rerun_when": "Material change",
+      "sha256": "c46e59347946673b5d914ffc7a99887b7ffa589b8d430fc6c2c9713977c88316",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#747 review r1 delivered"
     }
   },
   "checklist": [
@@ -716,10 +812,82 @@
     {
       "at": "2026-12-27T19:09:45Z",
       "text": "Owner chose A: ship reviewed independent #746 first as v2.113.0 after green CI, then resume #745 recovery separately. Owner also asks to identify the new GitHub issue they opened, read it and its comments, and follow the same process; queue after active work unless its scope or priority requires steering."
+    },
+    {
+      "at": "2026-12-27T19:10:42Z",
+      "text": "#747 confirmed new owner issue (Link Markdown com título para arquivo do projeto não abre), no comments. Plain project paths already open; Markdown targets currently go to external URL-only handler. Queue #747 after #746 and #745; same isolated lane, product/contract check, review, exact CI, minor and closure. #746 exact release candidate incl. v2.113.0 notes: d5149ad14e1166d5dcd82c587b6de8edd781224f on current main."
+    },
+    {
+      "at": "2026-12-27T19:23:49Z",
+      "text": "Owner reiterated: when executing a GitHub issue, re-read its comments and incorporate any material updates. #747 had none at queue intake; re-check at implementation start and before closure."
+    },
+    {
+      "at": "2026-12-27T19:57:43Z",
+      "text": "#746 v2.113.0 tag/main pushed atomically (0ee754063); release and Play bundle detached watchers active; binaries pending. Owner checkout at 0ee754063 after safe fast-forward, unrelated edits and live Task Memory preserved. #749 was read with --comments (none) and queued after #748. Do not close #746 until successful publication verified."
+    },
+    {
+      "at": "2026-12-27T19:58:31Z",
+      "text": "#745 recovery redesign planning: issue and comments read again (none). ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-745-durable-prompt-recovery, key codewalk-745-durable-prompt-recovery-20261227T195825Z-9752 in /home/ubuntu/cw/yolo745, read-only at 732e0c0c3. All six enabled helpers (Haiku max, Opus low-F, Sol high, Astra medium-F, Neon high, Helium xhigh). Scope: exact durable ownership per confirmed-unsent row; preserve authorization fixes; consider smaller solution, unrelated Send again out of scope."
+    },
+    {
+      "at": "2026-12-27T19:59:56Z",
+      "text": "#745 planning first batch failed every handshake before any backend turn: PATH picked ~/.bun/bin/opencode 1.19.3, which lacks --standalone/--archived. Verified existing ~/.opencode/bin/opencode v2.6.7 supports both. Retry once with job-local OPENCODE_BIN and PATH set to v2; no config changes. Same six helpers, fresh key codewalk-745-durable-prompt-recovery-20261227T195948Z-1afe because none reached READY."
+    },
+    {
+      "at": "2026-12-27T20:21:40Z",
+      "text": "#745 recovery resolved by simplification (from Opus's plan, its Retry left out): switchDelivery has no UI caller, so the draft handoff is dropped. 732e0c0c3 reverted; _afterQueue keeps a certainly unsent prompt as rejected in the ledger, whole, never evicted. Shared draft/attachment code equals main again; its old weaknesses are a follow-up. #745 is now v2.114.0 (notes renamed). r8: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-745-yolo-default, key in /tmp/opencode/rev745/key, manifest m8.json, dir ~/cw/yolo745. Sol and Astra hit the ChatGPT quota. v2.113.0: macOS runner never acquired (capacity); failed jobs of Release run 52163134449 rerun on the same tag."
+    },
+    {
+      "at": "2026-12-27T20:36:03Z",
+      "text": "v2.113.0 published with 5 installers after rerunning the macOS job; main CI green; #746 closed. Owner asked for the #748 decision: A fetch favicon automatically with a Display switch, B only after opening a link of that site. #745 r8 and session tests running."
+    },
+    {
+      "at": "2026-12-27T20:38:37Z",
+      "text": "#745 r8 judged: Opus, Neon, Helium approve (Opus dropped its Retry proposal, no dissent needed); Haiku's five warnings are behaviours identical to main (switch notice, voice re-tell, two-line preview, take-back save guarantee), not #745: follow-up. Sol and Astra out of quota. Squashed and rebased on v2.113.0 as 1e82935c0; CI check/745 started via cwci. Checklist check-2.114.0.md written."
+    },
+    {
+      "at": "2026-12-27T20:44:25Z",
+      "text": "#747 written in lane ~/cw/link747 on top of #745 (comment read: the notice does show, consistent with the cause). MarkdownContent resolves project links through projectDocumentLink, moved to shared. Review r1 dispatched: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-747-project-links, payload and key in /tmp/opencode/rev747. Notes v2.115.0 and close-747.md written. Session tests of #745: 3438 passed."
+    },
+    {
+      "at": "2026-12-27T20:45:52Z",
+      "text": "#749 written, uncommitted, in lane ~/cw/full749 on top of link747: render_code_fullscreen.dart, button in every block left of Wrap/Copy (local wrap, reuses mermaidFullscreen strings), tests code_fullscreen_test.dart, BEHAVIOR. Running on coolify via cwt (format there does NOT come back: format the same files via rsync/scp from ubuntu@coolify:cw/full749). It changes rich_rendering_golden_test goldens (dart block header): needs the Goldens workflow. Notes v2.116.0 written; close-749.md missing. #747 updated tests 163 green. #748 still waits for the owner: A automatic favicon with a Display switch, B only after opening a link of that site."
+    },
+    {
+      "at": "2026-12-27T20:48:23Z",
+      "text": "#749: test/v2/shared green except arrow keys (Flutter maps arrows to focus); fixed with explicit bindings, files staged uncommitted in ~/cw/full749, rerun on coolify in flight."
+    },
+    {
+      "at": "2026-12-27T20:49:57Z",
+      "text": "#749 committed in ~/cw/full749 (on link747): 520 tests of test/v2/shared green on coolify, arrows scroll the page. Not reviewed; the rich_rendering golden is stale until the Goldens workflow runs."
+    },
+    {
+      "at": "2026-12-27T20:50:07Z",
+      "text": "#749 review r1 dispatched in background: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-749-code-fullscreen, dir /home/ubuntu/cw/full749, payload, key and r1.out in /tmp/opencode/rev749. Its result needs a tm prepare/capture after op_164001aa166f (#747 r1) is captured."
+    },
+    {
+      "at": "2026-12-27T20:56:19Z",
+      "text": "#747 r1 judged: Haiku and Opus, small findings all accepted and committed on lane link747 (docs wording for bare folder names, onTapLink gate, LICENSE test). No re-review needed (local, low risk). Focused tests rerunning on coolify."
+    },
+    {
+      "at": "2026-12-27T20:57:59Z",
+      "text": "#747 ready: 528 tests green after the review fixes, squashed to one commit on lane link747 (on #745). full749 still sits on the old link747 commit 5a96c491e7fffada090c924e9fbe79a3ff884a3e; rebase it with git rebase --onto lane-link747 5a96c491e7fffada090c924e9fbe79a3ff884a3e only after its review r1 closes."
+    },
+    {
+      "at": "2026-12-27T20:58:05Z",
+      "text": "#747 formatting fixed and amended on lane link747 (HEAD of the lane is the candidate)."
+    },
+    {
+      "at": "2026-12-27T21:15:39Z",
+      "text": "CI check/745 green (run 52168191668, 1e82935c0); cwland v2.114.0 started in background, log /tmp/opencode/land114.log. #749 r1 closed: only Opus delivered (/tmp/opencode/helper-out/codewalk-749-code-fullscreen-20261227T205006Z-03bb/helperCC-opus-5.6-low-F/001.md), others failed; not judged."
+    },
+    {
+      "at": "2026-12-27T21:15:49Z",
+      "text": "#749 r1 judged: Opus approves with no findings, the other five failed; review closed. full749 rebased onto the final link747."
     }
   ],
-  "generation": 144,
-  "next_action": "Run exact #746 candidate CI and identify/read the new GitHub issue in parallel.",
+  "generation": 177,
+  "next_action": "Read /tmp/opencode/land114.log: confirm tag v2.114.0, make watch-release in ~/cw/main, 5 installers. Then #747: rebase on main, check-2.115.0.md, CI check/747, cwland. #749: Goldens workflow on its branch, CI, v2.116.0. #748 waits for owner A or B.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -733,6 +901,18 @@
     {
       "at": "2026-12-27T04:09:25Z",
       "request": "Recentemente liberamos as permissões por padrão do Claude Code, porém não no Antigravity e Codex, cria logo uma issues por padrão pra corrigir isso. Permissão estilo YOLO"
+    },
+    {
+      "at": "2026-12-27T19:16:07Z",
+      "request": "uma nova issue surgiu no GitHub, é minha, siga o mesmo processo"
+    },
+    {
+      "at": "2026-12-27T19:36:02Z",
+      "request": "Implementar a #748 (Links externos: mostrar o favicon do site ao lado do link) em verseles/codewalk depois da #747, com faixa em ~/cw, comentários relidos na execução, revisão, CI verde, uma minor própria e fechamento da issue. Sem comentários no registro inicial. Antes de implementar, resolver a decisão de produto sobre contato automático com o domínio citado; preservar o link sem ícone quando a busca não for possível."
+    },
+    {
+      "at": "2026-12-27T19:56:15Z",
+      "request": "Implementar a #749 (Blocos de texto e código: botão de tela cheia para leitura confortável) em verseles/codewalk depois da #748. Pedido: adicionar à esquerda de Copiar/Quebrar linhas um botão de tela cheia para o bloco de texto ou código. Issue e comentários lidos; sem comentários neste momento. Reler antes de implementar/fechar. Mesmo processo: faixa em ~/cw, revisão, CI verde, minor própria e fechamento."
     }
   ],
   "request": {
@@ -746,7 +926,7 @@
       "id": "R0001",
       "mitigation": "Pause #745 publication and redesign durable acknowledgment tied to the individual source entry. Independent #746 can pass CI separately if the owner approves release reordering.",
       "stage": "S4",
-      "status": "open",
+      "status": "resolved",
       "text": "#745 draft recovery could discard the source row despite unsaved exact text, mentions or attachments; three recovery attempts did not converge."
     }
   ],
@@ -755,6 +935,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T19:09:45Z",
+  "updated_at": "2026-12-27T21:15:49Z",
   "validations": []
 }
