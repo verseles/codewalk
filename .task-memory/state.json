@@ -16,9 +16,9 @@
       ],
       "id": "S2",
       "label": "#738 Revisar, CI, ensaio e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#738 released in v2.107.0, issue closed; owner tested the drag on real Linux",
+      "status": "done",
+      "validation": "CI 52026675408, dry runs 52034620919 and 52034623468 green, 7 assets published"
     },
     {
       "depends": [
@@ -26,9 +26,9 @@
       ],
       "id": "S3",
       "label": "#739 Implementar colar arquivos",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "#739 implemented, 3 review rounds judged, one commit 65b180822 on v2.108.0",
+      "status": "done",
+      "validation": "185 focused tests; real Linux paste run 52034890378; web media tests 20/20"
     },
     {
       "depends": [
@@ -38,7 +38,7 @@
       "id": "S4",
       "label": "#739 Revisar, CI, ensaio e lançar",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -251,10 +251,66 @@
     {
       "at": "2026-12-27T01:33:34Z",
       "text": "CI of #741 green (52034668863). Landing it waits only for v2.107.0 to be published (macOS build running), so cwpublish keeps watching the right tag."
+    },
+    {
+      "at": "2026-12-27T01:39:58Z",
+      "text": "v2.107.0 PUBLISHED (5 installers, Play bundle green). v2.108.0 tagged (d07a72086), #741 closed, cwpublish waiting. Web still serves 2.106.0: main CI runs were cancelled by later pushes; must see it catch up."
+    },
+    {
+      "at": "2026-12-27T01:40:09Z",
+      "text": "#740 done at 365b9e466 (lane mem740, on #739). Review r1 running: key codewalk-740-web-memory-20261227T014009Z-21801, WORK ITEM codewalk-740-web-memory, dir ~/cw/mem740. Its 100 MiB web test costs 1-2.5 min in CI: consider a smaller stream."
+    },
+    {
+      "at": "2026-12-27T01:43:58Z",
+      "text": "CI of #739 (run 52036107655): all green incl. Android and Linux builds, except 2 Web tests of the menu paste (clipboardOfItems returns nothing; /tmp/opencode/web739.log). Senior ses_d4bd87167ffe0gp9CPKa1oTq7E fixes and amends, rebased on v2.108.0; then CI again. mem740 must be rebased after it."
+    },
+    {
+      "at": "2026-12-27T01:48:07Z",
+      "text": "#739 web failure was the tests (an unreleased picture held the single slot), fixed at 65b180822 on v2.108.0; CI check/739 again (/tmp/opencode/q739b.out). Then main untagged, dry runs 2.109.0, cwland."
+    },
+    {
+      "at": "2026-12-27T01:57:01Z",
+      "text": "#740 r1 judged (~/cw/reviews/s740/r1.md): A one stored copy per digest, B docs, C smaller test, D eviction test; 4 of Sol's points not changed. Senior ses_d4af40c67ffeUKOgnUbXZ0T8lU fixes as a second commit on 65b180822; then round 2 (rev740/key). CI #739 running (q739b.out); cwpublish v2.108.0 running."
+    },
+    {
+      "at": "2026-12-27T01:58:10Z",
+      "text": "v2.108.0 PUBLISHED. Before landing #739, let main CI of d07a72086 finish so the Web deploy happens."
+    },
+    {
+      "at": "2026-12-27T02:07:08Z",
+      "text": "#740 r1 fixed at 21dc70eb6 (on 65b180822); round 2 running (/tmp/opencode/rev740/m2.json). Notes v2.110.0-notes.md and close-740.md written. Waiting: CI check/739 (q739b.out), main CI d07a72086 for the Web."
+    },
+    {
+      "at": "2026-12-27T02:13:06Z",
+      "text": "#740 r2 judged: E temporary pin during a read, F dedupe of old-tab copies, G trim at start; senior writes the third commit, then a short round 3 (last). CI #739 still running."
+    },
+    {
+      "at": "2026-12-27T02:15:27Z",
+      "text": "Owner tested v2.107.0 (drag files, #738) and v2.108.0 (project icon, #741) and says both work; device not stated."
+    },
+    {
+      "at": "2026-12-27T02:15:43Z",
+      "text": "Owner's drag test was on real Linux. Still unproven on real devices: drag on Windows, macOS, Android, browsers."
+    },
+    {
+      "at": "2026-12-27T02:20:40Z",
+      "text": "#740 at 6e2594d6a (E, F, G fixed). Round 3, the last, dispatched: /tmp/opencode/rev740/m3.json, key in rev740/key, WORK ITEM codewalk-740-web-memory, dir ~/cw/mem740."
+    },
+    {
+      "at": "2026-12-27T02:25:38Z",
+      "text": "#739 CI green (52040208575) and pushed to main untagged at 65b180822; dry runs 2.109.0 started, IDs in /tmp/opencode/dry109.txt, background shell waits (reruns macOS when it got no runner). Web confirmed at 2.108.0."
+    },
+    {
+      "at": "2026-12-27T02:33:14Z",
+      "text": "#740 r3 judged: H, I, J accepted, none critical, review closed. Senior ses_d4af40c67ffeUKOgnUbXZ0T8lU fixes and squashes; then CI check/740 and v2.110.0 after v2.109.0. Dry runs 2.109.0 still running."
+    },
+    {
+      "at": "2026-12-27T02:53:06Z",
+      "text": "Dry runs 2.109.0 green (52044140537, 52044142667). cwland paste739 2.109.0 + cwpublish running in one background shell, log /tmp/opencode/land109.log. #740 senior ses_d4af40c67ffeUKOgnUbXZ0T8lU resumed for H, I, J and squash (lane was clean at 6e2594d6a)."
     }
   ],
-  "generation": 41,
-  "next_action": "On PUBLISHED v2.107.0: cwland icon741 2.108.0 ~/cw/plans/v2.108.0-notes.md 741, then cwpublish. Then #739: CI, main untagged, dry runs, 2.109.0. #740 senior: ses_d4af40c67ffeUKOgnUbXZ0T8lU.",
+  "generation": 57,
+  "next_action": "On PUBLISHED v2.109.0: hey, stage S4 done. #740: verify the squash, rebase on main, CI check/740, land v2.110.0 (Dart only, no dry run). Then #743.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -273,6 +329,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T01:33:34Z",
+  "updated_at": "2026-12-27T02:53:06Z",
   "validations": []
 }
