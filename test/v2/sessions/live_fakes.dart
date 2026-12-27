@@ -26,6 +26,7 @@ import 'fakes.dart';
 class LiveHandle
     implements
         SessionLiveHandle,
+        SessionAccessSource,
         SessionTurnActionSource,
         SessionShellSource,
         SessionWorkOutputSource,
@@ -351,8 +352,7 @@ class LiveHandle
 
   bool unrestrictedAvailable = false;
   @override
-  SessionUnrestrictedControl unrestrictedControl =
-      SessionUnrestrictedControl.autoApprove;
+  SessionAccessNotice accessNotice = SessionAccessNotice.none;
   @override
   SessionUnrestrictedState unrestrictedState = const SessionUnrestrictedState();
   final unrestrictedCalls = <String>[];

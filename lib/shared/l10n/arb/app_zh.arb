@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "无限制",
-  "liveUnrestrictedWarning": "无需审批，也没有沙箱：命令和编辑会直接执行，并可访问服务器上的任何文件。",
-  "liveUnrestrictedConfirmTitle": "开启无限制模式？",
-  "liveUnrestrictedConfirmBody": "从下一轮开始，无论在哪里打开此对话，所有命令和文件修改都将在沙箱外直接执行，不再询问，直到你关闭此模式。",
-  "liveUnrestrictedConfirmAction": "开启",
   "liveUnrestrictedRefused": "会话规则未更改。",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "会话规则已在其他地方更改。CodeWalk 未覆盖它们。",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "将在当前轮次结束后，从你的下一条消息起生效。",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "此处代理无法在不询问的情况下运行。此对话打开期间，由 CodeWalk 答复其请求。",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "未发送：代理仍可能在不询问你的情况下操作。如果有一轮正在进行，请等待其结束或将其停止，然后重新发送。",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "子代理",

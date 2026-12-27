@@ -168,6 +168,24 @@ void main() {
           Delivery.steer,
           SubmissionKind.uncertain,
         ),
+        entryOf(
+          live.session,
+          'c',
+          'msg_0010',
+          'out of the queue, and not back in it',
+          Delivery.queue,
+          SubmissionKind.rejected,
+          reason: 'permissionsUnsettled',
+        ),
+        entryOf(
+          live.session,
+          'd',
+          'msg_0011',
+          'refused by the server',
+          Delivery.queue,
+          SubmissionKind.rejected,
+          reason: 'Refused',
+        ),
       ],
     );
     // The waiting bubble has no actions, so its line offers Check again,
@@ -180,6 +198,10 @@ void main() {
     expect(find.byKey(const ValueKey('live-row-check-b')), findsOneWidget);
     expect(find.byKey(const ValueKey('live-row-again-b')), findsOneWidget);
     expect(find.byKey(const ValueKey('live-row-discard-b')), findsOneWidget);
+    for (final row in ['c', 'd']) {
+      expect(find.byKey(ValueKey('live-row-again-$row')), findsNothing);
+    }
+    expect(find.byKey(const ValueKey('live-row-discard-d')), findsOneWidget);
   });
 
   testWidgets('a take-back brings the text back only once cancelled', (

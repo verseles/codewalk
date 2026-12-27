@@ -1551,23 +1551,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get livePermissionModeFailed => '권한 모드를 저장하지 못했습니다.';
 
   @override
-  String get liveUnrestrictedTitle => '제한 없음';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      '승인과 샌드박스 없이 명령과 편집이 확인 없이 실행되며, 서버의 모든 파일에 접근할 수 있습니다.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => '‘제한 없음’을 켜시겠어요?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      '다음 턴부터 이 대화를 어디에서 열든, 이 모드를 끌 때까지 모든 명령과 파일 변경이 확인 없이 샌드박스 밖에서 실행됩니다.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => '켜기';
-
-  @override
   String get liveUnrestrictedRefused => '세션 규칙이 변경되지 않았습니다.';
 
   @override
@@ -1576,6 +1559,17 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       '세션 규칙이 다른 곳에서 변경되었습니다. CodeWalk는 덮어쓰지 않았습니다.';
+
+  @override
+  String get livePermissionAccessNextMessage => '현재 턴이 끝난 뒤 다음 메시지부터 적용됩니다.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      '여기서는 에이전트가 확인 없이 작업할 수 없습니다. 이 대화가 열려 있는 동안 CodeWalk가 요청에 응답합니다.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      '보내지 않았습니다. 에이전트가 아직 확인 없이 동작할 수 있습니다. 실행 중인 턴이 있으면 끝날 때까지 기다리거나 중지한 뒤 다시 보내세요.';
 
   @override
   String get livePermissionChildBadge => '하위 에이전트';

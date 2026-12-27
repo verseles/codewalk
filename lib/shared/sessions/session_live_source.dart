@@ -138,7 +138,6 @@ abstract interface class SessionLiveHandle {
   /// Unrestricted, the session's own server rule (ADR-059 §7): absent when
   /// the lease has no rules client or ownership ledger. The state and the
   /// single-flight fence are shared by its open leases; closing never writes.
-  SessionUnrestrictedControl get unrestrictedControl;
   bool get supportsUnrestricted;
   SessionUnrestrictedState get unrestrictedState;
   bool get canEnableUnrestricted;
@@ -239,4 +238,11 @@ abstract interface class SessionLiveDirectory {
   void wake({bool resumed = false});
 
   Future<void> close();
+}
+
+extension SessionAccessNotices on SessionLiveHandle? {
+  SessionAccessNotice get accessNotice => switch (this) {
+    final SessionAccessSource source => source.accessNotice,
+    _ => SessionAccessNotice.none,
+  };
 }

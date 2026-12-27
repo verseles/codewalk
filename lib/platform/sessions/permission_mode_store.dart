@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -11,7 +12,7 @@ import '../storage/storage_support.dart';
 /// failed read never becomes Allow all, because an unreadable preference must
 /// not grant standing approval authority.
 final class PermissionModeStore extends ChangeNotifier
-    implements EditablePermissionModePolicy {
+    implements EditablePermissionModePolicy, SeparateUnrestrictedPolicy {
   PermissionModeStore({required V2MetadataStore store}) : _store = store;
 
   /// Global default: `ask` | `allowAll`. Absent means the new-install default
@@ -22,6 +23,14 @@ final class PermissionModeStore extends ChangeNotifier
   /// Per-session overrides, a JSON object of session storage keys to modes.
   static const overridesKey = 'cw2.sessions.permissionModes';
 
+  /// The Ask overrides saved before #745, a JSON list of session storage keys.
+  /// Taken once; a conversation leaves it when its two switches are joined.
+  static const separateKey = 'cw2.sessions.askBesideUnrestricted';
+
+  /// Those whose choice came after [separateKey] when that could not be
+  /// written, a JSON list too: the next start does not take them from there.
+  static const chosenAfterKey = 'cw2.sessions.askChosenAfter';
+
   /// Overrides stay small and are never evicted to make room: a silently
   /// dropped Ask would re-enable approvals.
   static const maxOverrides = 256;
@@ -29,6 +38,22 @@ final class PermissionModeStore extends ChangeNotifier
   final V2MetadataStore _store;
   final _executor = KeySerialExecutor();
   final _overrides = <String, PermissionMode>{};
+  final _separate = <String>{};
+  final _choices = StreamController<SessionRef?>.broadcast(sync: true);
+
+  /// Whether [separateKey] is stored: it is written only once there is an Ask
+  /// to tell apart, never by a first start.
+  bool _separateStored = false;
+
+  /// Set when [separateKey] could not be read, or not parsed. Then every Ask
+  /// means what it says; the first is read again before anything is written,
+  /// and the second is never overwritten.
+  bool _separateUnread = false;
+  bool _separateCorrupt = false;
+
+  /// The ones that left while what is stored under [separateKey] may still name
+  /// them.
+  final _left = <String>{};
   PermissionMode? _global;
   PermissionModeSource _globalSource = PermissionModeSource.defaultOn;
   String? _reason;
@@ -44,6 +69,21 @@ final class PermissionModeStore extends ChangeNotifier
 
   @override
   bool get loaded => _loaded;
+
+  @override
+  Stream<SessionRef?> get choices => _choices.stream;
+
+  @override
+  void dispose() {
+    unawaited(_choices.close());
+    super.dispose();
+  }
+
+  void _chosen(SessionRef? session) {
+    _persistenceError = false;
+    notifyListeners();
+    if (!_choices.isClosed) _choices.add(session);
+  }
 
   /// True when the policy could not be applied: a write failed and was
   /// reverted, or it was refused because persisting would drop unreadable
@@ -73,9 +113,101 @@ final class PermissionModeStore extends ChangeNotifier
     } else {
       _applyOverrides(rawOverrides);
     }
+    if (!_overridesUnreadable) await _readSeparate();
     _loaded = true;
     notifyListeners();
   }
+
+  Future<void> _readSeparate() async {
+    final (raw, failed) = await _read(separateKey);
+    _separateUnread = failed;
+    if (failed) return;
+    final (rawLeft, leftFailed) = await _read(chosenAfterKey);
+    if (leftFailed) {
+      // Nobody can say which Ask is the later one, so each means what it says.
+      _separateUnread = true;
+      return;
+    }
+    try {
+      if (rawLeft is String) {
+        _left.addAll((jsonDecode(rawLeft) as List).whereType<String>());
+      }
+    } on Object {
+      _separateCorrupt = true;
+      return;
+    }
+    if (raw == null) {
+      _separate.addAll([
+        for (final MapEntry(:key, :value) in _overrides.entries)
+          if (value == PermissionMode.ask && !_left.contains(key)) key,
+      ]);
+      if (_separate.isNotEmpty) await _writeSeparate();
+      return;
+    }
+    _separateStored = true;
+    try {
+      if (raw is String) {
+        if (jsonDecode(raw) case final List<Object?> keys) {
+          _separate.addAll(
+            keys.whereType<String>().where((key) => !_left.contains(key)),
+          );
+          return;
+        }
+      }
+    } on FormatException {
+      // Below.
+    }
+    _separateCorrupt = true;
+  }
+
+  Future<bool> _writeSeparate() async {
+    if (_separateUnread) await _readSeparate();
+    if (_separateUnread) return false;
+    if (_separateCorrupt) return true;
+    final written = await _write(separateKey, jsonEncode([..._separate]));
+    if (written) _separateStored = true;
+    return written;
+  }
+
+  /// [key] is chosen anew, so it is no Ask from before any more: from now on
+  /// here, and for the next start once this is true. A choice counts only
+  /// then, or the next start could take an Ask for an earlier one.
+  Future<bool> _leaveSeparate(String key) async {
+    if (_separateUnread) await _readSeparate();
+    if (_separateUnread) return false;
+    if (_separate.remove(key)) _left.add(key);
+    if (_left.isEmpty) return true;
+    if (await _writeSeparate()) {
+      // What was kept beside it names nothing in it any more.
+      _left.clear();
+      return true;
+    }
+    return _write(chosenAfterKey, jsonEncode([..._left]));
+  }
+
+  @override
+  bool askedBesideUnrestricted(SessionRef session) =>
+      _separate.contains(session.storageKey);
+
+  @override
+  Future<void> joinUnrestricted(SessionRef session, {required bool wasOn}) =>
+      _executor.run(overridesKey, () async {
+        final key = session.storageKey;
+        if (!_separate.contains(key)) return;
+        // Without an override of its own, it follows the default by now.
+        if (wasOn && _overrides.containsKey(key)) {
+          const mode = PermissionMode.allowAll;
+          if (!await _write(
+            overridesKey,
+            _encode({..._overrides, key: mode}),
+          )) {
+            return;
+          }
+          _overrides[key] = mode;
+        }
+        await _leaveSeparate(key);
+        notifyListeners();
+      });
 
   Future<(Object?, bool)> _read(String key) async {
     try {
@@ -193,8 +325,7 @@ final class PermissionModeStore extends ChangeNotifier
         _global = mode;
         _globalSource = PermissionModeSource.global;
         _reason = null;
-        _persistenceError = false;
-        notifyListeners();
+        _chosen(null);
         return true;
       });
 
@@ -212,12 +343,14 @@ final class PermissionModeStore extends ChangeNotifier
           notifyListeners();
           return false;
         }
+        if (!await _leaveSeparate(key)) {
+          _persistenceError = true;
+          notifyListeners();
+          return false;
+        }
         final previous = _overrides[key];
         if (previous == mode) {
-          if (_persistenceError) {
-            _persistenceError = false;
-            notifyListeners();
-          }
+          _chosen(session);
           return true;
         }
         if (previous == null && _overrides.length >= maxOverrides) {
@@ -225,18 +358,17 @@ final class PermissionModeStore extends ChangeNotifier
           notifyListeners();
           return false;
         }
-        final written = await _write(
-          overridesKey,
-          _encode({..._overrides, key: mode}),
-        );
+        // First, or this Ask would pass for an earlier one at the next start.
+        final written =
+            (_separateStored || await _writeSeparate()) &&
+            await _write(overridesKey, _encode({..._overrides, key: mode}));
         if (!written) {
           _persistenceError = true;
           notifyListeners();
           return false;
         }
         _overrides[key] = mode;
-        _persistenceError = false;
-        notifyListeners();
+        _chosen(session);
         return true;
       });
 
@@ -260,15 +392,16 @@ final class PermissionModeStore extends ChangeNotifier
           return true;
         }
         final next = Map<String, PermissionMode>.from(_overrides)..remove(key);
-        final written = await _write(overridesKey, _encode(next));
+        final written =
+            await _leaveSeparate(key) &&
+            await _write(overridesKey, _encode(next));
         if (!written) {
           _persistenceError = true;
           notifyListeners();
           return false;
         }
         _overrides.remove(key);
-        _persistenceError = false;
-        notifyListeners();
+        _chosen(session);
         return true;
       });
 

@@ -3,6 +3,7 @@ import 'package:codewalk/platform/sessions/codex/codex_catalog_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_history_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_live_directory.dart';
 import 'package:codewalk/platform/sessions/codex/codex_live_handle.dart';
+import 'package:codewalk/platform/sessions/codex/codex_servers.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
@@ -32,6 +33,7 @@ void defineSharedCodexScenarios({
 }) {
   group(label, () {
     late CodexUnderTest codex;
+    late CodexServers servers;
     late FixedMode mode;
     late CodexLiveDirectory directory;
     late CodexCatalogSource catalog;
@@ -41,7 +43,7 @@ void defineSharedCodexScenarios({
     tearDownAll(() => codex.stop());
 
     setUp(() {
-      final servers = serversOf(codex);
+      servers = serversOf(codex);
       mode = FixedMode(PermissionMode.ask);
       directory = CodexLiveDirectory(
         servers: servers,
@@ -365,20 +367,24 @@ void defineSharedCodexScenarios({
       );
     }, timeout: timeout);
 
-    test('Unrestricted turns on and back off, for every screen', () async {
-      final handle = await create();
-      await until(() => handle.canEnableUnrestricted, 'access known');
-      expect(handle.unrestrictedState.phase, SessionUnrestrictedPhase.off);
-      await handle.enableUnrestricted(id: mintCommandId());
-      await until(() => handle.unrestrictedState.inEffect, 'on');
-      expect(handle.canDisableUnrestricted, isTrue);
-      await handle.disableUnrestricted(id: mintCommandId());
-      await until(
-        () => handle.unrestrictedState.phase == SessionUnrestrictedPhase.off,
-        'off',
-      );
-      expect(handle.canEnableUnrestricted, isTrue);
-    }, timeout: timeout);
+    test(
+      'Auto-approve gives the thread full access and takes it back',
+      () async {
+        final handle = await create();
+        final lease = servers.acquire(codexProfile, codexCredential);
+        addTearDown(lease.release);
+        Object? policy() => lease.server.sessions.accessSettings(
+          handle.session,
+        )?['approvalPolicy'];
+        expect(policy(), isNot('never'));
+        mode.mode = PermissionMode.allowAll;
+        await until(() => policy() == 'never', 'on');
+        mode.mode = PermissionMode.ask;
+        await until(() => policy() != 'never', 'off');
+        expect(handle.accessNotice, SessionAccessNotice.none);
+      },
+      timeout: timeout,
+    );
 
     test('rename, fork, delete, and a conversation that is gone', () async {
       final handle = await create();

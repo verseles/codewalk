@@ -129,7 +129,10 @@ extension _FakeCodexDispatch on FakeCodex {
       case 'model/list':
         _reply(conn, id, {'data': _modelList(), 'nextCursor': null});
         return;
-      case 'collaborationMode/list':
+      case 'collaborationMode/list' when modeRows != null:
+        _reply(conn, id, {'data': modeRows!.$1});
+        return;
+      case 'collaborationMode/list' when !noModes:
         _reply(conn, id, {
           'data': [
             {

@@ -13,6 +13,7 @@ import '../../../shared/sessions/session_live_source.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_unrestricted.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'antigravity_attachments.dart';
@@ -116,6 +117,7 @@ final class AntigravitySlot {
       agyPath: path,
       version: version,
       resolveLaunchDirectory: _canonical,
+      skipPermissions: _skips,
       now: now,
     );
     data.liveSessions = sessions;
@@ -607,9 +609,32 @@ final class AntigravitySlot {
     publish(ref);
   }
 
+  /// Whether this device wants nothing asked in [ref]: the runs it starts then
+  /// skip permission requests, open here or not (#745).
+  bool _skips(SessionRef ref) =>
+      permissionModes?.loaded == true &&
+      permissionModes!.effectiveFor(ref).answering;
+
+  SessionAccessNotice accessNotice(SessionRef ref) =>
+      switch (_started && isLive(ref) ? sessions.access(ref) : null) {
+        AntigravityAccess.nextStart => SessionAccessNotice.nextMessage,
+        AntigravityAccess.asks when !_mayPlan(ref) =>
+          SessionAccessNotice.answeredHere,
+        _ => SessionAccessNotice.none,
+      };
+
+  /// Plan is only an instruction before the prompt to agy, which holds nothing
+  /// back by itself: what it asks there is the user's to answer. So is it while
+  /// any change of the selection has no known outcome: whoever asked for it,
+  /// here or in another client, it may be a move to Plan.
+  bool _mayPlan(SessionRef ref) =>
+      sessions.selection(ref).modeId == 'plan' ||
+      _selectionPhase(ref) != SessionSelectionPhase.idle;
+
   bool _autoAllowed(SessionRef ref) =>
       permissionModes?.loaded == true &&
       permissionModes!.effectiveFor(ref).answering &&
+      !_mayPlan(ref) &&
       handles.any((handle) => handle.session == ref && handle.watching);
 
   void considerAutoApproval() {
@@ -748,6 +773,7 @@ final class AntigravitySlot {
       receipt: receipt,
     );
     publish(ref);
+    considerAutoApproval();
   }
 
   Future<void> refreshSelection(SessionRef ref) async {

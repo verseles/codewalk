@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/permission_mode.dart';
-import '../../shared/sessions/session_unrestricted.dart';
 import 'session_live_controller.dart';
 import 'workspace_draft_controller.dart';
 
@@ -127,7 +126,6 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
     final policy = live.permissionModes;
     final rules = live.unrestrictedState;
     if (!live.supportsUnrestricted ||
-        live.unrestrictedControl != SessionUnrestrictedControl.autoApprove ||
         _ruleWaitedOut ||
         policy == null ||
         (policy.loaded &&

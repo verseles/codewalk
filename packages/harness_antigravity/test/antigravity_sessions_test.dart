@@ -29,6 +29,38 @@ Future<void> until(bool Function() condition) async {
   }
 }
 
+/// Runs [then] once, right after a run was ended.
+final class _AfterStop implements AntigravityShell {
+  _AfterStop(this._shell);
+  final AntigravityShell _shell;
+  Future<void> Function()? then;
+
+  @override
+  Future<AntigravityShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    final result = await _shell.run(
+      script,
+      args,
+      stdin: stdin,
+      timeout: timeout,
+    );
+    if (script == antigravityStopScript) {
+      final next = then;
+      then = null;
+      await next?.call();
+    }
+    return result;
+  }
+
+  @override
+  Future<AntigravityProcess> start(String script, List<String> args) =>
+      _shell.start(script, args);
+}
+
 void main() {
   late AgyHarness h;
   late AntigravitySessions sessions;
@@ -59,6 +91,197 @@ void main() {
   tearDown(() async {
     await sessions.close();
     await h.dispose();
+  });
+
+  group('without permission requests (#745)', () {
+    late bool skip;
+    AntigravitySessions skipping([
+      String version = '1.6.4',
+      bool Function()? wants,
+      AntigravityShell? shell,
+    ]) {
+      final made = AntigravitySessions(
+        runs: shell == null ? runs : AntigravityRuns(shell: shell),
+        harness: harness,
+        agyPath: h.agy,
+        version: version,
+        startTimers: false,
+        now: () => now,
+        resolveLaunchDirectory: (dir) async => dir,
+        skipPermissions: (_) => wants?.call() ?? skip,
+      );
+      addTearDown(made.close);
+      return made;
+    }
+
+    Future<bool> live(SessionRef s) async =>
+        (await runs.listRuns(s.nativeId)).singleWhere((run) => run.alive).skips;
+    // One short process each for creating and reading starts too, and asks.
+    int started(String kind) => File(
+      '${h.home}/started',
+    ).readAsLinesSync().where((line) => line == kind).length;
+    Future<void> finish(AntigravitySessions sessions, SessionRef s) async {
+      accepted(await sessions.interrupt(s, id));
+      await until(
+        () =>
+            sessions.store.peek(s)!.execution!.kind.known == ExecutionKind.idle,
+      );
+    }
+
+    setUp(() => skip = true);
+
+    test('a new conversation starts so, and Ask replaces it idle', () async {
+      final sessions = skipping();
+      final s = (await sessions.create(project: project)).ref;
+      expect(await live(s), isTrue);
+      expect(sessions.access(s), AntigravityAccess.settled);
+      final first = sessions.liveRun(s)!.runId;
+
+      accepted(await sessions.send(s, id, text: 'one'));
+      expect(sessions.liveRun(s)!.runId, first);
+      skip = false;
+      expect(sessions.access(s), AntigravityAccess.nextStart);
+      final refused = await sessions.send(s, id, text: 'two');
+      expect(refused.error?.rawType ?? refused.reason, 'permissionsUnsettled');
+      expect(sessions.liveRun(s)!.runId, first, reason: 'its turn goes on');
+      expect(calls(AcpMethod.prompt), hasLength(1));
+
+      await finish(sessions, s);
+      accepted(await sessions.send(s, id, text: 'three'));
+      expect(sessions.liveRun(s)!.runId, isNot(first));
+      expect(await live(s), isFalse);
+      expect(sessions.access(s), AntigravityAccess.settled);
+    });
+
+    test('a run that asks takes messages and is replaced once idle', () async {
+      skip = false;
+      final sessions = skipping();
+      final s = (await sessions.create(project: project)).ref;
+      expect(await live(s), isFalse);
+      accepted(await sessions.send(s, id, text: 'one'));
+      skip = true;
+      accepted(await sessions.send(s, id, text: 'steer'));
+      expect(await live(s), isFalse);
+      expect(sessions.access(s), AntigravityAccess.nextStart);
+      await finish(sessions, s);
+      accepted(await sessions.send(s, id, text: 'two'));
+      expect(await live(s), isTrue);
+
+      // Another client reads it from the server.
+      final other = skipping();
+      other.watch(s);
+      await other.finishCreating(s);
+      expect(other.access(s), AntigravityAccess.settled);
+    });
+
+    test('Plan mode always asks', () async {
+      final sessions = skipping();
+      final s = (await sessions.create(
+        project: project,
+        selection: const Selection(modeId: 'plan'),
+      )).ref;
+      expect(await live(s), isFalse);
+      expect(sessions.access(s), AntigravityAccess.settled);
+      accepted(await sessions.setPermissionMode(s, 'default', id));
+      accepted(await sessions.send(s, id, text: 'build'));
+      expect(await live(s), isTrue);
+      await finish(sessions, s);
+      accepted(await sessions.setPermissionMode(s, 'plan', id));
+      expect(sessions.access(s), AntigravityAccess.nextStart);
+      accepted(await sessions.send(s, id, text: 'plan'));
+      expect(await live(s), isFalse);
+      expect(sessions.selection(s).modeId, 'plan');
+    });
+
+    test('where agy refuses it, the conversation asks', () async {
+      File('${h.home}/noskip').createSync();
+      final sessions = skipping();
+      final created = await sessions.create(project: project);
+      accepted(created.receipt);
+      expect(await live(created.ref), isFalse);
+      expect(sessions.access(created.ref), AntigravityAccess.asks);
+      accepted(await sessions.send(created.ref, id, text: 'one'));
+      expect(started('skip'), 1);
+    });
+
+    test('a failure of another cause is not taken for a refusal', () async {
+      final sessions = skipping();
+      final s = (await sessions.create(project: project)).ref;
+      await sessions.liveRun(s)!.stop();
+      File('${h.home}/noskip').createSync();
+      File(h.agy).renameSync('${h.agy}.gone');
+      expect(
+        (await sessions.send(s, id, text: 'one')).state.known,
+        isNot(ReceiptState.accepted),
+      );
+      expect(sessions.access(s), AntigravityAccess.settled);
+    });
+
+    test('an error of a live run is not taken for a refusal', () async {
+      final sessions = skipping();
+      final s = (await sessions.create(project: project)).ref;
+      accepted(
+        await sessions.select(
+          s,
+          const SelectionChange(selection: Selection(effort: 'low')),
+          id,
+        ),
+      );
+      await sessions.liveRun(s)!.stop();
+      h.hook(r'''
+if [ ! -e "$HOME/failed" ]; then
+  : > "$HOME/failed"
+  printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32603,"message":"no"}}\n' "$id"
+  handled=1
+fi
+''');
+      expect(
+        (await sessions.send(s, id, text: 'one')).state.known,
+        isNot(ReceiptState.accepted),
+      );
+      expect(File('${h.home}/failed').existsSync(), isTrue);
+      expect(sessions.access(s), AntigravityAccess.settled);
+      accepted(await sessions.send(s, id, text: 'one'));
+      expect(await live(s), isTrue);
+    });
+
+    test('a run another client started meanwhile takes nothing', () async {
+      final mine = skipping('1.6.4', () => false);
+      final s = (await mine.create(project: project)).ref;
+      await mine.liveRun(s)!.stop();
+      final other = skipping()..watch(s);
+      await other.finishCreating(s);
+      accepted(await other.send(s, id, text: 'theirs'));
+      expect(await live(s), isTrue);
+      final refused = await mine.send(s, id, text: 'mine');
+      expect(refused.error?.rawType ?? refused.reason, 'permissionsUnsettled');
+      expect(calls(AcpMethod.prompt), hasLength(1));
+    });
+
+    test('nor does one started while mine was being replaced', () async {
+      final shell = _AfterStop(h.shell);
+      var wants = true;
+      final mine = skipping('1.6.4', () => wants, shell);
+      final s = (await mine.create(project: project)).ref;
+      expect(await live(s), isTrue);
+      wants = false;
+      shell.then = () async {
+        final other = skipping()..watch(s);
+        await other.finishCreating(s);
+        accepted(await other.send(s, id, text: 'theirs'));
+      };
+      final refused = await mine.send(s, id, text: 'mine');
+      expect(shell.then, isNull);
+      expect(refused.error?.rawType ?? refused.reason, 'permissionsUnsettled');
+      expect(calls(AcpMethod.prompt), hasLength(1));
+    });
+
+    test('a version that may override an administrator asks', () async {
+      final sessions = skipping('1.6.2');
+      final s = (await sessions.create(project: project)).ref;
+      expect(await live(s), isFalse);
+      expect(sessions.access(s), AntigravityAccess.asks);
+    });
   });
 
   test(

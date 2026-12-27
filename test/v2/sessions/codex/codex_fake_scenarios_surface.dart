@@ -167,9 +167,11 @@ void _fakeCodexSurfaces() {
       id: mintCommandId(),
     );
     await handle.dismissForm(request: request, id: mintCommandId());
-    await until(() => handle.supportsUnrestricted, 'Unrestricted requirements');
+    // Its access follows Auto-approve; there are no rules to switch.
+    expect(handle.supportsUnrestricted, isFalse);
     expect(handle.unrestrictedState.inEffect, isFalse);
-    expect(handle.canEnableUnrestricted, isTrue);
+    expect(handle.accessNotice, SessionAccessNotice.none);
+    expect(handle.canEnableUnrestricted, isFalse);
     expect(handle.canDisableUnrestricted, isFalse);
     expect(handle.canRefreshUnrestricted, isFalse);
     await handle.refreshUnrestricted();
@@ -217,6 +219,7 @@ void _fakeCodexSurfaces() {
       id: mintCommandId(),
     );
     await handle.dismissForm(request: request, id: mintCommandId());
+    expect(handle.accessNotice, SessionAccessNotice.none);
     expect(handle.supportsUnrestricted, isFalse);
     expect(handle.canEnableUnrestricted, isFalse);
     expect(handle.canDisableUnrestricted, isFalse);

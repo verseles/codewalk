@@ -37,6 +37,7 @@ enum ComposerNotice {
   versionChanged,
   sourceChanged,
   sourceUnknown,
+  permissionsUnsettled,
   attachmentTooLarge,
   attachmentMissing,
   uploadFailed,
@@ -1171,6 +1172,7 @@ ComposerNotice submitRefusal(String? reason) => switch (reason) {
   'unreadable' => ComposerNotice.unreadable,
   'notPersisted' => ComposerNotice.notSaved,
   'full' => ComposerNotice.full,
+  'permissionsUnsettled' => ComposerNotice.permissionsUnsettled,
   'versionChanged' || 'unverifiedVersion' => ComposerNotice.versionChanged,
   'attachmentTooLarge' || 'tooLarge' => ComposerNotice.attachmentTooLarge,
   'attachmentMissing' => ComposerNotice.attachmentMissing,
@@ -1186,6 +1188,7 @@ ComposerNotice rejection(String? reason) => switch (reason) {
   'sourceChanged' => ComposerNotice.sourceChanged,
   'sourceUnknown' => ComposerNotice.sourceUnknown,
   'cancelledBeforeSend' => ComposerNotice.cancelled,
+  'permissionsUnsettled' => ComposerNotice.permissionsUnsettled,
   'ConflictError' => ComposerNotice.conflict,
   'PromptIdentityOccupied' ||
   'identityOccupied' => ComposerNotice.identityOccupied,
@@ -1203,6 +1206,7 @@ ComposerNotice mutationRefusal(String? reason) => switch (reason) {
   'identityOccupied' => ComposerNotice.identityOccupied,
   'notPersisted' => ComposerNotice.notSaved,
   'unreadable' => ComposerNotice.unreadable,
+  'permissionsUnsettled' => ComposerNotice.permissionsUnsettled,
   'cancellationFence' => ComposerNotice.cancelPending,
   _ => ComposerNotice.changeFailed,
 };

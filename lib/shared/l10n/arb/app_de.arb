@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "Uneingeschränkt",
-  "liveUnrestrictedWarning": "Keine Genehmigungen und keine Sandbox: Befehle und Änderungen werden ohne Rückfrage ausgeführt und können auf jede Datei auf dem Server zugreifen.",
-  "liveUnrestrictedConfirmTitle": "Uneingeschränkten Modus einschalten?",
-  "liveUnrestrictedConfirmBody": "Ab dem nächsten Zug führt diese Unterhaltung alle Befehle und Dateiänderungen ohne Rückfrage und außerhalb der Sandbox aus, egal wo sie geöffnet ist, bis du den Modus ausschaltest.",
-  "liveUnrestrictedConfirmAction": "Einschalten",
   "liveUnrestrictedRefused": "Die Sitzungsregeln wurden nicht geändert.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "Die Sitzungsregeln wurden anderswo geändert. CodeWalk hat sie nicht überschrieben.",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "Gilt ab deiner nächsten Nachricht nach dem aktuellen Zug.",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "Hier kann der Agent nicht ohne Rückfragen arbeiten. CodeWalk beantwortet seine Anfragen, solange diese Unterhaltung geöffnet ist.",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "Nicht gesendet: Der Agent könnte noch ohne Rückfrage handeln. Falls gerade ein Zug läuft, warte auf sein Ende oder stoppe ihn, und sende dann erneut.",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "Unteragent",

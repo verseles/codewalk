@@ -1455,11 +1455,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "بلا قيود",
-  "liveUnrestrictedWarning": "لا موافقات ولا بيئة معزولة: تُنفَّذ الأوامر والتعديلات دون طلب الإذن، ويمكنها الوصول إلى أي ملف على الخادم.",
-  "liveUnrestrictedConfirmTitle": "هل تريد تفعيل وضع «بلا قيود»؟",
-  "liveUnrestrictedConfirmBody": "اعتبارًا من الجولة التالية، ستُنفَّذ جميع الأوامر وتغييرات الملفات في هذه المحادثة دون طلب الإذن وخارج البيئة المعزولة، أينما كانت مفتوحة، حتى توقف هذا الوضع.",
-  "liveUnrestrictedConfirmAction": "تفعيل",
   "liveUnrestrictedRefused": "لم تتغيّر قواعد الجلسة.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1470,6 +1465,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "تغيّرت قواعد الجلسة في مكان آخر. لم يستبدلها CodeWalk.",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "يسري ابتداءً من رسالتك التالية بعد الجولة الحالية.",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "لا يمكن للوكيل العمل هنا دون طلب الإذن. يجيب CodeWalk عن طلباته ما دامت هذه المحادثة مفتوحة.",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "لم تُرسل: قد يتصرف الوكيل دون أن يسألك. إن كانت هناك جولة جارية، فانتظر انتهاءها أو أوقفها، ثم أرسل مجددًا.",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "وكيل فرعي",

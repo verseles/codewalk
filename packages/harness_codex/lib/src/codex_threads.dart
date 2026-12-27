@@ -120,6 +120,19 @@ ExecutionState? codexExecution(Json? status) {
   return kind == null ? null : ExecutionState(kind: OpenValue.known(kind));
 }
 
+/// Whether a thread with these [settings] runs without approvals and without
+/// a sandbox; null when they do not tell.
+bool? codexFullAccess(Json? settings) {
+  final policy = settings?['approvalPolicy'];
+  if (policy == null) return null;
+  if (policy != 'never') return false;
+  final sandbox =
+      jsonObject(settings?['sandboxPolicy']) ??
+      jsonObject(settings?['sandbox']);
+  final type = sandbox?['type'];
+  return type == null ? null : type == 'dangerFullAccess';
+}
+
 /// The settings a thread runs with. Plan is a mode of Codex, not an agent.
 Selection codexSelection(Json settings) => Selection(
   modelId: jsonText(settings['model']),

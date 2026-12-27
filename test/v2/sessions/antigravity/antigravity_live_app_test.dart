@@ -21,6 +21,7 @@ import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
+import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
@@ -57,6 +58,76 @@ Future<bool> _goalAvailable(
 }
 
 void main() {
+  test('Auto-approve starts agy without permission requests (#745)', () async {
+    final harness = AgyHarness(extra: {'FAKE_AGY_VERSION': '1.6.4'});
+    addTearDown(harness.dispose);
+    final mode = AgyFixedMode(PermissionMode.allowAll);
+    final servers = serversFor(harness);
+    final directory = directoryOf(
+      servers: servers,
+      mode: mode,
+      payloads: AgyMemoryStore(),
+    );
+    addTearDown(directory.close);
+    harness.writeSession(id: 'one', cwd: harness.project);
+    final catalog = AntigravityCatalogSource(
+      antigravityProfile,
+      antigravityCredential,
+      servers: servers,
+    );
+    addTearDown(catalog.close);
+    await catalog
+        .list(
+          SessionQuery(
+            project: ProjectRef(antigravityTestHarness.host, harness.project),
+          ),
+        )
+        .result;
+    final handle =
+        await directory.open(
+              profile: antigravityProfile,
+              credential: antigravityCredential,
+              session: antigravityTestRef('one'),
+            )
+            as AntigravityLiveHandle;
+    addTearDown(handle.close);
+    await until(
+      () => handle.current.phase == SessionLivePhase.live,
+      'conversation read',
+    );
+    Future<OutboxSubmission> send(String text) => handle.outbox!.submit(
+      session: handle.session,
+      commandId: mintCommandId(),
+      draft: PromptDraft(text: text),
+      delivery: Delivery.immediate,
+    );
+    Future<bool> skips() async {
+      final status = await harness.shell.run(antigravityStatusScript, const []);
+      final run = const LineSplitter()
+          .convert(status.stdoutText)
+          .map((line) => jsonDecode(line) as Map<String, Object?>)
+          .singleWhere((run) => run['alive'] == true);
+      return run['skips'] == true;
+    }
+
+    // An existing conversation, from the first message sent here.
+    await send('slow');
+    expect(await skips(), isTrue);
+    expect(handle.accessNotice, SessionAccessNotice.none);
+
+    mode.mode = PermissionMode.ask;
+    expect(handle.accessNotice, SessionAccessNotice.nextMessage);
+    final refused = await send('hello');
+    expect(refused.entry?.state, SubmissionKind.rejected);
+    expect(refused.entry?.reason, 'permissionsUnsettled');
+
+    await handle.stop(id: mintCommandId());
+    await until(() => !handle.canStop, 'stopped');
+    await send('hello');
+    expect(await skips(), isFalse);
+    expect(handle.accessNotice, SessionAccessNotice.none);
+  });
+
   test('two watches return live when reconnects overlap', () async {
     final harness = AgyHarness();
     addTearDown(harness.dispose);
@@ -561,6 +632,14 @@ void main() {
       // question.
       mode.mode = PermissionMode.allowAll;
       await send('approval');
+      // Plan is only an instruction to agy, so there the user answers.
+      await waitInteraction(
+        (r) => r.kind.known == InteractionKind.permission,
+        'request in Plan',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(handle.current.state!.interactions, hasLength(1));
+      await handle.selectAgent(agentId: 'default', id: mintCommandId());
       await until(
         () =>
             handle.current.state!.timeline

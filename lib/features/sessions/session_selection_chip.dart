@@ -429,37 +429,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
     }
   }
 
-  Future<void> _setUnrestricted(bool value) async {
-    if (!value) {
-      await widget.live.disableUnrestricted();
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final l10n = context.v2L10n;
-        return AlertDialog(
-          title: Text(l10n.liveUnrestrictedConfirmTitle),
-          content: Text(l10n.liveUnrestrictedConfirmBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.liveUnrestrictedConfirmAction),
-            ),
-          ],
-        );
-      },
-    );
-    if (mounted && confirmed == true) await widget.live.enableUnrestricted();
-  }
-
   /// A long press on a compact row adds or removes a favorite (#516); the
   /// toast says so once the record saved it.
   Future<void> _toggleFavorite(
@@ -845,12 +814,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
         // The session's own allow-everything rule decides once the server
         // has said either way; until then, or where the harness has no
         // rules, the local default stands (ADR-059, amended for #494).
-        final rules =
-            live.unrestrictedControl ==
-                    SessionUnrestrictedControl.autoApprove &&
-                live.supportsUnrestricted
-            ? live.unrestrictedState
-            : null;
+        final rules = live.supportsUnrestricted ? live.unrestrictedState : null;
         final server = switch (rules?.phase) {
           SessionUnrestrictedPhase.on ||
           SessionUnrestrictedPhase.elsewhere ||
@@ -878,6 +842,15 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           if (_permissionFailed) l10n.livePermissionModeFailed,
           ?notice,
         ].join(' · ');
+        // What the agent does meanwhile, when the switch alone would mislead.
+        final access = switch (live.accessNotice) {
+          SessionAccessNotice.none => null,
+          SessionAccessNotice.nextMessage =>
+            l10n.livePermissionAccessNextMessage,
+          SessionAccessNotice.answeredHere =>
+            l10n.livePermissionAccessAnsweredHere,
+        };
+        final notes = [?access, ?waiting].join(' · ');
         final busy = server != null ? server.busy : live.savingPermissionMode;
         final canToggle = server != null
             ? (on ? live.canDisableUnrestricted : live.canEnableUnrestricted)
@@ -892,7 +865,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           ),
           // What went wrong is said in the error color; the requests waiting
           // keep the normal one beside it.
-          subtitle: failure.isEmpty && waiting == null
+          subtitle: failure.isEmpty && notes.isEmpty
               ? null
               : Text.rich(
                   TextSpan(
@@ -902,9 +875,9 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                           text: failure,
                           style: TextStyle(color: theme.colorScheme.error),
                         ),
-                      if (failure.isNotEmpty && waiting != null)
+                      if (failure.isNotEmpty && notes.isNotEmpty)
                         const TextSpan(text: ' · '),
-                      ?waiting == null ? null : TextSpan(text: waiting),
+                      if (notes.isNotEmpty) TextSpan(text: notes),
                     ],
                   ),
                 ),
@@ -913,31 +886,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
               ? null
               : (value) =>
                     unawaited(_setAutoApprove(value, server: server != null)),
-        );
-      }
-
-      Widget unrestricted() {
-        final rules = live.unrestrictedState;
-        final notice = switch (rules.notice) {
-          SessionUnrestrictedNotice.refused => l10n.liveUnrestrictedRefused,
-          SessionUnrestrictedNotice.unconfirmed =>
-            l10n.liveUnrestrictedUnconfirmed,
-          _ => null,
-        };
-        final canToggle = rules.inEffect
-            ? live.canDisableUnrestricted
-            : live.canEnableUnrestricted;
-        return SwitchListTile(
-          key: const ValueKey('live-unrestricted'),
-          title: Text(l10n.liveUnrestrictedTitle),
-          subtitle: Text(
-            [l10n.liveUnrestrictedWarning, ?notice].join('\n'),
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
-          value: rules.inEffect,
-          onChanged: rules.busy || !canToggle
-              ? null
-              : (value) => unawaited(_setUnrestricted(value)),
         );
       }
 
@@ -1036,10 +984,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       final footer = [
         if (live.supportsSelection && state.hasStances) agents(),
         if (live.permissionModes != null) permissions(),
-        if (live.unrestrictedControl ==
-                SessionUnrestrictedControl.separateWithoutSandbox &&
-            live.supportsUnrestricted)
-          unrestricted(),
       ];
       // The title is gone (beta.21); the panel still names its route for a
       // screen reader.
@@ -1169,7 +1113,7 @@ final class _SelectionShown extends ChangeNotifier {
       live.permissionModeState.mode,
       live.savingPermissionMode,
       live.canChangePermissionMode,
-      live.unrestrictedControl,
+      live.accessNotice,
       live.supportsUnrestricted,
       live.unrestrictedState.phase,
       live.unrestrictedState.inEffect,

@@ -1621,23 +1621,6 @@ class V2LocalizationsEn extends V2Localizations {
   String get livePermissionModeFailed => 'Could not save the permission mode.';
 
   @override
-  String get liveUnrestrictedTitle => 'Unrestricted';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'No approvals and no sandbox: commands and edits run without asking and can reach any file on the server.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => 'Turn on Unrestricted?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'From the next turn, this conversation runs every command and file change without asking, outside the sandbox, wherever it is open, until you turn it off.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Turn on';
-
-  @override
   String get liveUnrestrictedRefused => 'The session rules were not changed.';
 
   @override
@@ -1647,6 +1630,18 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'The session rules changed elsewhere. CodeWalk did not overwrite them.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Takes effect with your next message after the current turn.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'The agent cannot run without asking here. CodeWalk answers its requests while this conversation is open.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'Not sent: the agent could still act without asking you. If a turn is running, wait for it to end or stop it, then send again.';
 
   @override
   String get livePermissionChildBadge => 'Sub-agent';

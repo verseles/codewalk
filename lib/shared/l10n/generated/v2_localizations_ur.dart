@@ -1620,23 +1620,6 @@ class V2LocalizationsUr extends V2Localizations {
   String get livePermissionModeFailed => 'اجازت موڈ محفوظ نہیں ہو سکا۔';
 
   @override
-  String get liveUnrestrictedTitle => 'بلا پابندی';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'نہ منظوری، نہ سینڈ باکس: کمانڈز اور ترامیم پوچھے بغیر چلتی ہیں اور سرور کی کسی بھی فائل تک پہنچ سکتی ہیں۔';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => 'بلا پابندی موڈ آن کریں؟';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'اگلی باری سے، یہ گفتگو جہاں بھی کھلی ہو، تمام کمانڈز اور فائلوں میں تبدیلیاں پوچھے بغیر سینڈ باکس سے باہر چلیں گی، جب تک آپ یہ موڈ بند نہ کریں۔';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'آن کریں';
-
-  @override
   String get liveUnrestrictedRefused => 'سیشن کے قواعد تبدیل نہیں ہوئے۔';
 
   @override
@@ -1646,6 +1629,18 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'سیشن کے قواعد کہیں اور تبدیل ہوئے۔ CodeWalk نے انہیں اوور رائٹ نہیں کیا۔';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'موجودہ باری کے بعد آپ کے اگلے پیغام سے لاگو ہوگا۔';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'یہاں ایجنٹ پوچھے بغیر کام نہیں کر سکتا۔ جب تک یہ گفتگو کھلی ہے، CodeWalk اس کی درخواستوں کا جواب دیتا ہے۔';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'نہیں بھیجا گیا: ایجنٹ اب بھی آپ سے پوچھے بغیر کام کر سکتا ہے۔ اگر کوئی باری چل رہی ہے تو اس کے ختم ہونے کا انتظار کریں یا اسے روکیں، پھر دوبارہ بھیجیں۔';
 
   @override
   String get livePermissionChildBadge => 'ذیلی ایجنٹ';

@@ -39,21 +39,28 @@ List<CatalogEntry> codexModes(List<Json> modes) => [
 ];
 
 /// The settings [selection] asks for. A mode carries the model it runs with,
-/// so both are always said together.
-Json codexSettings(Selection selection) => {
-  'model': ?selection.modelId,
-  'effort': ?selection.modelVariant,
-  if (selection.modeId case final mode? when selection.modelId != null)
-    'collaborationMode': {
-      'mode': mode,
-      'settings': {
-        'model': selection.modelId,
-        'reasoning_effort': selection.modelVariant,
-        // Codex's own instructions for the mode.
-        'developer_instructions': null,
+/// so both are always said together, and without a model no mode is.
+Json codexSettings(Selection selection) {
+  final model = codexModelId(selection.modelId);
+  return {
+    'model': ?model,
+    'effort': ?selection.modelVariant,
+    if (selection.modeId case final mode? when model != null)
+      'collaborationMode': {
+        'mode': mode,
+        'settings': {
+          'model': model,
+          'reasoning_effort': selection.modelVariant,
+          // Codex's own instructions for the mode.
+          'developer_instructions': null,
+        },
       },
-    },
-};
+  };
+}
+
+/// [value] when it names a model; a blank one does not.
+String? codexModelId(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value : null;
 
 /// What a new conversation starts with: what the user's own Codex [config]
 /// says, else the model the account starts with.

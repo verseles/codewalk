@@ -10,6 +10,7 @@ final class CodexServer {
     this.profile,
     this.link, {
     required this.previousAccess,
+    required this.owedAccess,
     DateTime Function()? now,
   }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     sessions = CodexSessions(link: link, harness: harness, now: now);
@@ -19,7 +20,13 @@ final class CodexServer {
   final HarnessRef harness;
   final CodexLink link;
   late final CodexSessions sessions;
+
+  /// The access of each thread lifted here, from before.
   final Map<SessionRef, Json> previousAccess;
+
+  /// The threads whose switch was turned off here before they could be
+  /// restricted.
+  final Set<SessionRef> owedAccess;
 
   SessionRef ref(String id) => SessionRef(harness.host, harness.harness, id);
 
@@ -88,19 +95,18 @@ final class CodexServer {
     }
   }
 
-  /// Calls [method] on [turn]. Codex tells of a turn a moment before it can
-  /// be steered or stopped, and refuses until then; a refusal did nothing, so
-  /// it is asked again while that turn runs.
+  /// Makes [call], of [method], on [turn]. Codex tells of a turn a moment
+  /// before it can be steered or stopped, and refuses until then; a refusal
+  /// did nothing, so it is asked again while that turn runs.
   Future<Json> callOnTurn(
     SessionRef session,
     String turn,
     String method,
-    Json params, {
-    Duration? timeout,
-  }) async {
+    Future<Json> Function() call,
+  ) async {
     for (var tries = 1; ; tries++) {
       try {
-        return await link.call(method, params, timeout: timeout);
+        return await call();
       } on CodexCallException catch (error) {
         if (error.failure != CodexCallFailure.refused ||
             tries == 10 ||
@@ -117,24 +123,45 @@ final class CodexServer {
 
   Future<List<Json>>? _modes;
   int _modesOf = -1;
+  bool? _plans;
 
-  /// Its collaboration modes; empty on a Codex without them.
+  /// Whether this Codex has a Plan mode; null until [modes] was answered with
+  /// a list that tells.
+  bool? get offersPlan => _modesOf == link.generation ? _plans : null;
+
+  /// Its collaboration modes; empty on a Codex without them. A list with a row
+  /// that is no mode known here says nothing about Plan, and is read again.
   Future<List<Json>> modes() {
     if (_modes case final known? when _modesOf == link.generation) return known;
     _modesOf = link.generation;
+    _plans = null;
     late final Future<List<Json>> reading;
+    void learn(bool? plans) {
+      // A newer read, as after a reconnect, tells for itself.
+      if (!identical(_modes, reading)) return;
+      _plans = plans;
+      if (plans == null) _modes = null;
+    }
+
     return _modes = reading = link
         .call('collaborationMode/list', const {})
-        .then((answer) => jsonObjects(answer['data']).toList())
+        .then((answer) {
+          final rows = answer['data'];
+          final modes = jsonObjects(rows).where(_isMode).toList();
+          final whole = rows is List<Object?> && rows.length == modes.length;
+          learn(whole ? modes.any((mode) => mode['mode'] == 'plan') : null);
+          return modes;
+        })
         .onError<CodexCallException>((error, _) {
           // Only a Codex without them is remembered as such.
-          if (error.failure != CodexCallFailure.unsupported &&
-              identical(_modes, reading)) {
-            _modes = null;
-          }
+          learn(error.failure == CodexCallFailure.unsupported ? false : null);
           return const [];
         });
   }
+
+  static bool _isMode(Json row) =>
+      jsonText(row['name']) != null &&
+      const {'default', 'plan'}.contains(row['mode']);
 
   Future<List<Json>> _readModels() async {
     final all = <Json>[];
@@ -194,6 +221,7 @@ final class CodexServers {
   final _entries = <String, _Entry>{};
   // The last lease can close and the connection can expire during an app run.
   final _previousAccess = <(String, Uri), Map<SessionRef, Json>>{};
+  final _owedAccess = <(String, Uri), Set<SessionRef>>{};
 
   static String _key(Uri endpoint, String secret) => '$endpoint $secret';
 
@@ -209,6 +237,10 @@ final class CodexServers {
           profile,
           _connect(profile.endpoint, access),
           previousAccess: _previousAccess.putIfAbsent((
+            profile.id,
+            profile.endpoint,
+          ), () => {}),
+          owedAccess: _owedAccess.putIfAbsent((
             profile.id,
             profile.endpoint,
           ), () => {}),

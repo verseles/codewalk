@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk/platform/sessions/codex/codex_servers.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -41,9 +43,19 @@ final class FixedMode extends PermissionModePolicy {
   FixedMode(this._mode);
   PermissionMode _mode;
   set mode(PermissionMode mode) {
+    changeQuietly(mode);
+    _choices.add(null);
+  }
+
+  /// The effective policy changes without a choice of the user.
+  void changeQuietly(PermissionMode mode) {
     _mode = mode;
     notifyListeners();
   }
+
+  final _choices = StreamController<SessionRef?>.broadcast(sync: true);
+  @override
+  Stream<SessionRef?> get choices => _choices.stream;
 
   @override
   bool get loaded => true;

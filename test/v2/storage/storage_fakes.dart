@@ -8,6 +8,7 @@ final class FakeMetadataBackend implements MetadataBackend {
   final List<String> writes = [];
   final List<String> removals = [];
   String? failWrite;
+  final failWrites = <String>{};
   bool failRead = false;
 
   /// The one key whose read fails.
@@ -30,7 +31,9 @@ final class FakeMetadataBackend implements MetadataBackend {
       if (!(entered?.isCompleted ?? true)) entered!.complete();
       await release!.future;
     }
-    if (key == failWrite) throw StateError('write failure');
+    if (key == failWrite || failWrites.contains(key)) {
+      throw StateError('write failure');
+    }
     values[key] = value;
   }
 

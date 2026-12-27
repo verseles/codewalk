@@ -133,6 +133,12 @@ Future<void> eventually(FutureOr<bool> Function() test, String what) async {
 const _fake = r'''
 if [ "$1" = --version ]; then echo "${VERSION:-1.6.1}"; exit; fi
 [ "$1" = acp ] || exit 64
+case "$*" in
+  *--dangerously-skip-permissions*)
+    printf 'skip\n' >> "$HOME/started"
+    [ ! -e "$HOME/noskip" ] || exit 1 ;;
+  *) printf 'ask\n' >> "$HOME/started" ;;
+esac
 sid=s1
 reply() { printf '{"jsonrpc":"2.0","result":%s,"id":%s}\n' "$1" "$id"; }
 update() {

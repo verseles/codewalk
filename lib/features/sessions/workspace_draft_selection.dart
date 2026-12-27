@@ -256,8 +256,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   @override
   Future<bool> setPermissionMode(PermissionMode mode) => Future.value(false);
   @override
-  SessionUnrestrictedControl get unrestrictedControl =>
-      SessionUnrestrictedControl.autoApprove;
+  SessionAccessNotice get accessNotice => SessionAccessNotice.none;
   @override
   bool get supportsUnrestricted => false;
   @override

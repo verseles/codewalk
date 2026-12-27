@@ -2987,36 +2987,6 @@ abstract class V2Localizations {
   /// **'Could not save the permission mode.'**
   String get livePermissionModeFailed;
 
-  /// No description provided for @liveUnrestrictedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unrestricted'**
-  String get liveUnrestrictedTitle;
-
-  /// No description provided for @liveUnrestrictedWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'No approvals and no sandbox: commands and edits run without asking and can reach any file on the server.'**
-  String get liveUnrestrictedWarning;
-
-  /// No description provided for @liveUnrestrictedConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on Unrestricted?'**
-  String get liveUnrestrictedConfirmTitle;
-
-  /// No description provided for @liveUnrestrictedConfirmBody.
-  ///
-  /// In en, this message translates to:
-  /// **'From the next turn, this conversation runs every command and file change without asking, outside the sandbox, wherever it is open, until you turn it off.'**
-  String get liveUnrestrictedConfirmBody;
-
-  /// No description provided for @liveUnrestrictedConfirmAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get liveUnrestrictedConfirmAction;
-
   /// V2 manual permission cards
   ///
   /// In en, this message translates to:
@@ -3034,6 +3004,24 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The session rules changed elsewhere. CodeWalk did not overwrite them.'**
   String get liveUnrestrictedChangedElsewhere;
+
+  /// V2 manual permission cards
+  ///
+  /// In en, this message translates to:
+  /// **'Takes effect with your next message after the current turn.'**
+  String get livePermissionAccessNextMessage;
+
+  /// V2 manual permission cards
+  ///
+  /// In en, this message translates to:
+  /// **'The agent cannot run without asking here. CodeWalk answers its requests while this conversation is open.'**
+  String get livePermissionAccessAnsweredHere;
+
+  /// V2 manual permission cards
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the agent could still act without asking you. If a turn is running, wait for it to end or stop it, then send again.'**
+  String get composerNoticePermissionsUnsettled;
 
   /// V2 manual permission cards
   ///

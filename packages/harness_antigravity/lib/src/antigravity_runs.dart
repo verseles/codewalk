@@ -50,6 +50,7 @@ final class AntigravityRunState {
       ),
       alive = data['alive'] as bool,
       stale = data['stale'] as bool,
+      skips = data['skips'] == true,
       lastStep = data['step'] as int,
       inSize = data['inSize'] as int,
       outSize = data['outSize'] as int {
@@ -62,6 +63,9 @@ final class AntigravityRunState {
 
   /// Whether another program continued the conversation of this idle run.
   final bool stale;
+
+  /// Whether it started without permission requests.
+  final bool skips;
 
   /// When any program last added to the conversation, in seconds, or zero when
   /// that is not known.
@@ -245,6 +249,7 @@ final class AntigravityRuns {
     required String projectDir,
     String? runId,
     int historyLength = 0,
+    bool skipPermissions = false,
   }) async {
     final id = runId ?? antigravityNewId();
     _validate(sessionId, id);
@@ -254,6 +259,7 @@ final class AntigravityRuns {
       id,
       projectDir,
       '$historyLength',
+      if (skipPermissions) 'skip',
     ], timeout: const Duration(seconds: 30));
     if (result.exitCode == 4) {
       final live = (await listRuns(

@@ -1545,23 +1545,6 @@ class V2LocalizationsJa extends V2Localizations {
   String get livePermissionModeFailed => '権限モードを保存できませんでした。';
 
   @override
-  String get liveUnrestrictedTitle => '制限なし';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      '承認もサンドボックスも使いません。コマンドや編集は確認なしで実行され、サーバー上のどのファイルにもアクセスできます。';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => '「制限なし」をオンにしますか？';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      '次のターンから、この会話をどこで開いていても、オフにするまで、すべてのコマンドとファイル変更が確認なしでサンドボックスの外で実行されます。';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'オンにする';
-
-  @override
   String get liveUnrestrictedRefused => 'セッションのルールは変更されませんでした。';
 
   @override
@@ -1570,6 +1553,17 @@ class V2LocalizationsJa extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'セッションのルールが別の場所で変更されました。CodeWalk は上書きしていません。';
+
+  @override
+  String get livePermissionAccessNextMessage => '現在のターンの後、次のメッセージから有効になります。';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'ここではエージェントは確認なしで動作できません。この会話を開いている間、CodeWalk が要求に応答します。';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      '送信していません。エージェントがまだ確認なしで動作する可能性があります。ターンの実行中は、終了を待つか停止してから、もう一度送信してください。';
 
   @override
   String get livePermissionChildBadge => 'サブエージェント';

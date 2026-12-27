@@ -1646,24 +1646,6 @@ class V2LocalizationsFr extends V2Localizations {
       'Impossible d’enregistrer le mode d’autorisation.';
 
   @override
-  String get liveUnrestrictedTitle => 'Sans restriction';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'Sans approbation ni bac à sable : les commandes et les modifications sont exécutées sans demander et peuvent accéder à n’importe quel fichier du serveur.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle =>
-      'Activer le mode sans restriction ?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'À partir du prochain tour, cette conversation exécutera toutes les commandes et modifications de fichiers sans demander et hors du bac à sable, où qu’elle soit ouverte, jusqu’à ce que vous désactiviez le mode.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Activer';
-
-  @override
   String get liveUnrestrictedRefused =>
       'Les règles de la session n’ont pas été modifiées.';
 
@@ -1674,6 +1656,18 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'Les règles de la session ont été modifiées ailleurs. CodeWalk ne les a pas écrasées.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Prend effet avec votre prochain message après le tour en cours.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'Ici, l’agent ne peut pas travailler sans demander. CodeWalk répond à ses demandes tant que cette conversation est ouverte.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'Non envoyé : l’agent pourrait encore agir sans vous demander. Si un tour est en cours, attendez sa fin ou arrêtez-le, puis renvoyez.';
 
   @override
   String get livePermissionChildBadge => 'Sous-agent';

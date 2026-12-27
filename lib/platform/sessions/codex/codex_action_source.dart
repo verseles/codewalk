@@ -139,7 +139,7 @@ final class CodexActionSource
   }) async {
     final (outcome, answer) = await _run('thread/start', {
       'cwd': directory,
-      'model': ?initialSelection?.modelId,
+      'model': ?codexModelId(initialSelection?.modelId),
     });
     final created = _created(outcome, answer);
     final ref = created.session;
@@ -148,7 +148,24 @@ final class CodexActionSource
     final thread = {'threadId': ref.nativeId};
     final settings = initialSelection == null
         ? const <String, Object?>{}
-        : codexSettings(initialSelection);
+        : codexSettings(
+            Selection(
+              // A mode goes only together with the model.
+              modelId:
+                  codexModelId(initialSelection.modelId) ??
+                  codexModelId(answer['model']),
+              modelVariant: initialSelection.modelVariant,
+              modeId: initialSelection.modeId,
+            ),
+          );
+    // Codex starts a thread in its default mode, so that one needs no saying.
+    // Any other could not be asked for: the prompt stays in the draft.
+    final mode = initialSelection?.modeId;
+    if (mode != null &&
+        mode != 'default' &&
+        !settings.containsKey('collaborationMode')) {
+      return const SessionCreateResult(SessionActionOutcome.rejected);
+    }
     if (settings.isNotEmpty) {
       final (applied, _) = await _run('thread/settings/update', {
         ...thread,
@@ -159,6 +176,7 @@ final class CodexActionSource
       if (applied != SessionActionOutcome.accepted) {
         return const SessionCreateResult(SessionActionOutcome.rejected);
       }
+      _lease.server.sessions.noteSettings(ref, settings);
     }
     final name = title?.trim() ?? '';
     if (name.isNotEmpty) {

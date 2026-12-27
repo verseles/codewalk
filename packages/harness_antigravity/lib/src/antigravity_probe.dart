@@ -77,16 +77,8 @@ final class AntigravityProbe {
 
   bool get supportedSystem => os == 'linux';
 
-  bool get compatible {
-    final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version ?? '');
-    if (match == null) return false;
-    final minimum = antigravityMinimumVersion.split('.');
-    for (var i = 0; i < 3; i++) {
-      final diff = (int.tryParse(match[i + 1]!) ?? -1) - int.parse(minimum[i]);
-      if (diff != 0) return diff > 0;
-    }
-    return true;
-  }
+  bool get compatible =>
+      antigravityVersionAtLeast(version, antigravityMinimumVersion);
 
   bool get canDetach {
     final systemd = linger == true && helpers['systemd-run'] == true;
@@ -121,4 +113,16 @@ final class AntigravityProbe {
       return AntigravityLogin.failed;
     }
   }
+}
+
+/// Whether [version] is readable and no older than [minimum].
+bool antigravityVersionAtLeast(String? version, String minimum) {
+  final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version ?? '');
+  if (match == null) return false;
+  final parts = minimum.split('.');
+  for (var i = 0; i < 3; i++) {
+    final diff = (int.tryParse(match[i + 1]!) ?? -1) - int.parse(parts[i]);
+    if (diff != 0) return diff > 0;
+  }
+  return true;
 }

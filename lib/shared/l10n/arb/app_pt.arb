@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "Sem restrições",
-  "liveUnrestrictedWarning": "Sem aprovações e sem isolamento: comandos e edições são executados sem pedir permissão e podem acessar qualquer arquivo no servidor.",
-  "liveUnrestrictedConfirmTitle": "Ativar o modo Sem restrições?",
-  "liveUnrestrictedConfirmBody": "A partir do próximo turno, esta conversa executará todos os comandos e alterações de arquivos sem pedir permissão e fora do ambiente isolado, onde quer que esteja aberta, até você desativar o modo.",
-  "liveUnrestrictedConfirmAction": "Ativar",
   "liveUnrestrictedRefused": "As regras da sessão não foram alteradas.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "As regras da sessão foram alteradas em outro lugar. O CodeWalk não as sobrescreveu.",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "Vale a partir da sua próxima mensagem depois do turno atual.",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "Aqui o agente não pode trabalhar sem perguntar. O CodeWalk responde aos pedidos dele enquanto esta conversa está aberta.",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "Não enviada: o agente ainda poderia agir sem perguntar. Se houver um turno em andamento, espere ele terminar ou pare-o, e envie de novo.",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "Subagente",

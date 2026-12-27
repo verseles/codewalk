@@ -36,6 +36,11 @@ abstract class PermissionModePolicy extends ChangeNotifier {
   /// The acknowledged policy for [session]; overrides win over the global
   /// default, and unknown or unreadable values stay explicit.
   SessionPermissionModeState effectiveFor(SessionRef session);
+
+  /// Each choice the user made, once it is in force: the conversation it is
+  /// for, or null for the default of all. Any other change of the effective
+  /// policy, such as a read or a late lineage, is none.
+  Stream<SessionRef?> get choices => const Stream.empty();
 }
 
 /// The acknowledged policy plus the writes the live surface may request.
@@ -50,6 +55,15 @@ abstract class EditablePermissionModePolicy extends PermissionModePolicy {
   Future<bool> setSessionMode(SessionRef session, PermissionMode mode);
   Future<bool> clearSessionMode(SessionRef session);
   Future<void> clearPersistenceError();
+}
+
+/// Knows the conversations that were set to Ask while a harness still had a
+/// second switch, Unrestricted, that could be on beside it (up to #745).
+abstract interface class SeparateUnrestrictedPolicy {
+  bool askedBesideUnrestricted(SessionRef session);
+
+  /// Joins the two: with Unrestricted on, the conversation becomes Allow all.
+  Future<void> joinUnrestricted(SessionRef session, {required bool wasOn});
 }
 
 extension ChildPermissionModePolicy on PermissionModePolicy {

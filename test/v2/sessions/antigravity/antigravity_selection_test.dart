@@ -29,6 +29,7 @@ void main() {
   late AntigravityServers servers;
   late AntigravityTestConnection connection;
   late AntigravityLiveDirectory directory;
+  late AgyFixedMode mode;
 
   setUp(() {
     harness = AgyHarness();
@@ -42,7 +43,7 @@ void main() {
     );
     directory = directoryOf(
       servers: servers,
-      mode: AgyFixedMode(PermissionMode.ask),
+      mode: mode = AgyFixedMode(PermissionMode.ask),
       payloads: AgyMemoryStore(),
     );
     addTearDown(directory.close);
@@ -267,6 +268,106 @@ void main() {
 
     Future<bool> running() async =>
         (await runs.listRuns(ref.nativeId)).any((run) => run.alive);
+
+    test('holds the automatic answers while it may still be Plan', () async {
+      handle = await live();
+      ref = handle.session;
+      await handle.outbox!.submit(
+        session: ref,
+        commandId: mintCommandId(),
+        draft: PromptDraft(text: 'approval'),
+        delivery: Delivery.steer,
+      );
+      await until(
+        () => handle.current.state!.interactions.isNotEmpty,
+        'request',
+      );
+      runs = AntigravityRuns(shell: harness.shell);
+      shell.loses = isExchange;
+      File('${harness.fakeState}/hold').writeAsStringSync('plan');
+      final picking = handle.selectAgent(agentId: 'plan', id: mintCommandId());
+      await until(
+        () => File('${harness.fakeState}/holding').existsSync(),
+        'held reply',
+      );
+      final run = (await runs.listRuns(ref.nativeId)).single;
+      await (await runs.open(
+        sessionId: ref.nativeId,
+        runId: run.runId,
+      )).yieldExchange();
+      await picking;
+      shell.loses = null;
+      await handle.refreshSelection();
+      expect(handle.selectionState.phase, SessionSelectionPhase.unconfirmed);
+      mode.mode = PermissionMode.allowAll;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(handle.current.state!.interactions, hasLength(1));
+      // CodeWalk does not answer now, so it does not say so.
+      expect(handle.accessNotice.name, isNot('answeredHere'));
+      answer();
+      await until(() => shown(handle).$3 == 'plan', 'Plan');
+      expect(handle.current.state!.interactions, hasLength(1));
+    });
+
+    test('of another client may be Plan, whatever was picked here', () async {
+      handle = await live();
+      ref = handle.session;
+      await handle.selectAgent(agentId: 'accept-edits', id: mintCommandId());
+      expect(shown(handle).$3, 'accept-edits');
+      await handle.outbox!.submit(
+        session: ref,
+        commandId: mintCommandId(),
+        draft: PromptDraft(text: 'approval'),
+        delivery: Delivery.steer,
+      );
+      await until(
+        () => handle.current.state!.interactions.isNotEmpty,
+        'request',
+      );
+      runs = AntigravityRuns(shell: harness.shell);
+      final live0 = (await runs.listRuns(ref.nativeId)).single;
+      final run = await runs.open(sessionId: ref.nativeId, runId: live0.runId);
+      // Mine is not answered yet when theirs comes, so one read brings the
+      // answer to mine together with the open request of theirs.
+      File('${harness.fakeState}/hold').writeAsStringSync('default');
+      final picking = handle.selectAgent(
+        agentId: 'default',
+        id: mintCommandId(),
+      );
+      await until(
+        () => File('${harness.fakeState}/holding').existsSync(),
+        'held reply of mine',
+      );
+      await run.yieldExchange();
+      await picking;
+      File('${harness.fakeState}/holding').deleteSync();
+      final theirs = AcpRequest('theirs', AcpMethod.setConfigOption, {
+        'sessionId': ref.nativeId,
+        'configId': 'mode',
+        'value': 'plan',
+      });
+      File('${harness.fakeState}/hold').writeAsStringSync('plan');
+      // The run takes no second change before mine is answered.
+      var outcome = AntigravitySendOutcome.unanswered;
+      for (var i = 0; i < 200; i++) {
+        outcome = await run.sendLine(theirs.encode());
+        if (outcome != AntigravitySendOutcome.unanswered) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(outcome, AntigravitySendOutcome.written);
+      await until(
+        () => File('${harness.fakeState}/holding').existsSync(),
+        'held reply',
+      );
+      await until(
+        () => handle.selectionState.phase == SessionSelectionPhase.unconfirmed,
+        'seen here',
+      );
+      mode.mode = PermissionMode.allowAll;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(handle.current.state!.interactions, hasLength(1));
+      answer();
+    });
 
     test('stays unconfirmed until the late reply', () async {
       await unanswered();

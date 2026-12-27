@@ -261,6 +261,7 @@ final class AntigravityOutbox implements PromptOutbox {
                   reason == 'ownershipUnavailable' ||
                   reason == 'selectionUnanswered' ||
                   reason == 'relaunchFailed' ||
+                  reason == 'permissionsUnsettled' ||
                   reason == 'runDead' ||
                   reason == 'runNotReady' ||
                   reason == 'notAttached' ||

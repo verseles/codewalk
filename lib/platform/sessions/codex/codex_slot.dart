@@ -45,6 +45,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
       blobs: blobs,
       now: now,
       onSettled: _checkIdle,
+      access: _unrestricted,
       encode: (session, draft) => attachments.encode(
         draft,
         acceptsImages:
@@ -58,7 +59,11 @@ final class CodexSlot implements CodexUnrestrictedHost {
       ..add(server.sessions.changed.listen(_changed))
       ..add(server.link.changes.listen((_) => _linkChanged()))
       ..add(server.sessions.listChanges.listen(_listChanged));
-    permissionModes?.addListener(considerAutoApproval);
+    permissionModes?.addListener(_policyChanged);
+    if (permissionModes?.choices.listen(_unrestricted.chosen)
+        case final choices?) {
+      _subscriptions.add(choices);
+    }
     if (server.link.phase == CodexLinkPhase.live) {
       unawaited(_unrestricted.readRequirements());
     }
@@ -72,6 +77,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
 
   /// How many wait for the connection to open a conversation or the feed.
   int opening = 0;
+  @override
   final PermissionModePolicy? permissionModes;
   @override
   CodexServer get server => _lease.server;
@@ -94,6 +100,9 @@ final class CodexSlot implements CodexUnrestrictedHost {
   final _stops = <SessionRef, (SessionStopState, String)>{};
   final _replies = <InteractionId, (SessionRef, SessionPermissionReplyState)>{};
   final _selections = <SessionRef, SessionSelectionState>{};
+
+  /// The conversations whose last pick changes the mode.
+  final _modePicks = <SessionRef>{};
   final _goals = <SessionRef>{};
 
   /// What the user or the policy answered here, by what was asked: asked
@@ -174,7 +183,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
   bool isLive(SessionRef ref) => _phase(ref).$1 == SessionLivePhase.live;
 
   void _changed(SessionRef ref) {
-    _unrestricted.settleRead(ref);
+    unawaited(_unrestricted.adopt(ref));
     final running = sessions.runningTurn(ref);
     if (_stops[ref] case (_, final turn) when turn != running) {
       _stops.remove(ref);
@@ -192,6 +201,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
     };
     _replies.removeWhere((id, reply) => reply.$1 == ref && !open.contains(id));
     publish(ref);
+    _unrestricted.reconsider(ref);
     _autoApprove(ref);
   }
 
@@ -288,10 +298,15 @@ final class CodexSlot implements CodexUnrestrictedHost {
     final receipt = await codexReceipt(
       id,
       SessionOwner(ref),
-      () => server.callOnTurn(ref, turn, 'turn/interrupt', {
-        'threadId': ref.nativeId,
-        'turnId': turn,
-      }),
+      () => server.callOnTurn(
+        ref,
+        turn,
+        'turn/interrupt',
+        () => server.link.call('turn/interrupt', {
+          'threadId': ref.nativeId,
+          'turnId': turn,
+        }),
+      ),
     );
     if (isClosed || sessions.runningTurn(ref) != turn) return;
     set(switch (receipt.state.known) {
@@ -302,11 +317,17 @@ final class CodexSlot implements CodexUnrestrictedHost {
   }
 
   /// Sets or, with a null [change], clears the goal; null when it was done.
+  /// Throws [CodexUnsettled] for one that would act and may not.
   Future<CodexCallFailure?> _setGoal(SessionRef ref, Json? change) async {
     final thread = {'threadId': ref.nativeId};
     try {
       final answer = change == null
           ? await server.link.call('thread/goal/clear', thread)
+          : change['status'] == 'active'
+          ? await _unrestricted.act(ref, 'thread/goal/set', {
+              ...thread,
+              ...change,
+            })
           : await server.link.call('thread/goal/set', {...thread, ...change});
       sessions.apply(
         ref,
@@ -390,7 +411,12 @@ final class CodexSlot implements CodexUnrestrictedHost {
       if (choice == null) continue;
       final owner = _owner(ref, request);
       final open = sessions.interaction(owner, request.id);
-      if (open == null || _answered.contains(open.subject)) continue;
+      if (open == null ||
+          _answered.contains(open.subject) ||
+          !_unrestricted.answers(ref) ||
+          !_unrestricted.answers(owner)) {
+        continue;
+      }
       final parent = state?.info?.lineage.parent;
       final mode = owner != ref
           ? policy.effectiveForChild(child: owner, parent: ref)
@@ -405,6 +431,24 @@ final class CodexSlot implements CodexUnrestrictedHost {
         CommandId('auto_${request.id.value}'),
       );
     }
+  }
+
+  /// Null while the policy is not read, when nothing is changed for it.
+  @override
+  bool? wantsUnrestricted(SessionRef ref) {
+    final policy = permissionModes;
+    if (policy == null || !policy.loaded) return null;
+    final parent = sessions.store.peek(ref)?.info?.lineage.parent;
+    return (parent == null
+            ? policy.effectiveFor(ref)
+            : policy.effectiveForChild(child: ref, parent: parent))
+        .answering;
+  }
+
+  void _policyChanged() {
+    if (isClosed) return;
+    _unrestricted.policyChanged();
+    considerAutoApproval();
   }
 
   void considerAutoApproval() {
@@ -430,6 +474,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
     for (final ref in {for (final handle in handles) handle.session}) {
       publish(ref);
     }
+    considerAutoApproval();
   }
 
   SessionSelectionState selectionState(SessionRef ref) {
@@ -456,6 +501,15 @@ final class CodexSlot implements CodexUnrestrictedHost {
   bool canChangeSelection(SessionRef ref) =>
       isLive(ref) && _selections[ref]?.phase != SessionSelectionPhase.pending;
 
+  @override
+  bool modePending(SessionRef ref) =>
+      _modePicks.contains(ref) &&
+      switch (_selections[ref]?.phase) {
+        SessionSelectionPhase.pending ||
+        SessionSelectionPhase.unconfirmed => true,
+        _ => false,
+      };
+
   /// Changes what the next turns run with. The server reports the settings to
   /// every client, which is what the screen shows.
   Future<void> changeSettings(
@@ -464,13 +518,34 @@ final class CodexSlot implements CodexUnrestrictedHost {
     CommandId id,
   ) async {
     if (!canChangeSelection(ref)) return;
-    final settings = codexSettings(
-      change(sessions.store.peek(ref)?.selection ?? const Selection()),
-    );
+    final now = sessions.store.peek(ref)?.selection ?? const Selection();
+    final next = change(now);
+    final settings = codexSettings(next);
+    // Codex takes a mode only together with a model, which nothing tells yet.
+    if (next.modeId != now.modeId &&
+        !settings.containsKey('collaborationMode')) {
+      _selections[ref] = const SessionSelectionState(
+        notice: SessionSelectionNotice.refused,
+      );
+      publish(ref);
+      return;
+    }
+    next.modeId == now.modeId ? _modePicks.remove(ref) : _modePicks.add(ref);
     _selections[ref] = const SessionSelectionState(
       phase: SessionSelectionPhase.pending,
     );
     publish(ref);
+    // Before the mode, not at the next message: a queued one or a goal may
+    // start a turn by itself.
+    if (next.modeId == 'plan' && !await _unrestricted.restrict(ref)) {
+      if (isClosed) return;
+      _selections[ref] = const SessionSelectionState(
+        notice: SessionSelectionNotice.refused,
+      );
+      publish(ref);
+      return;
+    }
+    if (isClosed) return;
     final receipt = await codexReceipt(
       id,
       SessionOwner(ref),
@@ -482,6 +557,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
     if (isClosed) return;
     switch (receipt.state.known) {
       case ReceiptState.accepted:
+        sessions.noteSettings(ref, settings);
         _selections.remove(ref);
       case ReceiptState.rejected:
         _selections[ref] = SessionSelectionState(
@@ -494,10 +570,18 @@ final class CodexSlot implements CodexUnrestrictedHost {
           phase: SessionSelectionPhase.unconfirmed,
           receipt: receipt,
         );
+        // Where no read tells the mode, it counts as Plan if either one is:
+        // that asks, and a new pick settles it.
+        if (now.modeId == 'plan' || next.modeId == 'plan') {
+          sessions.noteSettings(ref, {
+            'collaborationMode': const {'mode': 'plan'},
+          });
+        }
         await sessions.refresh(ref);
         if (isLive(ref)) _selections.remove(ref);
     }
     publish(ref);
+    _autoApprove(ref);
   }
 
   Future<void> refreshSelection(SessionRef ref) async {
@@ -523,7 +607,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
   Future<void> close() async {
     if (isClosed) return;
     isClosed = true;
-    permissionModes?.removeListener(considerAutoApproval);
+    permissionModes?.removeListener(_policyChanged);
     unawaited(terminals.close());
     for (final subscription in _subscriptions) {
       await subscription.cancel();
@@ -634,7 +718,7 @@ final class _GoalPort implements SessionGoalPort {
     }
     _slot._goals.add(_ref);
     try {
-      final failure = await _slot._setGoal(_ref, switch (action) {
+      Future<CodexCallFailure?> set() => _slot._setGoal(_ref, switch (action) {
         SessionGoalAction.start => {
           'objective': objective.trim(),
           'status': 'active',
@@ -643,6 +727,15 @@ final class _GoalPort implements SessionGoalPort {
         SessionGoalAction.resume => {'status': 'active'},
         SessionGoalAction.clear => null,
       });
+      final failure = await switch (action) {
+        // Either one may start a turn.
+        SessionGoalAction.start || SessionGoalAction.resume =>
+          _slot.unrestricted.following(_ref, () async {
+            await _slot.unrestricted.settle(_ref);
+            return set();
+          }),
+        _ => set(),
+      };
       if (failure != null) {
         return switch (failure) {
           CodexCallFailure.refused ||
@@ -659,6 +752,8 @@ final class _GoalPort implements SessionGoalPort {
         await _slot.stop(_ref, CommandId('goal_$turn'));
       }
       return SessionGoalOutcome.done;
+    } on CodexUnsettled {
+      return SessionGoalOutcome.unavailable;
     } finally {
       _slot._goals.remove(_ref);
     }

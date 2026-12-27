@@ -805,6 +805,8 @@ class _SessionComposerState extends State<SessionComposer> {
     ComposerNotice.notSaved => l10n.composerNoticeNotSaved,
     ComposerNotice.full => l10n.composerNoticeFull,
     ComposerNotice.unreadable => l10n.composerNoticeUnreadable,
+    ComposerNotice.permissionsUnsettled =>
+      l10n.composerNoticePermissionsUnsettled,
     ComposerNotice.unavailable => l10n.composerNoticeUnavailable,
     ComposerNotice.conflict => l10n.composerNoticeConflict,
     ComposerNotice.identityOccupied => l10n.composerNoticeIdentity,

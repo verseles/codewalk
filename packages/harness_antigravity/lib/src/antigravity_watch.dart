@@ -24,6 +24,9 @@ final class AntigravityWatch {
       launching = false,
       resumed = false;
 
+  /// Whether [run] started without permission requests.
+  bool skips = false;
+
   /// Stops and interrupts that were asked for and have not started yet.
   int urgent = 0;
   DateTime? heldStampedAt;

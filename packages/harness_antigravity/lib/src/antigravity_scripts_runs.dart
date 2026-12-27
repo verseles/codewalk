@@ -365,8 +365,13 @@ const _callerUmask = r'''
 mask=$(umask)
 ''';
 
-/// Arguments: absolute agy path, session, fresh run, absolute project path.
-/// Exit 4 for a live or duplicate run, 8 for an external session.
+/// What [antigravityLaunchScript] exits with when `agy` started and ended.
+const antigravityEndedAtOnce = 13;
+
+/// Arguments: absolute agy path, session, fresh run, absolute project path,
+/// and optionally the length of the history and `skip` to start agy without
+/// permission requests. Exit 4 for a live or duplicate run, 8 for an external
+/// session, [antigravityEndedAtOnce] when `agy` started and ended.
 ///
 /// The agent works in the user's project, so it runs with the umask this was
 /// called with; what CodeWalk keeps stays private. A systemd unit has another
@@ -377,8 +382,9 @@ const antigravityLaunchScript =
     antigravityShLiveness +
     antigravityShDetach +
     r'''
-[ "$#" = 4 ] || [ "$#" = 5 ] || exit 64
+[ "$#" -ge 4 ] && [ "$#" -le 6 ] || exit 64
 case "${5:-0}" in *[!0-9]*) exit 64 ;; esac
+case "${6:-}" in ''|skip) ;; *) exit 64 ;; esac
 [ "$(uname -s)" = Linux ] || exit 64
 case "$1" in /*) [ -x "$1" ] || exit 127 ;; *) exit 64 ;; esac
 case "$4" in /*) [ -d "$4" ] || exit 64 ;; *) exit 64 ;; esac
@@ -423,6 +429,7 @@ start=$(ticks "$$")
   printf 'pid=%s\nboot=%s\nticks=%s\n' "$$" "$boot" "$start"
   printf 'session=%s\nrun=%s\nversion=%s\n' "$session" "$run" "$6"
   printf 'started=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  printf 'access=%s\n' "${11}"
 } > "$rd/meta.tmp"
 mv "$rd/meta.tmp" "$rd/meta"
 minutes=$7
@@ -451,11 +458,14 @@ unlock
 trap - EXIT
 printf '0\n' > "$5/status"
 case "${10}" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "${10}" ;; esac
-exec "$1" acp <&3 >>"$rd/out.jsonl" 2>>"$rd/err.log"
+if [ "${11}" = skip ]; then set -- "$1" --dangerously-skip-permissions; else set -- "$1"; fi
+agy=$1
+shift
+exec "$agy" acp "$@" <&3 >>"$rd/out.jsonl" 2>>"$rd/err.log"
 AGY_RUN
 )
 detach sh -c "$runner" sh "$1" "$2" "$3" "$4" "$result" "$version" \
-  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}" "$mask" ||
+  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}" "$mask" "${6:-}" ||
   { rm -rf "$result"; exit 1; }
 i=0
 while [ ! -s "$result/status" ]; do
@@ -467,7 +477,7 @@ code=$(cat "$result/status")
 if [ "$code" = 0 ]; then
   # The child published its pid just before exec. Catch immediate failures.
   sleep 0.05
-  if alive; then cat "$result/info"; else code=1; fi
+  if alive; then cat "$result/info"; else code=13; fi
 fi
 rm -rf "$result"
 exit "$code"
@@ -501,6 +511,8 @@ report() {
   out_size=$(size "$rd/out.jsonl")
   live=false
   stale=false
+  skips=false
+  if [ "$(meta access)" = skip ]; then skips=true; fi
   step=0
   if alive; then
     live=true
@@ -514,8 +526,8 @@ report() {
   input_time=$(stat -c %Y "$rd/in.jsonl" 2>/dev/null || printf 0)
   output_time=$(stat -c %Y "$rd/out.jsonl" 2>/dev/null || printf 0)
   [ "$input_time" -le "$output_time" ] || output_time=$input_time
-  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"stale":%s,"step":%s,"inSize":%s,"outSize":%s,"activity":%s}\n' \
-    "$session" "$run" "$pid" "$started" "$live" "$stale" "$step" "$in_size" "$out_size" "$output_time"
+  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"stale":%s,"skips":%s,"step":%s,"inSize":%s,"outSize":%s,"activity":%s}\n' \
+    "$session" "$run" "$pid" "$started" "$live" "$stale" "$skips" "$step" "$in_size" "$out_size" "$output_time"
 }
 ''';
 

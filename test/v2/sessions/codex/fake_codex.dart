@@ -27,7 +27,7 @@ enum FakeFailure {
 }
 
 /// An in-memory Codex app-server for the 0.173.0 scenarios.
-final class FakeCodex implements CodexUnderTest {
+final class FakeCodex with _FakeModeOptions implements CodexUnderTest {
   FakeCodex({this.version = '0.173.0', this.signedIn = false}) {
     _seedFakeFs(this);
   }
@@ -50,6 +50,13 @@ final class FakeCodex implements CodexUnderTest {
   Json? configRequirements;
   final configsByDirectory = <String, Json>{};
   bool loseNextSettingsAnswer = false;
+
+  /// Starts by itself, when a turn ends, the next queued message or the next
+  /// turn of an active goal.
+  bool goesOn = false;
+
+  /// The approval policy and the mode each turn began with.
+  final turnAccess = <(Object, String)>[];
 
   /// Delays thread/search answers while an earlier list fails.
   bool delayThreadSearch = false;
@@ -374,7 +381,7 @@ final class FakeCodex implements CodexUnderTest {
     'serviceTier': null,
     'effort': t.effort,
     'summary': null,
-    'collaborationMode': _collab(t),
+    if (!noModes) 'collaborationMode': _collab(t),
   };
 
   Map<String, Object?> _turnStarted(_FakeTurn turn) => {
@@ -538,7 +545,7 @@ final class FakeCodex implements CodexUnderTest {
         _FakeThread(
             id: _nextId('t'),
             cwd: p['cwd'] as String? ?? project,
-            model: p['model'] as String? ?? 'gpt-6-luna',
+            model: startsWithModel ?? p['model'] as String? ?? 'gpt-6-luna',
             approvalPolicy: p['approvalPolicy'] ?? 'on-request',
             createdSec: _secs(),
           )
@@ -656,7 +663,7 @@ final class FakeCodex implements CodexUnderTest {
     final data = ordered.take(limit).toList();
     final result = _settingsResult(t);
     result['thread'] = _threadJson(t);
-    result['collaborationMode'] = _collab(t);
+    if (!noModes) result['collaborationMode'] = _collab(t);
     result['initialTurnsPage'] = spec == null
         ? null
         : {
@@ -858,6 +865,7 @@ final class FakeCodex implements CodexUnderTest {
       return;
     }
     _reply(conn, id, const {});
+    if (quietSettings) return;
     _notify('thread/settings/updated', {
       'threadId': t.id,
       'threadSettings': _threadSettings(t),
@@ -964,6 +972,7 @@ final class FakeCodex implements CodexUnderTest {
   }) {
     final turn = _FakeTurn(id: _nextId('turn'), startedSec: _secs())
       ..refusals = refuseInterrupt ? 1 : 0;
+    turnAccess.add((t.approvalPolicy, t.mode));
     t.turns.add(turn);
     t.activeTurn = turn;
     t.rolledOut = true;
@@ -1421,6 +1430,13 @@ final class FakeCodex implements CodexUnderTest {
       thread: t,
       subscribedOnly: true,
     );
+    if (goesOn) _goOn(t);
+  }
+
+  /// Ends the running turn of [threadId] as if it had done its work.
+  void finishTurn(String threadId) {
+    final t = _threads[threadId]!;
+    _finishTurn(t, t.activeTurn!, 'completed');
   }
 
   void _turnSteer(_FakeConn conn, Object? id, Map<String, Object?> p) {

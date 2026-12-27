@@ -64,9 +64,15 @@ final class CodexSessions {
   final _dirty = <SessionRef>{};
   final _activity = <String, ExecutionKind>{};
 
-  /// The last settings told of each thread on this connection: a new thread
-  /// nobody wrote in can be read, but not what it is set to.
+  /// The last known settings of each thread, its mode among them, by what came
+  /// last: a read, what the server told, or a change it accepted from here. A
+  /// thread nobody wrote in can be read, but not what it is set to, so for it
+  /// this outlives the connection.
   final _settings = <String, Json>{};
+
+  /// The last turn seen to start in each thread, and whether it did at full
+  /// access: a change of the settings reaches only the next one.
+  final _started = <String, (String, bool?)>{};
 
   /// The last usage told of each thread. Codex tells it again only with the
   /// whole history, so a thread opened again shows this one, while the turn
@@ -93,6 +99,60 @@ final class CodexSessions {
 
   Json? accessSettings(SessionRef ref) => _watches[ref]?.accessSettings;
 
+  /// What an accepted [change] of the access left, until the server tells it.
+  void noteAccess(SessionRef ref, Json change) {
+    final watch = _watches[ref];
+    if (watch == null) return;
+    final profile = change['permissions'];
+    watch.accessSettings = {
+      ...{...?watch.accessSettings}..remove('sandbox'),
+      'approvalPolicy': change['approvalPolicy'],
+      'sandboxPolicy': change['sandboxPolicy'],
+      'activePermissionProfile': profile == null ? null : {'id': profile},
+    };
+    _settings[ref.nativeId] = {
+      ...{...?_settings[ref.nativeId]}..remove('sandbox'),
+      ...?watch.accessSettings,
+    };
+  }
+
+  /// The mode [ref] is in, as far as anything told it.
+  String? mode(SessionRef ref) =>
+      codexSelection(_settings[ref.nativeId] ?? const {}).modeId;
+
+  /// What an accepted change of the model, effort or mode left. It counts from
+  /// here on: the notification may come later, or never.
+  void noteSettings(SessionRef ref, Json change) {
+    final known = _settings[ref.nativeId] = {
+      ...?_settings[ref.nativeId],
+      ...change,
+    };
+    final watch = _watches[ref];
+    if (watch == null) return;
+    watch.events.model = jsonText(known['model']) ?? watch.events.model;
+    apply(
+      ref,
+      (meta) => SelectionChanged(meta: meta, selection: codexSelection(known)),
+    );
+  }
+
+  /// A change of the access has no known outcome.
+  void forgetAccess(SessionRef ref) {
+    if (_settings[ref.nativeId] case final known?) {
+      _settings[ref.nativeId] = _withoutAccess(known);
+    }
+  }
+
+  static Json _withoutAccess(Json settings) =>
+      {...settings}..removeWhere((key, _) => _accessKeys.contains(key));
+
+  static const _accessKeys = {
+    'approvalPolicy',
+    'sandboxPolicy',
+    'sandbox',
+    'activePermissionProfile',
+  };
+
   /// An unwritten thread may be readable only through thread/read, which
   /// doesn't return the settings that came with thread/start.
   void rememberStartedSettings(SessionRef ref, Json answer) {
@@ -105,6 +165,9 @@ final class CodexSessions {
         'approvalPolicy': answer['approvalPolicy'],
         'sandbox': answer['sandbox'] ?? answer['sandboxPolicy'],
         'activePermissionProfile': answer['activePermissionProfile'],
+        // Not in the answer: Codex starts every new thread in its Default.
+        'collaborationMode':
+            answer['collaborationMode'] ?? const {'mode': 'default'},
       },
     );
   }
@@ -113,6 +176,19 @@ final class CodexSessions {
   String? runningTurn(SessionRef ref) => phase(ref) == CodexWatchPhase.live
       ? _watches[ref]?.events.runningTurn
       : null;
+
+  /// Whether [turn] began at full access; null when nobody here saw it start.
+  bool? startedFull(SessionRef ref, String turn) =>
+      switch (_started[ref.nativeId]) {
+        (final id, final full) when id == turn => full,
+        _ => null,
+      };
+
+  void _noteStart(SessionRef ref, _Watch watch, Json params) {
+    final turn = jsonText(jsonObject(params['turn'])?['id']);
+    if (turn == null || _started[ref.nativeId]?.$1 == turn) return;
+    _started[ref.nativeId] = (turn, codexFullAccess(watch.accessSettings));
+  }
 
   bool compacting(SessionRef ref) =>
       phase(ref) == CodexWatchPhase.live &&
@@ -276,7 +352,8 @@ final class CodexSessions {
     if (_closed) return;
     if (link.phase == CodexLinkPhase.live) {
       _activity.clear();
-      _settings.clear();
+      // Not the access: a change of it may have been cut off.
+      _settings.updateAll((_, known) => _withoutAccess(known));
       final order = [
         ?_first,
         ..._watches.keys.where((ref) => ref != _first),
@@ -297,6 +374,7 @@ final class CodexSessions {
       if (watch.phase != CodexWatchPhase.offline) {
         watch.phase = CodexWatchPhase.offline;
         watch.read = 0;
+        watch.accessSettings = null;
         store.disconnected(ref);
       }
       _mark(ref);
@@ -417,6 +495,10 @@ final class CodexSessions {
     final page = jsonObject(result['initialTurnsPage']);
     final turns = jsonObjects(page?['data']).toList();
     final next = jsonText(page?['nextCursor']);
+    _settings[ref.nativeId] = {
+      for (final MapEntry(:key, :value) in result.entries)
+        if (key != 'thread' && key != 'initialTurnsPage') key: value,
+    };
     watch.events = CodexEvents(session: ref, version: version, media: media)
       ..model = jsonText(result['model'])
       ..adopt(
@@ -633,7 +715,17 @@ final class CodexSessions {
     if (watch == null) return;
     final buffer = watch.buffer;
     if (buffer != null) {
-      if (message.method == 'thread/reverted') watch.replace = true;
+      switch (message.method) {
+        case 'thread/reverted':
+          watch.replace = true;
+        // The answer on its way may already count these two.
+        case 'thread/settings/updated':
+          watch.accessSettings =
+              jsonObject(message.params['threadSettings']) ??
+              watch.accessSettings;
+        case 'turn/started' when watch.accessSettings != null:
+          _noteStart(ref, watch, message.params);
+      }
       buffer.add(message);
       return;
     }
@@ -673,8 +765,12 @@ final class CodexSessions {
     switch (message.method) {
       case 'thread/settings/updated':
         if (jsonObject(params['threadSettings']) case final settings?) {
+          // Again, for one that came while the thread was read.
+          _settings[ref.nativeId] = settings;
           watch.accessSettings = settings;
         }
+      case 'turn/started':
+        _noteStart(ref, watch, params);
       case 'serverRequest/resolved':
         final id = InteractionId('${link.generation}|${params['requestId']}');
         if (watch.requests.remove(id) == null) return;

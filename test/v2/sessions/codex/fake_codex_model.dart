@@ -1,5 +1,19 @@
 part of 'fake_codex.dart';
 
+base mixin _FakeModeOptions {
+  /// Has no collaboration modes at all, and tells none.
+  bool noModes = false;
+
+  /// Answers a change of the settings without telling it to anybody.
+  bool quietSettings = false;
+
+  /// What `collaborationMode/list` answers as its data, whatever it is.
+  (Object?,)? modeRows;
+
+  /// The model a new thread says it has, whatever was asked for.
+  String? startsWithModel;
+}
+
 extension _FakeQueueGoals on FakeCodex {
   // --- queue ---------------------------------------------------------------
 
@@ -44,6 +58,27 @@ extension _FakeQueueGoals on FakeCodex {
     final deleted = t.queue.length != before;
     _reply(conn, id, {'deleted': deleted});
     if (deleted) _notify('thread/queue/changed', {'threadId': t.id});
+  }
+
+  void _goOn(_FakeThread t) {
+    if (t.queue.isEmpty) {
+      if (t.goal case {
+        'status': 'active',
+        'objective': final String objective,
+      }) {
+        final turn = _newTurn(t, objective, refuseInterrupt: false);
+        _announceTurn(t, turn);
+        _runScript(t, turn, objective);
+      }
+      return;
+    }
+    final next = t.queue.removeAt(0);
+    _notify('thread/queue/changed', {'threadId': t.id});
+    final content = _content(next['input']);
+    final turn = _newTurn(t, '', refuseInterrupt: false);
+    _storeUserItem(t, turn, next['clientUserMessageId'] as String?, content);
+    _announceTurn(t, turn);
+    _runScript(t, turn, _inputText(content));
   }
 
   // --- goals and side questions --------------------------------------------

@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "Без ограничений",
-  "liveUnrestrictedWarning": "Без подтверждений и песочницы: команды и изменения выполняются без запроса и могут затрагивать любые файлы на сервере.",
-  "liveUnrestrictedConfirmTitle": "Включить режим без ограничений?",
-  "liveUnrestrictedConfirmBody": "Начиная со следующего хода все команды и изменения файлов в этом диалоге будут выполняться без запроса и вне песочницы, где бы он ни был открыт, пока вы не выключите этот режим.",
-  "liveUnrestrictedConfirmAction": "Включить",
   "liveUnrestrictedRefused": "Правила сеанса не изменены.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "Правила сеанса изменены в другом месте. CodeWalk не перезаписал их.",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "Вступит в силу со следующего вашего сообщения после текущего хода.",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "Здесь агент не может работать без запросов. CodeWalk отвечает на них, пока этот диалог открыт.",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "Не отправлено: агент всё ещё может действовать без запроса. Если идёт ход, дождитесь его конца или остановите его, затем отправьте снова.",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "Субагент",

@@ -1,6 +1,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
+
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -86,6 +88,120 @@ void main() {
     expect(store.effectiveFor(ref('ses_two')).answering, isTrue);
     expect(await store.clearSessionMode(ref('ses_one')), isTrue);
     expect(store.effectiveFor(ref('ses_one')).answering, isTrue);
+  });
+
+  test('an Ask from before the single switch is joined once (#745)', () async {
+    final backend = FakeMetadataBackend()
+      ..values[PermissionModeStore.overridesKey] = jsonEncode({
+        ref('on').storageKey: 'ask',
+        ref('off').storageKey: 'ask',
+        ref('all').storageKey: 'allowAll',
+      });
+    var store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(store.askedBesideUnrestricted(ref('all')), isFalse);
+    await store.setSessionMode(ref('new'), PermissionMode.ask);
+    expect(store.askedBesideUnrestricted(ref('new')), isFalse);
+    await store.joinUnrestricted(ref('on'), wasOn: true);
+    expect(store.effectiveFor(ref('on')).mode, PermissionMode.allowAll);
+
+    store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(store.askedBesideUnrestricted(ref('new')), isFalse);
+    expect(store.askedBesideUnrestricted(ref('on')), isFalse);
+    expect(store.askedBesideUnrestricted(ref('off')), isTrue);
+    await store.joinUnrestricted(ref('off'), wasOn: false);
+    expect(store.effectiveFor(ref('off')).mode, PermissionMode.ask);
+    await store.joinUnrestricted(ref('off'), wasOn: true);
+    expect(store.effectiveFor(ref('off')).mode, PermissionMode.ask);
+  });
+
+  test('a first start writes nothing, and a new Ask is not joined', () async {
+    final backend = FakeMetadataBackend();
+    var store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(backend.values, isEmpty);
+    await store.setSessionMode(ref('new'), PermissionMode.ask);
+    store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(store.askedBesideUnrestricted(ref('new')), isFalse);
+  });
+
+  test('an unread or corrupt list of earlier Asks is kept (#745)', () async {
+    const key = PermissionModeStore.separateKey;
+    final saved = jsonEncode({ref('one').storageKey: 'ask'});
+    var backend = FakeMetadataBackend()
+      ..values[PermissionModeStore.overridesKey] = saved
+      ..values[key] = '{broken';
+    var store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(store.askedBesideUnrestricted(ref('one')), isFalse);
+    expect(await store.setSessionMode(ref('two'), PermissionMode.ask), isTrue);
+    expect(backend.values[key], '{broken');
+
+    // One that could not be read is read again before it is written.
+    backend = FakeMetadataBackend()
+      ..values[PermissionModeStore.overridesKey] = saved
+      ..values[key] = jsonEncode([ref('one').storageKey])
+      ..failReadOf = key;
+    store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    expect(store.askedBesideUnrestricted(ref('one')), isFalse);
+    expect(await store.setSessionMode(ref('two'), PermissionMode.ask), isFalse);
+    backend.failReadOf = null;
+    expect(await store.setSessionMode(ref('two'), PermissionMode.ask), isTrue);
+    expect(jsonDecode(backend.values[key]! as String), [ref('one').storageKey]);
+  });
+
+  for (final again in [true, false]) {
+    test('an earlier Ask ${again ? 'chosen again' : 'cleared'} is no longer '
+        'joined (#745)', () async {
+      final backend = FakeMetadataBackend()
+        ..values[PermissionModeStore.overridesKey] = jsonEncode({
+          ref('one').storageKey: 'ask',
+        });
+      final store = PermissionModeStore(store: storeWith(backend));
+      await store.initialize();
+      expect(store.askedBesideUnrestricted(ref('one')), isTrue);
+      again
+          ? await store.setSessionMode(ref('one'), PermissionMode.ask)
+          : await store.clearSessionMode(ref('one'));
+      expect(store.askedBesideUnrestricted(ref('one')), isFalse);
+      expect(backend.values[PermissionModeStore.separateKey], '[]');
+    });
+  }
+
+  test('a choice counts only once it is no earlier Ask any more', () async {
+    const key = PermissionModeStore.separateKey;
+    final backend = FakeMetadataBackend()
+      ..values[PermissionModeStore.overridesKey] = jsonEncode({
+        ref('one').storageKey: 'ask',
+      });
+    final store = PermissionModeStore(store: storeWith(backend));
+    await store.initialize();
+    final choices = <SessionRef?>[];
+    store.choices.listen(choices.add);
+    backend.failWrites.addAll({key, PermissionModeStore.chosenAfterKey});
+    for (final mode in [PermissionMode.ask, PermissionMode.allowAll]) {
+      expect(await store.setSessionMode(ref('one'), mode), isFalse);
+      expect(store.hasPersistenceError, isTrue);
+      expect(store.effectiveFor(ref('one')).mode, PermissionMode.ask);
+      expect(store.askedBesideUnrestricted(ref('one')), isFalse);
+    }
+    expect(choices, isEmpty);
+
+    // Kept beside the list, it counts, also at the next start.
+    backend.failWrites.remove(PermissionModeStore.chosenAfterKey);
+    expect(await store.setSessionMode(ref('one'), PermissionMode.ask), isTrue);
+    expect(backend.values[key], jsonEncode([ref('one').storageKey]));
+    final next = PermissionModeStore(store: storeWith(backend));
+    await next.initialize();
+    expect(next.askedBesideUnrestricted(ref('one')), isFalse);
+    choices.clear();
+    backend.failWrites.clear();
+    expect(await store.setSessionMode(ref('one'), PermissionMode.ask), isTrue);
+    expect(backend.values[key], '[]');
+    expect(choices, [ref('one')]);
   });
 
   test('overrides stay bounded at 256 without eviction', () async {
@@ -208,32 +324,38 @@ void main() {
   });
 
   group('effectiveForChild precedence (V2-047B3b)', () {
-    test('inherits parent effective Allow all when child has no override', () async {
-      final backend = FakeMetadataBackend();
-      final store = PermissionModeStore(store: storeWith(backend));
-      await store.initialize();
-      final state = store.effectiveForChild(
-        child: ref('ses_child'),
-        parent: ref('ses_parent'),
-      );
-      expect(state.mode, PermissionMode.allowAll);
-      expect(state.answering, isTrue);
-    });
+    test(
+      'inherits parent effective Allow all when child has no override',
+      () async {
+        final backend = FakeMetadataBackend();
+        final store = PermissionModeStore(store: storeWith(backend));
+        await store.initialize();
+        final state = store.effectiveForChild(
+          child: ref('ses_child'),
+          parent: ref('ses_parent'),
+        );
+        expect(state.mode, PermissionMode.allowAll);
+        expect(state.answering, isTrue);
+      },
+    );
 
-    test('inherits parent explicit Allow all when child has no override', () async {
-      final backend = FakeMetadataBackend()
-        ..values[PermissionModeStore.globalKey] = 'ask';
-      final store = PermissionModeStore(store: storeWith(backend));
-      await store.initialize();
-      await store.setSessionMode(ref('ses_parent'), PermissionMode.allowAll);
-      final state = store.effectiveForChild(
-        child: ref('ses_child'),
-        parent: ref('ses_parent'),
-      );
-      expect(state.mode, PermissionMode.allowAll);
-      expect(state.source, PermissionModeSource.session);
-      expect(state.answering, isTrue);
-    });
+    test(
+      'inherits parent explicit Allow all when child has no override',
+      () async {
+        final backend = FakeMetadataBackend()
+          ..values[PermissionModeStore.globalKey] = 'ask';
+        final store = PermissionModeStore(store: storeWith(backend));
+        await store.initialize();
+        await store.setSessionMode(ref('ses_parent'), PermissionMode.allowAll);
+        final state = store.effectiveForChild(
+          child: ref('ses_child'),
+          parent: ref('ses_parent'),
+        );
+        expect(state.mode, PermissionMode.allowAll);
+        expect(state.source, PermissionModeSource.session);
+        expect(state.answering, isTrue);
+      },
+    );
 
     test('explicit Ask on parent vetoes child explicit Allow all', () async {
       final backend = FakeMetadataBackend();
@@ -264,34 +386,40 @@ void main() {
       expect(state.answering, isFalse);
     });
 
-    test('child explicit Allow all applies when parent has no override', () async {
-      final backend = FakeMetadataBackend()
-        ..values[PermissionModeStore.globalKey] = 'ask';
-      final store = PermissionModeStore(store: storeWith(backend));
-      await store.initialize();
-      await store.setSessionMode(ref('ses_child'), PermissionMode.allowAll);
-      final state = store.effectiveForChild(
-        child: ref('ses_child'),
-        parent: ref('ses_parent'),
-      );
-      expect(state.mode, PermissionMode.allowAll);
-      expect(state.source, PermissionModeSource.session);
-      expect(state.answering, isTrue);
-    });
+    test(
+      'child explicit Allow all applies when parent has no override',
+      () async {
+        final backend = FakeMetadataBackend()
+          ..values[PermissionModeStore.globalKey] = 'ask';
+        final store = PermissionModeStore(store: storeWith(backend));
+        await store.initialize();
+        await store.setSessionMode(ref('ses_child'), PermissionMode.allowAll);
+        final state = store.effectiveForChild(
+          child: ref('ses_child'),
+          parent: ref('ses_parent'),
+        );
+        expect(state.mode, PermissionMode.allowAll);
+        expect(state.source, PermissionModeSource.session);
+        expect(state.answering, isTrue);
+      },
+    );
 
-    test('fails closed when not loaded or either session is unreadable', () async {
-      final backend = FakeMetadataBackend();
-      final store = PermissionModeStore(store: storeWith(backend));
-      expect(
-        store
-            .effectiveForChild(
-              child: ref('ses_child'),
-              parent: ref('ses_parent'),
-            )
-            .reason,
-        'loading',
-      );
-    });
+    test(
+      'fails closed when not loaded or either session is unreadable',
+      () async {
+        final backend = FakeMetadataBackend();
+        final store = PermissionModeStore(store: storeWith(backend));
+        expect(
+          store
+              .effectiveForChild(
+                child: ref('ses_child'),
+                parent: ref('ses_parent'),
+              )
+              .reason,
+          'loading',
+        );
+      },
+    );
   });
 
   group('effectiveAlong a chain of sub-agents (#679)', () {

@@ -1518,22 +1518,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get livePermissionModeFailed => '无法保存权限模式。';
 
   @override
-  String get liveUnrestrictedTitle => '无限制';
-
-  @override
-  String get liveUnrestrictedWarning => '无需审批，也没有沙箱：命令和编辑会直接执行，并可访问服务器上的任何文件。';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => '开启无限制模式？';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      '从下一轮开始，无论在哪里打开此对话，所有命令和文件修改都将在沙箱外直接执行，不再询问，直到你关闭此模式。';
-
-  @override
-  String get liveUnrestrictedConfirmAction => '开启';
-
-  @override
   String get liveUnrestrictedRefused => '会话规则未更改。';
 
   @override
@@ -1541,6 +1525,17 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get liveUnrestrictedChangedElsewhere => '会话规则已在其他地方更改。CodeWalk 未覆盖它们。';
+
+  @override
+  String get livePermissionAccessNextMessage => '将在当前轮次结束后，从你的下一条消息起生效。';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      '此处代理无法在不询问的情况下运行。此对话打开期间，由 CodeWalk 答复其请求。';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      '未发送：代理仍可能在不询问你的情况下操作。如果有一轮正在进行，请等待其结束或将其停止，然后重新发送。';
 
   @override
   String get livePermissionChildBadge => '子代理';

@@ -1652,24 +1652,6 @@ class V2LocalizationsDe extends V2Localizations {
       'Berechtigungsmodus konnte nicht gespeichert werden.';
 
   @override
-  String get liveUnrestrictedTitle => 'Uneingeschränkt';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'Keine Genehmigungen und keine Sandbox: Befehle und Änderungen werden ohne Rückfrage ausgeführt und können auf jede Datei auf dem Server zugreifen.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle =>
-      'Uneingeschränkten Modus einschalten?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'Ab dem nächsten Zug führt diese Unterhaltung alle Befehle und Dateiänderungen ohne Rückfrage und außerhalb der Sandbox aus, egal wo sie geöffnet ist, bis du den Modus ausschaltest.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Einschalten';
-
-  @override
   String get liveUnrestrictedRefused =>
       'Die Sitzungsregeln wurden nicht geändert.';
 
@@ -1680,6 +1662,18 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'Die Sitzungsregeln wurden anderswo geändert. CodeWalk hat sie nicht überschrieben.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Gilt ab deiner nächsten Nachricht nach dem aktuellen Zug.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'Hier kann der Agent nicht ohne Rückfragen arbeiten. CodeWalk beantwortet seine Anfragen, solange diese Unterhaltung geöffnet ist.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'Nicht gesendet: Der Agent könnte noch ohne Rückfrage handeln. Falls gerade ein Zug läuft, warte auf sein Ende oder stoppe ihn, und sende dann erneut.';
 
   @override
   String get livePermissionChildBadge => 'Unteragent';

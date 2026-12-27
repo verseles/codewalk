@@ -56,7 +56,7 @@ abstract interface class SessionSelectionHost implements Listenable {
   bool get savingPermissionMode;
   bool get canChangePermissionMode;
   Future<bool> setPermissionMode(PermissionMode mode);
-  SessionUnrestrictedControl get unrestrictedControl;
+  SessionAccessNotice get accessNotice;
   bool get supportsUnrestricted;
   SessionUnrestrictedState get unrestrictedState;
 

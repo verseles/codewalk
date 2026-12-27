@@ -1633,23 +1633,6 @@ class V2LocalizationsRu extends V2Localizations {
       'Не удалось сохранить режим разрешений.';
 
   @override
-  String get liveUnrestrictedTitle => 'Без ограничений';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'Без подтверждений и песочницы: команды и изменения выполняются без запроса и могут затрагивать любые файлы на сервере.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => 'Включить режим без ограничений?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'Начиная со следующего хода все команды и изменения файлов в этом диалоге будут выполняться без запроса и вне песочницы, где бы он ни был открыт, пока вы не выключите этот режим.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Включить';
-
-  @override
   String get liveUnrestrictedRefused => 'Правила сеанса не изменены.';
 
   @override
@@ -1659,6 +1642,18 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'Правила сеанса изменены в другом месте. CodeWalk не перезаписал их.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Вступит в силу со следующего вашего сообщения после текущего хода.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'Здесь агент не может работать без запросов. CodeWalk отвечает на них, пока этот диалог открыт.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'Не отправлено: агент всё ещё может действовать без запроса. Если идёт ход, дождитесь его конца или остановите его, затем отправьте снова.';
 
   @override
   String get livePermissionChildBadge => 'Субагент';

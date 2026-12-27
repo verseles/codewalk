@@ -11,6 +11,7 @@ import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'codex_attachments.dart';
 import 'codex_servers.dart';
+import 'codex_unrestricted.dart';
 
 /// The prompts this device sent to one Codex server.
 ///
@@ -20,6 +21,7 @@ import 'codex_servers.dart';
 final class CodexOutbox implements PromptOutbox {
   CodexOutbox(
     this._server, {
+    required this.access,
     PayloadStore? payloads,
     this.blobs,
     Future<List<Json>> Function(SessionRef session, PromptDraft draft)? encode,
@@ -60,13 +62,16 @@ final class CodexOutbox implements PromptOutbox {
 
   /// Called when nothing of the user is under way any more.
   final void Function()? onSettled;
+
+  /// What may be sent, and the way there for all that makes a thread act.
+  final CodexUnrestricted access;
   int _working = 0;
   bool get busy => _working > 0;
 
-  Future<T> _work<T>(Future<T> Function() run) async {
+  Future<T> _work<T>(Future<T> Function() run, {SessionRef? sendsTo}) async {
     _working++;
     try {
-      return await run();
+      return await (sendsTo == null ? run() : access.following(sendsTo, run));
     } finally {
       if (--_working == 0) onSettled?.call();
     }
@@ -216,6 +221,7 @@ final class CodexOutbox implements PromptOutbox {
       delivery: delivery,
       isCurrent: isCurrent,
     ),
+    sendsTo: session,
   );
 
   Future<OutboxSubmission> _submit({
@@ -232,6 +238,7 @@ final class CodexOutbox implements PromptOutbox {
         return OutboxSubmission.recorded(_entry(known), sent: false);
       }
       input = await _encode(session, draft);
+      await access.settle(session);
       record = _Record(
         session: session,
         id: commandId,
@@ -268,13 +275,20 @@ final class CodexOutbox implements PromptOutbox {
       await dismiss(session, commandId, force: true);
       return const OutboxSubmission.refused('cancelledBeforeSend');
     }
-    final outcome = await _send(record, input);
+    final _Record outcome;
+    try {
+      outcome = await _send(record, input);
+    } on CodexUnsettled {
+      await dismiss(session, commandId, force: true);
+      return const OutboxSubmission.refused('permissionsUnsettled');
+    }
     return OutboxSubmission.recorded(
       await _exclusive(() => _put(outcome)),
       sent: outcome.state != SubmissionKind.rejected,
     );
   }
 
+  /// Throws [CodexUnsettled] when it may not go; then it is nowhere.
   Future<_Record> _send(_Record record, List<Json> input) async {
     final sessions = _server.sessions;
     final session = record.session;
@@ -288,16 +302,24 @@ final class CodexOutbox implements PromptOutbox {
         ? _uploadTimeout
         : null;
     Future<Json> start() =>
-        _server.link.call('turn/start', thread, timeout: timeout);
+        access.act(session, 'turn/start', thread, timeout: timeout);
     try {
       if (turn == null) {
         await start();
       } else if (record.delivery == Delivery.steer) {
         try {
-          await _server.callOnTurn(session, turn, 'turn/steer', {
-            ...thread,
-            'expectedTurnId': turn,
-          }, timeout: timeout);
+          await _server.callOnTurn(
+            session,
+            turn,
+            'turn/steer',
+            () => access.act(
+              session,
+              'turn/steer',
+              {...thread, 'expectedTurnId': turn},
+              turn: turn,
+              timeout: timeout,
+            ),
+          );
         } on CodexCallException catch (error) {
           if (error.failure != CodexCallFailure.refused) rethrow;
           // It ended meanwhile. A refusal took nothing, so the message starts
@@ -306,7 +328,7 @@ final class CodexOutbox implements PromptOutbox {
           await start();
         }
       } else {
-        await _server.link.call('thread/queue/add', thread, timeout: timeout);
+        await access.act(session, 'thread/queue/add', thread, timeout: timeout);
       }
       return record.to(SubmissionKind.admitted, _now());
     } on CodexCallException catch (error) {
@@ -562,7 +584,7 @@ final class CodexOutbox implements PromptOutbox {
     SessionRef session,
     CommandId commandId,
     Delivery delivery,
-  ) => _work(() => _switch(session, commandId, delivery));
+  ) => _work(() => _switch(session, commandId, delivery), sendsTo: session);
 
   Future<OutboxMutation> _switch(
     SessionRef session,
@@ -586,6 +608,7 @@ final class CodexOutbox implements PromptOutbox {
     if (record.origin != _origin) {
       return const OutboxMutation.refused('sourceChanged');
     }
+    await access.settle(session);
     final Json? queued;
     try {
       queued = await _queued(record);
@@ -600,6 +623,10 @@ final class CodexOutbox implements PromptOutbox {
           ? OutboxMutation.refused(kept.refusal!)
           : OutboxMutation.recorded(_entry(found));
     }
+    // It would only come back, so it stays where it is.
+    if (!access.joinable(session)) {
+      return OutboxMutation.recorded(_entry(record));
+    }
     // Out of the queue first: only a message that left it can be sent as a
     // steer without arriving twice. Cut off in between, it is looked for.
     final moving = await _change(
@@ -610,8 +637,9 @@ final class CodexOutbox implements PromptOutbox {
     if (moving.refusal case final refusal?) {
       return OutboxMutation.refused(refusal);
     }
-    final next = switch (await _unqueue(record, queued)) {
-      true => await _send(moving.record!, input),
+    final out = await _unqueue(record, queued);
+    final next = switch (out) {
+      true => await _afterQueue(moving.record!, record, input),
       false => await _look(record),
       // Perhaps nobody has it now, so it is not waiting any more.
       null => await _look(
@@ -619,6 +647,30 @@ final class CodexOutbox implements PromptOutbox {
       ),
     };
     return OutboxMutation.recorded(await _exclusive(() => _put(next)));
+  }
+
+  /// Sends [moving], just taken out of the queue. When it may not go, it is
+  /// sent once more as the [queued] one it was. One that certainly went nowhere
+  /// stays here whole, as not sent, until the user discards it.
+  Future<_Record> _afterQueue(
+    _Record moving,
+    _Record queued,
+    List<Json> input,
+  ) async {
+    try {
+      try {
+        return await _send(moving, input);
+      } on CodexUnsettled {
+        await access.settle(queued.session);
+        return await _send(queued, input);
+      }
+    } on CodexUnsettled {
+      return queued.to(
+        SubmissionKind.rejected,
+        _now(),
+        reason: 'permissionsUnsettled',
+      );
+    }
   }
 
   /// Changes a prompt the server has, as it is at that moment, and saves it;

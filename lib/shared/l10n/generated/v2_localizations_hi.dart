@@ -1621,23 +1621,6 @@ class V2LocalizationsHi extends V2Localizations {
   String get livePermissionModeFailed => 'अनुमति मोड सहेजा नहीं जा सका।';
 
   @override
-  String get liveUnrestrictedTitle => 'बिना रोक-टोक';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'न मंज़ूरी, न सैंडबॉक्स: कमांड और संपादन बिना पूछे चलते हैं और सर्वर की किसी भी फ़ाइल तक पहुँच सकते हैं।';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => 'बिना रोक-टोक वाला मोड चालू करें?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'अगली बारी से, यह बातचीत जहाँ भी खुली हो, सभी कमांड और फ़ाइल बदलाव बिना पूछे सैंडबॉक्स के बाहर चलेंगे, जब तक आप यह मोड बंद नहीं करते।';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'चालू करें';
-
-  @override
   String get liveUnrestrictedRefused => 'सत्र नियम नहीं बदले गए।';
 
   @override
@@ -1647,6 +1630,18 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'सत्र नियम कहीं और बदले गए। CodeWalk ने उन्हें अधिलेखित नहीं किया।';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'मौजूदा बारी के बाद आपके अगले संदेश से लागू होगा।';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'यहाँ एजेंट बिना पूछे काम नहीं कर सकता। यह बातचीत खुली रहने तक CodeWalk उसके अनुरोधों का उत्तर देता है।';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'नहीं भेजा गया: एजेंट अब भी आपसे पूछे बिना काम कर सकता है। अगर कोई बारी चल रही है, तो उसके खत्म होने की प्रतीक्षा करें या उसे रोकें, फिर दोबारा भेजें।';
 
   @override
   String get livePermissionChildBadge => 'उप-एजेंट';

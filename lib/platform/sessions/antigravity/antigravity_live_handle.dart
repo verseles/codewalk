@@ -43,7 +43,8 @@ final class AntigravityLiveHandle
         SessionProjectFilesSource,
         SessionMentionFilesSource,
         SessionProjectFileWriteSource,
-        SessionTerminalSource {
+        SessionTerminalSource,
+        SessionAccessSource {
   AntigravityLiveHandle(this._slot, this.session, {required this.watching});
 
   final AntigravitySlot _slot;
@@ -171,8 +172,8 @@ final class AntigravityLiveHandle
   }
 
   @override
-  SessionUnrestrictedControl get unrestrictedControl =>
-      SessionUnrestrictedControl.autoApprove;
+  SessionAccessNotice get accessNotice =>
+      _closed ? SessionAccessNotice.none : _slot.accessNotice(session);
   @override
   bool get supportsUnrestricted => false;
   @override

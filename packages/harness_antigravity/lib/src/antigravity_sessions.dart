@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'antigravity_access.dart';
 import 'antigravity_acp.dart';
 import 'antigravity_cursor.dart';
 import 'antigravity_events.dart';
@@ -15,8 +16,10 @@ import 'antigravity_runs.dart';
 import 'antigravity_scripts.dart';
 import 'antigravity_selection.dart';
 import 'antigravity_shell.dart';
+import 'antigravity_snapshot.dart';
 import 'antigravity_watch.dart';
 
+export 'antigravity_access.dart' show AntigravityAccess;
 export 'antigravity_prompt.dart' show AntigravityImage, AntigravityResource;
 export 'antigravity_receipts.dart'
     hide Unavailable, acceptedReceipt, failedReceipt;
@@ -30,6 +33,7 @@ final class AntigravitySessions {
     required this.harness,
     required this.agyPath,
     this.resolveLaunchDirectory,
+    bool Function(SessionRef ref)? skipPermissions,
     this.version = antigravityMinimumVersion,
     int maxSessions = 64,
     DateTime Function()? now,
@@ -41,6 +45,7 @@ final class AntigravitySessions {
     bool startTimers = true,
   }) : store = SessionStore(maxSessions: maxSessions),
        _now = now ?? DateTime.now,
+       _access = AntigravityRunAccess(version, skipPermissions),
        history = AntigravityHistory(
          runs: runs,
          harness: harness,
@@ -69,6 +74,7 @@ final class AntigravitySessions {
   final SessionStore store;
   final AntigravityHistory history;
   final Future<String?> Function(String directory)? resolveLaunchDirectory;
+  final AntigravityRunAccess _access;
   final DateTime Function() _now;
   final Duration idleUnwatchedLimit, controlAnswerTimeout;
   final int rotateOutBytes;
@@ -108,6 +114,8 @@ final class AntigravitySessions {
     return w.directory == null ||
         (w.phase != AntigravityWatchPhase.live && !w.owned);
   }
+
+  AntigravityAccess access(SessionRef ref) => _access.of(_watches[ref]);
 
   bool stopRequested(SessionRef ref) =>
       store.peek(ref)?.execution?.kind.known == ExecutionKind.interrupting;
@@ -163,22 +171,7 @@ final class AntigravitySessions {
         title == null || title == info.title
             ? row
             : (
-                summary: SessionSummary(
-                  info: SessionInfo(
-                    ref: info.ref,
-                    title: title,
-                    project: info.project,
-                    ownership: info.ownership,
-                    lineage: info.lineage,
-                    metadata: info.metadata,
-                  ),
-                  execution: row.summary.execution,
-                  updatedAt: row.summary.updatedAt,
-                  createdAt: row.summary.createdAt,
-                  outcome: row.summary.outcome,
-                  view: row.summary.view,
-                  archivedAt: row.summary.archivedAt,
-                ),
+                summary: retitledAntigravitySummary(row.summary, title),
                 owned: row.owned,
                 run: row.run,
               ),
@@ -499,6 +492,7 @@ final class AntigravitySessions {
       'sessionId': ref.nativeId,
       'prompt': blocks,
     });
+    _access.admit(w);
     return _send(w, id, call);
   });
   Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) {
@@ -822,7 +816,9 @@ extension _Engine on AntigravitySessions {
         final run = await runs.open(sessionId: ref.nativeId, runId: live.runId);
         try {
           journal = await run.journal();
-          w.run = run;
+          w
+            ..run = run
+            ..skips = live.skips;
         } on AntigravityRunException catch (e) {
           if (e.exitCode != 5) rethrow;
           // Missing log: show history, but never admit a second writer.
@@ -848,25 +844,11 @@ extension _Engine on AntigravitySessions {
       );
       store.applySnapshot(
         ref,
-        SessionSnapshot(
-          ref: ref,
-          hydrationGeneration: boundary.hydrationGeneration,
-          info: SnapshotValue(value: _info(w), boundary: boundary),
-          selection: SnapshotValue(value: w.selection, boundary: boundary),
-          timeline: SnapshotCollection(
-            values: loaded.items.take(length),
-            boundary: boundary,
-          ),
-          execution: SnapshotValue(
-            value: ExecutionState(
-              kind: const OpenValue.known(ExecutionKind.idle),
-            ),
-            boundary: boundary,
-          ),
-          interactions: SnapshotCollection(
-            values: const <InteractionRequest>[],
-            boundary: boundary,
-          ),
+        antigravitySnapshot(
+          _info(w),
+          selection: w.selection,
+          items: loaded.items.take(length),
+          boundary: boundary,
         ),
       );
       if (loaded.usage case final usage?) {
@@ -1037,8 +1019,15 @@ extension _Engine on AntigravitySessions {
           !state.alive ||
           state.outSize < (w.journal?.outSize ?? 0)) {
         await _hydrate(w);
+        // Another client may have started one meanwhile: look at it as well.
+        if (w.run != null && w.stale == null) {
+          if (tries == 0) throw const Unavailable('runNotReady');
+          return _ensureRun(w, cwd: cwd, tries: tries - 1);
+        }
       } else if (state.stale) {
         w.stale = state;
+      } else {
+        await _access.settle(w, state);
       }
     }
     if (w.stale != null) return _replaceRun(w, tries);
@@ -1057,6 +1046,7 @@ extension _Engine on AntigravitySessions {
       if (!w.resumed || w.attachment == null) {
         throw const Unavailable('runNotReady');
       }
+      _access.admit(w);
       return;
     }
     if (w.features?.resume != true) {
@@ -1071,6 +1061,9 @@ extension _Engine on AntigravitySessions {
       _takeSaved(w);
     }
     final chosen = w.selection, owed = w.unsaved;
+    final skips = _access.skips(w);
+    Future<void> startAsking() =>
+        _access.ask(w.ref, () => _ensureRun(w, cwd: cwd, tries: tries));
     final AntigravityRun run;
     try {
       run = await runs.launch(
@@ -1078,11 +1071,15 @@ extension _Engine on AntigravitySessions {
         sessionId: w.ref.nativeId,
         projectDir: cwd,
         historyLength: w.historyLength,
+        skipPermissions: skips,
       );
     } on AntigravityRunException catch (error) {
       if (error.exitCode == 9) {
         _markHeld(w);
         throw const Unavailable('heldExternally');
+      }
+      if (skips && error.exitCode == antigravityEndedAtOnce) {
+        return startAsking();
       }
       rethrow;
     }
@@ -1092,12 +1089,14 @@ extension _Engine on AntigravitySessions {
       if (!w.resumed || w.attachment == null) {
         throw const Unavailable('runNotReady');
       }
+      _access.admit(w);
       return;
     }
     try {
       _check(w);
       w
         ..run = run
+        ..skips = skips
         ..launching = true;
       _projector(w, w.historyLength);
       final resumed = await _controls(w, [
@@ -1129,6 +1128,7 @@ extension _Engine on AntigravitySessions {
       _lists.add(AntigravityListChange.runs);
       _mark(w);
     } on Object {
+      final refused = skips && await _access.refused(run);
       w
         ..selection = chosen
         ..unsaved = owed
@@ -1146,6 +1146,7 @@ extension _Engine on AntigravitySessions {
       } on Object {
         // The run may already be gone; keep the original failure.
       }
+      if (refused && _current(w)) return startAsking();
       rethrow;
     }
   }
@@ -1172,9 +1173,10 @@ extension _Engine on AntigravitySessions {
         _check(w);
       }
       await _ensureRun(w, tries: tries);
-    } on Object {
+    } on Object catch (error) {
       // Still attached: the next look at the run then shows what is on disk.
       if (w.run != null) w.stale = null;
+      if (error case Unavailable(reason: 'permissionsUnsettled')) rethrow;
       throw Unavailable(w.heldExternally ? 'heldExternally' : 'relaunchFailed');
     }
   }

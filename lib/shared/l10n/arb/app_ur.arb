@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "بلا پابندی",
-  "liveUnrestrictedWarning": "نہ منظوری، نہ سینڈ باکس: کمانڈز اور ترامیم پوچھے بغیر چلتی ہیں اور سرور کی کسی بھی فائل تک پہنچ سکتی ہیں۔",
-  "liveUnrestrictedConfirmTitle": "بلا پابندی موڈ آن کریں؟",
-  "liveUnrestrictedConfirmBody": "اگلی باری سے، یہ گفتگو جہاں بھی کھلی ہو، تمام کمانڈز اور فائلوں میں تبدیلیاں پوچھے بغیر سینڈ باکس سے باہر چلیں گی، جب تک آپ یہ موڈ بند نہ کریں۔",
-  "liveUnrestrictedConfirmAction": "آن کریں",
   "liveUnrestrictedRefused": "سیشن کے قواعد تبدیل نہیں ہوئے۔",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "سیشن کے قواعد کہیں اور تبدیل ہوئے۔ CodeWalk نے انہیں اوور رائٹ نہیں کیا۔",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "موجودہ باری کے بعد آپ کے اگلے پیغام سے لاگو ہوگا۔",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "یہاں ایجنٹ پوچھے بغیر کام نہیں کر سکتا۔ جب تک یہ گفتگو کھلی ہے، CodeWalk اس کی درخواستوں کا جواب دیتا ہے۔",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "نہیں بھیجا گیا: ایجنٹ اب بھی آپ سے پوچھے بغیر کام کر سکتا ہے۔ اگر کوئی باری چل رہی ہے تو اس کے ختم ہونے کا انتظار کریں یا اسے روکیں، پھر دوبارہ بھیجیں۔",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "ذیلی ایجنٹ",

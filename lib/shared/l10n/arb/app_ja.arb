@@ -1456,11 +1456,6 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
-  "liveUnrestrictedTitle": "制限なし",
-  "liveUnrestrictedWarning": "承認もサンドボックスも使いません。コマンドや編集は確認なしで実行され、サーバー上のどのファイルにもアクセスできます。",
-  "liveUnrestrictedConfirmTitle": "「制限なし」をオンにしますか？",
-  "liveUnrestrictedConfirmBody": "次のターンから、この会話をどこで開いていても、オフにするまで、すべてのコマンドとファイル変更が確認なしでサンドボックスの外で実行されます。",
-  "liveUnrestrictedConfirmAction": "オンにする",
   "liveUnrestrictedRefused": "セッションのルールは変更されませんでした。",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"
@@ -1471,6 +1466,18 @@
   },
   "liveUnrestrictedChangedElsewhere": "セッションのルールが別の場所で変更されました。CodeWalk は上書きしていません。",
   "@liveUnrestrictedChangedElsewhere": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessNextMessage": "現在のターンの後、次のメッセージから有効になります。",
+  "@livePermissionAccessNextMessage": {
+    "description": "V2 manual permission cards"
+  },
+  "livePermissionAccessAnsweredHere": "ここではエージェントは確認なしで動作できません。この会話を開いている間、CodeWalk が要求に応答します。",
+  "@livePermissionAccessAnsweredHere": {
+    "description": "V2 manual permission cards"
+  },
+  "composerNoticePermissionsUnsettled": "送信していません。エージェントがまだ確認なしで動作する可能性があります。ターンの実行中は、終了を待つか停止してから、もう一度送信してください。",
+  "@composerNoticePermissionsUnsettled": {
     "description": "V2 manual permission cards"
   },
   "livePermissionChildBadge": "サブエージェント",

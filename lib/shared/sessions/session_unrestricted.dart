@@ -1,6 +1,22 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
-enum SessionUnrestrictedControl { autoApprove, separateWithoutSandbox }
+/// What the harness still does about its permission requests when that is not
+/// yet, or not at all, what the Auto-approve switch says.
+enum SessionAccessNotice {
+  none,
+
+  /// It follows the switch from the next message on.
+  nextMessage,
+
+  /// It cannot run without asking here, so CodeWalk answers its requests.
+  answeredHere,
+}
+
+/// Offered by a conversation whose harness itself stops asking under
+/// Auto-approve.
+abstract interface class SessionAccessSource {
+  SessionAccessNotice get accessNotice;
+}
 
 /// What the session's own permission rules say about Unrestricted (ADR-059
 /// §7). It is a server rule, independent of the local Ask / Allow all mode,

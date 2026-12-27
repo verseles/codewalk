@@ -190,9 +190,6 @@ final class ClaudeLiveHandle
   }
 
   @override
-  SessionUnrestrictedControl get unrestrictedControl =>
-      SessionUnrestrictedControl.autoApprove;
-  @override
   bool get supportsUnrestricted => false;
   @override
   SessionUnrestrictedState get unrestrictedState =>

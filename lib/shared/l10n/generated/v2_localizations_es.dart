@@ -1644,24 +1644,6 @@ class V2LocalizationsEs extends V2Localizations {
       'No se pudo guardar el modo de permisos.';
 
   @override
-  String get liveUnrestrictedTitle => 'Sin restricciones';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'Sin aprobaciones ni aislamiento: los comandos y las ediciones se ejecutan sin preguntar y pueden acceder a cualquier archivo del servidor.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle =>
-      '¿Activar el modo sin restricciones?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'A partir del siguiente turno, esta conversación ejecutará todos los comandos y cambios de archivos sin preguntar y fuera del entorno aislado, dondequiera que esté abierta, hasta que desactives el modo.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Activar';
-
-  @override
   String get liveUnrestrictedRefused =>
       'Las reglas de la sesión no se cambiaron.';
 
@@ -1672,6 +1654,18 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'Las reglas de la sesión cambiaron en otro lugar. CodeWalk no las sobrescribió.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Se aplica a partir de tu próximo mensaje después del turno actual.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'Aquí el agente no puede trabajar sin preguntar. CodeWalk responde a sus solicitudes mientras esta conversación está abierta.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'No enviado: el agente aún podría actuar sin preguntarte. Si hay un turno en curso, espera a que termine o detenlo, y envíalo de nuevo.';
 
   @override
   String get livePermissionChildBadge => 'Subagente';

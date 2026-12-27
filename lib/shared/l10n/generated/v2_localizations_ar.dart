@@ -1608,23 +1608,6 @@ class V2LocalizationsAr extends V2Localizations {
   String get livePermissionModeFailed => 'تعذّر حفظ وضع الأذونات.';
 
   @override
-  String get liveUnrestrictedTitle => 'بلا قيود';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'لا موافقات ولا بيئة معزولة: تُنفَّذ الأوامر والتعديلات دون طلب الإذن، ويمكنها الوصول إلى أي ملف على الخادم.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle => 'هل تريد تفعيل وضع «بلا قيود»؟';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'اعتبارًا من الجولة التالية، ستُنفَّذ جميع الأوامر وتغييرات الملفات في هذه المحادثة دون طلب الإذن وخارج البيئة المعزولة، أينما كانت مفتوحة، حتى توقف هذا الوضع.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'تفعيل';
-
-  @override
   String get liveUnrestrictedRefused => 'لم تتغيّر قواعد الجلسة.';
 
   @override
@@ -1634,6 +1617,18 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'تغيّرت قواعد الجلسة في مكان آخر. لم يستبدلها CodeWalk.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'يسري ابتداءً من رسالتك التالية بعد الجولة الحالية.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'لا يمكن للوكيل العمل هنا دون طلب الإذن. يجيب CodeWalk عن طلباته ما دامت هذه المحادثة مفتوحة.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'لم تُرسل: قد يتصرف الوكيل دون أن يسألك. إن كانت هناك جولة جارية، فانتظر انتهاءها أو أوقفها، ثم أرسل مجددًا.';
 
   @override
   String get livePermissionChildBadge => 'وكيل فرعي';

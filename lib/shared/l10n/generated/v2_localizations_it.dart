@@ -1648,24 +1648,6 @@ class V2LocalizationsIt extends V2Localizations {
       'Impossibile salvare la modalità dei permessi.';
 
   @override
-  String get liveUnrestrictedTitle => 'Senza restrizioni';
-
-  @override
-  String get liveUnrestrictedWarning =>
-      'Nessuna approvazione e nessuna sandbox: comandi e modifiche vengono eseguiti senza chiedere e possono accedere a qualsiasi file sul server.';
-
-  @override
-  String get liveUnrestrictedConfirmTitle =>
-      'Attivare la modalità senza restrizioni?';
-
-  @override
-  String get liveUnrestrictedConfirmBody =>
-      'Dal prossimo turno, questa conversazione eseguirà tutti i comandi e le modifiche ai file senza chiedere e fuori dalla sandbox, ovunque sia aperta, finché non disattivi la modalità.';
-
-  @override
-  String get liveUnrestrictedConfirmAction => 'Attiva';
-
-  @override
   String get liveUnrestrictedRefused =>
       'Le regole della sessione non sono state modificate.';
 
@@ -1676,6 +1658,18 @@ class V2LocalizationsIt extends V2Localizations {
   @override
   String get liveUnrestrictedChangedElsewhere =>
       'Le regole della sessione sono state modificate altrove. CodeWalk non le ha sovrascritte.';
+
+  @override
+  String get livePermissionAccessNextMessage =>
+      'Ha effetto dal tuo prossimo messaggio dopo il turno in corso.';
+
+  @override
+  String get livePermissionAccessAnsweredHere =>
+      'Qui l’agente non può lavorare senza chiedere. CodeWalk risponde alle sue richieste mentre questa conversazione è aperta.';
+
+  @override
+  String get composerNoticePermissionsUnsettled =>
+      'Non inviato: l’agente potrebbe ancora agire senza chiederti. Se un turno è in corso, attendine la fine o interrompilo, poi invia di nuovo.';
 
   @override
   String get livePermissionChildBadge => 'Sottoagente';

@@ -720,7 +720,12 @@ void _fakeCodexTools() {
     final session = SessionRef(harness.host, harness.harness, 't');
     fake.failNext('turn/interrupt', FakeFailure.refused);
     await expectLater(
-      lease.server.callOnTurn(session, 'gone-turn', 'turn/interrupt', const {}),
+      lease.server.callOnTurn(
+        session,
+        'gone-turn',
+        'turn/interrupt',
+        () => lease.server.link.call('turn/interrupt', const {}),
+      ),
       throwsA(
         isA<CodexCallException>().having(
           (e) => e.failure,

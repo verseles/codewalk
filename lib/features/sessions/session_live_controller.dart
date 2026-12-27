@@ -652,8 +652,7 @@ class SessionLiveController extends ChangeNotifier
   }
 
   @override
-  SessionUnrestrictedControl get unrestrictedControl =>
-      _handle?.unrestrictedControl ?? SessionUnrestrictedControl.autoApprove;
+  SessionAccessNotice get accessNotice => _handle.accessNotice;
   @override
   bool get supportsUnrestricted =>
       !_disposed && (_handle?.supportsUnrestricted ?? false);

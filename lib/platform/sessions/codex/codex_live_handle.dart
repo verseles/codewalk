@@ -41,7 +41,8 @@ final class CodexLiveHandle
         SessionComposerCatalogSource,
         SessionPlanSource,
         SessionOutputMediaSource,
-        SessionUsageSource {
+        SessionUsageSource,
+        SessionAccessSource {
   CodexLiveHandle(this._slot, this.session, {required this.watching});
 
   final CodexSlot _slot;
@@ -140,38 +141,30 @@ final class CodexLiveHandle
     if (!_closed) _slot.reply(session, request, null, id);
   }
 
+  /// The thread's access follows the local Auto-approve (#745); it has no
+  /// rules of its own to switch.
   @override
-  SessionUnrestrictedControl get unrestrictedControl =>
-      SessionUnrestrictedControl.separateWithoutSandbox;
+  SessionAccessNotice get accessNotice =>
+      _closed ? SessionAccessNotice.none : _slot.unrestricted.notice(session);
   @override
-  bool get supportsUnrestricted => !_closed && _slot.unrestricted.supported;
+  bool get supportsUnrestricted => false;
   @override
-  SessionUnrestrictedState get unrestrictedState => _closed
-      ? const SessionUnrestrictedState()
-      : _slot.unrestricted.state(session);
+  SessionUnrestrictedState get unrestrictedState =>
+      const SessionUnrestrictedState(
+        phase: SessionUnrestrictedPhase.unavailable,
+      );
   @override
-  bool get canEnableUnrestricted =>
-      !_closed && _slot.unrestricted.canChange(session, enable: true);
+  bool get canEnableUnrestricted => false;
   @override
-  bool get canDisableUnrestricted =>
-      !_closed && _slot.unrestricted.canChange(session, enable: false);
+  bool get canDisableUnrestricted => false;
   @override
-  bool get canRefreshUnrestricted =>
-      !_closed && _slot.unrestricted.canRefresh(session);
+  bool get canRefreshUnrestricted => false;
   @override
-  Future<void> enableUnrestricted({required CommandId id}) async {
-    if (!_closed) await _slot.unrestricted.change(session, id, enable: true);
-  }
-
+  Future<void> enableUnrestricted({required CommandId id}) async {}
   @override
-  Future<void> disableUnrestricted({required CommandId id}) async {
-    if (!_closed) await _slot.unrestricted.change(session, id, enable: false);
-  }
-
+  Future<void> disableUnrestricted({required CommandId id}) async {}
   @override
-  Future<void> refreshUnrestricted() async {
-    if (!_closed) await _slot.unrestricted.refresh(session);
-  }
+  Future<void> refreshUnrestricted() async {}
 
   @override
   bool get supportsSelection => !_closed;
