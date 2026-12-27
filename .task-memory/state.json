@@ -1,60 +1,44 @@
 {
-  "artifact_seq": 1,
-  "artifacts": {
-    "A0001": {
-      "active": true,
-      "bytes": 130,
-      "created_at": "2026-12-26T19:31:06Z",
-      "evidence": "index w001-run/index.json",
-      "id": "A0001",
-      "impact": "Synthesis next",
-      "origin": "6 of 7 helpers (Sol failed)",
-      "path": "artifacts/tm_20261226T191411Z_43beb327/A0001.md",
-      "purpose": "Planning wave",
-      "rerun_when": "scope changes",
-      "sha256": "d94a2cdbcf2817e4baa5f531fc58116ea1c6c001716efa240a490c08a0a3413d",
-      "stage": "S1",
-      "supersedes": null,
-      "title": "Plans cw-play-aab"
-    }
-  },
+  "artifact_seq": 0,
+  "artifacts": {},
   "checklist": [
     {
       "depends": [],
       "id": "S1",
-      "label": "Planejar com os helpers",
-      "outcome": "Plan in ~/cw/plans/737.md from 6 helpers; found libtinyasr.so 4 KB alignment and media permissions, both in scope",
+      "label": "#738 Implementar arrastar arquivos",
+      "outcome": "9040d3abb in lane drop738",
       "status": "done",
-      "validation": "markers and alignment checked on the v2.105.0 APK"
+      "validation": "5,319 tests, web, linux real drag, 41 mutations; Windows and macOS never compiled"
     },
     {
       "depends": [
         "S1"
       ],
       "id": "S2",
-      "label": "Implementar a variante da Play Store e a Action",
-      "outcome": "Commit fcd0e755e in lane play106; final validation still running on neo by the senior",
-      "status": "done",
-      "validation": "tool tests, play test, proofs with throwaway key"
+      "label": "#738 Revisar, CI, ensaio e lançar",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
     },
     {
       "depends": [
-        "S2"
+        "S1"
       ],
       "id": "S3",
-      "label": "Revisar com os helpers e corrigir",
-      "outcome": "r1 fixes A-F in 422184eef",
-      "status": "done",
-      "validation": "tool tests pass; Dart validation running on neo"
+      "label": "#739 Implementar colar arquivos",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     },
     {
       "depends": [
+        "S2",
         "S3"
       ],
       "id": "S4",
-      "label": "CI, ensaio e lançamento da v2.106.0",
+      "label": "#739 Revisar, CI, ensaio e lançar",
       "outcome": "",
-      "status": "current",
+      "status": "pending",
       "validation": ""
     },
     {
@@ -62,7 +46,7 @@
         "S4"
       ],
       "id": "S5",
-      "label": "Relatório final",
+      "label": "Relatório final e lista de testes",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -74,128 +58,209 @@
       {
         "evidence": null,
         "id": "C1",
-        "text": "AAB built by the Action and verified free of the updater",
+        "text": "#738 released and closed",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C2",
-        "text": "GitHub APK keeps updater and signature",
+        "text": "#739 released and closed",
         "waived": false
       },
       {
         "evidence": null,
         "id": "C3",
-        "text": "Review judged and CI green",
-        "waived": false
-      },
-      {
-        "evidence": null,
-        "id": "C4",
-        "text": "Release published and issue closed",
+        "text": "Final report with the device checklist",
         "waived": false
       }
     ],
     "constraints": [
-      "Option B: keep com.verseles.codewalk",
-      "No Flutter load on mercury; neo first",
+      "Plan ~/cw/plans/738-739.md",
+      "No Flutter load on mercury; neo one heavy job at a time, 13 GB limit, only Xvfb",
       "All helpers in reviews",
-      "Release dry run on main before the tag",
-      "Never record credential state here"
+      "Dry run on main before each tag (native code)",
+      "Sensitive notes only in ~/MEGA/WORK",
+      "Text with backticks or dollar goes by file"
     ],
-    "delivery_boundary": "main, tag, minor release v2.106.0, issue closed, final report",
+    "delivery_boundary": "tags published, Issues closed, owner's device checklist, final report",
     "expected_results": [
-      "Verified AAB artifact",
-      "GitHub APK unchanged"
+      "one minor release per Issue, Issues closed"
     ],
-    "objective": "A GitHub Action builds and verifies a Play Store AAB of CodeWalk without the self-updater, same application ID",
+    "objective": "Files and images dragged or pasted into the composer become attachments on desktop, tablet, DeX, phone and Web",
     "scope_in": [
-      "Android build variant without updater",
-      "Dart updater removed from the Play build",
-      "Action and AAB verification",
-      "docs, issue, minor release"
+      "#738 drag",
+      "#739 paste",
+      "new Issues the watcher brings, after these"
     ],
     "scope_out": [
-      "Upload to Play",
-      "Play Console enrollment",
-      "other Play policy fixes beyond reporting",
+      "dropped text and links",
+      "folder contents",
+      "iOS",
       "owner's uncommitted edits"
     ]
   },
   "decisions": [
     {
-      "at": "2026-12-26T19:15:54Z",
-      "text": "Issue #737 is THIS task (created by our issue-creator run), not new work; the watcher's alert about it needs no extra queue entry. Release v2.106.0 closes it."
+      "at": "2026-12-26T22:18:09Z",
+      "text": "#738 r1 judged: A-L accepted (~/cw/reviews/s738/r1.md), Windows copy on the window thread kept as a documented limit. Same senior fixes in lane drop738 as a second commit, then round 2; #739 WIP rebased after."
     },
     {
-      "at": "2026-12-26T19:32:12Z",
-      "text": "#737 senior ses_d4c2933e6ffevps2c0ZzLMHPFK implementing in lane play106. Astra dissent=unavailable (call failed); its objections (AOT proof strength, positive control) are answered by evidence: all markers verified present in the v2.105.0 APK, and release.yml will require them each release."
+      "at": "2026-12-26T22:39:42Z",
+      "text": "neo went offline a second time during our tests (one job, 13 GB, nice 15): NO work on neo until the owner says so. #738 fixes 90868a38a not yet validated: whole gate on GitHub CI check/738 (/tmp/opencode/q738.out), focused tests on coolify (tests only, -j 2, 6 GB). Round 2 review after CI. cwland uses neo for its analyzer: point it to coolify before landing."
     },
     {
-      "at": "2026-12-26T19:39:12Z",
-      "text": "Owner, 26/12 (standing): sensitive notes live in the folder above the repo (/home/ubuntu/MEGA/WORK), never in the repo or here. For #737 the owner's Play Console and signing checklist goes there (codewalk-play-store.md) instead of docs/play-store.md; the repo keeps only technical behavior."
+      "at": "2026-12-26T22:41:23Z",
+      "text": "#738 90868a38a: 63 focused tests green on coolify; review round 2 running (/tmp/opencode/rev738/m2.json) beside CI check/738."
     },
     {
-      "at": "2026-12-26T19:42:21Z",
-      "text": "Owner approved ('grava a regra'): the sensitive-notes rule is in AGENTS.md of the owner's checkout (Sources of truth), uncommitted beside the owner's own edits."
+      "at": "2026-12-26T22:51:46Z",
+      "text": "Owner rule recorded in AGENTS.main.md: always warn at once when a host goes down. neo is back but hot (90 C at boot, fans at 6000 RPM); both logs stop abruptly with no memory error: heat likely, unproven. Our files there deleted. No heavy work on neo until the owner allows it. #739 5e6a3efc0 ready for review in lane paste739 after #738."
     },
     {
-      "at": "2026-12-26T19:54:26Z",
-      "text": "Owner's pending account action is done; do not remind again."
+      "at": "2026-12-26T22:54:55Z",
+      "text": "#738 r2 judged, M-V accepted (~/cw/reviews/s738/r1.md); M critical: a batch over 256 MiB could lose its first file, also with + today. Dissent to Astra running (UNC kept, Web store memory documented + separate Issue to open via issue-creator). Same senior (ses_d4bd87167ffe0gp9CPKa1oTq7E) fixes as a third commit in drop738, then rebases #739; round 3 (last) with all 7. neo still off limits (hot); focused tests on coolify, whole gate on GitHub CI. cwland's analyzer must use coolify."
     },
     {
-      "at": "2026-12-26T20:14:50Z",
-      "text": "#737 r1 judged: six small findings accepted (~/cw/reviews/s737/r1.md), no second round. Senior ses_d4c2933e6ffevps2c0ZzLMHPFK amends the single commit."
+      "at": "2026-12-26T22:55:04Z",
+      "text": "Astra agrees with both exceptions of #738 r2; two doc notes added at the end of ~/cw/reviews/s738/r1.md for the senior. Issue on Web chunked storage being created by issue-creator."
     },
     {
-      "at": "2026-12-26T20:21:40Z",
-      "text": "#737 FINAL commit d5101a08a (422184eef plus formatting of one test); neo validation green (1100 focused, play test 8, analyze). CI restarted on that exact commit; run 52002777724 of the old one cancelled."
+      "at": "2026-12-26T22:55:56Z",
+      "text": "#740 created (Web: attachments with bounded memory), not urgent: queue it after #739. The watcher may announce it; it is ours. Senior ses_d4bd87167ffe0gp9CPKa1oTq7E still on #738 round 2 fixes (third commit), then rebases #739. When it returns: push check/738 with cwqueue 1 drop738:738, round 3 (last) with all 7 via /tmp/opencode/rev738 (payload model p2.md, manifest m2.json with every helper on resume)."
     },
     {
-      "at": "2026-12-26T20:45:54Z",
-      "text": "Queue after v2.106.0: #738 (drag files to composer) and #739 (paste files), already queued as followups; one plan for both, one minor release each. Defaults told to owner: Web included; folders refused with notice; dropped text/links out; on paste real text wins, image or file without text attaches; long text stays text; phones and keyboard images included."
+      "at": "2026-12-26T23:12:59Z",
+      "text": "#738 at 3104d930e (r2 fixed), #739 rebased at 1ef1076fa (156 focused tests green on coolify). Round 3, the last, running (/tmp/opencode/rev738/m3.json) beside CI check/738 of 3104d930e (/tmp/opencode/q738c.out). After #739's reviews delete ~/cw/s738-swift. #739 known limits: English name of pasted pictures in non-Latin languages; macOS clipboard with only promised files."
     },
     {
-      "at": "2026-12-26T20:46:14Z",
-      "text": "Early planning of the #738+#739 followups while #737's CI runs: files in /tmp/opencode/plan738 (key, metrics, plan.md), WORK ITEM cw-drop-paste, dir ~/cw/drop738 (lane on #737's commit)."
+      "at": "2026-12-26T23:17:01Z",
+      "text": "Owner asks (reminder): CodeWalk is the only project whose correct favicon is not shown in CodeWalk. Investigating read-only: root favicon.png vs 48 KB limit (BEHAVIOR 268), OpenCode's own project icon choice. r3 of #738 and CI still running."
     },
     {
-      "at": "2026-12-26T20:59:22Z",
-      "text": "#737 CI green (run 52003480072), d5101a08a on main WITHOUT a tag; both dry runs started (/tmp/opencode/dry106). When both are green: fill GATE_PENDENTE? in check-2.106.0.md and cwland play106 2.106.0 ~/cw/plans/v2.106.0-notes.md 737, then cwpublish. Plans for #738+#739 delivered by 5 helpers in /tmp/opencode/helper-out/cw-drop-paste-20261226T204614Z-1d30; synthesis: own small runner bridges, no new package."
+      "at": "2026-12-26T23:17:19Z",
+      "text": "Favicon question: OpenCode's db (project.icon_url) holds a 128x128 PNG of 22397 bytes, saved at /tmp/opencode/cwicon.png (man under a tree with a tablet), differing in bytes from root favicon.png (26108) and matching no file at HEAD: the server's saved icon looks stale. Next: view favicon.png beside it, find when OpenCode refreshes icon_url, then answer the owner; nothing changed yet."
     },
     {
-      "at": "2026-12-26T21:00:14Z",
-      "text": "#738+#739 plan Ready in ~/cw/plans/738-739.md (own runner bridges; Sonnet agreed in the dissent exchange). A new senior implements #738 in lane drop738 while #737's dry runs finish and land by themselves (shell sh_2b426bf9e0011YPOnEAPSWBZat)."
+      "at": "2026-12-26T23:20:30Z",
+      "text": "Favicon bug, owner's symptom: Recent list shows the text chip 'codewalk' and tabs show the generic folder, so the app gets NO image for this project, though OpenCode's db row for the worktree has a valid icon_url (22 KB data URI). Next: find why (project id/worktree match, multiple project rows or sandboxes, the API's icon field, data URI limit in lib), read-only; then create an Issue via issue-creator and fix it after #739. r3 of #738 (sh_2b4a111d9001ixczUEFr4GlKei) and CI (sh_2b4a11503001VeRGAvWNghAhq5) running."
     },
     {
-      "at": "2026-12-26T21:17:47Z",
-      "text": "Play dry run 52007787795 green with the production signer. Release dry run 52007785477: only macOS cancelled for lack of a runner; a background shell reruns it and lands v2.106.0 by itself when green. Senior on #738: ses_d4bd87167ffe0gp9CPKa1oTq7E, notes /tmp/opencode/s738-notes.md."
+      "at": "2026-12-26T23:20:41Z",
+      "text": "Favicon CAUSE found: location_reader.dart _projectIcon (packages/harness_opencode) returns null when the project has icon.color, mirroring the official avatar precedence; only this project's db row has color 'mint'. Fix options: A clear the color in the project's settings in OpenCode (no code); B CodeWalk prefers the image over the color. Tell the owner, recommend, ask A or B."
+    },
+    {
+      "at": "2026-12-26T23:24:27Z",
+      "text": "Favicon A done and confirmed by the owner; B (image wins over color, packages/harness_opencode location_reader.dart _projectIcon) needs an Issue and goes after #739. #738 r3 judged: W-AE in ~/cw/reviews/s738/r1.md, W critical (publish and pin in one store step). Same senior fixes as a fourth commit; dissent on AE asked to Astra (/tmp/opencode/rev738/dis3.md). No round 4: focused checks plus CI."
+    },
+    {
+      "at": "2026-12-26T23:25:07Z",
+      "text": "#738 AE final: unknown-size HGLOBAL exception removed (Astra right, Chromium source confirms IStream). Senior told; waiting for the fourth commit. Project icon issue being created by ses_d4b545a6cffeA2SJRDptnNpMRd."
+    },
+    {
+      "at": "2026-12-26T23:25:15Z",
+      "text": "#741 created (project image wins over color); ours, the watcher may announce it. Queue: #738, #739, #741 (small), #740."
+    },
+    {
+      "at": "2026-12-26T23:26:09Z",
+      "text": "CI of 3104d930e failed only on import order (composer_drop_test.dart:9), which skipped test shards, web and native builds: still unproven. Senior fixes it in the fourth commit; then cwqueue 1 drop738:738."
+    },
+    {
+      "at": "2026-12-26T23:43:38Z",
+      "text": "#738 final 8e6755fce (r3 fixed, 4 commits), CI running, output /tmp/opencode/q738d.out. #739 de587e1a1 on top, 167 focused tests green; Windows copied PNG/DIB pictures stay read as a block (the clipboard's only standard form)."
+    },
+    {
+      "at": "2026-12-26T23:43:59Z",
+      "text": "#738 review closed, sessions closed. #739 review round 1: job key codewalk-739-paste-files-20261226T234355Z-18726 (in /tmp/opencode/rev739/key), ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-739-paste-files, dir ~/cw/paste739, all helpers. Lane icon741 opened from main for #741 (new senior). cwland analyzer now uses coolify only."
+    },
+    {
+      "at": "2026-12-26T23:44:16Z",
+      "text": "Wrote ~/cw/plans/v2.107.0-notes.md and close-738.md; check-2.107.0.md to write once CI and dry runs are green. Running: CI #738 (q738d.out), review r1 #739, senior ses_d4b4292d5ffe0RGxscEWNmCZDQ on #741 (lane icon741)."
+    },
+    {
+      "at": "2026-12-26T23:45:03Z",
+      "text": "#741 done at 6adf0b498 (lane icon741), focused tests green, not reviewed nor CI'd; its CI and review go after #738's CI; it is released after #739 as v2.109.0."
+    },
+    {
+      "at": "2026-12-27T00:03:40Z",
+      "text": "#739 r1 judged, A-N accepted (~/cw/reviews/s739/r1.md); Neon failed the handshake. Senior ses_d4bd87167ffe0gp9CPKa1oTq7E fixes as a second commit; F (Android keyboard images) may come back as a choice. Then round 2. #738 CI still running (q738d.out)."
+    },
+    {
+      "at": "2026-12-27T00:03:57Z",
+      "text": "CI 52026675408 of #738 (8e6755fce): shards, web, analyzer green; v2_native_checks failed only on a flaky /proc scan in claude_runs_test.dart:1395 (unrelated); background shell waits and reruns the failed jobs. Fix of the flake asked to the #741 senior as a separate commit in lane icon741."
+    },
+    {
+      "at": "2026-12-27T00:08:20Z",
+      "text": "#741 lane icon741 at 5254a388d (flake fix included). Review r1 running: key codewalk-741-project-image-20261227T000820Z-1648, WORK ITEM codewalk-741-project-image; CI check/741 running, output /tmp/opencode/q741.out."
+    },
+    {
+      "at": "2026-12-27T00:16:05Z",
+      "text": "#741 r1 judged: 4 of 5 approve, Haiku's 2 small fixes being amended; review closed, no round 2. #741 is ready before #739, so it is released right after #738 as v2.108.0; #739 becomes v2.109.0. Gemini helpers (Neon, Helium) fail handshakes since 23:44 UTC."
+    },
+    {
+      "at": "2026-12-27T00:16:41Z",
+      "text": "#741 final lane tip dd3b46ce1; notes v2.108.0-notes.md and close-741.md written. After #738 lands: rebase icon741 on main, CI check/741, cwland icon741 2.108.0 (no dry run needed: Dart only)."
+    },
+    {
+      "at": "2026-12-27T00:24:30Z",
+      "text": "#739 F: decision changed after the dissent: no direct pictures from the Android keyboard (copied pictures still paste); tell the owner in the final report and open a follow-up issue. Senior amends c3e85d660; then round 2 (rev739/key)."
+    },
+    {
+      "at": "2026-12-27T00:26:56Z",
+      "text": "#739 at b746a3932, review round 2 running (/tmp/opencode/rev739/m2.json). Its Linux clipboard code never ran for real: prove it with a throwaway branch workflow on a GitHub runner (Xvfb) before the release."
+    },
+    {
+      "at": "2026-12-27T00:41:40Z",
+      "text": "Real Linux drag+paste proven on GitHub (runs 52031605320, 52032266445). Two follow-up issues being created (keyboard pictures on Android, blocked by Flutter; Linux abort on close, engine suspected); ours, queue after #740. #739 r2 and #738 CI still running."
+    },
+    {
+      "at": "2026-12-27T00:43:22Z",
+      "text": "#739 r2 judged: O-V accepted (O critical: pictures in flight unbounded), 2 not changed. Senior fixes as a third commit; round 3 is the last. Device checklist now 19 items (/tmp/opencode/plan738/teste-aparelhos.md)."
+    },
+    {
+      "at": "2026-12-27T00:44:56Z",
+      "text": "#742 (Android keyboard pictures, blocked by Flutter, do not implement now) and #743 (Linux abort on close) created; ours. Queue: #738, #741, #739, #740, #743; #742 waits for Flutter."
+    },
+    {
+      "at": "2026-12-27T00:56:18Z",
+      "text": "#738 CI green (run 52026675408); squashed and pushed to main untagged as befdfcae4d1aff5a2e844236f0809d4334801e28; release and play-bundle dry runs 2.107.0 started (first real MSVC/AppKit builds)."
+    },
+    {
+      "at": "2026-12-27T00:56:29Z",
+      "text": "#741 rebased on main (c8e97e4ed), final CI running (/tmp/opencode/q741b.out). Background shell sh_2b4ff9fd2001V9Esk1NQ4ezMD2 waits for the dry runs of #738; if green: cwland drop738 2.107.0 ~/cw/plans/v2.107.0-notes.md 738, then cwpublish, then #741 as 2.108.0."
+    },
+    {
+      "at": "2026-12-27T00:58:58Z",
+      "text": "#739 at 15e5575c0 (r2 O-V fixed). Round 3, the last, running (/tmp/opencode/rev739/m3.json). Real Linux run 52034890378 watched by the senior."
+    },
+    {
+      "at": "2026-12-27T01:04:46Z",
+      "text": "Real Linux run on 15e5575c0: drag, keyboard and menu pastes pass (52034890378). Abort on close 9 of 12 with a paste pending: commented on #743, does not hold #739."
+    },
+    {
+      "at": "2026-12-27T01:06:27Z",
+      "text": "#739 r3 judged: 4 approve, Neon's one-line fix accepted, Sol and Astra out of ChatGPT quota; review closed. Senior fixes, squashes and rebases on main; then CI check/739."
     }
   ],
-  "generation": 20,
-  "next_action": "CI on check/737 running (/tmp/opencode/q106.out); then main untagged, two dry runs, fill GATE_PENDENTE? in check-2.106.0.md, cwland play106 2.106.0 ~/cw/plans/v2.106.0-notes.md 737",
+  "generation": 38,
+  "next_action": "CI of #738 (shell sh_2b4cfa28d001fJtlQrDb0dtUrD) -> squash, main, dry runs, v2.107.0; #741 v2.108.0; #739 r2, CI, dry run, v2.109.0; #740.",
   "pending_operation": null,
   "queued_followups": [
     {
-      "at": "2026-12-26T20:41:49Z",
-      "request": "Cria uma issue pra gente fazer em seguida, permitir arrastar arquivos e imagens para o composer no desktop/tablet/dex"
-    },
-    {
-      "at": "2026-12-26T20:42:05Z",
-      "request": "Cria uma issue pra gente fazer em seguida, permitir colaer arquivos e imagens no composer no desktop/tablet/dex"
+      "at": "2026-12-26T23:22:59Z",
+      "request": "faz A e B (favicon): A clear project.icon_color of codewalk in opencode.db on mercury (backup the value 'mint'); B CodeWalk prefers image over color, Issue + release after #739"
     }
   ],
   "request": {
-    "bytes": 292,
-    "path": "requests/tm_20261226T191411Z_43beb327.txt",
-    "sha256": "cf751f3931b58079004ea4868c9402d67e892154642248a93bf8cc94dc3aaf85"
+    "bytes": 233,
+    "path": "requests/tm_20261226T214530Z_198a6330.txt",
+    "sha256": "31479c744371b1d2eea464ba4ff5d9687c341d1efc1360cd734d90382b97d86d"
   },
   "risks": [],
   "schema": 1,
-  "started_at": "2026-12-26T19:14:11Z",
+  "started_at": "2026-12-26T21:45:30Z",
   "status": "in_progress",
-  "task_id": "tm_20261226T191411Z_43beb327",
-  "title": "Versão da Play Store sem o atualizador próprio",
-  "updated_at": "2026-12-26T21:17:47Z",
+  "task_id": "tm_20261226T214530Z_198a6330",
+  "title": "Arrastar e colar arquivos no composer (#738 e #739)",
+  "updated_at": "2026-12-27T01:06:27Z",
   "validations": []
 }

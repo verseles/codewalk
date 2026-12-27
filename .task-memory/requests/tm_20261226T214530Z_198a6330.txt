@@ -1,0 +1,3 @@
+Cria uma issue pra gente fazer em seguida, permitir arrastar arquivos e imagens para o composer no desktop/tablet/dex
+---
+Cria uma issue pra gente fazer em seguida, permitir colaer arquivos e imagens no composer no desktop/tablet/dex

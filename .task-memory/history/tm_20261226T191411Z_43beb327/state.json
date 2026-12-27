@@ -1,0 +1,236 @@
+{
+  "artifact_seq": 1,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 130,
+      "created_at": "2026-12-26T19:31:06Z",
+      "evidence": "index w001-run/index.json",
+      "id": "A0001",
+      "impact": "Synthesis next",
+      "origin": "6 of 7 helpers (Sol failed)",
+      "path": "artifacts/tm_20261226T191411Z_43beb327/A0001.md",
+      "purpose": "Planning wave",
+      "rerun_when": "scope changes",
+      "sha256": "d94a2cdbcf2817e4baa5f531fc58116ea1c6c001716efa240a490c08a0a3413d",
+      "stage": "S1",
+      "supersedes": null,
+      "title": "Plans cw-play-aab"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "Planejar com os helpers",
+      "outcome": "Plan in ~/cw/plans/737.md from 6 helpers; found libtinyasr.so 4 KB alignment and media permissions, both in scope",
+      "status": "done",
+      "validation": "markers and alignment checked on the v2.105.0 APK"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Implementar a variante da Play Store e a Action",
+      "outcome": "Commit fcd0e755e in lane play106; final validation still running on neo by the senior",
+      "status": "done",
+      "validation": "tool tests, play test, proofs with throwaway key"
+    },
+    {
+      "depends": [
+        "S2"
+      ],
+      "id": "S3",
+      "label": "Revisar com os helpers e corrigir",
+      "outcome": "r1 fixes A-F in 422184eef",
+      "status": "done",
+      "validation": "tool tests pass; Dart validation running on neo"
+    },
+    {
+      "depends": [
+        "S3"
+      ],
+      "id": "S4",
+      "label": "CI, ensaio e lançamento da v2.106.0",
+      "outcome": "v2.106.0 published, 5 installers; Play artifact codewalk-play-2.106.0-1798324778 verified, run 52011791697",
+      "status": "done",
+      "validation": "CI 52003480072, dry runs 52007785477 and 52007787795 green"
+    },
+    {
+      "depends": [
+        "S4"
+      ],
+      "id": "S5",
+      "label": "Relatório final",
+      "outcome": "report given in chat 2026-12-26",
+      "status": "done",
+      "validation": "ok"
+    }
+  ],
+  "completion": {
+    "at": "2026-12-26T21:45:30Z",
+    "by": "agent",
+    "delivered": "v2.106.0: Play bundle workflow without the updater",
+    "residual_risk": "Acceptance by Play and migration on a device not tested; CI of main and Web deploy still running",
+    "validation": "CI, dry runs, verifier"
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "run 52011791697, verify_play_bundle.py passed with the production signer",
+        "id": "C1",
+        "text": "AAB built by the Action and verified free of the updater",
+        "waived": false
+      },
+      {
+        "evidence": "release.yml verification and manifest comparison with v2.105.0",
+        "id": "C2",
+        "text": "GitHub APK keeps updater and signature",
+        "waived": false
+      },
+      {
+        "evidence": "~/cw/reviews/s737/r1.md, CI 52003480072",
+        "id": "C3",
+        "text": "Review judged and CI green",
+        "waived": false
+      },
+      {
+        "evidence": "v2.106.0, #737 closed",
+        "id": "C4",
+        "text": "Release published and issue closed",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "Option B: keep com.verseles.codewalk",
+      "No Flutter load on mercury; neo first",
+      "All helpers in reviews",
+      "Release dry run on main before the tag",
+      "Never record credential state here"
+    ],
+    "delivery_boundary": "main, tag, minor release v2.106.0, issue closed, final report",
+    "expected_results": [
+      "Verified AAB artifact",
+      "GitHub APK unchanged"
+    ],
+    "objective": "A GitHub Action builds and verifies a Play Store AAB of CodeWalk without the self-updater, same application ID",
+    "scope_in": [
+      "Android build variant without updater",
+      "Dart updater removed from the Play build",
+      "Action and AAB verification",
+      "docs, issue, minor release"
+    ],
+    "scope_out": [
+      "Upload to Play",
+      "Play Console enrollment",
+      "other Play policy fixes beyond reporting",
+      "owner's uncommitted edits"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-26T19:15:54Z",
+      "text": "Issue #737 is THIS task (created by our issue-creator run), not new work; the watcher's alert about it needs no extra queue entry. Release v2.106.0 closes it."
+    },
+    {
+      "at": "2026-12-26T19:32:12Z",
+      "text": "#737 senior ses_d4c2933e6ffevps2c0ZzLMHPFK implementing in lane play106. Astra dissent=unavailable (call failed); its objections (AOT proof strength, positive control) are answered by evidence: all markers verified present in the v2.105.0 APK, and release.yml will require them each release."
+    },
+    {
+      "at": "2026-12-26T19:39:12Z",
+      "text": "Owner, 26/12 (standing): sensitive notes live in the folder above the repo (/home/ubuntu/MEGA/WORK), never in the repo or here. For #737 the owner's Play Console and signing checklist goes there (codewalk-play-store.md) instead of docs/play-store.md; the repo keeps only technical behavior."
+    },
+    {
+      "at": "2026-12-26T19:42:21Z",
+      "text": "Owner approved ('grava a regra'): the sensitive-notes rule is in AGENTS.md of the owner's checkout (Sources of truth), uncommitted beside the owner's own edits."
+    },
+    {
+      "at": "2026-12-26T19:54:26Z",
+      "text": "Owner's pending account action is done; do not remind again."
+    },
+    {
+      "at": "2026-12-26T20:14:50Z",
+      "text": "#737 r1 judged: six small findings accepted (~/cw/reviews/s737/r1.md), no second round. Senior ses_d4c2933e6ffevps2c0ZzLMHPFK amends the single commit."
+    },
+    {
+      "at": "2026-12-26T20:21:40Z",
+      "text": "#737 FINAL commit d5101a08a (422184eef plus formatting of one test); neo validation green (1100 focused, play test 8, analyze). CI restarted on that exact commit; run 52002777724 of the old one cancelled."
+    },
+    {
+      "at": "2026-12-26T20:45:54Z",
+      "text": "Queue after v2.106.0: #738 (drag files to composer) and #739 (paste files), already queued as followups; one plan for both, one minor release each. Defaults told to owner: Web included; folders refused with notice; dropped text/links out; on paste real text wins, image or file without text attaches; long text stays text; phones and keyboard images included."
+    },
+    {
+      "at": "2026-12-26T20:46:14Z",
+      "text": "Early planning of the #738+#739 followups while #737's CI runs: files in /tmp/opencode/plan738 (key, metrics, plan.md), WORK ITEM cw-drop-paste, dir ~/cw/drop738 (lane on #737's commit)."
+    },
+    {
+      "at": "2026-12-26T20:59:22Z",
+      "text": "#737 CI green (run 52003480072), d5101a08a on main WITHOUT a tag; both dry runs started (/tmp/opencode/dry106). When both are green: fill GATE_PENDENTE? in check-2.106.0.md and cwland play106 2.106.0 ~/cw/plans/v2.106.0-notes.md 737, then cwpublish. Plans for #738+#739 delivered by 5 helpers in /tmp/opencode/helper-out/cw-drop-paste-20261226T204614Z-1d30; synthesis: own small runner bridges, no new package."
+    },
+    {
+      "at": "2026-12-26T21:00:14Z",
+      "text": "#738+#739 plan Ready in ~/cw/plans/738-739.md (own runner bridges; Sonnet agreed in the dissent exchange). A new senior implements #738 in lane drop738 while #737's dry runs finish and land by themselves (shell sh_2b426bf9e0011YPOnEAPSWBZat)."
+    },
+    {
+      "at": "2026-12-26T21:17:47Z",
+      "text": "Play dry run 52007787795 green with the production signer. Release dry run 52007785477: only macOS cancelled for lack of a runner; a background shell reruns it and lands v2.106.0 by itself when green. Senior on #738: ses_d4bd87167ffe0gp9CPKa1oTq7E, notes /tmp/opencode/s738-notes.md."
+    }
+  ],
+  "generation": 27,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [
+    {
+      "at": "2026-12-26T20:41:49Z",
+      "request": "Cria uma issue pra gente fazer em seguida, permitir arrastar arquivos e imagens para o composer no desktop/tablet/dex"
+    },
+    {
+      "at": "2026-12-26T20:42:05Z",
+      "request": "Cria uma issue pra gente fazer em seguida, permitir colaer arquivos e imagens no composer no desktop/tablet/dex"
+    }
+  ],
+  "request": {
+    "bytes": 292,
+    "path": "requests/tm_20261226T191411Z_43beb327.txt",
+    "sha256": "cf751f3931b58079004ea4868c9402d67e892154642248a93bf8cc94dc3aaf85"
+  },
+  "risks": [],
+  "schema": 1,
+  "started_at": "2026-12-26T19:14:11Z",
+  "status": "completed",
+  "task_id": "tm_20261226T191411Z_43beb327",
+  "title": "Versão da Play Store sem o atualizador próprio",
+  "updated_at": "2026-12-26T21:45:30Z",
+  "validations": [
+    {
+      "at": "2026-12-26T21:45:29Z",
+      "check": "#737",
+      "criterion": "C1",
+      "evidence": "run 52011791697, verify_play_bundle.py passed with the production signer",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-26T21:45:30Z",
+      "check": "#737",
+      "criterion": "C2",
+      "evidence": "release.yml verification and manifest comparison with v2.105.0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-26T21:45:30Z",
+      "check": "#737",
+      "criterion": "C3",
+      "evidence": "~/cw/reviews/s737/r1.md, CI 52003480072",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-26T21:45:30Z",
+      "check": "#737",
+      "criterion": "C4",
+      "evidence": "v2.106.0, #737 closed",
+      "outcome": "pass"
+    }
+  ]
+}
