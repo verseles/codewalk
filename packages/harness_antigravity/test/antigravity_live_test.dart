@@ -120,12 +120,25 @@ void main() {
   );
 }
 
+/// The processes running now. One that ends during the listing makes `listSync`
+/// throw for its entry, so the whole listing is read again.
+List<int> _pids() {
+  for (var attempt = 1; ; attempt++) {
+    try {
+      return [
+        for (final entry in Directory('/proc').listSync(followLinks: false))
+          ?int.tryParse(entry.path.split('/').last),
+      ];
+    } on PathNotFoundException {
+      if (attempt == 20) rethrow;
+    }
+  }
+}
+
 /// The agy processes working in [directory] (Linux /proc).
 List<int> _agyIn(String directory) => [
-  for (final entry in Directory('/proc').listSync())
-    if (int.tryParse(entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty))
-        case final pid?)
-      if (_cwd(pid) == directory && _isAgy(_command(pid))) pid,
+  for (final pid in _pids())
+    if (_cwd(pid) == directory && _isAgy(_command(pid))) pid,
 ];
 
 String? _cwd(int pid) {
