@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.110.0 - 2026-12-27
+
+> 📣 On the Web, attaching a large file now uses far less memory.
+
+### Web
+
+- **Large attachments:** files over 1 MB are prepared in small pieces instead of being loaded whole, so attaching a big file is less likely to crash a phone or tablet browser. Sending still loads the file whole.
+- **No duplicate copies:** the same file is kept only once in the browser's storage.
+- **After updating:** reload CodeWalk tabs that were already open, or they may not open attachments added by the new version.
+
 ## v2.109.0 - 2026-12-27
 
 > 📣 Paste files, screenshots and copied images straight into the message box, with the keyboard or from the menu.
