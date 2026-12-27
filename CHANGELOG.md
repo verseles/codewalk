@@ -2,6 +2,18 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.113.0 - 2026-12-27
+
+> 📣 DeepSeek models show OFF-PEAK or PEAK 2x again, whichever provider you choose.
+
+### Models
+
+- Look for the DeepSeek hours in the message composer and model picker, including on free DeepSeek models. Your provider sets the actual price. You can hide the indicator in Display settings.
+
+### Agent rules
+
+- The invitation to teach your agent about CodeWalk is shorter and still names the model it will use.
+
 ## v2.112.0 - 2026-12-27
 
 > 📣 CodeWalk can now teach your agent how to make the most of it, in one tap.
