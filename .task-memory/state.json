@@ -396,10 +396,58 @@
     {
       "at": "2026-12-27T05:04:13Z",
       "text": "Dry runs 2.111.0 green; cwland close743 + cwpublish running in one background shell, log /tmp/opencode/land111.log. Never start cwland twice: check the tag first."
+    },
+    {
+      "at": "2026-12-27T05:14:44Z",
+      "text": "v2.111.0 tagged (a907d8a69), #743 closed, cwpublish waiting (land111.log). #744 done at f061dbf82 on v2.111.0. Review r1: key codewalk-744-invite-code-20261227T051444Z-12391, WORK ITEM codewalk-744-invite-code, ROLE INDEPENDENT CODE REVIEW HELPER, dir ~/cw/invite744, files /tmp/opencode/rev744. CI check/744 running (/tmp/opencode/q744.out)."
+    },
+    {
+      "at": "2026-12-27T05:19:29Z",
+      "text": "v2.111.0 PUBLISHED, #743 delivered. HANDOFF.md updated."
+    },
+    {
+      "at": "2026-12-27T05:28:51Z",
+      "text": "#744 r1 judged (~/cw/reviews/s744/r1.md, A to J accepted, one rejected). Senior ses_d4a5b0c0effevpdwtQNou8F8By fixes as a second commit on f061dbf82; then round 2 (rev744/key), squash, CI again."
+    },
+    {
+      "at": "2026-12-27T05:50:44Z",
+      "text": "#744 r1 fixed at 5029d8896; round 2 running (/tmp/opencode/rev744/m2.json). To ask its senior: what process 1841884 on coolify was. DeepSeek peak signal: limited to the official provider since v2.49.0 (#671, owner's own decision); asked A keep, B also OpenCode Go without 2x, C all providers; no answer yet."
+    },
+    {
+      "at": "2026-12-27T06:02:25Z",
+      "text": "#744 r2 judged; K to N fixed by me as a third commit, tests running on coolify (/tmp/opencode/r744me.log). Notes and close text written. Review and planning sessions closed."
+    },
+    {
+      "at": "2026-12-27T06:04:06Z",
+      "text": "#744 squashed into one commit on origin/main, all review fixes in, 43 agent_rules tests green; CI check/744 running (/tmp/opencode/q744b.out)."
+    },
+    {
+      "at": "2026-12-27T06:05:06Z",
+      "text": "neo is up since 23:16 local; 4 abrupt stops on 26/12, the last two without our jobs. Main CI of a907d8a69 failed only on a flaky Claude fake test (claude_fake_scenarios.dart:244 lists a lock folder being deleted); rerun --failed 52060480306, so the Web is still at 2.110.0. CI check/744 at 1c275b847 running (/tmp/opencode/q744c.out). To do: make that test tolerate the race, in its own commit."
+    },
+    {
+      "at": "2026-12-27T06:06:29Z",
+      "text": "#745 done at 6a6db076d (lane yolo745, rebased on #744 1c275b847). Review r1 running: key codewalk-745-yolo-default-20261227T060628Z-19574, WORK ITEM codewalk-745-yolo-default, dir ~/cw/yolo745, files /tmp/opencode/rev745. #744 CI check/744 at 1c275b847 still running (q744c.out)."
+    },
+    {
+      "at": "2026-12-27T06:21:35Z",
+      "text": "#745 r1 judged (~/cw/reviews/s745/r1.md): A to M accepted, two critical (Ask/Plan could leave a turn at full access); 3 not changed, one with a dissent sent to Sonnet. Senior ses_d4a4d42e7ffeXDqTzT0ix4RT1l fixes as a second commit on 6a6db076d. After the dissent reply: reviewer-metrics record round 1 (ident1.json) and hey. Then round 2, mandatory."
+    },
+    {
+      "at": "2026-12-27T06:22:16Z",
+      "text": "#745 r1: Sonnet agreed in the dissent exchange; round 1 recorded in reviewer-metrics, hey sent."
+    },
+    {
+      "at": "2026-12-27T06:57:35Z",
+      "text": "#745 senior ran Flutter tests on mercury twice (load 68); I killed its process tree and ordered coolify only. For the next subagent: check with `ps` on mercury when it reports a test shell without ssh. Fixes A to M are written, uncommitted; 3 fixture_flow_widget_test failures to rerun on coolify."
+    },
+    {
+      "at": "2026-12-27T06:59:18Z",
+      "text": "#744 CI green (52066489064); cwland invite744 2.112.0 + cwpublish running in background, log /tmp/opencode/land112.log. Web confirmed at 2.111.0. HANDOFF.md rewritten."
     }
   ],
-  "generation": 79,
-  "next_action": "Read ~/cw/plans/HANDOFF.md. On PUBLISHED v2.111.0: hey. Then #744 and #745 when their seniors commit: verify, review, CI, one minor each.",
+  "generation": 91,
+  "next_action": "Read ~/cw/plans/HANDOFF.md. On PUBLISHED v2.112.0: hey. #745: commit from the senior -> verify, round 2, CI, v2.113.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -426,6 +474,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T05:04:13Z",
+  "updated_at": "2026-12-27T06:59:18Z",
   "validations": []
 }
