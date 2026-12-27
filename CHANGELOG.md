@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.111.0 - 2026-12-27
+
+> 📣 On Linux, closing CodeWalk no longer crashes, and the last words you typed are kept.
+
+### Desktop
+
+- **Closing on Linux:** closing the window while something is moving on screen no longer crashes the app.
+- **Drafts:** what you typed just before closing the window, or quitting with Ctrl+Q, is saved and comes back when you reopen. Text you cleared stays cleared.
+
 ## v2.110.0 - 2026-12-27
 
 > 📣 On the Web, attaching a large file now uses far less memory.
