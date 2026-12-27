@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.112.0 - 2026-12-27
+
+> 📣 CodeWalk can now teach your agent how to make the most of it, in one tap.
+
+### Agents
+
+- **Teach your agent about CodeWalk:** once you are connected and have used a conversation, a card offers to add CodeWalk's rules to your agent's global instructions, so it knows about diagrams, file links and reply buttons. Tap Install and it runs in a separate conversation, on a light model named on the card. Your agent reports the result; CodeWalk can't read the file itself.
+- **When the rules change:** a new version of CodeWalk offers to update them, once or always. You can turn automatic updates off in Settings > About.
+- **In your language:** the card and the request follow the app's language.
+
 ## v2.111.0 - 2026-12-27
 
 > 📣 On Linux, closing CodeWalk no longer crashes, and the last words you typed are kept.
