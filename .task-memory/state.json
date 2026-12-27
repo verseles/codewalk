@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 1,
+  "artifact_seq": 2,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -16,6 +16,22 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#744 plans r1"
+    },
+    "A0002": {
+      "active": true,
+      "bytes": 222,
+      "created_at": "2026-12-27T09:26:50Z",
+      "evidence": "Coolify Flutter 3.50.1: targeted analyzer clean; 6 tests green; /home/ubuntu/cw/logs/ds746-focus.log. Only unrelated formatter churn removed after test.",
+      "id": "A0002",
+      "impact": "Ready for main verification and focused re-review; full CI pending.",
+      "origin": "senior",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0002.md",
+      "purpose": "Close three recognition gaps",
+      "rerun_when": "Matcher, tests, or release base changes",
+      "sha256": "6bb202b566da2100f76b0bef9df5c8efa287530904dc3441ac17b6371f03c120",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#746 DeepSeek matcher review fixes"
     }
   },
   "checklist": [
@@ -444,10 +460,102 @@
     {
       "at": "2026-12-27T06:59:18Z",
       "text": "#744 CI green (52066489064); cwland invite744 2.112.0 + cwpublish running in background, log /tmp/opencode/land112.log. Web confirmed at 2.111.0. HANDOFF.md rewritten."
+    },
+    {
+      "at": "2026-12-27T07:14:38Z",
+      "text": "v2.112.0 tagged (3b9245c46), #744 closed, cwpublish waiting. #745 r1 fixed at 576a3fb7b (two commits on v2.112.0); round 2 running (/tmp/opencode/rev745/m2.json) and CI check/745 (/tmp/opencode/q745.out). antigravity_sessions.dart has exactly 1,500 lines: any fix there must split it."
+    },
+    {
+      "at": "2026-12-27T07:29:53Z",
+      "text": "#745 r2 judged (section r2 of ~/cw/reviews/s745/r1.md): P to W accepted, P, Q, R critical. Senior ses_d4a4d42e7ffeXDqTzT0ix4RT1l fixes as a third commit on 576a3fb7b; then round 3 (last unless critical). CI check/745 on 576a3fb7b still running, only informative."
+    },
+    {
+      "at": "2026-12-27T07:33:24Z",
+      "text": "v2.112.0 PUBLISHED, #744 delivered. Owner disabled helperCC-sonnet-5.6-low-F at 06:39 UTC: leave it out of round 3."
+    },
+    {
+      "at": "2026-12-27T07:44:07Z",
+      "text": "Web confirmed at 2.112.0. #745: P to W written, uncommitted; final checks on coolify (verified: nothing on mercury). W: agy does not enforce Plan (Google docs), so CodeWalk answers nothing by itself in Plan on Codex and agy. P: CodexUnrestricted.act decides where the call leaves."
+    },
+    {
+      "at": "2026-12-27T08:01:35Z",
+      "text": "#745: CI green on 576a3fb7b (52073741999, before the r2 fixes). Senior ses_d4a4d42e7ffeXDqTzT0ix4RT1l: P to W uncommitted in ~/cw/yolo745, first full run green, final run on coolify after fixing two tests that proved nothing (P, W). It once left a deliberately broken P line in the working copy and says it restored it: check CodexUnrestricted.act in the committed diff."
+    },
+    {
+      "at": "2026-12-27T08:14:01Z",
+      "text": "#745 third commit 43b6240d9 on 576a3fb7b (P to W fixed, 550 app tests and guard green on coolify). Next: verify act(), then round 3."
+    },
+    {
+      "at": "2026-12-27T08:14:11Z",
+      "text": "#745 act() verified intact in 43b6240d9. Round 3 dispatched in background (/tmp/opencode/rev745/m3.json, results in helper-out/<key>/*/), 6 helpers without Sonnet."
+    },
+    {
+      "at": "2026-12-27T08:26:33Z",
+      "text": "#745 round 3 finished, all 6 delivered: /tmp/opencode/helper-out/<key in /tmp/opencode/rev745/key>/ helperCC-*/003.md, helperGemini-*/003.md, helperGPT-*/002.md. Not judged yet."
+    },
+    {
+      "at": "2026-12-27T08:26:51Z",
+      "text": "#745 r3 judged and recorded (section r3 of ~/cw/reviews/s745/r1.md): X to AE accepted, X, Y, Z critical. Senior ses_d4a4d42e7ffeXDqTzT0ix4RT1l fixes as a fourth commit on 43b6240d9."
+    },
+    {
+      "at": "2026-12-27T08:33:59Z",
+      "text": "#745 X to AE written, uncommitted in ~/cw/yolo745; final queue on coolify. CodexSessions owns the last known mode; unknown mode under Allow all sends restricted and CodeWalk answers; a message that cannot return to the queue now has Send again. Documented limit: a mode changed by another client on an unwritten thread while offline is not seen."
+    },
+    {
+      "at": "2026-12-27T08:52:19Z",
+      "text": "#745 fourth commit e60e941a3 (X to AE). Round 4 (last, only on it) dispatched in background: /tmp/opencode/rev745/m4.json, results helper-out/<key>/ next numbers. I have not read the diff yet; Send again is new in every harness, check double sends."
+    },
+    {
+      "at": "2026-12-27T08:56:29Z",
+      "text": "Owner chose C for the DeepSeek peak signal: show OFF-PEAK / PEAK 2x again on every recognizable DeepSeek model of any provider, in the chip and in the picker (reverses decision 1 of #671; code in lib/features/sessions/session_deepseek_window.dart, isOfficialDeepSeekModel and isDeepSeekSelection; tests and BEHAVIOR.md:661-662). Not done yet: create the issue via issue-creator (pleno), then implement after #745 as v2.114.0."
+    },
+    {
+      "at": "2026-12-27T08:57:24Z",
+      "text": "#746 created (DeepSeek signal on every provider, option C). Free models show it too, as in #576. Implement after #745 in its own lane, v2.114.0."
+    },
+    {
+      "at": "2026-12-27T09:00:02Z",
+      "text": "Owner asks, after #745 and #746: remove the free-model privacy line from the rules invite card (l.agentRulesFreePrivacy in lib/features/agent_rules/agent_rules_card.dart, 14 ARB files, tool/l10n catalog, tests, BEHAVIOR.md, ADR-085, plan item 11). Keep the model name line. Can ship with #746 in v2.114.0."
+    },
+    {
+      "at": "2026-12-27T09:00:54Z",
+      "text": "#745 round 4 closed, 6 delivered (helper-out/<key>/ helperCC-*,helperGemini-* 004.md, helperGPT-* 003.md). Not judged yet."
+    },
+    {
+      "at": "2026-12-27T09:01:29Z",
+      "text": "#745 r4 judged (section r4 of ~/cw/reviews/s745/r1.md): AF to AL accepted; AF/AG critical (unknown mode must never be auto-answered; picked Plan survives reconnect). Senior ses_d4a4d42e7ffeXDqTzT0ix4RT1l fixes as a fifth commit on e60e941a3."
+    },
+    {
+      "at": "2026-12-27T09:02:52Z",
+      "text": "#746 plus removal of the free-model line in the invite written by the main agent in lane ~/cw/ds746 (one commit on 3b9245c46; docs included), focused tests running on coolify. ADR-085 consequence updated."
+    },
+    {
+      "at": "2026-12-27T09:05:54Z",
+      "text": "Issue watcher reported #746: it is the one already created for the owner's option C and written in lane ~/cw/ds746; no new work. Queue: #745 (v2.113.0), then #746 plus the invite line (v2.114.0)."
+    },
+    {
+      "at": "2026-12-27T09:07:10Z",
+      "text": "#746: 119 tests green on coolify (03f4940d7, lane ds746). Review round 1 dispatched: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-746-deepseek-any-provider, dir /home/ubuntu/cw/ds746, payload and key in /tmp/opencode/rev746, all enabled helpers (run --all). #745 fifth commit still with the senior."
+    },
+    {
+      "at": "2026-12-27T09:08:57Z",
+      "text": "Resumed flow: #745 AF/AG/AL written, senior's regression and full package checks still running on coolify; fifth commit has not landed in its lane. #746 round 1 already dispatched; drafted v2.114.0 notes in ~/cw/plans/v2.114.0-notes.md. Preserve unrelated edits in the owner's main checkout."
+    },
+    {
+      "at": "2026-12-27T09:14:48Z",
+      "text": "#746 review round 1 returned all six reports successfully; index /tmp/opencode/helper-batch-codewalk-746-deepseek-any-provider-20261227T090710Z-9bef/w001-run/index.json. No prepared operation was pending for this already-dispatched wave."
+    },
+    {
+      "at": "2026-12-27T09:15:32Z",
+      "text": "#746 r1 judgment: accept Sol's two gaps and Haiku's alias suggestion. Bedrock fixture uses us.deepseek.r1-v1:0; default reader keeps model.name even for an opaque uncataloged ref; a shared name where every match is DeepSeek is safe, mixed remains false. Opus, Astra and both Gemini reports confirmed wiring/card/localization; no material frontier override. Apply narrow matcher corrections with regressions, then re-review the changed recognition behavior."
+    },
+    {
+      "at": "2026-12-27T09:26:38Z",
+      "text": "#745 senior interim: 241 targeted, 819 related, Codex 71 and Antigravity 137 tests passed on coolify; format, analysis, architecture and l10n clean. Two mutation proofs remain before the fifth commit. Device checklist extended to #740 and #743–#746 at /tmp/opencode/plan738/teste-aparelhos.md."
     }
   ],
-  "generation": 91,
-  "next_action": "Read ~/cw/plans/HANDOFF.md. On PUBLISHED v2.112.0: hey. #745: commit from the senior -> verify, round 2, CI, v2.113.0.",
+  "generation": 116,
+  "next_action": "On #745 senior completion verify the fifth commit and run round 5; on #746 senior completion capture op_2693bf9b3c0f, verify fixes and prepare its re-review.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -474,6 +582,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T06:59:18Z",
+  "updated_at": "2026-12-27T09:26:50Z",
   "validations": []
 }

@@ -31,7 +31,7 @@ final _deepSeek = ModelEntry(
   variants: const ['low', 'high'],
 );
 
-/// The same model through a provider that sets its own prices (#671).
+/// The same model through another provider (#746).
 final _routed = ModelEntry(
   id: 'deepseek-v4.1-flash',
   providerId: 'opencode-go',
@@ -356,7 +356,7 @@ void main() {
         findsNothing,
       );
 
-      // Hidden for the same model through another provider (#671).
+      // Shown for the same model through another provider too (#746).
       final routedLive = await _controller(
         rig,
         SessionSelectionState(
@@ -382,7 +382,7 @@ void main() {
       expect(find.byKey(const ValueKey('live-model-chip')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('composer-deepseek-pricing')),
-        findsNothing,
+        findsOneWidget,
       );
 
       // Hidden during pending or unconfirmed switch.

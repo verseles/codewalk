@@ -3955,7 +3955,6 @@
   "agentRulesAlways": "항상 업데이트",
   "agentRulesModel": "{model} 모델을 사용합니다.",
   "agentRulesDefaultModel": "이 서버의 기본 모델인 {model} 모델을 사용하며, 비용이 발생할 수 있습니다.",
-  "agentRulesFreePrivacy": "무료 모델 제공업체는 에이전트의 지침 파일을 포함해 모델이 읽은 내용을 보관할 수 있습니다.",
   "agentRulesAlready": "에이전트에 이미 규칙이 있으면 업데이트만 합니다.",
   "agentRulesRunning": "에이전트에게 CodeWalk를 알려주는 중…",
   "agentRulesNeedsAnswer": "에이전트가 답변을 기다리고 있습니다.",

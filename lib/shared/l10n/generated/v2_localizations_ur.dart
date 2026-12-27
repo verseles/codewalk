@@ -5891,10 +5891,6 @@ class V2LocalizationsUr extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      'مفت ماڈل کا فراہم کنندہ وہ سب محفوظ رکھ سکتا ہے جو ماڈل پڑھتا ہے، بشمول آپ کے ایجنٹ کی ہدایات کی فائل۔';
-
-  @override
   String get agentRulesAlready =>
       'اگر آپ کے ایجنٹ کے پاس قواعد پہلے سے ہیں تو وہ انہیں صرف اپ ڈیٹ کرے گا۔';
 

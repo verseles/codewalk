@@ -5643,10 +5643,6 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      '무료 모델 제공업체는 에이전트의 지침 파일을 포함해 모델이 읽은 내용을 보관할 수 있습니다.';
-
-  @override
   String get agentRulesAlready => '에이전트에 이미 규칙이 있으면 업데이트만 합니다.';
 
   @override

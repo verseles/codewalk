@@ -5897,10 +5897,6 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      'मुफ़्त मॉडल का प्रदाता वह सब रख सकता है जो मॉडल पढ़ता है, आपके एजेंट की निर्देश फ़ाइल भी।';
-
-  @override
   String get agentRulesAlready =>
       'अगर आपके एजेंट के पास नियम पहले से हैं, तो वह उन्हें बस अपडेट करेगा।';
 

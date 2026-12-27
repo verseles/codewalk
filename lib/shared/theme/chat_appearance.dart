@@ -61,7 +61,7 @@ class ChatAppearance extends InheritedWidget {
   /// Whether final turn answers display a discreet tokens-per-second indicator.
   final bool showTokensPerSecond;
 
-  /// Whether a model of the official DeepSeek provider shows OFF-PEAK / PEAK 2x
+  /// Whether a DeepSeek model of any provider shows OFF-PEAK / PEAK 2x
   /// beside the composer chip (#576) and on its picker rows (#671).
   final bool showDeepSeekPricingWindow;
 

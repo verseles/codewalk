@@ -5641,10 +5641,6 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      '無料モデルの提供元は、エージェントの指示ファイルを含め、モデルが読んだ内容を保存することがあります。';
-
-  @override
   String get agentRulesAlready => 'エージェントにすでにルールがある場合は、更新だけを行います。';
 
   @override

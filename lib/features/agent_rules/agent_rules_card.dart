@@ -126,7 +126,6 @@ class AgentRulesCard extends StatelessWidget {
               l.agentRulesModel(light.label)
             else if (fallback != null)
               l.agentRulesDefaultModel(fallback),
-            if (light?.free ?? false) l.agentRulesFreePrivacy,
             if (progress == null && !view.update) l.agentRulesAlready,
           ];
     final again =

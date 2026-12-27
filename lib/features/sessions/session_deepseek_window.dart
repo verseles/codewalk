@@ -98,43 +98,56 @@ DeepSeekWindowStatus deepSeekWindowAt(DateTime now) {
   );
 }
 
-/// Provider id of DeepSeek's own service, the only one this schedule is known
-/// to price (#671).
-const deepSeekProviderId = 'deepseek';
-
+// A dot also leads: Bedrock's ids read `us.deepseek.r1-v1:0`.
 final _idBrand = RegExp(
-  r'(?:^|[/:])deepseek(?:$|[-_/\s.\d])',
+  r'(?:^|[./:])deepseek(?:$|[-_/\s.\d])',
   caseSensitive: false,
 );
 final _labelBrand = RegExp(r'^deepseek(?:$|[-_\s.\d])', caseSensitive: false);
 
-bool _matchesModelEntry(ModelEntry model) =>
+/// Whether [model] is a recognizable DeepSeek model, whatever provider serves
+/// it (#746): the brand in its id, family or label, never the provider's name
+/// alone, a generic `DS` or a word such as `deepseeker`.
+bool isDeepSeekModel(ModelEntry model) =>
     _idBrand.hasMatch(model.id) ||
     (model.family != null && _idBrand.hasMatch(model.family!)) ||
     _labelBrand.hasMatch(model.label.trim());
 
-/// Whether [model] is a recognizable DeepSeek model served by DeepSeek's own
-/// provider (#671). The same model through any other provider is not: that
-/// provider sets its own prices.
-bool isOfficialDeepSeekModel(ModelEntry model) =>
-    model.providerId == deepSeekProviderId && _matchesModelEntry(model);
+String _stripDefaultVariant(String value) {
+  final hash = value.lastIndexOf('#');
+  if (hash <= 0) return value;
+  final variant = value.substring(hash + 1);
+  if (variant.isEmpty || variant.contains(RegExp(r'\s'))) return value;
+  final name = value.substring(0, hash);
+  if (name.trimRight() != name) return value;
+  return name;
+}
 
-/// Whether [state]'s effective model is an official DeepSeek model (#576,
-/// #671): its catalog entry, or its own or the default's provider and model
-/// ids while the catalog does not list it.
-///
-/// An unknown provider (a default known only by name, an id several providers
-/// share) never matches.
+/// Whether [state]'s effective model is a recognizable DeepSeek model of any
+/// provider (#576, #746): by its id, its catalog entry, or the default's id or
+/// name when nothing else tells it.
 bool isDeepSeekSelection(SessionSelectionState state) {
   final selection = state.selection;
   if (selection == null) return false;
   final catalog = state.effectiveCatalogModel;
-  if (catalog != null) return isOfficialDeepSeekModel(catalog);
   final modelId = selection.modelId;
-  final (providerId, id) = modelId != null
-      ? (selection.modelProviderId, modelId)
-      : (state.defaultModelRef?.providerId, state.defaultModelRef?.id);
-  return providerId == deepSeekProviderId &&
-      id != null &&
-      _idBrand.hasMatch(id);
+  if (modelId != null) {
+    return _idBrand.hasMatch(modelId) ||
+        (catalog != null && isDeepSeekModel(catalog));
+  }
+  if (catalog != null) return isDeepSeekModel(catalog);
+  final defaultRef = state.defaultModelRef;
+  if (defaultRef != null && _idBrand.hasMatch(defaultRef.id)) return true;
+
+  final name = _stripDefaultVariant(state.defaultModel ?? '').trim();
+  if (name.isEmpty) return false;
+  if (_idBrand.hasMatch(name) || _labelBrand.hasMatch(name)) return true;
+  // The server named the model by id, so an alias cannot stand for another.
+  if (defaultRef != null) return false;
+  // A default known only by name: every model that has it must be DeepSeek.
+  final named = state.models.where((model) {
+    final label = model.label.trim();
+    return model.id == name || (label.isEmpty ? model.id : label) == name;
+  });
+  return named.isNotEmpty && named.every(isDeepSeekModel);
 }

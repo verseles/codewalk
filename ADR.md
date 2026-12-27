@@ -5127,7 +5127,7 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
 - ⚠️ With Always update, a change on `main` reaches the user's global instructions without their review. Only a new revision in an installed version of CodeWalk starts it.
 - ⚠️ With Allow all, whatever that conversation asks is approved, as in any other, and the user may not be looking.
 - ⚠️ A small model edits the user's own file. The markers, the comparison and "ask me first" limit the harm; there is no backup.
-- ⚠️ The provider of a free model may keep the file it reads. The card says so.
+- ⚠️ The provider of a free model may keep the file it reads. The card does not say it: the rules are public, and the owner found the line unnecessary (2026-12-27).
 - ⚠️ Whoever installed the rules by hand is invited once; the request then finds them in place.
 - ⚠️ The model lists need care as harnesses rename their models; without a match nothing runs by itself.
 - ⚠️ No real agent has run the request from the card yet.

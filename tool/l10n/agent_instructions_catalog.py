@@ -15,7 +15,6 @@ NEW_KEYS = (
     "agentRulesAlways",
     "agentRulesModel",
     "agentRulesDefaultModel",
-    "agentRulesFreePrivacy",
     "agentRulesAlready",
     "agentRulesRunning",
     "agentRulesNeedsAnswer",

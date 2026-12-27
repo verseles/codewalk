@@ -5550,9 +5550,6 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy => '免费模型的提供商可能会保留模型读取的内容，包括你的智能体的指令文件。';
-
-  @override
   String get agentRulesAlready => '如果你的智能体已经有这些规则，只会进行更新。';
 
   @override

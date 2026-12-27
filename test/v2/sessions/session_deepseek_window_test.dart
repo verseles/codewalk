@@ -96,114 +96,77 @@ void main() {
     });
   });
 
-  group('official DeepSeek models (#576, #671)', () {
-    final byId = ModelEntry(
-      id: 'deepseek-v4.1-flash',
-      providerId: deepSeekProviderId,
-      label: 'V4.1 Flash',
-    );
-    final byFamily = ModelEntry(
-      id: 'custom-alias',
-      providerId: deepSeekProviderId,
-      label: 'Fast Alias',
+  group('DeepSeek models of any provider (#576, #746)', () {
+    ModelEntry entry(
+      String id,
+      String provider,
+      String label, {
+      String? family,
+    }) =>
+        ModelEntry(id: id, providerId: provider, label: label, family: family);
+    final byId = entry('deepseek-v4.1-flash', 'opencode-go', 'V4.1 Flash');
+    final byFamily = entry(
+      'custom-alias',
+      'proxy',
+      'Fast Alias',
       family: 'deepseek-v4',
     );
-    final byLabel = ModelEntry(
-      id: 'chat',
-      providerId: deepSeekProviderId,
-      label: 'DeepSeek Chat',
-    );
-    // The same models through anyone else, who sets its own prices.
-    final routed = [
-      ModelEntry(
-        id: 'deepseek-v4.1-flash',
-        providerId: 'opencode-go',
-        label: 'DeepSeek V4.1 Flash',
-      ),
-      ModelEntry(
-        id: 'deepseek/deepseek-r1',
-        providerId: 'openrouter',
-        label: 'DeepSeek R1',
-      ),
-      ModelEntry(
-        id: 'deepseek-ai/DeepSeek-V4',
-        providerId: 'nvidia',
-        label: 'DeepSeek V4',
-      ),
-      ModelEntry(
-        id: 'custom-alias',
-        providerId: 'proxy',
-        label: 'Fast Alias',
-        family: 'deepseek-v4',
-      ),
-      ModelEntry(
-        id: 'deepseek-chat',
-        providerId: 'minha-deepseek',
-        label: 'DeepSeek Chat',
-      ),
+    final branded = [
+      entry('deepseek-chat', 'deepseek', 'DeepSeek Chat'),
+      byId,
+      entry('deepseek-flash-free', 'opencode', 'Flash'),
+      entry('deepseek/deepseek-r1', 'openrouter', 'R1'),
+      entry('deepseek-ai/DeepSeek-V4', 'nvidia', 'V4'),
+      entry('us.deepseek.r1-v1:0', 'amazon-bedrock', 'R1'),
+      byFamily,
+      entry('chat', 'proxy', 'DeepSeek Chat'),
     ];
-    // Other models of the official provider: the brand decides.
-    final unbranded = [
-      for (final (id, label) in [
-        ('other-model', 'Other Model'),
-        ('deepseeker-v1', 'DeepSeeker V1'),
-        ('ds-v4', 'DS V4'),
-        ('qwen-distill', 'Qwen Fine-tuned from DeepSeek'),
-      ])
-        ModelEntry(id: id, providerId: deepSeekProviderId, label: label),
+    // The brand decides, never the provider alone.
+    final others = [
+      entry('other-model', 'deepseek', 'Other Model'),
+      entry('deepseeker-v1', 'other', 'DeepSeeker V1'),
+      entry('ds-v4', 'other', 'DS V4'),
+      entry('qwen-distill', 'other', 'Qwen Fine-tuned from DeepSeek'),
+      entry('claude-opus', 'anthropic', 'Claude Opus'),
     ];
-    final claude = ModelEntry(
-      id: 'claude-opus',
-      providerId: 'anthropic',
-      label: 'Claude Opus',
-    );
     Selection explicit(ModelEntry model) =>
         Selection(modelId: model.id, modelProviderId: model.providerId);
     const byDefault = Selection(agentId: 'build');
 
-    test('match by id, family or label under the official provider', () {
-      for (final model in [byId, byFamily, byLabel]) {
-        expect(isOfficialDeepSeekModel(model), isTrue, reason: model.id);
+    test('match by id, family or label', () {
+      for (final model in branded) {
+        final reason = '${model.providerId}/${model.id}';
+        expect(isDeepSeekModel(model), isTrue, reason: reason);
         expect(
           isDeepSeekSelection(
             SessionSelectionState(
               selection: explicit(model),
-              models: [model, claude],
+              models: [model, others.last],
             ),
           ),
           isTrue,
-          reason: model.id,
+          reason: reason,
         );
       }
-      // A branded id matches before the catalog loads.
-      expect(
-        isDeepSeekSelection(SessionSelectionState(selection: explicit(byId))),
-        isTrue,
-      );
-    });
-
-    test('never match through another provider', () {
-      for (final model in routed) {
-        final reason = '${model.providerId}/${model.id}';
-        expect(isOfficialDeepSeekModel(model), isFalse, reason: reason);
-        for (final models in [
-          <ModelEntry>[],
-          [model, byId],
-        ]) {
-          expect(
-            isDeepSeekSelection(
-              SessionSelectionState(selection: explicit(model), models: models),
-            ),
-            isFalse,
-            reason: '$reason, ${models.length} listed',
-          );
-        }
+      // A branded id matches before the catalog loads, provider or not.
+      for (final selection in [
+        explicit(byId),
+        Selection(modelId: byId.id),
+        const Selection(
+          modelId: 'us.deepseek.r1-v1:0',
+          modelProviderId: 'amazon-bedrock',
+        ),
+      ]) {
+        expect(
+          isDeepSeekSelection(SessionSelectionState(selection: selection)),
+          isTrue,
+        );
       }
     });
 
     test('reject other models, also over a DeepSeek default', () {
-      for (final model in [...unbranded, claude]) {
-        expect(isOfficialDeepSeekModel(model), isFalse, reason: model.id);
+      for (final model in others) {
+        expect(isDeepSeekModel(model), isFalse, reason: model.id);
         expect(
           isDeepSeekSelection(
             SessionSelectionState(
@@ -230,48 +193,59 @@ void main() {
       );
     });
 
-    test('a selection without provider needs one catalog entry', () {
-      final selection = Selection(modelId: byId.id);
-      bool matches(List<ModelEntry> models) => isDeepSeekSelection(
-        SessionSelectionState(selection: selection, models: models),
+    test('a default matches by its id, or by its name alone', () {
+      bool matches(
+        String name, {
+        List<ModelEntry> models = const [],
+        ({String providerId, String id})? ref,
+      }) => isDeepSeekSelection(
+        SessionSelectionState(
+          selection: byDefault,
+          models: models,
+          defaultModel: name,
+          defaultModelRef: ref,
+        ),
       );
-      expect(matches([byId, claude]), isTrue);
-      expect(matches([byId, routed.first]), isFalse);
-      expect(matches([routed.first]), isFalse);
-      expect(matches(const []), isFalse);
-    });
-
-    test('a default needs its provider, not only a name', () {
-      for (final (provider, expected) in [
-        (deepSeekProviderId, true),
-        ('opencode-go', false),
-      ]) {
-        for (final models in [
-          <ModelEntry>[],
-          [byId, routed.first, claude],
-        ]) {
-          expect(
-            isDeepSeekSelection(
-              SessionSelectionState(
-                selection: byDefault,
-                models: models,
-                defaultModel: 'DeepSeek V4.1 Flash#high',
-                defaultModelRef: (providerId: provider, id: byId.id),
-              ),
-            ),
-            expected,
-            reason: '$provider, ${models.length} listed',
-          );
-        }
-      }
-      // Not even when one official model has that very name.
+      final ref = (providerId: byId.providerId, id: byId.id);
+      expect(matches('V4.1 Flash#high', ref: ref), isTrue);
+      expect(matches('V4.1 Flash#high', ref: ref, models: [byId]), isTrue);
+      expect(matches('DeepSeek V4 Pro#high'), isTrue);
+      expect(matches('DS V4#high'), isFalse);
+      // An opaque id outside the catalog leaves the server's name to tell.
+      const opaque = (providerId: 'proxy', id: 'custom-alias');
+      expect(matches('DeepSeek V4 Pro#high', ref: opaque), isTrue);
+      expect(matches('DS V4', ref: opaque), isFalse);
+      // The catalog entry of the default decides over that name.
       expect(
-        isDeepSeekSelection(
-          SessionSelectionState(
-            selection: byDefault,
-            models: [byLabel],
-            defaultModel: 'DeepSeek Chat#high',
-          ),
+        matches(
+          'DeepSeek V4 Pro',
+          ref: opaque,
+          models: [entry('custom-alias', 'proxy', 'Other Model')],
+        ),
+        isFalse,
+      );
+      // With an id, another model of the same name says nothing.
+      expect(
+        matches(
+          'Fast Alias',
+          ref: (providerId: 'proxy', id: 'unlisted'),
+          models: [byFamily],
+        ),
+        isFalse,
+      );
+      // An alias counts only when every model of that name is DeepSeek.
+      expect(matches('Fast Alias#high', models: [byFamily]), isTrue);
+      expect(
+        matches(
+          'Fast Alias#high',
+          models: [byFamily, entry('deepseek-v4', 'other', 'Fast Alias')],
+        ),
+        isTrue,
+      );
+      expect(
+        matches(
+          'Fast Alias#high',
+          models: [byFamily, entry('other', 'other', 'Fast Alias')],
         ),
         isFalse,
       );

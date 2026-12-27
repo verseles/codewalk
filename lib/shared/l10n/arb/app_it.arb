@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "Aggiorna sempre",
   "agentRulesModel": "Usa {model}.",
   "agentRulesDefaultModel": "Usa il modello predefinito di questo server, {model}, che può avere un costo.",
-  "agentRulesFreePrivacy": "Il fornitore di un modello gratuito può conservare ciò che legge, compreso il file di istruzioni del tuo agente.",
   "agentRulesAlready": "Se il tuo agente ha già le regole, le aggiorna soltanto.",
   "agentRulesRunning": "Sto facendo conoscere CodeWalk al tuo agente…",
   "agentRulesNeedsAnswer": "Il tuo agente ha bisogno di una tua risposta.",

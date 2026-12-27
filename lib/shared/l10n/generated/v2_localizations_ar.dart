@@ -5849,10 +5849,6 @@ class V2LocalizationsAr extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      'قد يحتفظ مزوّد النموذج المجاني بما يقرأه، بما في ذلك ملف تعليمات وكيلك.';
-
-  @override
   String get agentRulesAlready =>
       'إذا كانت القواعد لدى وكيلك بالفعل، فسيكتفي بتحديثها.';
 

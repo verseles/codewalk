@@ -140,7 +140,6 @@ void main() {
       modelVariant: 'high',
     ),
     label: 'DeepSeek Flash · high',
-    free: true,
   );
   final models = [
     ModelEntry(id: 'deepseek-flash', providerId: 'opencode', label: 'DeepSeek'),
@@ -288,7 +287,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('DeepSeek Flash · high'), findsOneWidget);
-    expect(find.textContaining('free model may keep'), findsOneWidget);
     expect(key('agent_rules_always'), findsNothing);
     expect(actions.calls, isNot(contains('create')));
 

@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "Всегда обновлять",
   "agentRulesModel": "Используется {model}.",
   "agentRulesDefaultModel": "Используется модель этого сервера по умолчанию, {model}; она может быть платной.",
-  "agentRulesFreePrivacy": "Поставщик бесплатной модели может сохранять то, что она читает, включая файл инструкций вашего агента.",
   "agentRulesAlready": "Если у агента уже есть эти правила, он просто обновит их.",
   "agentRulesRunning": "Знакомим вашего агента с CodeWalk…",
   "agentRulesNeedsAnswer": "Агент ждёт вашего ответа.",

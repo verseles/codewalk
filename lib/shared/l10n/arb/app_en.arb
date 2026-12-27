@@ -7073,10 +7073,6 @@
       }
     }
   },
-  "agentRulesFreePrivacy": "The provider of a free model may keep what it reads, including your agent''s instructions file.",
-  "@agentRulesFreePrivacy": {
-    "description": "The invite to teach the agent about CodeWalk: FreePrivacy"
-  },
   "agentRulesAlready": "If your agent already has the rules, it just updates them.",
   "@agentRulesAlready": {
     "description": "The invite to teach the agent about CodeWalk: Already"

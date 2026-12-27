@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "সবসময় আপডেট করুন",
   "agentRulesModel": "{model} ব্যবহার করে।",
   "agentRulesDefaultModel": "এই সার্ভারের ডিফল্ট মডেল {model} ব্যবহার করে, যাতে খরচ হতে পারে।",
-  "agentRulesFreePrivacy": "বিনামূল্যের মডেলের প্রদানকারী মডেলটি যা পড়ে তা রেখে দিতে পারে, আপনার এজেন্টের নির্দেশনা ফাইলও।",
   "agentRulesAlready": "আপনার এজেন্টের কাছে নিয়মগুলো আগে থেকেই থাকলে, সে শুধু সেগুলো আপডেট করবে।",
   "agentRulesRunning": "আপনার এজেন্টকে CodeWalk শেখানো হচ্ছে…",
   "agentRulesNeedsAnswer": "আপনার এজেন্টের আপনার উত্তর দরকার।",

@@ -4,20 +4,13 @@ import 'session.dart';
 /// The model a harness recommends for a short errand of the app itself
 /// (#744): cheap or free, still able to use tools.
 final class LightModel {
-  const LightModel({
-    required this.selection,
-    required this.label,
-    this.free = false,
-  });
+  const LightModel({required this.selection, required this.label});
 
   /// The model and its variant; nothing else of a selection.
   final Selection selection;
 
   /// The model's name and, when one was chosen, its effort.
   final String label;
-
-  /// Whether the harness's own free tier serves it.
-  final bool free;
 }
 
 /// One line of a harness's preference: the models whose id matches [id].
@@ -67,7 +60,6 @@ LightModel? pickLightModel(
         modelVariant: effort,
       ),
       label: effort == null ? name : '$name · $effort',
-      free: rule.free,
     );
   }
   return null;

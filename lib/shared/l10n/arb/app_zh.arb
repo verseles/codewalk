@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "始终更新",
   "agentRulesModel": "使用 {model}。",
   "agentRulesDefaultModel": "使用此服务器的默认模型 {model}，可能会产生费用。",
-  "agentRulesFreePrivacy": "免费模型的提供商可能会保留模型读取的内容，包括你的智能体的指令文件。",
   "agentRulesAlready": "如果你的智能体已经有这些规则，只会进行更新。",
   "agentRulesRunning": "正在让你的智能体了解 CodeWalk…",
   "agentRulesNeedsAnswer": "你的智能体需要你的答复。",

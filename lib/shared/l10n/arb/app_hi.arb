@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "हमेशा अपडेट करें",
   "agentRulesModel": "{model} का उपयोग होगा।",
   "agentRulesDefaultModel": "इस सर्वर के डिफ़ॉल्ट मॉडल {model} का उपयोग होगा, जिसका शुल्क लग सकता है।",
-  "agentRulesFreePrivacy": "मुफ़्त मॉडल का प्रदाता वह सब रख सकता है जो मॉडल पढ़ता है, आपके एजेंट की निर्देश फ़ाइल भी।",
   "agentRulesAlready": "अगर आपके एजेंट के पास नियम पहले से हैं, तो वह उन्हें बस अपडेट करेगा।",
   "agentRulesRunning": "आपके एजेंट को CodeWalk सिखाया जा रहा है…",
   "agentRulesNeedsAnswer": "आपके एजेंट को आपका जवाब चाहिए।",

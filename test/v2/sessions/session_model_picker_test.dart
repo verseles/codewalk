@@ -1042,7 +1042,7 @@ void main() {
     expect(backend.values[ModelPreferenceStore.key], 'not json');
   });
 
-  group('DeepSeek price signal (#671)', () {
+  group('DeepSeek price signal (#671, #746)', () {
     const phone = Size(390, 844);
     ModelEntry deepSeek(
       String id, {
@@ -1081,7 +1081,7 @@ void main() {
       (peak, deepSeekPeakLabel),
       (offPeak, deepSeekOffPeakLabel),
     ]) {
-      testWidgets('$label is on every row of the official provider', (
+      testWidgets('$label is on every DeepSeek row of any provider', (
         tester,
       ) async {
         await open(
@@ -1096,6 +1096,7 @@ void main() {
           'favorite-deepseek/deepseek-chat',
           'recent-deepseek/deepseek-flash',
           'model-deepseek/deepseek-pro',
+          'model-opencode-go/deepseek-chat',
         ]) {
           expect(
             find.descendant(of: row(key), matching: signal(key)),
@@ -1104,11 +1105,9 @@ void main() {
           );
           expect(text(tester, signal(key)), label);
         }
-        // Another provider's DeepSeek and another model of this one are
-        // listed without it.
-        expect(row('model-opencode-go/deepseek-chat'), findsOneWidget);
+        // Another model of DeepSeek's own provider is listed without it.
         expect(row('model-deepseek/other-model'), findsOneWidget);
-        expect(signals(), findsNWidgets(3));
+        expect(signals(), findsNWidgets(4));
         // Beside the provider's name where the row has one.
         final provider = find.descendant(
           of: row('favorite-deepseek/deepseek-chat'),
@@ -1124,9 +1123,9 @@ void main() {
 
         await tester.enterText(find.byType(TextField), 'deepseek-chat');
         await tester.pumpAndSettle();
-        expect(row('model-opencode-go/deepseek-chat'), findsOneWidget);
+        expect(signal('model-opencode-go/deepseek-chat'), findsOneWidget);
         expect(signal('model-deepseek/deepseek-chat'), findsOneWidget);
-        expect(signals(), findsOneWidget);
+        expect(signals(), findsNWidgets(2));
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
@@ -1143,12 +1142,12 @@ void main() {
         for (final label in tester.widgetList<DeepSeekWindowLabel>(signals()))
           label.status!.label,
       ];
-      expect(shown(), List.filled(3, deepSeekOffPeakLabel));
+      expect(shown(), List.filled(4, deepSeekOffPeakLabel));
       final field = tester.state<EditableTextState>(find.byType(EditableText));
 
       now = DateTime.utc(2026, 12, 7, 1, 0, 1);
       await tester.pump(const Duration(seconds: 31));
-      expect(shown(), List.filled(3, deepSeekPeakLabel));
+      expect(shown(), List.filled(4, deepSeekPeakLabel));
       expect(tester.state(find.byType(EditableText)), same(field));
       expect(field.widget.focusNode.hasFocus, isTrue);
       expect(field.textEditingValue.text, 'deepseek');
@@ -1296,7 +1295,7 @@ void main() {
       tester,
     ) async {
       var now = DateTime.utc(2026, 12, 7, 0, 59, 30);
-      for (final (model, shown) in [(chat, true), (routed, false)]) {
+      for (final (model, shown) in [(routed, true), (other, false)]) {
         await open(
           tester,
           clock: () => now,

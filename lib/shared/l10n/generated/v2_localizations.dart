@@ -10153,12 +10153,6 @@ abstract class V2Localizations {
   /// **'Uses this server\'\'s default model, {model}, which may have a cost.'**
   String agentRulesDefaultModel(String model);
 
-  /// The invite to teach the agent about CodeWalk: FreePrivacy
-  ///
-  /// In en, this message translates to:
-  /// **'The provider of a free model may keep what it reads, including your agent\'\'s instructions file.'**
-  String get agentRulesFreePrivacy;
-
   /// The invite to teach the agent about CodeWalk: Already
   ///
   /// In en, this message translates to:

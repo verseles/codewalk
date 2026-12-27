@@ -497,7 +497,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       builder: (context, _) => DeepSeekWindowBuilder(
         active:
             shown &&
-            (widget.live.selectionState.models.any(isOfficialDeepSeekModel) ||
+            (widget.live.selectionState.models.any(isDeepSeekModel) ||
                 isDeepSeekSelection(widget.live.selectionState)),
         clock: widget.clock,
         builder: (context, status) => _panel(shown ? status : null),
@@ -639,7 +639,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                 overflow: TextOverflow.ellipsis,
               );
         // On the second line, so the model name keeps its room (#671).
-        final pricing = deepSeek != null && isOfficialDeepSeekModel(model)
+        final pricing = deepSeek != null && isDeepSeekModel(model)
             ? priceSignal(deepSeek, '${section ?? 'model'}-$key')
             : null;
         final tile = ListTile(

@@ -51,7 +51,6 @@ void main() {
     expect(found.selection.modelProviderId, 'opencode');
     expect(found.selection.modelVariant, 'high');
     expect(found.label, 'The deepseek-v4.1-flash-free · high');
-    expect(found.free, isTrue);
     // The effort steps down to one it offers, or none is sent.
     expect(
       pick([
@@ -90,7 +89,6 @@ void main() {
     ], codexLightModels)!;
     expect(luna.selection.modelId, 'gpt-6-luna');
     expect(luna.selection.modelVariant, 'xhigh');
-    expect(luna.free, isFalse);
     expect(
       pickLightModel([
         model('gpt-6.2-luna'),

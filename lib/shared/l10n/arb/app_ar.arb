@@ -3916,7 +3916,6 @@
   "agentRulesAlways": "التحديث دائمًا",
   "agentRulesModel": "يستخدم {model}.",
   "agentRulesDefaultModel": "يستخدم النموذج الافتراضي لهذا الخادم، {model}، وقد تترتب عليه تكلفة.",
-  "agentRulesFreePrivacy": "قد يحتفظ مزوّد النموذج المجاني بما يقرأه، بما في ذلك ملف تعليمات وكيلك.",
   "agentRulesAlready": "إذا كانت القواعد لدى وكيلك بالفعل، فسيكتفي بتحديثها.",
   "agentRulesRunning": "جارٍ تعريف وكيلك على CodeWalk…",
   "agentRulesNeedsAnswer": "يحتاج وكيلك إلى إجابة منك.",

@@ -5990,10 +5990,6 @@ class V2LocalizationsIt extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      'Il fornitore di un modello gratuito può conservare ciò che legge, compreso il file di istruzioni del tuo agente.';
-
-  @override
   String get agentRulesAlready =>
       'Se il tuo agente ha già le regole, le aggiorna soltanto.';
 

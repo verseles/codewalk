@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "ہمیشہ اپ ڈیٹ کریں",
   "agentRulesModel": "{model} استعمال ہوگا۔",
   "agentRulesDefaultModel": "اس سرور کا ڈیفالٹ ماڈل {model} استعمال ہوگا، جس پر خرچ آ سکتا ہے۔",
-  "agentRulesFreePrivacy": "مفت ماڈل کا فراہم کنندہ وہ سب محفوظ رکھ سکتا ہے جو ماڈل پڑھتا ہے، بشمول آپ کے ایجنٹ کی ہدایات کی فائل۔",
   "agentRulesAlready": "اگر آپ کے ایجنٹ کے پاس قواعد پہلے سے ہیں تو وہ انہیں صرف اپ ڈیٹ کرے گا۔",
   "agentRulesRunning": "آپ کے ایجنٹ کو CodeWalk سکھایا جا رہا ہے…",
   "agentRulesNeedsAnswer": "آپ کے ایجنٹ کو آپ کا جواب چاہیے۔",

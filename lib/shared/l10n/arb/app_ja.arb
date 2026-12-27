@@ -3917,7 +3917,6 @@
   "agentRulesAlways": "常に更新",
   "agentRulesModel": "{model} を使用します。",
   "agentRulesDefaultModel": "このサーバーの既定のモデル {model} を使用します。料金がかかる場合があります。",
-  "agentRulesFreePrivacy": "無料モデルの提供元は、エージェントの指示ファイルを含め、モデルが読んだ内容を保存することがあります。",
   "agentRulesAlready": "エージェントにすでにルールがある場合は、更新だけを行います。",
   "agentRulesRunning": "エージェントに CodeWalk を教えています…",
   "agentRulesNeedsAnswer": "エージェントがあなたの回答を待っています。",

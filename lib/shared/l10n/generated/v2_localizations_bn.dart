@@ -5885,10 +5885,6 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
-  String get agentRulesFreePrivacy =>
-      'বিনামূল্যের মডেলের প্রদানকারী মডেলটি যা পড়ে তা রেখে দিতে পারে, আপনার এজেন্টের নির্দেশনা ফাইলও।';
-
-  @override
   String get agentRulesAlready =>
       'আপনার এজেন্টের কাছে নিয়মগুলো আগে থেকেই থাকলে, সে শুধু সেগুলো আপডেট করবে।';
 
