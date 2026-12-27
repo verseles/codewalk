@@ -419,8 +419,9 @@ class AppShell extends StatelessWidget {
     );
   }
 
-  /// mod+Q on a desktop: the app quits.
-  static void _quit() => unawaited(exitApp(AppExitType.required));
+  /// mod+Q on a desktop: the app quits. A required exit would skip writing
+  /// the drafts (#743), and nothing refuses a cancelable one.
+  static void _quit() => unawaited(closeApp());
 
   void _create(BuildContext context) {
     final controller = context.read<SessionsController?>();

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
@@ -137,9 +138,23 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
     // The app may be killed once it leaves the foreground: what was typed
     // and not yet written is written now.
     if (state != AppLifecycleState.resumed) {
-      unawaited(widget.dependencies.sessionDrafts?.flush());
-      unawaited(widget.dependencies.workspaceDrafts?.flush());
+      unawaited(_writeDrafts());
     }
+  }
+
+  Future<void> _writeDrafts() async {
+    await Future.wait([
+      ?widget.dependencies.sessionDrafts?.flush(),
+      ?widget.dependencies.workspaceDrafts?.flush(),
+    ]);
+  }
+
+  /// The app is closing: what was typed and not yet written is written first
+  /// (#743). Never longer than this, so a stuck disk cannot hold the window.
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    await _writeDrafts().timeout(const Duration(seconds: 2), onTimeout: () {});
+    return AppExitResponse.exit;
   }
 
   @override

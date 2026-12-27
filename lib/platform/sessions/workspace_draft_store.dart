@@ -358,6 +358,8 @@ final class WorkspaceDraftStore {
     final mentionBatch = Map.of(_pendingMentions);
     final dictatedBatch = Map.of(_pendingDictated);
     await Future.wait([
+      // A sent prompt still being forgotten counts too (#743).
+      _executor.run(indexKey, () async {}),
       for (final MapEntry(:key, :value) in batch.entries)
         _executor.run(indexKey, () async {
           final mentions = mentionBatch[key] ?? const <MentionRef>[];

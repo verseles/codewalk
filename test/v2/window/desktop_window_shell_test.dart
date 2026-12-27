@@ -220,7 +220,7 @@ void main() {
     expect(window.minimized, 1);
     expect(exits, [AppExitType.cancelable]);
     await press(LogicalKeyboardKey.keyQ);
-    expect(exits, [AppExitType.cancelable, AppExitType.required]);
+    expect(exits, [AppExitType.cancelable, AppExitType.cancelable]);
     await _end(tester);
   });
 

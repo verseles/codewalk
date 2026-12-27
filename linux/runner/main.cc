@@ -22,5 +22,8 @@ int main(int argc, char** argv) {
   // A bundle swap can unlink the inherited cwd before Flutter reads metadata.
   repair_working_directory();
   g_autoptr(MyApplication) app = my_application_new();
-  return g_application_run(G_APPLICATION(app), argc, argv);
+  const int status = g_application_run(G_APPLICATION(app), argc, argv);
+  // Flutter's threads still draw here, and returning would unload the
+  // libraries under them, which crashed some closes (#743).
+  _exit(status);
 }

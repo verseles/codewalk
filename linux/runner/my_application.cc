@@ -21,6 +21,15 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// A close request nobody held, which would destroy the window. Flutter aborts
+// when its view goes while a frame is being drawn (#743, flutter#196679), so
+// the application quits with the window in place, as from Dart.
+static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
+                                gpointer user_data) {
+  g_application_quit(G_APPLICATION(user_data));
+  return TRUE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -97,6 +106,9 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   incoming_files_attach(view);
+  // After the plugins: window_manager's handler answers first.
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb),
+                   application);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

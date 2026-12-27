@@ -87,6 +87,7 @@ description of this code.
 - **When** the window is closed by the band's Close, the window manager (its close button, Alt+F4, the taskbar) or `mod+W` without a tab
 - **Then** Settings > Behavior > When closing the window decides: Close (the default) quits CodeWalk, Minimize keeps it running minimized; the choice is read at that moment and persists as `cw2.settings.windowCloseAction` (`minimize`, absent for Close), and an unknown stored value means Close
 - **Then** `mod+Q` and the update restart still quit, a second Close while the app is quitting is the same request, and there is no tray (#309)
+- **Then** Close and `mod+Q` first write the drafts typed and not yet saved, for at most 2 seconds, then quit (#743)
 - **Then** Android and the Web have no band, no window choices and no change in layout
 
 ### V2 server health and workspace status

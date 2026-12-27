@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
@@ -70,6 +71,20 @@ final class _SlowPayloads implements PayloadStore {
 
   @override
   Future<void> remove(String key) => inner.remove(key);
+}
+
+/// The device's payloads, removed only once [open] completes.
+final class _SlowRemoval extends _SlowPayloads {
+  _SlowRemoval(super.inner);
+
+  @override
+  Future<bool> contains(String key) => inner.contains(key);
+
+  @override
+  Future<void> remove(String key) async {
+    await open.future;
+    await inner.remove(key);
+  }
 }
 
 /// Launches the app on the list with one saved profile, `profile_a`, and
@@ -591,6 +606,52 @@ void main() {
     await tester.pump();
     await _press(tester, LogicalKeyboardKey.arrowUp);
     expect(_text(tester), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('a flush waits for a cleared draft to be gone (#743)', () async {
+    _useMemoryPreferences();
+    late final _SlowRemoval slow;
+    final store = _device(payloads: (inner) => slow = _SlowRemoval(inner));
+    addTearDown(store.dispose);
+    const session = SessionRef(
+      HostId('profile_a'),
+      HarnessInstanceId('profile_a'),
+      'ses_one',
+    );
+    await store.read(session);
+    store.save(session, 'typed');
+    await store.flush();
+    store.save(session, '');
+    var done = false;
+    final flushed = store.flush().then((_) => done = true);
+    await pumpEventQueue();
+    expect(done, isFalse);
+    slow.open.complete();
+    await flushed;
+    final relaunched = _device();
+    addTearDown(relaunched.dispose);
+    expect(await relaunched.read(session), isNull);
+  });
+
+  testWidgets('a stuck disk never holds the app open', (tester) async {
+    _useMemoryPreferences();
+    late final _SlowPayloads slow;
+    final app = await _launch(tester, [
+      'one',
+    ], drafts: _device(payloads: (inner) => slow = _SlowPayloads(inner)));
+    final drafts = app.dependencies.sessionDrafts!;
+    unawaited(drafts.read(_ref(app, 'one')));
+    drafts.save(_ref(app, 'one'), 'last words');
+    AppExitResponse? answer;
+    unawaited(
+      tester.binding.handleRequestAppExit().then((value) => answer = value),
+    );
+    await tester.pump(const Duration(milliseconds: 1900));
+    expect(answer, isNull);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(answer, AppExitResponse.exit);
+    slow.open.complete();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

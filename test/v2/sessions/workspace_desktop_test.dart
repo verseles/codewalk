@@ -1,4 +1,5 @@
-import 'dart:ui' show AppExitType;
+import 'dart:async';
+import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/app_shell.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../storage/storage_fakes.dart';
 import 'workspace_live_support.dart';
 
 double _paneWidth(WidgetTester tester) =>
@@ -371,9 +373,40 @@ void main() {
     await _press(tester, LogicalKeyboardKey.keyW, control: true);
     expect(exits, [AppExitType.cancelable]);
     await _press(tester, LogicalKeyboardKey.keyQ, control: true);
-    expect(exits, [AppExitType.cancelable, AppExitType.required]);
+    expect(exits, [AppExitType.cancelable, AppExitType.cancelable]);
     await tester.pumpWidget(const SizedBox.shrink());
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('closing the app writes what was just typed', (tester) async {
+    final device = FakeMetadataBackend();
+    final app = await launchWorkspace(
+      tester,
+      link: '/sessions',
+      device: device,
+    );
+    final workspace = app.dependencies.workspaceDrafts!;
+    unawaited(workspace.openDraft(directory: '/w'));
+    await settleWorkspace(tester);
+    bool saved(String text) => device.values.values.any(
+      (value) => value is String && value.contains(text),
+    );
+    final one = app.rig.sources.single.row('one').info.ref;
+    app.dependencies.sessionDrafts!.save(one, 'last words');
+    workspace.draft.text = 'a new chat';
+    await tester.pump();
+    expect(saved('last words') || saved('a new chat'), isFalse);
+
+    // Closed at once, before the drafts' own wait of 500 ms.
+    AppExitResponse? answer;
+    unawaited(
+      tester.binding.handleRequestAppExit().then((value) => answer = value),
+    );
+    await tester.pump();
+    expect(answer, AppExitResponse.exit);
+    expect(saved('last words'), isTrue);
+    expect(saved('a new chat'), isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('on a phone mod+Q is left to the platform', (tester) async {

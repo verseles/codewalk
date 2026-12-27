@@ -72,7 +72,8 @@ final class SessionDraftStore extends ChangeNotifier {
   final _owners = <SessionRef, void Function(String text)>{};
   Timer? _timer;
 
-  /// Writes started and not finished yet: a flush waits for them too.
+  /// Writes and removals started and not finished yet: a flush waits for them
+  /// too.
   final _writing = <Future<void>>{};
 
   /// The sessions with a stored unsent text: those the index names, then what
@@ -192,7 +193,7 @@ final class SessionDraftStore extends ChangeNotifier {
   void save(SessionRef session, String text, {bool dictated = false}) {
     if (text.trim().isEmpty) {
       _pending.remove(session);
-      unawaited(_remove(session));
+      _start(_remove(session));
       return;
     }
     _pending[session] = (text: text, dictated: dictated);
@@ -208,7 +209,7 @@ final class SessionDraftStore extends ChangeNotifier {
   /// was sent after the session's screen closed.
   void forget(SessionRef session, String text) {
     if (_pending[session]?.text == text) _pending.remove(session);
-    unawaited(_remove(session, only: text));
+    _start(_remove(session, only: text));
   }
 
   /// Reads whether composer `!` shell mode was active for [session] (#291).
@@ -248,13 +249,17 @@ final class SessionDraftStore extends ChangeNotifier {
     final batch = Map.of(_pending);
     _pending.clear();
     for (final MapEntry(:key, :value) in batch.entries) {
-      final write = _write(key, value);
-      _writing.add(write);
-      write.whenComplete(() => _writing.remove(write)).ignore();
+      _start(_write(key, value));
     }
     // A write an earlier flush started counts too, so whoever waits here
-    // finds every text handed over so far written (#486).
+    // finds every text handed over so far written (#486), and none that was
+    // cleared (#743).
     if (_writing.isNotEmpty) await Future.wait([..._writing]);
+  }
+
+  void _start(Future<void> change) {
+    _writing.add(change);
+    change.whenComplete(() => _writing.remove(change)).ignore();
   }
 
   Future<void> _write(SessionRef session, SessionDraft draft) async {

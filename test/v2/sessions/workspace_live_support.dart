@@ -41,6 +41,7 @@ Future<WorkspaceApp> launchWorkspace(
   Locale? locale,
   double textScale = 1,
   DesktopWindowPort? desktopWindow,
+  FakeMetadataBackend? device,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -50,7 +51,7 @@ Future<WorkspaceApp> launchWorkspace(
   addTearDown(rig.dispose);
   await rig.save('a');
   final directory = LiveDirectory();
-  final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+  final metadata = V2MetadataStore(backend: device ?? FakeMetadataBackend());
   final payloads = PreferencesPayloadStore(metadata);
   final dependencies = createAppDependencies(
     initialLink: Uri.parse(link),
