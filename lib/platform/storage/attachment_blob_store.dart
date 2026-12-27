@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -47,22 +49,59 @@ bool stalePassingOwner(
           age;
 }
 
-/// [stream] whole, refusing one that is empty or over [maxBytes].
-Future<Uint8List> collectBlob(
+/// The size of every piece of [blobPieces] but the last.
+const blobPieceBytes = 1024 * 1024;
+
+/// [stream] in pieces of [blobPieceBytes], each a buffer of its own and asked
+/// for only once the one before was taken, refusing a stream that is empty or
+/// over [maxBytes].
+Stream<Uint8List> blobPieces(
   Stream<List<int>> stream, {
   required int maxBytes,
-}) async {
-  final builder = BytesBuilder(copy: false);
+}) async* {
+  Uint8List? piece;
+  var filled = 0;
+  var total = 0;
   await for (final chunk in stream) {
-    builder.add(chunk);
-    if (builder.length > maxBytes) {
+    total += chunk.length;
+    if (total > maxBytes) {
       throw const AttachmentStageException(AttachmentStageFailure.tooLarge);
     }
+    for (var at = 0; at < chunk.length;) {
+      final into = piece ??= Uint8List(blobPieceBytes);
+      final take = min(chunk.length - at, blobPieceBytes - filled);
+      into.setRange(filled, filled + take, chunk, at);
+      at += take;
+      filled += take;
+      if (filled < blobPieceBytes) continue;
+      yield into;
+      piece = null;
+      filled = 0;
+    }
   }
-  if (builder.isEmpty) {
+  if (total == 0) {
     throw const AttachmentStageException(AttachmentStageFailure.emptyFile);
   }
-  return builder.takeBytes();
+  if (piece != null) yield piece.sublist(0, filled);
+}
+
+/// What the type of a file is told from, given its first [piece].
+Uint8List blobHead(Uint8List piece) =>
+    piece.sublist(0, min(piece.length, 4096));
+
+/// The SHA-256 of a blob that comes in pieces.
+final class BlobHash {
+  late Digest _digest;
+  late final _sink = sha256.startChunkedConversion(
+    ChunkedConversionSink.withCallback((all) => _digest = all.single),
+  );
+
+  void add(Uint8List piece) => _sink.add(piece);
+
+  String close() {
+    _sink.close();
+    return _digest.toString();
+  }
 }
 
 /// Pure in-memory content-addressed blob repository with LRU eviction and pin
@@ -72,7 +111,9 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   MemoryAttachmentBlobStore({this.maxBytes = 256 * 1024 * 1024});
 
   final int maxBytes;
-  final _entries = <String, Uint8List>{};
+
+  /// Each blob in the pieces it came in, so that it is held once.
+  final _entries = <String, List<Uint8List>>{};
   final _pins = <String, Set<String>>{};
   int _totalBytes = 0;
 
@@ -86,14 +127,17 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
     required int maxBytes,
     String? holder,
   }) async {
-    final bytes = await collectBlob(stream, maxBytes: maxBytes);
-    final stored = await putBytes(bytes, holder: holder);
+    final hash = BlobHash();
+    final pieces = <Uint8List>[];
+    await for (final piece in blobPieces(stream, maxBytes: maxBytes)) {
+      hash.add(piece);
+      pieces.add(piece);
+    }
+    final stored = putPieces(hash.close(), pieces, holder: holder);
     return (
       sha256: stored.sha256,
       byteSize: stored.byteSize,
-      head: Uint8List.fromList(
-        Uint8List.sublistView(bytes, 0, bytes.length.clamp(0, 4096)),
-      ),
+      head: blobHead(pieces.first),
     );
   }
 
@@ -101,20 +145,29 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   Future<({String sha256, int byteSize})> putBytes(
     Uint8List bytes, {
     String? holder,
-  }) async {
-    final digest = sha256.convert(bytes).toString();
+  }) async => putPieces(sha256.convert(bytes).toString(), [
+    Uint8List.fromList(bytes),
+  ], holder: holder);
+
+  /// Keeps [pieces] themselves, not a copy, as the blob [digest].
+  ({String sha256, int byteSize}) putPieces(
+    String digest,
+    List<Uint8List> pieces, {
+    String? holder,
+  }) {
     if (holder != null) (_pins[holder] ??= {}).add(digest);
     final existing = _entries.remove(digest);
-    if (existing != null) {
-      _entries[digest] = existing;
-      return (sha256: digest, byteSize: existing.length);
+    _entries[digest] = existing ?? pieces;
+    final size = _sizeOf(pieces);
+    if (existing == null) {
+      _totalBytes += size;
+      _evictIfNeeded(keepDigest: digest);
     }
-    final copy = Uint8List.fromList(bytes);
-    _entries[digest] = copy;
-    _totalBytes += copy.length;
-    _evictIfNeeded(keepDigest: digest);
-    return (sha256: digest, byteSize: copy.length);
+    return (sha256: digest, byteSize: size);
   }
+
+  static int _sizeOf(List<Uint8List> pieces) =>
+      pieces.fold(0, (total, piece) => total + piece.length);
 
   @override
   Future<Uint8List?> readBytes(String digest, {int? maxBytes}) async {
@@ -122,10 +175,16 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
     final existing = _entries.remove(digest);
     if (existing == null) return null;
     _entries[digest] = existing;
-    if (maxBytes != null && existing.length > maxBytes) {
+    if (maxBytes != null && _sizeOf(existing) > maxBytes) {
       throw const AttachmentStageException(AttachmentStageFailure.tooLarge);
     }
-    return Uint8List.fromList(existing);
+    final bytes = Uint8List(_sizeOf(existing));
+    var at = 0;
+    for (final piece in existing) {
+      bytes.setAll(at, piece);
+      at += piece.length;
+    }
+    return bytes;
   }
 
   @override
@@ -133,13 +192,14 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
     requireBlobDigest(digest);
     final existing = _entries[digest];
     if (existing == null) return null;
-    return Stream.value(Uint8List.fromList(existing));
+    return Stream.fromIterable(existing.map(Uint8List.fromList));
   }
 
   @override
   Future<int?> byteSizeOf(String digest) async {
     requireBlobDigest(digest);
-    return _entries[digest]?.length;
+    final existing = _entries[digest];
+    return existing == null ? null : _sizeOf(existing);
   }
 
   @override
@@ -174,7 +234,7 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
       if (_totalBytes <= maxBytes) break;
       if (key == keepDigest || pinned.contains(key)) continue;
       final removed = _entries.remove(key);
-      if (removed != null) _totalBytes -= removed.length;
+      if (removed != null) _totalBytes -= _sizeOf(removed);
     }
   }
 }

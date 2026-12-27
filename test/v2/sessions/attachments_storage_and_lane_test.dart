@@ -171,6 +171,35 @@ void main() {
   });
 
   group('AttachmentBlobStore & PromptPayloadStore & StagingStore', () {
+    test('a blob in pieces is the whole one, whatever chunks it came in '
+        '(#740)', () async {
+      for (final size in [1, blobPieceBytes, 2 * blobPieceBytes + 5]) {
+        final bytes = Uint8List.fromList(
+          List.generate(size, (i) => (i * 31 + i ~/ 977) & 0xff),
+        );
+        for (final chunk in [300007, size]) {
+          Stream<List<int>> source() async* {
+            yield const [];
+            for (var at = 0; at < size; at += chunk) {
+              yield bytes.sublist(at, at + chunk < size ? at + chunk : size);
+            }
+          }
+
+          final pieces = await blobPieces(source(), maxBytes: size).toList();
+          expect(
+            pieces.take(pieces.length - 1).map((piece) => piece.length),
+            everyElement(blobPieceBytes),
+          );
+          final store = MemoryAttachmentBlobStore();
+          final stored = await store.putStream(source(), maxBytes: size);
+          expect(stored.sha256, sha256.convert(bytes).toString());
+          expect(stored.byteSize, size);
+          expect(await store.byteSizeOf(stored.sha256), size);
+          expect(await store.readBytes(stored.sha256), bytes);
+        }
+      }
+    });
+
     test('MemoryAttachmentBlobStore enforces LRU and preserves pinned blobs', () async {
       final store = MemoryAttachmentBlobStore(maxBytes: 10);
       final a = await store.putBytes(Uint8List.fromList([1, 2, 3, 4, 5, 6]));
