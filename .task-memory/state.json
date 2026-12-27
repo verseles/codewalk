@@ -315,10 +315,22 @@
     {
       "at": "2026-12-27T03:01:07Z",
       "text": "#743 started: senior ses_d4a8e2e28ffenDzavoGxW0y672, worktree ~/cw/close743 (lane-close743 on c6e67f770), probe branch check/close743-probe, must get a backtrace first; then review and v2.111.0 (dry run if native code changes)."
+    },
+    {
+      "at": "2026-12-27T03:17:08Z",
+      "text": "Owner asked: docs/agent-instructions.md, Copy and reply now ends with the one-button-per-answer sentence; pushed to main with [skip ci] on top of c6e67f770. Lane mem740 must be rebased on it before cwland."
+    },
+    {
+      "at": "2026-12-27T03:22:57Z",
+      "text": "v2.109.0 PUBLISHED, #739 delivered. S4 stays open for #740 and #743 (the owner asked release after release). Asked the owner whether to open an issue for an installer skill (npx skills); recommended keeping the block; no answer yet."
+    },
+    {
+      "at": "2026-12-27T03:37:59Z",
+      "text": "#740 CI green (52047802329 at 08f01aff0), rebased c603371ab; cwland 2.110.0 + cwpublish in background, log /tmp/opencode/land110.log. Web confirmed at 2.109.0. #743 runner fix: 0 of 240 crashes after vs 35 of 240 before (run 52050165191); paste/draft cases rerunning (52051454148). Owner: keep only the AGENTS block, no skill; asked whether to open an issue for a one-time invite after the first reply, no answer yet."
     }
   ],
-  "generation": 59,
-  "next_action": "On PUBLISHED v2.109.0: hey, stage S4 done. CI check/740 green -> cwland mem740 2.110.0 ~/cw/plans/v2.110.0-notes.md 740 after 2.109.0 is published, cwpublish. #743: senior investigates in lane close743.",
+  "generation": 62,
+  "next_action": "On PUBLISHED v2.110.0: hey, check the Web. #743 commit -> review (key in rev743), CI check/743, main untagged, dry runs 2.111.0, cwland close743.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -337,6 +349,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T03:01:07Z",
+  "updated_at": "2026-12-27T03:37:59Z",
   "validations": []
 }
