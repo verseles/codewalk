@@ -307,10 +307,18 @@
     {
       "at": "2026-12-27T02:53:06Z",
       "text": "Dry runs 2.109.0 green (52044140537, 52044142667). cwland paste739 2.109.0 + cwpublish running in one background shell, log /tmp/opencode/land109.log. #740 senior ses_d4af40c67ffeUKOgnUbXZ0T8lU resumed for H, I, J and squash (lane was clean at 6e2594d6a)."
+    },
+    {
+      "at": "2026-12-27T03:00:54Z",
+      "text": "v2.109.0 tagged (c6e67f770), #739 closed, cwpublish waiting. #740 fixed and squashed, rebased on it at 08f01aff0; CI check/740 running (/tmp/opencode/q740.out)."
+    },
+    {
+      "at": "2026-12-27T03:01:07Z",
+      "text": "#743 started: senior ses_d4a8e2e28ffenDzavoGxW0y672, worktree ~/cw/close743 (lane-close743 on c6e67f770), probe branch check/close743-probe, must get a backtrace first; then review and v2.111.0 (dry run if native code changes)."
     }
   ],
-  "generation": 57,
-  "next_action": "On PUBLISHED v2.109.0: hey, stage S4 done. #740: verify the squash, rebase on main, CI check/740, land v2.110.0 (Dart only, no dry run). Then #743.",
+  "generation": 59,
+  "next_action": "On PUBLISHED v2.109.0: hey, stage S4 done. CI check/740 green -> cwland mem740 2.110.0 ~/cw/plans/v2.110.0-notes.md 740 after 2.109.0 is published, cwpublish. #743: senior investigates in lane close743.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -329,6 +337,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T02:53:06Z",
+  "updated_at": "2026-12-27T03:01:07Z",
   "validations": []
 }
