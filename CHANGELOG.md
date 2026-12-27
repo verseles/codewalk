@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.114.0 - 2026-12-27
+
+> 📣 Codex and Antigravity now start with everything allowed, like Claude Code: your agent no longer stops to ask.
+
+### Agents
+
+- **Codex and Antigravity run without asking:** Allow all is on by default and is now one switch. The agent itself stops asking, so work goes on with the app closed. In Codex this also turns its sandbox off, in every app that uses that conversation. Your existing conversations change with the next message you send from CodeWalk.
+- **Prefer to be asked?** Turn off Allow all in the conversation's model and permissions menu. A conversation you had set to Ask stays that way.
+- **Ask and Plan are stricter:** with either one, a message only leaves when CodeWalk knows the agent isn't running with full access; otherwise it stays as a draft. In Plan, CodeWalk no longer approves requests by itself in Codex and Antigravity.
+
 ## v2.113.0 - 2026-12-27
 
 > 📣 DeepSeek models show OFF-PEAK or PEAK 2x again, whichever provider you choose.
