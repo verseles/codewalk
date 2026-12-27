@@ -3536,6 +3536,28 @@ class V2LocalizationsAr extends V2Localizations {
   String get composerAttachReadFailed => 'تعذر قراءة الملف المحدد';
 
   @override
+  String get composerDropHere => 'أفلت الملفات هنا';
+
+  @override
+  String get composerAttachFolder => 'لا يمكن إرفاق المجلدات';
+
+  @override
+  String get composerAttachNotAFile => 'يمكن إرفاق الملفات والصور فقط';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'لم تُرفق بعض العناصر: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'لم يُرفق: لقد غادرت تلك المحادثة';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'المرفقات المضافة: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'تعذر رفع المرفق';
 
   @override

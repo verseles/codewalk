@@ -18,9 +18,11 @@ void main() {
     await File('${directory.path}/$stale.bin').writeAsBytes([1]);
     await File('${directory.path}/$kept.bin').writeAsBytes([2]);
     await File('${directory.path}/$live.bin').writeAsBytes([3]);
+    await File('${directory.path}/$current.bin').writeAsBytes([4]);
     await File('${directory.path}/pins.json').writeAsString(
       jsonEncode({
         'forward:$old:abandoned': [stale],
+        'stage:$old:att_1': [stale],
         'forward:${DateTime.now().microsecondsSinceEpoch}:other': [live],
         'outbox:command': [kept],
       }),

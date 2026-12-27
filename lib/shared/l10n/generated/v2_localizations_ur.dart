@@ -3567,6 +3567,29 @@ class V2LocalizationsUr extends V2Localizations {
   String get composerAttachReadFailed => 'منتخب فائل نہیں پڑھی جا سکی';
 
   @override
+  String get composerDropHere => 'فائلیں یہاں چھوڑیں';
+
+  @override
+  String get composerAttachFolder => 'فولڈر منسلک نہیں کیے جا سکتے';
+
+  @override
+  String get composerAttachNotAFile =>
+      'صرف فائلیں اور تصاویر منسلک کی جا سکتی ہیں';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'کچھ آئٹمز منسلک نہیں ہوئے: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'منسلک نہیں ہوا: آپ نے وہ گفتگو چھوڑ دی';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'شامل کردہ منسلکات: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'منسلک فائل اپ لوڈ نہیں ہو سکی';
 
   @override

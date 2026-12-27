@@ -3413,6 +3413,28 @@ class V2LocalizationsJa extends V2Localizations {
   String get composerAttachReadFailed => '選択したファイルを読み込めませんでした';
 
   @override
+  String get composerDropHere => 'ここにファイルをドロップ';
+
+  @override
+  String get composerAttachFolder => 'フォルダーは添付できません';
+
+  @override
+  String get composerAttachNotAFile => '添付できるのはファイルと画像だけです';
+
+  @override
+  String composerAttachSome(String reason) {
+    return '一部の項目を添付できませんでした: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'その会話を離れたため、添付されませんでした';
+
+  @override
+  String composerAttachAdded(int count) {
+    return '追加した添付ファイル: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => '添付ファイルをアップロードできませんでした';
 
   @override

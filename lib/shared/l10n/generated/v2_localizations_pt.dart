@@ -3604,6 +3604,29 @@ class V2LocalizationsPt extends V2Localizations {
       'Não foi possível ler o arquivo selecionado';
 
   @override
+  String get composerDropHere => 'Solte os arquivos aqui';
+
+  @override
+  String get composerAttachFolder => 'Pastas não podem ser anexadas';
+
+  @override
+  String get composerAttachNotAFile =>
+      'Só arquivos e imagens podem ser anexados';
+
+  @override
+  String composerAttachSome(String reason) {
+    return 'Alguns itens não foram anexados: $reason';
+  }
+
+  @override
+  String get composerAttachLeft => 'Não anexado: você saiu daquela conversa';
+
+  @override
+  String composerAttachAdded(int count) {
+    return 'Anexos adicionados: $count';
+  }
+
+  @override
   String get composerAttachUploadFailed => 'Não foi possível enviar o anexo';
 
   @override

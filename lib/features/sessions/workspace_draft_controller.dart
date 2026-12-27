@@ -204,6 +204,8 @@ class WorkspaceDraftController extends ChangeNotifier {
       status == WorkspaceDraftStatus.ready &&
       !_store.isUnreadable(_currentKey!) &&
       (text.trim().isNotEmpty || attachments.isNotEmpty) &&
+      // Never without the files still being prepared.
+      !attachments.picking &&
       (_location.isEmpty || _location == '/' || _location == '/sessions') &&
       !_catalog.loading &&
       _catalog.createReason == SessionActionReason.none;

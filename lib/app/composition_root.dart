@@ -40,6 +40,7 @@ import '../platform/media/attachment_picker_factory.dart';
 import '../platform/media/audio_playback_factory.dart';
 import '../platform/media/external_image_fetcher.dart';
 import '../platform/media/file_export_factory.dart';
+import '../platform/media/incoming_files_factory.dart';
 import '../platform/media/location_fix_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
 import '../platform/media/video_playback_factory.dart';
@@ -96,6 +97,7 @@ import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/cue_sound.dart';
 import '../shared/media/file_export.dart';
+import '../shared/media/incoming_files.dart';
 import '../shared/media/last_video.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
@@ -164,6 +166,7 @@ AppDependencies createAppDependencies({
   AttachmentBlobRepository? attachmentBlobs,
   AttachmentStagingStore? attachmentStaging,
   AttachmentPickerPort? attachmentPicker,
+  IncomingFilesPort? incomingFiles,
   AttachmentFileOpener? attachmentFileOpener,
   MapUriLauncher? mapUriLauncher,
   AudioPlaybackPort? audioPlayback,
@@ -623,6 +626,7 @@ AppDependencies createAppDependencies({
     attachmentBlobs: blobs,
     attachmentStaging: staging,
     attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),
+    incomingFiles: incomingFiles ?? createIncomingFilesPort(),
     attachmentFileOpener: attachmentFileOpener ?? createAttachmentFileOpener(),
     mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
     audioPlayback: playback,

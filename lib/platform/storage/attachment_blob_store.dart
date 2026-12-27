@@ -15,13 +15,31 @@ String requireBlobDigest(String sha256Hex) {
   return sha256Hex;
 }
 
-/// Whether [owner] is the dated pin of a forward dialog from more than [age]
-/// ago, which no live picker can still need; opaque owners are preserved.
-bool staleForwardOwner(
+/// Refuses to pin [digests] for an owner of [held] when one that is new to it
+/// is not [here]: it would seem kept, and be gone.
+void requirePinnable(
+  Set<String> digests,
+  Set<String>? held,
+  bool Function(String digest) here,
+) {
+  for (final digest in digests) {
+    if (held != null && held.contains(digest) || here(digest)) continue;
+    throw const AttachmentStageException(AttachmentStageFailure.storageFailed);
+  }
+}
+
+/// Whether [owner] pins only while something runs: `forward:` a dialog,
+/// `stage:` files on their way into a composer. It does not outlive the app.
+bool passingOwner(String owner) =>
+    owner.startsWith('forward:') || owner.startsWith('stage:');
+
+/// Whether [owner] is the dated pin of a [passingOwner] from more than [age]
+/// ago, which nothing live can still need; opaque owners are preserved.
+bool stalePassingOwner(
   String owner, {
   Duration age = const Duration(hours: 24),
 }) {
-  if (!owner.startsWith('forward:')) return false;
+  if (!passingOwner(owner)) return false;
   final parts = owner.split(':');
   final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
   return created != null &&
@@ -58,15 +76,18 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   final _pins = <String, Set<String>>{};
   int _totalBytes = 0;
 
+  bool holds(String digest) => _entries.containsKey(digest);
+
   Set<String> get _allPinned => {for (final set in _pins.values) ...set};
 
   @override
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
+    String? holder,
   }) async {
     final bytes = await collectBlob(stream, maxBytes: maxBytes);
-    final stored = await putBytes(bytes);
+    final stored = await putBytes(bytes, holder: holder);
     return (
       sha256: stored.sha256,
       byteSize: stored.byteSize,
@@ -77,8 +98,12 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   }
 
   @override
-  Future<({String sha256, int byteSize})> putBytes(Uint8List bytes) async {
+  Future<({String sha256, int byteSize})> putBytes(
+    Uint8List bytes, {
+    String? holder,
+  }) async {
     final digest = sha256.convert(bytes).toString();
+    if (holder != null) (_pins[holder] ??= {}).add(digest);
     final existing = _entries.remove(digest);
     if (existing != null) {
       _entries[digest] = existing;
@@ -130,6 +155,7 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
           existing.containsAll(valid)) {
         return;
       }
+      requirePinnable(valid, existing, holds);
       _pins[ownerId] = valid;
     }
     _evictIfNeeded();

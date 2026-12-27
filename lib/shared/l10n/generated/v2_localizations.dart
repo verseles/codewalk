@@ -6220,6 +6220,42 @@ abstract class V2Localizations {
   /// **'Couldn’t read the selected file'**
   String get composerAttachReadFailed;
 
+  /// Files dragged into the composer (#738)
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files here'**
+  String get composerDropHere;
+
+  /// Files dragged into the composer (#738)
+  ///
+  /// In en, this message translates to:
+  /// **'Folders can’t be attached'**
+  String get composerAttachFolder;
+
+  /// Files dragged into the composer (#738)
+  ///
+  /// In en, this message translates to:
+  /// **'Only files and images can be attached'**
+  String get composerAttachNotAFile;
+
+  /// Notice when more than one kind of problem kept items out; reason is the first one's own message
+  ///
+  /// In en, this message translates to:
+  /// **'Some items weren’t attached: {reason}'**
+  String composerAttachSome(String reason);
+
+  /// Files dragged into the composer (#738)
+  ///
+  /// In en, this message translates to:
+  /// **'Not attached: you left that conversation'**
+  String get composerAttachLeft;
+
+  /// Spoken by screen readers once files are attached
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments added: {count}'**
+  String composerAttachAdded(int count);
+
   /// V2 attachments (#473)
   ///
   /// In en, this message translates to:

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/attachment_staging_store.dart';
@@ -190,6 +191,61 @@ void main() {
         throwsA(isA<AttachmentStageException>()),
       );
       expect(() => requireBlobDigest('../bad'), throwsArgumentError);
+    });
+
+    test('nothing is pinned that is not there', () async {
+      final dir = await Directory.systemTemp.createTemp('cw2_blobs_gone_');
+      addTearDown(() => dir.delete(recursive: true));
+      for (final store in <AttachmentBlobRepository>[
+        FileAttachmentBlobStore(directory: () async => dir),
+        MemoryAttachmentBlobStore(),
+      ]) {
+        final here = await store.putStream(
+          Stream.value([1]),
+          maxBytes: 1,
+          holder: 'stage:1:a',
+        );
+        await store.pin('draft', [here.sha256]);
+        await expectLater(
+          store.pin('draft', [here.sha256, 'a' * 64]),
+          throwsA(isA<AttachmentStageException>()),
+        );
+        await store.pin('draft', [here.sha256]);
+        expect(await store.byteSizeOf(here.sha256), 1);
+      }
+    });
+
+    test('what an ended process was writing goes at the start', () async {
+      final dir = await Directory.systemTemp.createTemp('cw2_blobs_left_');
+      addTearDown(() => dir.delete(recursive: true));
+      final left = File('${dir.path}/upload.tmp.aa')..writeAsBytesSync([1]);
+      left.setLastModifiedSync(
+        DateTime.now().subtract(const Duration(hours: 2)),
+      );
+      final live = File('${dir.path}/upload.tmp.bb')..writeAsBytesSync([1]);
+      final store = FileAttachmentBlobStore(directory: () async => dir);
+      await store.putBytes(Uint8List(1));
+      expect(left.existsSync(), isFalse);
+      expect(live.existsSync(), isTrue, reason: 'another may still write it');
+    });
+
+    test('a fast source waits for the disk', () async {
+      final dir = await Directory.systemTemp.createTemp('cw2_blobs_slow_');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = FileAttachmentBlobStore(directory: () async => dir);
+      const piece = 64 * 1024;
+      var behind = 0;
+      Stream<List<int>> source() async* {
+        for (var i = 0; i < 64; i++) {
+          final written = i == 0 ? 0 : dir.listSync().single.statSync().size;
+          behind = max(behind, i * piece - written);
+          yield Uint8List(piece)..[0] = i;
+        }
+      }
+
+      final stored = await store.putStream(source(), maxBytes: 64 * piece);
+      expect(stored.byteSize, 64 * piece);
+      expect(behind, 0, reason: 'nothing waits in memory');
     });
 
     test('FileAttachmentBlobStore writes atomically, pins, and evicts', () async {

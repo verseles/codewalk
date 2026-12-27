@@ -59,8 +59,10 @@ Future<ForwardAttachments> prepareForwardAttachments({
         continue;
       }
       if (pinOwner != null) {
+        // Refused when another writer evicted it meanwhile: only this one is
+        // left out then.
+        await store.pin(pinOwner, {...digests, stored.sha256});
         digests.add(stored.sha256);
-        await store.pin(pinOwner, digests);
       }
       // putBytes and pin are separate cache operations; another writer may
       // evict between them. Never advertise a blob that no longer exists.

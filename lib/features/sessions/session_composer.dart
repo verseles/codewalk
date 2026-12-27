@@ -31,6 +31,7 @@ import '../voice/voice_mode_controller.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
+import 'composer_drop_zone.dart';
 import 'composer_goal.dart';
 import 'composer_input.dart';
 import 'composer_large_actions.dart';
@@ -173,6 +174,7 @@ class _SessionComposerState extends State<SessionComposer> {
       !_shellMode.active &&
       !slashLike(text) &&
       widget.controller.canSend &&
+      !_preparing &&
       (text.trim().isNotEmpty || widget.controller.live.attachments.isNotEmpty);
 
   /// The mode's reading waits while the mic listens or a spoken send counts
@@ -498,8 +500,12 @@ class _SessionComposerState extends State<SessionComposer> {
       : parseSessionBuiltinCommand(_text.text) != null
       ? !widget.controller.sending
       : widget.controller.canSend &&
+            !_preparing &&
             (_text.text.trim().isNotEmpty ||
                 widget.controller.live.attachments.isNotEmpty);
+
+  /// Files are still being prepared: a message never leaves without them.
+  bool get _preparing => widget.controller.live.attachments.picking;
 
   void _pick(SessionBuiltinCommand command) {
     // `/btw` takes its question first; sent alone, it shows the ones asked
@@ -540,6 +546,7 @@ class _SessionComposerState extends State<SessionComposer> {
   bool get _canContinue =>
       !_shellMode.active &&
       widget.controller.canSend &&
+      !_preparing &&
       _text.text.trim().isEmpty &&
       widget.controller.live.attachments.isEmpty &&
       widget.controller.live.state?.execution?.kind.known == ExecutionKind.idle;
@@ -622,7 +629,7 @@ class _SessionComposerState extends State<SessionComposer> {
       widget.controller.reportCommandCatalogFailed();
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _preparing) return;
     final queue = context.read<AppPreferencesController?>()?.composerQueue;
     final delivery = queue == true ? Delivery.queue : Delivery.steer;
     final serverCmd = _completion.parseServerCommand(sent);
@@ -1008,6 +1015,7 @@ class _SessionComposerState extends State<SessionComposer> {
           composerVoiceMayTakeAction(context);
       context.watch<GoalSeenStore?>();
       final goal = _goal.available ? _goal : null;
+      // The one answer to whether files go in: for +, a drop and a paste.
       final attaches =
           !(c.holdsField && !_continuing) && !c.live.endpointOffline;
       if (_goal.goal?.isComplete ?? false) {
@@ -1123,15 +1131,21 @@ class _SessionComposerState extends State<SessionComposer> {
                   hasStagedAttachments: c.live.attachments.isNotEmpty,
                 )
               else ...[
-                SessionCommandPicker(
-                  menu: _commands,
-                  onRun: _pick,
-                  onPickServerCommand: _pickServerCommand,
-                  maxHeight: _pickerRoom,
+                MetaData(
+                  metaData: ComposerDropZone.closed,
+                  child: SessionCommandPicker(
+                    menu: _commands,
+                    onRun: _pick,
+                    onPickServerCommand: _pickServerCommand,
+                    maxHeight: _pickerRoom,
+                  ),
                 ),
-                ComposerMentionPicker(
-                  completion: _completion,
-                  maxHeight: _pickerRoom,
+                MetaData(
+                  metaData: ComposerDropZone.closed,
+                  child: ComposerMentionPicker(
+                    completion: _completion,
+                    maxHeight: _pickerRoom,
+                  ),
                 ),
               ],
               ComposerSendCountdownBar(countdown: _countdown),
@@ -1150,13 +1164,18 @@ class _SessionComposerState extends State<SessionComposer> {
                   },
                   child: ComposerFrame(
                     attachTooltip: l10n.composerAttach,
-                    anchor: (bubble) => _quick.anchor(
-                      bubble,
+                    anchor: (bubble) => ComposerDropZone(
                       attachments: c.live.attachments,
-                      fieldFocus: _focus,
-                      supportsAudio: c.live.supportsStageUpload,
-                      goal: goal,
-                      goalOnly: !attaches,
+                      // A shell command takes no files.
+                      accepts: attaches && !_shellMode.active,
+                      child: _quick.anchor(
+                        bubble,
+                        attachments: c.live.attachments,
+                        fieldFocus: _focus,
+                        supportsAudio: c.live.supportsStageUpload,
+                        goal: goal,
+                        goalOnly: !attaches,
+                      ),
                     ),
                     attach: ComposerAttachButton(
                       extras: _quick.extras,

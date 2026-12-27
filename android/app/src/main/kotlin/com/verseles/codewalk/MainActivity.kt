@@ -24,6 +24,7 @@ class MainActivity : FlutterActivity() {
         // Defense in depth: the Application cure already ran, but an
         // edge-case process could theoretically reach here first.
         CodeWalkApplication.curePoisonedLargeCachePreferences(this)
+        IncomingFilesBridge.listen(findViewById(FLUTTER_VIEW_ID))
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -96,6 +97,13 @@ class MainActivity : FlutterActivity() {
                 FileSaveBridge.CHANNEL_NAME,
             ),
         )
+        IncomingFilesBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                IncomingFilesBridge.CHANNEL_NAME,
+            ),
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -139,6 +147,7 @@ class MainActivity : FlutterActivity() {
         VoiceModeBridge.detach(this)
         DrivingBridge.detach(this)
         FileSaveBridge.detach(this)
+        IncomingFilesBridge.detach(this)
         super.onDestroy()
     }
 

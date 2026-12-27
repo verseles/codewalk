@@ -8,6 +8,7 @@ import '../../platform/sessions/attachment_staging_store.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/attachment_picker.dart';
 import '../../shared/media/attachment_sniff.dart';
+import '../../shared/media/incoming_files.dart';
 import '../../shared/media/location_fix_source.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
@@ -18,6 +19,7 @@ import 'composer_extras_panel.dart';
 import 'composer_goal.dart';
 import 'composer_goal_icon.dart';
 import 'composer_goal_pane.dart';
+import 'composer_incoming.dart';
 import 'composer_input.dart';
 import 'location_picker_dialog.dart';
 
@@ -139,13 +141,22 @@ Future<void> attachToComposer(
   ComposerAttachChoice choice,
 ) async {
   final staging = context.read<AttachmentStagingStore?>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final cut = context.v2L10n.composerAttachLeft;
+  // Another conversation may take the composer while something is chosen.
+  final scope = attachments.scopeKey;
+  bool left() => !context.mounted || attachments.scopeKey != scope;
   if (choice == ComposerAttachChoice.location) {
     final locationSource = context.read<LocationFixSource?>();
     final point = await showLocationPickerDialog(
       context,
       locationSource: locationSource,
     );
-    if (point == null || !context.mounted) return;
+    if (point == null) return;
+    if (left()) {
+      showAppSnackBar(messenger, cut);
+      return;
+    }
     final failure = await attachments.addLocation(
       point,
       storeOverride: staging,
@@ -179,27 +190,20 @@ Future<void> attachToComposer(
     }
     return;
   }
-  if (picked.isEmpty || !context.mounted) return;
-  final failure = await attachments.stagePickedFiles(
-    picked,
-    blobs,
-    storeOverride: staging,
-  );
-  if (failure != null && context.mounted) {
-    _showFailure(context, failure);
+  if (picked.isEmpty) return;
+  if (left() || !context.mounted) {
+    showAppSnackBar(messenger, cut);
+    return;
   }
+  await stageIncoming(
+    context,
+    attachments,
+    Future.value(IncomingBatch(files: picked)),
+  );
 }
 
-void _showFailure(BuildContext context, AttachmentStageFailure failure) {
-  final l10n = context.v2L10n;
-  final message = switch (failure) {
-    AttachmentStageFailure.tooMany => l10n.composerAttachTooMany(
-      maxComposerAttachments,
-    ),
-    AttachmentStageFailure.tooLarge => l10n.composerAttachTooLarge,
-    AttachmentStageFailure.emptyFile => l10n.composerAttachEmpty,
-    AttachmentStageFailure.readFailed ||
-    AttachmentStageFailure.storageFailed => l10n.composerAttachReadFailed,
-  };
-  showAppSnackBar(ScaffoldMessenger.maybeOf(context), message);
-}
+void _showFailure(BuildContext context, AttachmentStageFailure failure) =>
+    showAppSnackBar(
+      ScaffoldMessenger.maybeOf(context),
+      attachmentFailureText(context.v2L10n, failure),
+    );
