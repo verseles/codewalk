@@ -239,10 +239,22 @@
     {
       "at": "2026-12-27T01:06:27Z",
       "text": "#739 r3 judged: 4 approve, Neon's one-line fix accepted, Sol and Astra out of ChatGPT quota; review closed. Senior fixes, squashes and rebases on main; then CI check/739."
+    },
+    {
+      "at": "2026-12-27T01:08:34Z",
+      "text": "Dry runs green (MSVC and AppKit compiled). v2.107.0 tagged (2a481c3ae), #738 closed, cwpublish waiting. Next: CI check/741 green (/tmp/opencode/q741b.out) and v2.107.0 published -> cwland icon741 2.108.0 ~/cw/plans/v2.108.0-notes.md 741."
+    },
+    {
+      "at": "2026-12-27T01:09:41Z",
+      "text": "#739 one commit rebased on v2.107.0, CI check/739 starting (/tmp/opencode/q739.out); notes v2.109.0-notes.md and close-739.md written. It needs a dry run on main (native code) before the tag; land #741 (2.108.0) first."
+    },
+    {
+      "at": "2026-12-27T01:33:34Z",
+      "text": "CI of #741 green (52034668863). Landing it waits only for v2.107.0 to be published (macOS build running), so cwpublish keeps watching the right tag."
     }
   ],
-  "generation": 38,
-  "next_action": "CI of #738 (shell sh_2b4cfa28d001fJtlQrDb0dtUrD) -> squash, main, dry runs, v2.107.0; #741 v2.108.0; #739 r2, CI, dry run, v2.109.0; #740.",
+  "generation": 41,
+  "next_action": "On PUBLISHED v2.107.0: cwland icon741 2.108.0 ~/cw/plans/v2.108.0-notes.md 741, then cwpublish. Then #739: CI, main untagged, dry runs, 2.109.0. #740 senior: ses_d4af40c67ffeUKOgnUbXZ0T8lU.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -261,6 +273,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T01:06:27Z",
+  "updated_at": "2026-12-27T01:33:34Z",
   "validations": []
 }
