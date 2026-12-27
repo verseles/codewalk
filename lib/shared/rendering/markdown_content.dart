@@ -21,6 +21,7 @@ import 'markdown_media_source.dart';
 import 'markdown_table_blocks.dart';
 import 'markdown_table_width.dart';
 import 'message_render_budget.dart';
+import 'project_document_link.dart';
 import 'render_basic_html.dart';
 import 'render_code_block.dart';
 import 'render_markdown_image.dart';
@@ -143,7 +144,30 @@ class _MarkdownContentState extends State<MarkdownContent> {
         )) {
       return;
     }
+    if (_projectFile(href) case final file?) {
+      widget.onFile!(file);
+      return;
+    }
     widget.onLink?.call(text, href, title);
+  }
+
+  /// The project file a message's link names (#747), which opens as the same
+  /// path written in the text does. A project document resolves its own
+  /// links, which start at its folder.
+  FilePathMatch? _projectFile(String href) {
+    final scope = context.getInheritedWidgetOfExactType<FileLinkScope>();
+    final root = scope?.root;
+    if (widget.onFile == null || root == null || scope!.folder != null) {
+      return null;
+    }
+    final link = projectDocumentLink(root, '', href);
+    if (link == null || link.folder) return null;
+    return FilePathMatch(
+      fullText: href,
+      path: link.path,
+      lineNumber: link.line,
+      columnNumber: link.column,
+    );
   }
 
   /// What audio and video links do here (#732, #736), as of the latest build;
@@ -580,7 +604,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
       styleSheet: styleSheet,
       builders: builders,
       paddingBuilders: paddingBuilders,
-      onTapLink: widget.onLink == null && media == null ? null : _onLink,
+      onTapLink: widget.onLink == null && widget.onFile == null && media == null
+          ? null
+          : _onLink,
       imageBuilder: (uri, title, alt) =>
           Text('![${alt ?? ''}]($uri${title == null ? '' : ' "$title"'})'),
     );

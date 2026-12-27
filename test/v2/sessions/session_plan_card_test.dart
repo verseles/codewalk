@@ -250,6 +250,31 @@ void main() {
     expect(opened, [inside, inside]);
   });
 
+  testWidgets('a titled link of the plan opens its file (#747)', (tester) async {
+    final opened = <(String, int?)>[];
+    final opening = live.start();
+    handle = directory.grant(ref)..replyAvailable = true;
+    await opening;
+    handle.emit(view([_plan(ref, 'p', plan: 'See [the guide](docs/a.md:7).')]));
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: FileLinkScope(
+            root: '/srv/app',
+            child: SessionPlanCards(
+              live: live,
+              onTapFilePath: (path, line, _) => opened.add((path, line)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tapOnText(find.textRange.ofSubstring('the guide'));
+    await settle(tester);
+    expect(opened, [('docs/a.md', 7)]);
+  });
+
   testWidgets('the note cannot change while it is being sent', (tester) async {
     await show(tester, [_plan(ref, 'p')], maxHeight: 700);
     await tester.tap(_key('stay-p'));

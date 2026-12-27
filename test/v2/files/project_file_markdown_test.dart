@@ -1,5 +1,6 @@
 import 'package:codewalk/features/files/project_file_markdown.dart';
 import 'package:codewalk/shared/rendering/markdown_image_source.dart';
+import 'package:codewalk/shared/rendering/project_document_link.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:flutter_test/flutter_test.dart';
 

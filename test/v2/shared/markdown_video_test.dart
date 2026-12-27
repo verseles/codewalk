@@ -1232,11 +1232,12 @@ void main() {
       expect(rig.handed, ['out/a.mp4']);
       expect(rig.opened, [Uri.parse(_url)]);
       expect(rig.files.reads, isEmpty);
-      // Inside a sentence the link does what it did.
+      // Inside a sentence the link opens the project's file (#747).
       await rig.show(tester, 'See [this](out/a.mp4) now');
       await tester.tapOnText(find.textRange.ofSubstring('this'));
       await tester.pumpAndSettle();
-      expect(rig.links, ['out/a.mp4']);
+      expect(rig.paths, ['out/a.mp4']);
+      expect(rig.links, isEmpty);
       expect(_player, findsNothing);
     });
 
