@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 9,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -32,6 +32,118 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#746 DeepSeek matcher review fixes"
+    },
+    "A0003": {
+      "active": true,
+      "bytes": 96,
+      "created_at": "2026-12-27T09:32:31Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-746-deepseek-any-provider-20261227T090710Z-9bef/w002-continue/index.json",
+      "id": "A0003",
+      "impact": "Review boundary 27216dbf4 ready for judgment.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0003.md",
+      "purpose": "Verify DeepSeek recognition fixes",
+      "rerun_when": "Material change or validated defect in reviewed matcher",
+      "sha256": "5dd4eb84080199b3b839fff9b1731e984f68533be0423b187e09313682cf2ca0",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#746 review round 2 delivered"
+    },
+    "A0004": {
+      "active": true,
+      "bytes": 66,
+      "created_at": "2026-12-27T09:42:36Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w006-continue/index.json",
+      "id": "A0004",
+      "impact": "Review boundary e60e941a3..5b2227320 ready for judgment.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0004.md",
+      "purpose": "Verify seven Codex/Antigravity corrections",
+      "rerun_when": "Additional validated critical defect or material boundary change.",
+      "sha256": "095a3dd9e0e6152939f571cc867aa893ce36cd17ed9d1ffd0837151473388e4d",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 review round 5 delivered"
+    },
+    "A0005": {
+      "active": true,
+      "bytes": 330,
+      "created_at": "2026-12-27T10:05:58Z",
+      "evidence": "Coolify: five rollback checks failed as expected; 255 targeted, 821 related (3 skips), Codex 71 and Antigravity 137 passed with one live skip per package. Format/analyzer/architecture/l10n clean. Attachment-specific test and full CI pending.",
+      "id": "A0005",
+      "impact": "Ready for focused independent r6 before GitHub CI.",
+      "origin": "senior",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0005.md",
+      "purpose": "Resolve five accepted r5 findings",
+      "rerun_when": "Boundary or release base changes; verify take-back with attachments",
+      "sha256": "a271a460fbb9cd02fa196c5d45ac1115ad270942e13949b3f5c7a8b9539ab0d5",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 final fail-closed and draft recovery fixes"
+    },
+    "A0006": {
+      "active": true,
+      "bytes": 116,
+      "created_at": "2026-12-27T17:29:51Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w007-continue/index.json",
+      "id": "A0006",
+      "impact": "Boundary 5b2227320..3ff05571b ready for judgment.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0006.md",
+      "purpose": "Verify five final corrections",
+      "rerun_when": "Validated critical defect or boundary change",
+      "sha256": "99c027314a7cf046fdaf04cbfef8acd23c0192058b8f1a8cb2e5bb03b139ad68",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 review round 6 delivered"
+    },
+    "A0007": {
+      "active": true,
+      "bytes": 83,
+      "created_at": "2026-12-27T17:32:21Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w008-continue/index.json",
+      "id": "A0007",
+      "impact": "Complete r6 judgment after verifying structure.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0007.md",
+      "purpose": "Recover unfenced review YAML",
+      "rerun_when": "Recovered delivery malformed",
+      "sha256": "25b0c1b6dcd9f66602f783f9ec3dbc9bf05a89f084599df5025c55730a75493d",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 r6 Haiku delivery recovery"
+    },
+    "A0008": {
+      "active": true,
+      "bytes": 274,
+      "created_at": "2026-12-27T18:18:37Z",
+      "evidence": "Coolify Flutter 3.50.1: eight negative controls fail as expected; 3450 session and agent-rules tests, 71 Codex, 137 Antigravity pass with reported live skips. Format/analyze/architecture/l10n clean. No real servers or full CI. session_live_controller.dart is at 1500 lines.",
+      "id": "A0008",
+      "impact": "Review r7 necessary; reported side effect in old Send again needs inspection before push.",
+      "origin": "senior",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0008.md",
+      "purpose": "Resolve five draft durability/overflow/disposal findings",
+      "rerun_when": "Boundary or release base changes",
+      "sha256": "0827b3aedf47f00658ff781d8dcb83afea7cae11ebcf8c8db12797ca661283d8",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 durable draft handoff fixes"
+    },
+    "A0009": {
+      "active": true,
+      "bytes": 57,
+      "created_at": "2026-12-27T18:33:27Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w009-continue/index.json",
+      "id": "A0009",
+      "impact": "Boundary 732e0c0c3 ready for judgment.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0009.md",
+      "purpose": "Verify durable draft handoff",
+      "rerun_when": "Additional validated critical or changed fix boundary",
+      "sha256": "86ebaf3630d5e1abe113f2ab1a91603f23d8bcc42b13f01ae80f37d6e4d60177",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#745 review round 7 delivered"
     }
   },
   "checklist": [
@@ -552,10 +664,62 @@
     {
       "at": "2026-12-27T09:26:38Z",
       "text": "#745 senior interim: 241 targeted, 819 related, Codex 71 and Antigravity 137 tests passed on coolify; format, analysis, architecture and l10n clean. Two mutation proofs remain before the fifth commit. Device checklist extended to #740 and #743–#746 at /tmp/opencode/plan738/teste-aparelhos.md."
+    },
+    {
+      "at": "2026-12-27T09:27:25Z",
+      "text": "#746 r2 scope 03f4940d7..27216dbf4 matcher and regressions only; verify accepted findings, targeted analyzer and 6 tests green on coolify. ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-746-deepseek-any-provider; dir /home/ubuntu/cw/ds746; existing job key and six enabled profiles in r1 index; same-session payload /tmp/opencode/rev746/r2.md."
+    },
+    {
+      "at": "2026-12-27T09:32:46Z",
+      "text": "#746 r2: all six reports approve without new findings, independently verified fixes; targeted 6 tests/analyzer green; review converged. #745 senior delivered clean 5b2227320 on e60e941a3. Coolify: 242 targeted, 819 related (3 skipped), Codex 71 and Antigravity 137 (one live skip in each); format/analyze/architecture/l10n green; seven regressions proven by undoing the fixes. Real servers untested; full CI pending."
+    },
+    {
+      "at": "2026-12-27T09:33:13Z",
+      "text": "#745 r5: focused boundary e60e941a3..5b2227320; only AF–AL and fresh regressions. ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-745-yolo-default, /home/ubuntu/cw/yolo745. All six enabled profiles resume with existing job key and manifest /tmp/opencode/rev745/m5.json. Senior changes and evidence verified."
+    },
+    {
+      "at": "2026-12-27T09:43:30Z",
+      "text": "#745 r5 judgment: accept missing-model Plan at create and malformed collaborationMode/list as critical (Astra, corroborated on create by Opus/Helium/Sol); accept Sol's batched agy reply/new pending pick, losing a new permissionsUnsettled resend on disposal, and preserving recovery after confirmed requeue rejection. Verified create and mode parsers, ACP aggregate flag/stale pick, dismiss-before-submit and new #745 requeue code. No frontier override. New fixes require focused final review."
+    },
+    {
+      "at": "2026-12-27T09:44:11Z",
+      "text": "#746 review closed and commits squashed into b3f594898 (tree verified identical), release notes and closure text ready in ~/cw/plans. #745 r5 produced two validated critical gaps; existing senior working on the five accepted findings under op_c43e2a514d50. Release order unchanged."
+    },
+    {
+      "at": "2026-12-27T09:50:47Z",
+      "text": "#745 final fixes written by senior: reject unencodable Plan create; malformed/unfamiliar mode metadata stays unknown; agy auto-answer blocked on unresolved selection; definite rejected requeues use existing durable take-back/draft recovery with original reason. Preliminary focused tests and analyzer green on coolify, final mutation checks and package suites running. R6 continuation context drafted at /tmp/opencode/rev745/r6-summary.md."
+    },
+    {
+      "at": "2026-12-27T10:06:19Z",
+      "text": "#745 r6 focused review at 5b2227320..3ff05571b. Five r5 fixes with coolify checks; six enabled profiles resume the existing codewalk-745-yolo-default job, ROLE INDEPENDENT CODE REVIEW HELPER, /home/ubuntu/cw/yolo745, manifest /tmp/opencode/rev745/m6.json. Verify actual draft save+pins and mode metadata handling; absent attachment-specific test reported."
+    },
+    {
+      "at": "2026-12-27T17:31:48Z",
+      "text": "#745 r6 evidence independently confirms draft durability is not guaranteed: flush has no success signal, mentions are in memory, restoration truncates attachment overflow and can accept disposal. These are reached by newly automatic recovery. Haiku fenced YAML recovery in flight (op_a59dd3f12043); Sol hit quota. No final judgment until the recovery returns."
+    },
+    {
+      "at": "2026-12-27T17:32:42Z",
+      "text": "#745 r6 judged: accepted Astra's critical false-success text persistence (write error/oversize) and warnings for lost mention metadata and attachment overflow, plus Helium's disposal race. Each is reachable through newly automatic recovery; no frontier override. Other r5 fixes verified. Haiku invalid-delivery recovered with schema (w008); Sol failed due to quota. Preserve old outbox pins until an exact, durable handoff, including mentions, without overwriting/evicting attachments."
+    },
+    {
+      "at": "2026-12-27T17:41:16Z",
+      "text": "#745 senior interim: durable recovery written, no commit yet. Tests on Coolify deliberately undo eight fixes and then run session/package suites plus static gates. Exact draft persistence, backwards-compatible mentions, recoverable attachment cap conflict and closed-view guard implemented. R7 continuation context drafted at /tmp/opencode/rev745/r7-summary.md; accepted pre-existing duplicate text window after successful save and before ledger dismiss, with no loss."
+    },
+    {
+      "at": "2026-12-27T18:19:05Z",
+      "text": "#745 r7 boundary 3ff05571b..732e0c0c3 (durable take-back, not earlier permission fixes). Six enabled reviewer profiles resume codewalk-745-yolo-default as INDEPENDENT CODE REVIEW HELPER in /home/ubuntu/cw/yolo745 with /tmp/opencode/rev745/m7.json. Verify source retention, pins/cap/disposal, mentions and any regression to historical Send again. Coolify verification passed; CI/real servers pending."
+    },
+    {
+      "at": "2026-12-27T18:34:20Z",
+      "text": "#745 r7: critical draft/attachment acknowledgment is still session-wide rather than tied to source row; a successful newer write, clear or truncated attachment save can authorize permanent loss. Validated Send again overflow, manifest read treated as empty, transient write retry, and in-flight send/view overlap risks. Accept frontier findings; no override. Three recovery iterations (resend action, reuse take-back, broad durability) did not converge. Do not push #745; ask for the product decision on putting independent #746 first while redesigning recovery."
+    },
+    {
+      "at": "2026-12-27T19:09:45Z",
+      "text": "Owner chose A: ship reviewed independent #746 first as v2.113.0 after green CI, then resume #745 recovery separately. Owner also asks to identify the new GitHub issue they opened, read it and its comments, and follow the same process; queue after active work unless its scope or priority requires steering."
     }
   ],
-  "generation": 116,
-  "next_action": "On #745 senior completion verify the fifth commit and run round 5; on #746 senior completion capture op_2693bf9b3c0f, verify fixes and prepare its re-review.",
+  "generation": 144,
+  "next_action": "Run exact #746 candidate CI and identify/read the new GitHub issue in parallel.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -576,12 +740,21 @@
     "path": "requests/tm_20261226T214530Z_198a6330.txt",
     "sha256": "31479c744371b1d2eea464ba4ff5d9687c341d1efc1360cd734d90382b97d86d"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-27T18:34:35Z",
+      "id": "R0001",
+      "mitigation": "Pause #745 publication and redesign durable acknowledgment tied to the individual source entry. Independent #746 can pass CI separately if the owner approves release reordering.",
+      "stage": "S4",
+      "status": "open",
+      "text": "#745 draft recovery could discard the source row despite unsaved exact text, mentions or attachments; three recovery attempts did not converge."
+    }
+  ],
   "schema": 1,
   "started_at": "2026-12-26T21:45:30Z",
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T09:26:50Z",
+  "updated_at": "2026-12-27T19:09:45Z",
   "validations": []
 }
