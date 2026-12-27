@@ -2,6 +2,18 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.109.0 - 2026-12-27
+
+> 📣 Paste files, screenshots and copied images straight into the message box, with the keyboard or from the menu.
+
+### Attachments
+
+- **Paste:** copy a file, take a screenshot or copy an image, then paste it into the message box. It attaches like a file picked with **+**, with the same limits, and nothing is sent until you press Send.
+- **Text stays text:** when what you copied has real text, such as spreadsheet cells, the text is pasted as before.
+- **Clear refusals:** copied folders are refused with a message, and so is a second picture pasted while the first is still being prepared.
+- **On the Web:** the menu's Paste can attach a copied picture, where the browser allows it. To paste a copied file, use the keyboard shortcut.
+- **On Android:** paste a copied picture from the menu. Stickers and GIFs inserted directly by the keyboard are not supported yet.
+
 ## v2.108.0 - 2026-12-27
 
 > 📣 Projects now show their own picture in the Recent list and in the tabs, even when a color is set for them in OpenCode.
