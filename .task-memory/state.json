@@ -1,6 +1,23 @@
 {
-  "artifact_seq": 0,
-  "artifacts": {},
+  "artifact_seq": 1,
+  "artifacts": {
+    "A0001": {
+      "active": true,
+      "bytes": 174,
+      "created_at": "2026-12-27T03:55:33Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-744-rules-invite-20261227T034247Z-4283/w001-run/index.json",
+      "id": "A0001",
+      "impact": "Input for the #744 plan",
+      "origin": "helper batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0001.md",
+      "purpose": "Plan the rules invite",
+      "rerun_when": "requirements of #744 change",
+      "sha256": "0deb87801d36a8d96e6d032f1e01ff9edd8e07bf758a760d796fdbb22062c8cc",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#744 plans r1"
+    }
+  },
   "checklist": [
     {
       "depends": [],
@@ -327,15 +344,75 @@
     {
       "at": "2026-12-27T03:37:59Z",
       "text": "#740 CI green (52047802329 at 08f01aff0), rebased c603371ab; cwland 2.110.0 + cwpublish in background, log /tmp/opencode/land110.log. Web confirmed at 2.109.0. #743 runner fix: 0 of 240 crashes after vs 35 of 240 before (run 52050165191); paste/draft cases rerunning (52051454148). Owner: keep only the AGENTS block, no skill; asked whether to open an issue for a one-time invite after the first reply, no answer yet."
+    },
+    {
+      "at": "2026-12-27T03:42:47Z",
+      "text": "#744 created (invite to install/update the rules); planning started: key codewalk-744-rules-invite-20261227T034247Z-4283, WORK ITEM codewalk-744-rules-invite, ROLE INDEPENDENT PLANNING HELPER, dir ~/cw/invite744 (lane-invite744 on v2.110.0), files /tmp/opencode/plan744, roster --all. Owner: flow direct. v2.110.0 tagged e1639be14, #740 closed, cwpublish waiting."
+    },
+    {
+      "at": "2026-12-27T03:45:54Z",
+      "text": "Issue watcher reported #744: it is the invite issue we created for the owner, already queued after #743 as v2.112.0, planning running."
+    },
+    {
+      "at": "2026-12-27T03:50:07Z",
+      "text": "#743 done at 89478190e (lane close743 on v2.110.0): runner _exit after the GTK loop, delete-event quits the app, drafts written before exit (2 s max). Review r1 running: key codewalk-743-linux-close-20261227T035007Z-7929, WORK ITEM codewalk-743-linux-close, dir ~/cw/close743; the plan batch of #744 is the one pending tm operation. CI check/743 running (/tmp/opencode/q743.out). To verify myself: a flush that throws must not stop the exit."
+    },
+    {
+      "at": "2026-12-27T03:55:55Z",
+      "text": "#744 judgment so far (dissent to Astra and Sonnet running, /tmp/opencode/plan744/d-*.md): base is Opus's plan. Card at top of the chat column; trigger connected + quiet + one finished conversation listed; Install sends by itself via the MessageForwardRun pattern; download from main; revision + digest test; per-profile record; last line codewalk:rules=ok; light model rules in adapters; Always update once per revision, recommended model only; closing Install is permanent for that server, closing Update lasts until the next revision; request translated, README English."
+    },
+    {
+      "at": "2026-12-27T03:56:09Z",
+      "text": "v2.110.0 release run 52051803534 failed only on Linux x64 (SttInstallException http: dictation model download) and arm64 was cancelled by it; rerun --failed on the same tag, cwpublish waiting again."
+    },
+    {
+      "at": "2026-12-27T03:57:02Z",
+      "text": "#744 plan Ready: ~/cw/plans/plan-744.md (Sonnet agreed; Astra dissent=unavailable, ChatGPT quota out; its objection resolved: Always update only where a confirmed block exists). Senior implementing in ~/cw/invite744. Close the planning sessions (key in /tmp/opencode/plan744/key) after #744 is verified. #743 review: Opus, Sonnet, Astra done, Sol failed by quota, Neon and Helium handshake-failed, Haiku running."
+    },
+    {
+      "at": "2026-12-27T04:02:41Z",
+      "text": "v2.110.0 PUBLISHED, #740 delivered. Web catch-up to 2.110.0 still to confirm (main CI e1639be14)."
+    },
+    {
+      "at": "2026-12-27T04:09:36Z",
+      "text": "#743 r1 judged (~/cw/reviews/s743/r1.md), 2 Astra fixes committed on lane close743; checks on coolify running, log /tmp/opencode/t743.log. No re-review: local fixes with a test. Issue for YOLO by default in Codex and Antigravity being created by pleno; queue it after #744."
+    },
+    {
+      "at": "2026-12-27T04:10:00Z",
+      "text": "#743 fixes verified on coolify (199 tests; the new one fails without the fix), squashed on e1639be14; CI check/743 restarted (/tmp/opencode/q743b.out). Notes v2.111.0-notes.md and close-743.md written."
+    },
+    {
+      "at": "2026-12-27T04:12:02Z",
+      "text": "#745 created (YOLO by default in Codex and Antigravity); senior implementing in ~/cw/yolo745 (lane-yolo745), modelled on #719: one Allow all switch, saved Ask kept, fallback when forbidden, ADR-074 amended. Order: v2.111.0 #743, then #744 and #745 as each is ready (v2.112.0, v2.113.0)."
+    },
+    {
+      "at": "2026-12-27T04:47:36Z",
+      "text": "#743 CI green (52054951664), pushed to main untagged at e396eb3a2; dry runs 2.111.0 in /tmp/opencode/dry111.txt, background shell waits. Web confirmed at 2.110.0."
+    },
+    {
+      "at": "2026-12-27T04:52:52Z",
+      "text": "Owner is compacting and switching the orchestrator to Sonnet. Full handoff in ~/cw/plans/HANDOFF.md."
+    },
+    {
+      "at": "2026-12-27T05:04:13Z",
+      "text": "Dry runs 2.111.0 green; cwland close743 + cwpublish running in one background shell, log /tmp/opencode/land111.log. Never start cwland twice: check the tag first."
     }
   ],
-  "generation": 62,
-  "next_action": "On PUBLISHED v2.110.0: hey, check the Web. #743 commit -> review (key in rev743), CI check/743, main untagged, dry runs 2.111.0, cwland close743.",
+  "generation": 79,
+  "next_action": "Read ~/cw/plans/HANDOFF.md. On PUBLISHED v2.111.0: hey. Then #744 and #745 when their seniors commit: verify, review, CI, one minor each.",
   "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-26T23:22:59Z",
       "request": "faz A e B (favicon): A clear project.icon_color of codewalk in opencode.db on mercury (backup the value 'mint'); B CodeWalk prefers image over color, Issue + release after #739"
+    },
+    {
+      "at": "2026-12-27T03:40:25Z",
+      "request": "Cria a issue e já faz quando liberar. Deve aparecer em momento oportuno após o usuário estar conectado com sucesso, em local semi fixo pra ele fechar ou clicar em ativar. No opencode deve usar um modelo gratuito por padrão como DeepSeek free no esforço high, no Codex luna 6 Max, no Claude Code Haiku Max, e no Antigravity usar o modelo Helium medium. Se sem dúvidas Flow direto. a mensagem de convite e o texto devem ser no idioma do usuário/sistema, o convite deve ser algo, o codewalk funciona muito melhor quando o agente sabe. [instalar]. Além disso, a regra deve solicitar atualizar caso já exista. E quando o usuário atualizar o codewalk e a atualização mudou essas regras, o convite deve ser diferente, algo como Tire o máximo proveito das novidades. [Atualizar | Atualize sempre], você pode fazer ajuste nas frases se ficar melhor ou os planos sugerirem algo melhor. (Contexto: convite para instalar docs/agent-instructions.md no AGENTS global; depois da #743.)"
+    },
+    {
+      "at": "2026-12-27T04:09:25Z",
+      "request": "Recentemente liberamos as permissões por padrão do Claude Code, porém não no Antigravity e Codex, cria logo uma issues por padrão pra corrigir isso. Permissão estilo YOLO"
     }
   ],
   "request": {
@@ -349,6 +426,6 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T03:37:59Z",
+  "updated_at": "2026-12-27T05:04:13Z",
   "validations": []
 }
