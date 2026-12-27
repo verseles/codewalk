@@ -72,7 +72,7 @@ void main() {
     expect(buttonOf(blocks.first), findsOneWidget);
     expect(
       find.descendant(of: blocks.last, matching: find.byType(IconButton)),
-      findsOneWidget,
+      findsNWidgets(2),
     );
     expect(buttonOf(blocks.last), findsNothing);
     final copy = find.descendant(

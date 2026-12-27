@@ -18,6 +18,7 @@ import '../theme/conversation_fonts.dart';
 import '../theme/opencode_theme_presets.dart';
 import 'message_render_budget.dart';
 import 'reading_place.dart';
+import 'render_code_fullscreen.dart';
 import 'render_highlight_theme.dart';
 import 'render_mermaid_block.dart';
 import 'render_svg_block.dart';
@@ -449,6 +450,29 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     );
   }
 
+  void _copy() => _copyOf(widget);
+
+  static void _copyOf(RenderScrollableCodeBlock block) {
+    block.onCopy();
+    Clipboard.setData(ClipboardData(text: block.code));
+  }
+
+  /// Over the whole app, not inside the workspace shell. The page keeps the
+  /// code it opened with, also when this block leaves the screen.
+  void _openFullscreen() {
+    final block = widget;
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CodeFullscreenPage(
+          title: Text(block.language ?? 'code'),
+          themeTokens: block.themeTokens,
+          onCopy: () => _copyOf(block),
+          child: block.child,
+        ),
+      ),
+    );
+  }
+
   Widget _buildCode() => ConstrainedBox(
     constraints: const BoxConstraints(
       maxHeight: MessageRenderBudget.maxCodeBlockHeight,
@@ -467,6 +491,12 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     ChatAppearance? appearance,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
+    final buttonStyle = IconButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.all(6),
+      minimumSize: const Size(32, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
       child: Row(
@@ -483,6 +513,13 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          IconButton(
+            key: const ValueKey('code-fullscreen-open'),
+            icon: const Icon(Symbols.fullscreen, size: 16),
+            tooltip: l10n.mermaidFullscreen,
+            style: buttonStyle,
+            onPressed: _openFullscreen,
+          ),
           if (appearance != null && appearance.onWrapCode != null && _overflow)
             IconButton(
               key: const ValueKey('code-wrap'),
@@ -491,17 +528,14 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
               tooltip: appearance.wrapCode
                   ? l10n.codeUnwrapLines
                   : l10n.codeWrapLines,
-              visualDensity: VisualDensity.compact,
+              style: buttonStyle,
               onPressed: () => _toggleWrap(appearance),
             ),
           IconButton(
             icon: const Icon(Symbols.content_copy, size: 16),
             tooltip: l10n.commonCopiedToClipboard,
-            visualDensity: VisualDensity.compact,
-            onPressed: () {
-              widget.onCopy();
-              Clipboard.setData(ClipboardData(text: widget.code));
-            },
+            style: buttonStyle,
+            onPressed: _copy,
           ),
         ],
       ),
