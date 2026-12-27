@@ -1387,16 +1387,28 @@ exit 0
   });
 }
 
+/// The processes running now. One that ends during the listing makes `listSync`
+/// throw for its entry, so the whole listing is read again.
+List<int> _pids() {
+  for (var attempt = 1; ; attempt++) {
+    try {
+      return [
+        for (final entry in Directory('/proc').listSync(followLinks: false))
+          ?int.tryParse(entry.path.split('/').last),
+      ];
+    } on PathNotFoundException {
+      if (attempt == 20) rethrow;
+    }
+  }
+}
+
 List<String> _processesWith(String needle) {
-  final dir = Directory('/proc');
-  if (!dir.existsSync()) return const [];
+  if (!Directory('/proc').existsSync()) return const [];
   final hits = <String>[];
   final bytes = utf8.encode(needle);
-  for (final entity in dir.listSync()) {
-    final name = entity.path.split('/').last;
-    if (int.tryParse(name) == null) continue;
+  for (final pid in _pids()) {
     try {
-      final cmdline = File('${entity.path}/cmdline').readAsBytesSync();
+      final cmdline = File('/proc/$pid/cmdline').readAsBytesSync();
       if (!cmdline.containsAny(bytes)) continue;
       var start = 0;
       final parts = <String>[];
@@ -1406,7 +1418,7 @@ List<String> _processesWith(String needle) {
         start = i + 1;
       }
       if (parts.any((part) => part.contains(needle))) hits.add(parts.join(' '));
-    } on Object {
+    } on FileSystemException {
       // Process ended or is unreadable.
     }
   }
