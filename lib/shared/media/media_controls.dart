@@ -71,8 +71,9 @@ String? mediaControlsTitle(String? name) {
     name,
   ).replaceAll(RegExp(r'[\s\p{Cc}\p{Cf}]+', unicode: true), ' ').trim();
   title = title.replaceFirstMapped(_query, (match) => match[1]!);
-  final address = title.lastIndexOf('://');
-  if (address >= 0) {
+  // The first one: another may be in its query. Some leave the scheme out.
+  final address = title.startsWith('//') ? -1 : title.indexOf('://');
+  if (address >= 0 || title.startsWith('//')) {
     // The host is not a name to show.
     title = _last(
       title.substring(address + 3).split(RegExp('[?#]')).first,

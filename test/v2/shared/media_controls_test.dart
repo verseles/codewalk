@@ -471,7 +471,17 @@ void main() {
     ]) {
       expect(mediaControlsTitle(path), 'a.mp3', reason: path);
     }
-    expect(mediaControlsTitle('https://private.example/'), isNull);
+    for (final address in [
+      'https://private.example/',
+      '//private.example',
+      '//private.example/?next=https://other.example/Plans/',
+    ]) {
+      expect(mediaControlsTitle(address), isNull, reason: address);
+    }
+    expect(
+      mediaControlsTitle('https://a.example/go?to=https://b.example/Plans/'),
+      'go',
+    );
     expect(mediaControlsTitle('x' * 300)!.length, 120);
     expect(
       mediaControlsTitle('${'x' * 100} token=abc123456789012345'),
