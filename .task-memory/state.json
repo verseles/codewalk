@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 17,
+  "artifact_seq": 18,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -272,6 +272,22 @@
       "stage": "S4",
       "supersedes": null,
       "title": "Segunda tentativa de criar quatro issues"
+    },
+    "A0018": {
+      "active": true,
+      "bytes": 196,
+      "created_at": "2026-12-28T02:12:13Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-748-link-favicons-20261228T020845Z-c4e9/w001-run/index.json",
+      "id": "A0018",
+      "impact": "Diagnose shared handshake timeout before retrying or falling back to manual review.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0018.md",
+      "purpose": "#748 r1 independent code review batch (4 helpers)",
+      "rerun_when": "Shared handshake cause is resolved or manual fallback is used.",
+      "sha256": "b104d1a4630ec2a868fc7f18030be07c9639c4691c383ff31c71c0ad0a3a51a8",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#748 r1 review batch handshake timeout"
     }
   },
   "checklist": [
@@ -952,10 +968,62 @@
     {
       "at": "2026-12-28T01:50:22Z",
       "text": "Owner explicitly authorized resuming progressive release batch (2026-12-28). Live check: v2.114.0 has all 7 assets, CI/Release/Play bundle/Web Pages green (OpenCode Smoke macos-15 cancelled). link747 at 456ca2805 on v2.114.0 with green CI 52172757437; coolify SSH OK. Continuing with no neo, no Flutter/Dart on mercury, Syncthing paused."
+    },
+    {
+      "at": "2026-12-28T01:52:02Z",
+      "text": "#747 landed and closed in v2.115.0 (tag ddf9ea613 on 2026-12-28). Analyzer passed on coolify (3 issues, 0 errors); l10n check passed (15 files); owner checkout fast-forwarded preserving owner edits; origin/check/747 deleted."
+    },
+    {
+      "at": "2026-12-28T01:53:06Z",
+      "text": "Owner steering (2026-12-28): do not watch releases after cutting; only check periodically whether earlier releases failed and ship any fix in the next release."
+    },
+    {
+      "at": "2026-12-28T01:53:18Z",
+      "text": "Owner explicitly authorized delegating heavy tests and gates to neo (2026-12-28). Will probe SSH and pinned Flutter version before running, and keep permanent memory updated."
+    },
+    {
+      "at": "2026-12-28T02:08:42Z",
+      "text": "ART-REVIEWER-LEDGER #748 r1: review_id=rvw_20261228T020830Z_58db904d, work_item=codewalk-748-link-favicons, role=INDEPENDENT CODE REVIEW HELPER, job_key=codewalk-748-link-favicons-20261228T020845Z-c4e9, dir=/home/ubuntu/cw/fav748, base=e62b147b6bff19ee809412fe3ee27c1b1b260d97, head=313960340e922905817cfa8e16f786d37f606dac, eligible=[helperCC-haiku-5.5-max,helperCC-sonnet-5.6-low-F,helperGPT-6.2-sol-high,helperGemini-helium-xhigh]."
+    },
+    {
+      "at": "2026-12-28T02:16:10Z",
+      "text": "ART-REVIEW-JUDGMENT #748 r1 (rvw_20261228T020830Z_58db904d): all 4 helper_batch.py handshakes timed out at 180s after GET /api/session/<id> 404 on opencode 2.6.7 (shared transport failure, scored failed). Same-model native stand-in (Gemini Helium XHigh) + manual review found 2 medium (missing LinkFavicons.dispose() / read cancellation; favicon tap passing host instead of link label) and 3 low (ResizeImagePolicy.fit to preserve aspect ratio; <br> non-image label guard; targeted test gaps) plus composition_root line wrap. All accepted and fixing now; t2.gstatic.com/faviconV2 200-without-redirect already verified live."
+    },
+    {
+      "at": "2026-12-28T02:20:26Z",
+      "text": "#748 r1 fixes committed as cbe356ed5 on 313960340. Verified on neo: dart format clean, flutter analyze 0 issues, 49/49 focused tests passed (72 C). Sent r2 re-review to existing Gemini Helium (XHigh) stand-in subagent. Prepared v2.117.0-notes.md and close-748.md."
+    },
+    {
+      "at": "2026-12-28T02:20:56Z",
+      "text": "#748 r2 approved by Gemini Helium (XHigh) stand-in (low risk, 0 findings). Squashed e62b147b6..cbe356ed5 into b3f5f86c3 (tree identical). Started check/748 CI in parallel with check/749."
+    },
+    {
+      "at": "2026-12-28T02:28:29Z",
+      "text": "Owner went to sleep (2026-12-28 02:28Z): flow mode active, up to 3 items per release authorized, issue ordering delegated. Will keep no-watch release policy (periodic check only), use neo with -j 8, keep owner edits untouched, keep Syncthing paused, and only ping hey on major outcomes/blockers/decisions."
+    },
+    {
+      "at": "2026-12-28T02:31:10Z",
+      "text": "#752 F-Droid options report posted (issuecomment-8136787053; key blocker play-services-location + 85.5 MB APK vs 30 MB IzzyOnDroid limit; recommended self-hosted F-Droid repo short term or FOSS flavor + reproducible build long term). #753 OpenCode system/synthetic message investigation posted (issuecomment-8136787070; 6 concrete gaps vs anomalyco/opencode dev notice.rs/message-updater.ts). Both issues kept open awaiting owner decision."
+    },
+    {
+      "at": "2026-12-28T02:38:10Z",
+      "text": "Batch116 ready at 0d0ce02e7 (#749=8acd8e167 overflow fixed 29/29 pass on neo, #748=0cd765001 reviewed r1+r2 approved, #751=0d0ce02e7 functional pass on neo). Running goldens.yml on check/batch116 and delta review in parallel."
+    },
+    {
+      "at": "2026-12-28T02:42:40Z",
+      "text": "Batch116 delta review (Gemini Helium XHigh stand-in, 3e9871f3) on 8acd8e167+#751 0d0ce02e7 found F1 medium (VisualDensity.compact shrank #749 buttons to 28x24dp, causing goldens 52210925866 height 588 vs 604), F2 medium (hardcoded primary color on disabled #751 check), F3 low (restore || selected on _FreeBadge.compact), F4 low (short name/RTL/disabled test coverage). All 4 accepted and fixed locally; no re-review needed (small low-risk fixes verified on neo: format 0, analyze 0, 73 pass, 8 exact golden pixel diffs, 72 C)."
+    },
+    {
+      "at": "2026-12-28T03:14:38Z",
+      "text": "Handoff Antigravity->OpenCode at 2026-12-28T03:14Z. Active PID: 3973745 (bash /home/ubuntu/cw/bin/cwci fav748 batch116, running 29m; watches GitHub CI run 52211775418 on origin/check/batch116 adaaa0c633cde6bbbd3b3a35dabce618281beb90; only v2_native_checks and v2_foundations still in_progress). task-706 (cw-dbg750 trace on neo, PIDs 37792/37796) cancelled. Worktrees: /home/ubuntu/cw/main at ddf9ea613 (v2.115.0, clean); /home/ubuntu/cw/fav748 at adaaa0c63 (clean, #749+#748+#751 + delta fixes + 8 x86_64 goldens from run 52211493927); /home/ubuntu/cw/media750 at adaaa0c63 (dirty WIP #750 Slice 1: 6 prod files analyze=0, 162 existing tests pass, 2 new tests in session_pinned_media_test.dart fail because report() kept away=false). Prepared: /home/ubuntu/cw/plans/{v2.116.0-batch-notes.md,close-749.md,close-748.md,close-751.md}. Open awaiting owner: #752 (F-Droid) and #753 (OpenCode system messages). Syncthing paused on mercury."
+    },
+    {
+      "at": "2026-12-28T03:29:54Z",
+      "text": "Owner answers 2026-12-28 ~03:30Z before sleeping (flow active): #753 implement all 6 gaps after #750, with review, CI and its own minor; #752 F-Droid deferred, leave issue open, publish nothing. Use gh with GITHUB_TOKEN unset (env value invalid)."
     }
   ],
-  "generation": 192,
-  "next_action": "Land #747 (v2.115.0) via cwland, then rebase/goldens/CI/land #749 (v2.116.0), then implement/review/CI/land #748 (v2.117.0), then report Play Store status and #750-#753.",
+  "generation": 208,
+  "next_action": "Release v2.116.0 from adaaa0c63 (CI 52211775418 green): notes from ~/cw/plans/v2.116.0-batch-notes.md, cut, close #749/#748/#751, delete check/batch116, check/748, check/749. Then #750 in ~/cw/media750, then #753.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1007,13 +1075,20 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T01:50:22Z",
+  "updated_at": "2026-12-28T03:29:54Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
       "check": "Leitura das quatro issues novas e comentários",
       "criterion": null,
       "evidence": "verseles/codewalk #750, #751, #752 e #753 abertas, corpos lidos, zero comentários nas quatro. gh issue view --comments falhou em projectCards; gh issue view --json number,title,state,url,body,comments funcionou.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T03:27:42Z",
+      "check": "CI batch116",
+      "criterion": null,
+      "evidence": "run 52211775418 success on adaaa0c63, checked 2026-12-28T03:28Z with GITHUB_TOKEN unset (env value invalid; gh stored login works); neo reachable, 66 C",
       "outcome": "pass"
     }
   ]
