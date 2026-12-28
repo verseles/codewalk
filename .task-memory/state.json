@@ -1144,10 +1144,38 @@
     {
       "at": "2026-12-28T04:54:06Z",
       "text": "#754 + #755 committed on lane-reply754 (rebased on lane-osmedia ea8511546), focused tests pass; review rev119 started (payload/key in /tmp/opencode/rev119). osmedia: all r2 findings fixed (ea8511546), GPT r3 running (out sh_2baf9c4da001oBhxNWP9p4JCCa), its CI must be restarted for ea8511546."
+    },
+    {
+      "at": "2026-12-28T05:09:14Z",
+      "text": "v2.117.0 RELEASED (tag 63ba9441, main adb2a1aed), owner checkout forwarded, #753 closed, watch-release started. rev119 r1 (4/4) judged, all accepted, fixes applied uncommitted in ~/cw/reply754, tests running (out sh_2bb0bbb1b001A8CXklpEXVh4bD). osmedia r3 by GPT running (out sh_2bb0be1e4001bmJjOlc5TvAESW)."
+    },
+    {
+      "at": "2026-12-28T05:14:25Z",
+      "text": "v2.118.0 now ships BOTH the system media controls (#750) and the reply buttons (#754, #755): lane-reply754 rebased on lane-osmedia, notes and plan row committed. osmedia r3 judged (title fixed; two rejected: explicit Play wins, ms race). rev119 r2 and CI (cwci reply754 batch118) running."
+    },
+    {
+      "at": "2026-12-28T05:29:17Z",
+      "text": "rev119 r2 judged and fixed (2 approve, 2 edge cases; code spans, labels, FE0F), committed on lane-reply754; no r3 (each fix has a test). CI batch118 restarted on the new HEAD."
+    },
+    {
+      "at": "2026-12-28T05:40:09Z",
+      "text": "OWNER DECIDED: 1A = add a mediaPlayback foreground service in both Android builds, reading aloud included (issue being created by pleno; own release after v2.118.0; owner must fill the Play Console declaration with text the agent prepares, short video, and test on the phone). 2A = research F-Droid (#752), recommendation only, publish nothing (pleno running)."
+    },
+    {
+      "at": "2026-12-28T05:46:25Z",
+      "text": "#756 created (Android media service, owner chose 1A). F-Droid research done and commented on #752; recommended to the owner: A) do only the QR reader swap (drop ML Kit, good for every build) plus a reproducibility test, then decide. AWAITING OWNER ANSWER A/B/C."
+    },
+    {
+      "at": "2026-12-28T05:53:12Z",
+      "text": "OWNER: F-Droid (#752) stays PENDING, issue open with the research; do not start it nor ask again until the owner brings it up. Take care of the rest autonomously."
+    },
+    {
+      "at": "2026-12-28T06:01:38Z",
+      "text": "Disk of mercury was at 97%: on the owner's order removed all old worktrees in ~/cw (all clean; branches lane-* kept, 5 detached heads saved as keep-*). Left: main, reply754. osmedia and notice753 folders are gone, their commits are in lane-reply754/main. Junior still measuring the disk (ses_d44c9687effenZWw5Aec0gAU3B)."
     }
   ],
-  "generation": 234,
-  "next_action": "When CI batch117 green: cd ~/cw/main, git merge --ff-only lane-notice753, cwrel minor, close #753 with ~/cw/plans/close-753.md, check release. Then osmedia r3 + CI, push main, release.yml dry run from main, v2.118.0, close #750. Then judge rev119, CI, goldens, release with #754/#755. Owner answer pending on the Android service (A recommended). Then helper sessions, metrics, final report.",
+  "generation": 241,
+  "next_action": "Report the junior's findings to the owner. When CI batch118 green (cwci out sh_2bb1febb2001a1pN0zzHMwnteS): cd ~/cw/main, git merge --ff-only lane-reply754, push main with task memory, gh workflow run release.yml --ref main -f dry_run_version=2.118.0, wait green, cwrel minor, watch-release, close #750 #754 #755, delete check/osmedia check/batch118. Then #756 (planner, new lane, ADR-086 update, Play declaration text, release). F-Droid #752 pending, do not ask. Then helper sessions, metrics, final report + hey.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1203,7 +1231,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T04:54:06Z",
+  "updated_at": "2026-12-28T06:01:38Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

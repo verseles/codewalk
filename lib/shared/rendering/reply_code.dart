@@ -41,47 +41,82 @@ class ReplyCodeSyntax extends md.InlineSyntax {
     final match = pattern.matchAsPrefix(source, start);
     if (match == null || !isReplyText(_text(match))) return false;
     // The message says where its label, or the one after it, leads: a link.
-    final labels = parser.document.linkReferences.keys;
-    if (labels.isNotEmpty) {
-      final known = labels.map(_label).toSet();
-      final own = source.substring(start + 1, match.end - 1);
+    final document = parser.document;
+    final known = _labels[document] ??= document.linkReferences.keys
+        .map(_label)
+        .toSet();
+    if (known.isNotEmpty) {
       final next = _nextLabel.matchAsPrefix(source, match.end)?[1];
-      if (known.contains(_label(own)) ||
+      if (known.contains(_label(source.substring(start + 1, match.end - 1))) ||
           next != null && known.contains(_label(next))) {
         return false;
       }
     }
-    if (_insideLink(source, start, match.end)) return false;
+    if (_linksIn(
+      source,
+    ).any((link) => link.$1 < start && link.$2 >= match.end)) {
+      return false;
+    }
     parser.writeText();
     onMatch(parser, match);
     parser.consume(match.end - match.start);
     return true;
   }
 
-  static final _nextLabel = RegExp(r'\[([^\[\]]+)\]');
+  /// The labels each message defines, once for all of its replies.
+  static final _labels = Expando<Set<String>>();
+  static final _nextLabel = RegExp(r'\[((?:[^\[\]\\]|\\.)+)\]');
+  static final _escape = RegExp(r'\\([!-/:-@\[-`{-~])');
   static final _spaces = RegExp(r'\s+');
-  static String _label(String text) =>
-      text.trim().replaceAll(_spaces, ' ').toLowerCase();
+  static String _label(String text) => text
+      .replaceAllMapped(_escape, (match) => match[1]!)
+      .trim()
+      .replaceAll(_spaces, ' ')
+      .toLowerCase();
 
-  /// Whether a bracket still open at [start] may close as a link's or an
-  /// image's after [end].
-  static bool _insideLink(String source, int start, int end) {
-    if (!source.contains('](', end) && !source.contains('][', end)) {
-      return false;
+  static String? _read;
+  static List<(int, int)> _links = const [];
+
+  /// Where the brackets of what may be a link's or an image's text open and
+  /// close in [source]; read once for all of its replies.
+  static List<(int, int)> _linksIn(String source) {
+    if (_read == source) return _links;
+    final links = <(int, int)>[];
+    final open = <int>[];
+    final runs = _backticks.allMatches(source).toList();
+    // The next run of each length, from the end back.
+    final closes = List<int?>.filled(runs.length, null);
+    final last = <int, int>{};
+    for (var i = runs.length - 1; i >= 0; i--) {
+      final length = runs[i].end - runs[i].start;
+      closes[i] = last[length];
+      last[length] = i;
     }
-    var open = 0;
-    for (var i = 0; i < start; i++) {
+    var run = 0;
+    for (var i = 0; i < source.length; i++) {
       switch (source.codeUnitAt(i)) {
         case 0x5c: // An escape.
           i++;
+        case 0x60:
+          while (run < runs.length && runs[run].end <= i) {
+            run++;
+          }
+          // Code: what it holds opens and closes nothing.
+          final close = runs[run].start == i ? closes[run] : null;
+          i = (close == null ? runs[run].end : runs[close].end) - 1;
         case 0x5b:
-          open++;
-        case 0x5d when open > 0:
-          open--;
+          open.add(i);
+        case 0x5d when open.isNotEmpty:
+          final start = open.removeLast();
+          final after = i + 1 < source.length ? source.codeUnitAt(i + 1) : 0;
+          if (after == 0x28 || after == 0x5b) links.add((start, i));
       }
     }
-    return open > 0;
+    _read = source;
+    return _links = links;
   }
+
+  static final _backticks = RegExp('`+');
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
@@ -101,9 +136,13 @@ bool isReplyText(String text) {
   return !_hidden.hasMatch(text);
 }
 
-/// The one that asks for an emoji's picture is no harm.
+/// What a reader does not see. The one that asks for an emoji's picture is
+/// fine right after an emoji, or in a keycap.
 final _hidden = RegExp(
-  r'[\p{C}\p{Zl}\p{Zp}]|(?!\uFE0F)\p{Default_Ignorable_Code_Point}',
+  // The check reads it without `unicode`; the tests run it as it is.
+  // ignore: valid_regexps
+  r'[\p{C}\p{Zl}\p{Zp}]|(?!\uFE0F)\p{Default_Ignorable_Code_Point}'
+  r'|(?<!\p{Extended_Pictographic})\uFE0F(?!\u20E3)',
   unicode: true,
 );
 

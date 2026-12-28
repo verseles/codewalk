@@ -71,6 +71,7 @@ void main() {
       'safe\u202Etxet',
       'zero\u200Bwidth',
       'y\u034Fes',
+      'y\uFE0Fes',
       'x' * 101,
       '   ',
     ]) {
@@ -80,6 +81,7 @@ void main() {
     }
     expect(isReplyText('Sim, pode seguir'), isTrue);
     expect(isReplyText('\u2764\uFE0F Sim'), isTrue);
+    expect(isReplyText('1\uFE0F\u20E3'), isTrue);
   });
 
   test('only code alone in its own brackets is a reply (#754)', () {
@@ -113,6 +115,10 @@ void main() {
       '[ `x` ]',
       '[see [`x`] here](https://example.com)',
       '[ [`x`]](https://example.com)',
+      '[ `]` [`x`]](https://example.com)',
+      r'[`y`][`C:\\t`]'
+          '\n\n'
+          r'[`C:\\t`]: https://example.com',
       '![alt [`x`]](https://example.com/a.png)',
       '[`y`][`x`]\n\n[`x`]: https://example.com',
       '[`x  y`]\n\n[`X y`]: https://example.com',
@@ -126,14 +132,17 @@ void main() {
     }
     // A link elsewhere, or a stray bracket, takes none away.
     expect(replies('[a](https://a.b) [`x`] [c](https://a.b)'), ['x']);
-    expect(replies('1 [ 2: [`x`]'), ['x']);
+    expect(replies('1 [ 2: [`x`] or [docs](https://a.b)'), ['x']);
+    expect(replies('Use `a[` and [`x`], see [docs](https://a.b)'), ['x']);
+    expect(replies('Use ``` and [`x`], see [docs](https://a.b)'), ['x']);
     // A long broken text costs little.
     final broken = [
       for (var i = 1; i < 400; i++) '[${'`' * (i % 9 + 1)}a',
     ].join(' ');
     final clock = Stopwatch()..start();
     expect(hasReplyCode('$broken ${'word ' * 40000}'), isFalse);
-    expect(clock.elapsedMilliseconds, lessThan(1000));
+    expect(replies('${'[`x`] ' * 4000}[a](https://a.b)'), hasLength(4000));
+    expect(clock.elapsedMilliseconds, lessThan(3000));
     expect(hasReplyCode('Choose [`x`].'), isTrue);
     expect(hasReplyCode('[`x`](y)'), isFalse);
     // What cannot be offered keeps what its author wrote.

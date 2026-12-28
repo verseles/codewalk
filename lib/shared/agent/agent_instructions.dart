@@ -12,7 +12,7 @@ const agentRulesRevision = 2;
 
 /// The SHA-256 of `docs/agent-instructions.md`, with LF line ends.
 const agentRulesDigest =
-    '4556550333c77160baa5e333cc50b8da3ee1a38b00c2d647011012a2dad823e8';
+    '496cb309e8ddc5ce0e6e5f5a1286c92b104517fcb3714fbfd62d6594febd35b9';
 
 /// The last line of an agent that did what the app asked it to.
 const agentRulesOk = 'codewalk:rules=ok';
