@@ -70,6 +70,7 @@ String? mediaControlsTitle(String? name) {
   var title = redactCredentialText(
     name,
   ).replaceAll(RegExp(r'[\s\p{Cc}\p{Cf}]+', unicode: true), ' ').trim();
+  title = title.replaceFirstMapped(_query, (match) => match[1]!);
   final address = title.lastIndexOf('://');
   if (address >= 0) {
     // The host is not a name to show.
@@ -88,6 +89,9 @@ String? mediaControlsTitle(String? name) {
   }
   return title.isEmpty ? null : title;
 }
+
+/// What follows a file's name in an address.
+final _query = RegExp(r'(\.[A-Za-z0-9]{2,4})[?#].*$');
 
 /// A path with a space in it: from a root, a home or a drive, or to a file.
 /// Another slash is of the name, as in "AC/DC live".

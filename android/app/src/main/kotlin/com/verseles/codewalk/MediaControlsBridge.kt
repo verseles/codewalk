@@ -28,6 +28,7 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
     const val CHANNEL_NAME = "com.verseles.codewalk/v2-media-controls"
     const val EXTRA_ACTION = "action"
     const val EXTRA_TOKEN = "token"
+    const val DISMISS = "dismiss"
 
     private const val NOTIFICATIONS = "codewalk_media"
     private const val TAG = "cw-media"
@@ -43,6 +44,10 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
     private var channel: MethodChannel? = null
     private var session: MediaSession? = null
     private var token = 0
+
+    // The paused one whose notification was swiped away: it is told again
+    // every few minutes, and stays away until it plays.
+    private var dismissed: Int? = null
 
     fun attach(activity: Activity, methodChannel: MethodChannel) {
         owner = activity
@@ -91,6 +96,10 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
                 positionMs?.let { put("positionMs", it) }
             },
         )
+    }
+
+    fun dismiss(token: Int) {
+        dismissed = token
     }
 
     /** Whether somebody hears [press]. */
@@ -143,6 +152,12 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         )
         val live = session ?: MediaSession(context, "CodeWalk").also {
             it.setSessionActivity(open)
+            // Android 7 gives a headset's button only to a session that says so.
+            @Suppress("DEPRECATION")
+            it.setFlags(
+                MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or
+                    MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS,
+            )
             session = it
         }
         if (another) live.setCallback(Presses(next))
@@ -194,6 +209,7 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         // Before Android 8 none expires, so one of a killed app would stay:
         // the session alone serves a headset's button there.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (playing) dismissed = null else if (dismissed == token) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
             NotificationChannel(
@@ -226,6 +242,7 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setOngoing(playing)
+                .setDeleteIntent(broadcast(context, DISMISS, 0))
                 .setStyle(
                     Notification.MediaStyle()
                         .setMediaSession(live.sessionToken)
@@ -234,6 +251,18 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
                 .build(),
         )
     }
+
+    private fun broadcast(context: Context, action: String, request: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            // One of its own for each audio or video, so a late press keeps
+            // the token it was shown with.
+            token * 4 + request,
+            Intent(context, MediaActionReceiver::class.java)
+                .putExtra(EXTRA_ACTION, action)
+                .putExtra(EXTRA_TOKEN, token),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private fun button(
         context: Context,
@@ -244,16 +273,7 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
     ): Notification.Action = Notification.Action.Builder(
         Icon.createWithResource(context, icon),
         label,
-        PendingIntent.getBroadcast(
-            context,
-            // One of its own for each audio or video, so a late press keeps
-            // the token it was shown with.
-            token * 4 + request,
-            Intent(context, MediaActionReceiver::class.java)
-                .putExtra(EXTRA_ACTION, action)
-                .putExtra(EXTRA_TOKEN, token),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        ),
+        broadcast(context, action, request),
     ).build()
 }
 
@@ -266,9 +286,11 @@ class MediaActionReceiver : BroadcastReceiver() {
             MediaControlsBridge.cancel(context)
             return
         }
-        MediaControlsBridge.press(
-            action,
-            intent.getIntExtra(MediaControlsBridge.EXTRA_TOKEN, 0),
-        )
+        val token = intent.getIntExtra(MediaControlsBridge.EXTRA_TOKEN, 0)
+        if (action == MediaControlsBridge.DISMISS) {
+            MediaControlsBridge.dismiss(token)
+        } else {
+            MediaControlsBridge.press(action, token)
+        }
     }
 }

@@ -30,6 +30,9 @@ class _Video {
   /// Whether another sound took its turn since its last Play.
   bool yielded = false;
 
+  /// Whether it sounded, or was about to, when that sound took its turn.
+  bool cut = false;
+
   /// Whether its last Play came from the system's controls, which open
   /// nothing again.
   bool outside = false;
@@ -275,6 +278,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
       ..wanted = true
       ..failed = false
       ..yielded = false
+      ..cut = false
       ..outside = outside
       ..play = true
       ..silence = true;
@@ -445,7 +449,10 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
     } on VideoPlayRefused {
       if (video.play == play) video.play = null;
       if (video.outside) {
-        // It stays open as it was, for a tap in the app.
+        // A refused player is of no more use. Its copy and its place wait for
+        // a tap in the app, which opens another.
+        video.wanted = false;
+        await _close(video);
       } else if (video.refused) {
         // Refused to a tap that found it ready, it cannot play at all.
         video.failed = true;
@@ -517,7 +524,9 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   void yieldSound() {
     final video = _video;
     if (video == null) return;
-    video.yielded = true;
+    video
+      ..cut = holdsSound || (video.play ?? false)
+      ..yielded = true;
     _moving?.cancel();
     if (video.reading) {
       _drop();
@@ -532,6 +541,10 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
 
   /// Whether [id] made way for another sound, and nobody played it since.
   bool yielded(String id) => _video?.id == id && _video!.yielded;
+
+  /// Whether another sound made [id] stop, and nobody played it since. One
+  /// that was paused already is only [yielded].
+  bool cut(String id) => _video?.id == id && _video!.cut;
 
   static bool _cue(String? id) => id?.startsWith(CuePlayer.prefix) ?? false;
 

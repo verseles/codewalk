@@ -121,7 +121,7 @@ final class MediaControlsCoordinator {
         state.isActive(now.id) &&
         !state.completed &&
         // It made way for a sound that is still being read.
-        !(now.video && video!.yielded(now.id)) &&
+        !(now.video && video!.cut(now.id)) &&
         (state.status == AudioPlaybackStatus.paused ||
             state.status == AudioPlaybackStatus.loading);
     return stays ? of(now.video, now.id) : null;

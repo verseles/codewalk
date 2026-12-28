@@ -335,6 +335,23 @@ void main() {
     expect(port.now, isNull);
   });
 
+  test('a paused video has them back after a reading', () async {
+    make();
+    await playVideo('v');
+    port.press(MediaAction.pause);
+    await settle();
+    reading = true;
+    video.yieldSound();
+    settings.notifyListeners();
+    await settle();
+    expect(port.now, isNull);
+    reading = false;
+    settings.notifyListeners();
+    await settle();
+    expect(port.now!.video, isTrue);
+    expect(port.now!.playing, isFalse);
+  });
+
   test('a browser that refuses the system Play opens nothing again', () async {
     make();
     final shown = await playVideo('v');
@@ -343,13 +360,15 @@ void main() {
     shown.refusals = 1;
     port.press(MediaAction.play);
     await settle();
+    expect(shown.disposed, isTrue);
+    expect(port.now, isNull);
     expect(videos.opened, hasLength(1));
-    expect(shown.disposed, isFalse);
-    expect(port.now!.playing, isFalse);
-    shown.refusals = 0;
-    port.press(MediaAction.play);
+    // A tap in the app opens another, where the first one stopped.
+    unawaited(video.toggle('v', () async => null));
     await settle();
-    expect(shown.state.value.playing, isTrue);
+    expect(videos.opened, hasLength(2));
+    expect(videos.last.state.value.playing, isTrue);
+    expect(port.now!.playing, isTrue);
   });
 
   test('a short seek while paused is told', () async {
@@ -447,6 +466,8 @@ void main() {
       '~/My Videos/a.mp3',
       'My Videos/a.mp3',
       'file:///home/ana/a.mp3',
+      'Private Notes/a.mp3?download=1',
+      '/My Notes/a.mp3#t=3',
     ]) {
       expect(mediaControlsTitle(path), 'a.mp3', reason: path);
     }
