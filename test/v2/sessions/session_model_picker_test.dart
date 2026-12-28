@@ -512,6 +512,72 @@ void main() {
     },
   );
 
+  testWidgets(
+    'active model check sits inside title right after the name (#751)',
+    (tester) async {
+      final active = ModelEntry(
+        id: 'long-model',
+        providerId: 'opencode',
+        label:
+            'Very Long Model Name That Should Still Leave Room For The Check',
+        variants: ['low', 'high'],
+      );
+      final other = ModelEntry(
+        id: 'other-model',
+        providerId: 'opencode',
+        label: 'Other Model',
+        variants: ['low', 'high'],
+      );
+      await open(
+        tester,
+        size: const Size(360, 640),
+        state: SessionSelectionState(
+          selection: _selection(active, 'high'),
+          models: [active, other],
+        ),
+      );
+      await openPicker(tester);
+      expect(tester.takeException(), isNull);
+      final activeTile = tester.widget<ListTile>(
+        row('model-opencode/long-model'),
+      );
+      final otherTile = tester.widget<ListTile>(
+        row('model-opencode/other-model'),
+      );
+      expect(activeTile.title, isA<Row>());
+      expect(
+        find.descendant(
+          of: row('model-opencode/long-model'),
+          matching: find.byIcon(Symbols.check),
+        ),
+        findsOneWidget,
+      );
+      final checkRect = tester.getRect(
+        find.descendant(
+          of: row('model-opencode/long-model'),
+          matching: find.byIcon(Symbols.check),
+        ),
+      );
+      final menuRect = tester.getRect(
+        find.byKey(
+          const ValueKey(
+            'live-selection-variant-menu-model-opencode/long-model',
+          ),
+        ),
+      );
+      expect(checkRect.right, lessThanOrEqualTo(menuRect.left));
+      final otherMenuRect = tester.getRect(
+        find.byKey(
+          const ValueKey(
+            'live-selection-variant-menu-model-opencode/other-model',
+          ),
+        ),
+      );
+      expect(menuRect.left, closeTo(otherMenuRect.left, 0.5));
+      expect(otherTile.title, isA<Row>());
+    },
+  );
+
   testWidgets('a star saves a favorite without picking the model', (
     tester,
   ) async {

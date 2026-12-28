@@ -560,7 +560,22 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       // only a list that was read says it is not offered.
       Widget current(String label, {required bool listed}) => ListTile(
         enabled: false,
-        title: Text(label),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 6),
+              child: Icon(
+                Symbols.check,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
         subtitle: secondLine(
           listed ? Text(l10n.liveSelectionNotOffered) : null,
           // By the ids, as the chip does: the list has no entry for it.
@@ -568,7 +583,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
               ? priceSignal(deepSeek, 'current')
               : null,
         ),
-        trailing: const Icon(Symbols.check),
       );
       Widget model(
         ModelEntry model, {
@@ -623,10 +637,26 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           contentPadding: compact && detailed
               ? const EdgeInsetsDirectional.only(start: 16, end: 4)
               : null,
-          title: Text(
-            _label(model.label, model.id),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  _label(model.label, model.id),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (selected)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: Icon(
+                    Symbols.check,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+            ],
           ),
           subtitle: secondLine(provider, pricing),
           trailing: Row(
@@ -638,9 +668,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                   compact:
                       MediaQuery.textScalerOf(context).scale(12) >= 16 &&
                       MediaQuery.sizeOf(context).width < 420 &&
-                      (model.variants.isNotEmpty ||
-                          variant != null ||
-                          selected),
+                      (model.variants.isNotEmpty || variant != null),
                 ),
               if (model.variants.isNotEmpty || variant != null)
                 Padding(
@@ -655,11 +683,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                     enabled: enabled,
                     onPicked: (picked) => pickModel(model, picked),
                   ),
-                ),
-              if (selected)
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(start: 8),
-                  child: Icon(Symbols.check),
                 ),
               // Neither do the details (#693). In the sheet the row's long
               // press is the favorite's, so there it has no tooltip, and a
