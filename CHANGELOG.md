@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.116.0 - 2026-12-28
+
+> 📣 Read code and text blocks in full screen, see website favicons beside external links in native apps, and find the active model check right after its name.
+
+### Conversation
+
+- **Full screen for code and text blocks:** a new button, left of Copy and Wrap lines, opens the block over the whole app. Scroll both ways, select, copy, and wrap or unwrap the lines just for that view. Close it with the button, Esc or back.
+- **Website favicons beside links:** public `http`/`https` links show their site icon after a short wait so streaming stays quiet. Turn it off anytime in **Display** with **Link favicons** (not shown on Web, where Google sends no CORS header, and never fetched in formatted project files).
+
+### Models
+
+- **Active model check beside its name:** in the model picker, the checkmark now sits right after the model name so variant menus, details, and favorites stay aligned across every row.
+
 ## v2.115.0 - 2026-12-28
 
 > 📣 Links with a title now open your project's files, right inside CodeWalk.
