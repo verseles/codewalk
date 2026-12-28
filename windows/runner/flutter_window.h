@@ -9,6 +9,7 @@
 #include "win32_window.h"
 
 class IncomingFiles;
+class MediaControls;
 class WindowsMicrophonePlugin;
 
 // A window that does nothing but host a Flutter view.
@@ -37,6 +38,9 @@ class FlutterWindow : public Win32Window {
 
   // Files dragged from other apps onto the view (#738).
   std::unique_ptr<IncomingFiles> incoming_files_;
+
+  // The system's controls for what plays (#750).
+  std::unique_ptr<MediaControls> media_controls_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

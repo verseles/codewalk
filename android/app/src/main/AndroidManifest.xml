@@ -86,6 +86,9 @@
             android:name=".ApkInstallStatusReceiver"
             android:exported="false" />
         <receiver
+            android:name=".MediaActionReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".DrivingActivityReceiver"
             android:exported="false" />
         <receiver

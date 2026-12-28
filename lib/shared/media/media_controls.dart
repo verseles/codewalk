@@ -1,0 +1,85 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+/// What the system's media controls may ask.
+enum MediaAction { play, pause, toggle, stop, seek }
+
+/// One press of the system's media controls, a headset's button included.
+final class MediaCommand {
+  const MediaCommand(this.token, this.action, {this.position});
+
+  /// The [NowPlaying.token] it was pressed for.
+  final int token;
+  final MediaAction action;
+
+  /// Where a [MediaAction.seek] goes.
+  final Duration? position;
+}
+
+/// What the system shows of the audio or video that plays (#750).
+final class NowPlaying {
+  const NowPlaying({
+    required this.token,
+    required this.title,
+    required this.stopLabel,
+    required this.video,
+    required this.playing,
+    required this.canPlay,
+    required this.position,
+    required this.duration,
+  });
+
+  /// Another one for each audio or video, so a late press does not reach the
+  /// next one.
+  final int token;
+  final String title;
+
+  /// The words of the Stop button, in the app's language.
+  final String stopLabel;
+  final bool video;
+  final bool playing;
+
+  /// Whether Play would be heard now.
+  final bool canPlay;
+  final Duration position;
+
+  /// Zero while unknown; nothing is sought then.
+  final Duration duration;
+
+  bool get canSeek => duration > Duration.zero;
+}
+
+/// The system's media controls: a lock screen, a notification, a media
+/// overlay or keys. None of its methods fails: without the system's help
+/// there are no controls, and what plays goes on.
+abstract interface class MediaControlsPort {
+  /// Readies them; Android answers its SDK.
+  Future<int?> start();
+  Stream<MediaCommand> get commands;
+  Future<void> show(NowPlaying now);
+  Future<void> clear();
+  Future<void> dispose();
+}
+
+/// How long a title the system gets may be.
+const _titleLimit = 120;
+
+/// [name] as a lock screen may show it: on one line, without credentials, an
+/// address or a folder; null when nothing is left.
+String? mediaControlsTitle(String? name) {
+  if (name == null) return null;
+  var title = redactCredentialText(name)
+      .replaceAll(RegExp(r'[\s\p{Cc}\p{Cf}]+', unicode: true), ' ')
+      .trim();
+  if (title.contains('://') ||
+      !title.contains(' ') && title.contains(RegExp(r'[/\\]'))) {
+    title = title.split(RegExp('[?#]')).first;
+    title = title
+        .split(RegExp(r'[/\\]'))
+        .lastWhere((part) => part.isNotEmpty, orElse: () => '');
+  }
+  final runes = title.runes;
+  if (runes.length > _titleLimit) {
+    title = '${String.fromCharCodes(runes.take(_titleLimit - 1))}…';
+  }
+  return title.isEmpty ? null : title;
+}

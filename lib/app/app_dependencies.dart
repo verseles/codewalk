@@ -36,6 +36,7 @@ import '../shared/media/audio_playback.dart';
 import '../shared/media/file_export.dart';
 import '../shared/media/incoming_files.dart';
 import '../shared/media/location_fix_source.dart';
+import '../shared/media/media_controls_coordinator.dart';
 import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
 import '../shared/rendering/link_favicons.dart';
@@ -103,6 +104,7 @@ class AppDependencies {
     this.mapUriLauncher,
     this.audioPlayback,
     this.videoPlayback,
+    this.mediaControls,
     this.locationFixSource,
     this.messageImages,
     this.fileExport,
@@ -242,6 +244,9 @@ class AppDependencies {
 
   /// Plays videos in the app (#736).
   final VideoPlaybackPort? videoPlayback;
+
+  /// The system's media controls (#750); null where it has none.
+  final MediaControlsCoordinator? mediaControls;
   final LocationFixSource? locationFixSource;
 
   /// Shares or saves a message's image (#540).
@@ -321,7 +326,8 @@ class AppDependencies {
     sessionDrafts?.dispose();
     markdownImages?.dispose();
     linkFavicons?.dispose();
-    // It asks the reader what it is doing, so it leaves first.
+    // These ask the reader what it is doing, so they leave first.
+    mediaControls?.dispose();
     voiceMode?.dispose();
     readAloud?.dispose();
     conversationFonts?.dispose();

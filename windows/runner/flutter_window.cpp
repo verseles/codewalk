@@ -4,6 +4,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "incoming_files.h"
+#include "media_controls.h"
 #include "windows_microphone_plugin.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -33,6 +34,8 @@ bool FlutterWindow::OnCreate() {
   incoming_files_ = std::make_unique<IncomingFiles>(
       flutter_controller_->engine()->messenger(),
       flutter_controller_->view()->GetNativeWindow());
+  media_controls_ = std::make_unique<MediaControls>(
+      flutter_controller_->engine()->messenger(), GetHandle());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -53,6 +56,7 @@ void FlutterWindow::OnDestroy() {
   }
   // Revoked while the view is still there.
   incoming_files_ = nullptr;
+  media_controls_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -66,6 +70,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                                LPARAM const lparam) noexcept {
   if (windows_microphone_plugin_ &&
       windows_microphone_plugin_->HandleWindowMessage(message)) {
+    return 0;
+  }
+
+  if (media_controls_ &&
+      media_controls_->HandleWindowMessage(message, wparam, lparam)) {
     return 0;
   }
 

@@ -83,6 +83,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-083: A Google Play Bundle without the Self-Updater, from One Define
 - ADR-084: Files from Other Apps through Small Bridges in the Runners
 - ADR-085: An Invite that Sends, and a Standing Consent to Renew the Agent's Rules
+- ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service
 
 ---
 
@@ -5136,3 +5137,50 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
 - ⚠️ The model lists need care as harnesses rename their models; without a match nothing runs by itself.
 - ⚠️ No real agent has run the request from the card yet.
 - **Rollback:** do not start `AgentRulesController`; no card shows and nothing runs, and About works as before.
+
+## ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service (2026-12-28)
+
+**Status**: Accepted (product owner request in #750; the agent chose to go without a foreground service, and adding one awaits the owner's word)
+
+**Related**: #750, #732 (audio), #736 (video); ADR-083 (the Play bundle), ADR-084 (small bridges in the runners). Files: `lib/shared/media/media_controls.dart`, `lib/shared/media/media_controls_coordinator.dart`, `lib/shared/media/last_sound.dart`, `lib/shared/media/last_video.dart`, `lib/platform/media/media_controls_*.dart`, `MediaControlsBridge.kt`, `windows/runner/media_controls.*`, `windows/runner/system_media_controls.*`, `macos/Runner/MainFlutterWindow.swift`.
+
+### Context
+
+#750 asks that the audio or video that plays shows in the system's own player: the lock screen, the notification shade, a media overlay, a headset's button. `audio_service` 0.18.19 needs a `mediaPlayback` foreground service, its permissions and another Activity, and covers neither Windows nor Linux. `smtc_windows` adds a second Rust build.
+
+### Decision
+
+1. **One port, `MediaControlsPort`, and the logic in Dart.** `MediaControlsCoordinator` follows `LastSound` and `LastVideo`, and decides what is shown and what a press does. The bridges only show what they are told and tell what was pressed; none plays anything, and a failure in one leaves what plays alone.
+2. **Each platform's own interface, no media package:**
+
+   | Platform | Controls | Where |
+   |---|---|---|
+   | Android | the framework's `MediaSession` and a `MediaStyle` notification | `MediaControlsBridge.kt` |
+   | Windows | System Media Transport Controls, by C++/WinRT | `system_media_controls.*`, a static library of its own, because the runner's settings turn exceptions off |
+   | macOS | `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` | `MediaControls` in `MainFlutterWindow.swift` |
+   | Linux | MPRIS, in Dart over `dbus` (already resolved, now a direct dependency) | `media_controls_mpris.dart` |
+   | Web | `navigator.mediaSession` | `media_controls_web.dart` |
+
+3. **A token for each audio or video.** Every press carries the token its bridge last showed, and Dart ignores one that is not the current one, so a late press does not reach what plays next.
+4. **Commands act only on what is loaded.** They pause, resume, seek or stop it; nothing is read, opened or started from them. The controls appear once a card's audio or video plays, stay while it is paused, and go when it ends, stops, fails or yields the player.
+5. **Reading aloud and the cues of voice mode have no controls**, and the bridge never asks for audio focus.
+6. **Titles are made safe for a lock screen**: one line of at most 120 characters, without credentials, an address or a folder. While notifications hide their content (`attentionHideContent`), the title is only "Audio" or "Video", in the app's language.
+7. **No foreground service on Android**, so no new permission and no Play declaration. The coordinator follows what the system then allows:
+   - Android 17 [silences background audio](https://developer.android.com/about/versions/17/changes/bg-audio) of an app without one, so there an audio is paused when the app goes out of sight, rather than go on unheard.
+   - From Android 15 on, Play is not offered while the app is out of sight; Pause and Stop are.
+   - The system may end the app at any time. The notification then expires by itself on Android 8 and later: after 1 minute if it was playing, 10 if paused.
+
+### Rationale
+
+- One coordinator gives every platform the same rules and can be tested without a device; the bridges stay small, as in ADR-084.
+- Without the service, the controls ship in both Android builds with nothing new to declare. The price is background listening, which is a product choice.
+- **Open for the owner:** (a) keep it as it is; (b) add a `mediaPlayback` service to both builds, with its permissions and the Play declaration; (c) add it to the GitHub APK only, so that the two builds behave differently.
+- Rejected: `audio_service` and `smtc_windows`, for the reasons in Context.
+
+### Consequences
+
+- ✅ What plays shows, and is controlled, where each system's users expect it, with no new permission, foreground service or package to download.
+- ⚠️ An audio does not go on in the background on Android 17, and on earlier versions only for as long as the system lets the app live.
+- ⚠️ Three native bridges to maintain. CI only compiles those of Android, Windows and macOS; none was tested on a device.
+- ⚠️ The controls cover only what the app itself plays: on Linux audio alone, in the browser video alone.
+- **Rollback:** return null from `createMediaControlsPort` for a platform; its controls alone go, and what plays is unchanged.

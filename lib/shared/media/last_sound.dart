@@ -42,6 +42,7 @@ final class LastSound extends ChangeNotifier
   /// The cards that show each sound now, and every sound asked for here.
   final _cards = <String, int>{};
   final _asked = <String>{};
+  final _titles = <String, String>{};
 
   /// Changes with each Play: a read that ends under another is let go.
   Object? _request;
@@ -65,6 +66,47 @@ final class LastSound extends ChangeNotifier
   @override
   Future<void> stop({String? id}) => _playback.stop(id: id);
 
+  /// Whether a card asked for [id], and not a reading aloud or a cue.
+  bool asked(String id) => _asked.contains(id);
+
+  /// What a card calls [id]; null once no card shows it.
+  String? titleOf(String id) => _titles[id];
+
+  /// A card of [id] has another name now.
+  void retitle(String id, String? title) {
+    if (_titles[id] == title) return;
+    title == null ? _titles.remove(id) : _titles[id] = title;
+    scheduleMicrotask(notifyListeners);
+  }
+
+  /// The audio the system's controls paused, whose line at the top of its
+  /// conversation stays (#750).
+  String? get pausedOutside => _pausedOutside;
+  String? _pausedOutside;
+
+  /// Pauses [id] if it plays; for the system's media controls.
+  void pause(String id) {
+    final now = _playback.current;
+    if (!now.isActive(id) || now.status != AudioPlaybackStatus.playing) return;
+    _pausedOutside = id;
+    unawaited(_hand(id));
+  }
+
+  /// Goes on with [id] if it is paused midway, and reads nothing.
+  void resume(String id) {
+    final now = _playback.current;
+    if (!now.isActive(id) ||
+        now.status != AudioPlaybackStatus.paused ||
+        now.completed) {
+      return;
+    }
+    unawaited(toggle(id, () async => null));
+  }
+
+  Future<void> seek(String id, Duration position) async {
+    if (_playback.current.isActive(id)) await _playback.seek(position);
+  }
+
   /// Something else is to be heard: a read under way is dropped and what
   /// plays stops.
   Future<void> silence() async {
@@ -81,7 +123,10 @@ final class LastSound extends ChangeNotifier
   bool isReading(String id) => _reading && _id == id;
 
   /// A card shows [id]; the one that takes its place does so before it leaves.
-  void enter(String id) => _cards[id] = (_cards[id] ?? 0) + 1;
+  void enter(String id, {String? title}) {
+    _cards[id] = (_cards[id] ?? 0) + 1;
+    if (title != null) _titles[id] = title;
+  }
 
   /// A card of [id] is gone; with the last of them goes its read.
   void leave(String id) {
@@ -91,6 +136,7 @@ final class LastSound extends ChangeNotifier
       return;
     }
     _cards.remove(id);
+    _titles.remove(id);
     if (_id == id) _forget();
   }
 
@@ -109,6 +155,7 @@ final class LastSound extends ChangeNotifier
     String id,
     Future<AudioPlayerMedia?> Function() load,
   ) async {
+    _pausedOutside = null;
     final before = _playback.current;
     if (before.isActive(id) && before.status == AudioPlaybackStatus.playing) {
       // Another one being read still plays when it arrives.

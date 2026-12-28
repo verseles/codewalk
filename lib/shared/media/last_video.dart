@@ -74,6 +74,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   Future<void> Function()? onPlay;
 
   final _cards = <String, int>{};
+  final _titles = <String, String>{};
   _Video? _video;
 
   /// The one whose player is open; [_video] or one to be closed.
@@ -178,7 +179,45 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   }
 
   /// A card shows [id]; the one that takes its place does so before it leaves.
-  void enter(String id) => _cards[id] = (_cards[id] ?? 0) + 1;
+  void enter(String id, {String? title}) {
+    _cards[id] = (_cards[id] ?? 0) + 1;
+    if (title != null) _titles[id] = title;
+  }
+
+  /// What a card calls [id]; null once no card shows it.
+  String? titleOf(String id) => _titles[id];
+
+  /// A card of [id] has another name now.
+  void retitle(String id, String title) {
+    if (_titles[id] == title) return;
+    _titles[id] = title;
+    _notifyLater();
+  }
+
+  /// The video the system's controls paused, whose line at the top of its
+  /// conversation stays (#750).
+  String? get pausedOutside => _pausedOutside;
+  String? _pausedOutside;
+
+  /// Pauses [id] if it plays, or is about to; for the system's media controls.
+  void pause(String id) {
+    final video = _video;
+    if (video == null || video.id != id || !_shown(video)) return;
+    if (!playing && !(video.play ?? false)) return;
+    _moving?.cancel();
+    _pausedOutside = id;
+    video.play = false;
+    _wake();
+  }
+
+  /// Goes on with [id] if its player is open and paused midway: nothing is
+  /// read or opened.
+  void resume(String id) {
+    final video = _video;
+    if (video == null || video.id != id || !_shown(video)) return;
+    if (playing || video.seen.completed) return;
+    unawaited(toggle(id, () async => null));
+  }
 
   /// A card of [id] is gone; with the last of them goes the video.
   void leave(String id) {
@@ -188,6 +227,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
       return;
     }
     _cards.remove(id);
+    _titles.remove(id);
     unawaited(stop(id: id));
   }
 
@@ -196,6 +236,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
 
   @override
   Future<bool> toggle(String id, Future<StagedVideo?> Function() load) {
+    _pausedOutside = null;
     var video = _video;
     if (video?.id == id) {
       _moving?.cancel();

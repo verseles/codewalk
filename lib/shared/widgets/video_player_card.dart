@@ -79,7 +79,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   void initState() {
     super.initState();
     _video
-      ..enter(widget.playerId)
+      ..enter(widget.playerId, title: widget.name)
       ..addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -90,10 +90,11 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
     if (old.playerId != widget.playerId) {
       _pinned?.clear(this, old.playerId);
       _video
-        ..enter(widget.playerId)
+        ..enter(widget.playerId, title: widget.name)
         ..leave(old.playerId);
     }
     if (old.playerId != widget.playerId || old.name != widget.name) {
+      _video.retitle(widget.playerId, widget.name);
       _syncPinned();
     }
   }
@@ -151,6 +152,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
     final state = _video.current;
     final mine = state.isActive(widget.playerId);
     final playing = mine && state.status == AudioPlaybackStatus.playing;
+    if (_video.pausedOutside == widget.playerId) pinned.hold(widget.playerId);
     final heldPaused =
         mine &&
         state.status == AudioPlaybackStatus.paused &&

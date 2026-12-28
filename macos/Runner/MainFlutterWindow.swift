@@ -1,8 +1,11 @@
 import Cocoa
 import FlutterMacOS
 import ImageIO
+import MediaPlayer
 
 class MainFlutterWindow: NSWindow {
+  private var mediaControls: MediaControls?
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -15,6 +18,7 @@ class MainFlutterWindow: NSWindow {
     self.initialFirstResponder = shown.subviews.first ?? shown
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    mediaControls = MediaControls(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
@@ -418,5 +422,96 @@ class IncomingFilesView: NSView {
       try? FileManager.default.removeItem(at: folder)
       batch.folder = nil
     }
+  }
+}
+
+/// The system's controls for what plays (#750): Now Playing and the media
+/// keys. It plays nothing: Dart does what is pressed.
+final class MediaControls {
+  private let channel: FlutterMethodChannel
+  private var token = 0
+  private var targets: [(command: MPRemoteCommand, target: Any)] = []
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.verseles.codewalk/v2-media-controls", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "start", "clear":
+        self?.clear()
+        result(nil)
+      case "show":
+        if let now = call.arguments as? [String: Any] { self?.show(now) }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  deinit { clear() }
+
+  private func show(_ now: [String: Any]) {
+    guard let token = now["token"] as? Int, let title = now["title"] as? String else { return }
+    let playing = now["playing"] as? Bool ?? false
+    let duration = Double(now["durationMs"] as? Int ?? 0) / 1000
+    self.token = token
+    if targets.isEmpty { listen() }
+
+    let center = MPRemoteCommandCenter.shared()
+    center.playCommand.isEnabled = playing || (now["canPlay"] as? Bool ?? false)
+    center.changePlaybackPositionCommand.isEnabled = duration > 0
+
+    let kind: MPNowPlayingInfoMediaType = now["video"] as? Bool == true ? .video : .audio
+    var info: [String: Any] = [
+      MPMediaItemPropertyTitle: title,
+      MPMediaItemPropertyArtist: "CodeWalk",
+      MPNowPlayingInfoPropertyMediaType: kind.rawValue,
+      MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(now["positionMs"] as? Int ?? 0) / 1000,
+      MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+    ]
+    if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
+  }
+
+  private func listen() {
+    let center = MPRemoteCommandCenter.shared()
+    for (command, action) in [
+      (center.playCommand, "play"),
+      (center.pauseCommand, "pause"),
+      (center.togglePlayPauseCommand, "toggle"),
+      (center.stopCommand, "stop"),
+    ] {
+      add(command) { _ in (action, nil) }
+    }
+    add(center.changePlaybackPositionCommand) { event in
+      guard let event = event as? MPChangePlaybackPositionCommandEvent else { return nil }
+      return ("seek", Int(event.positionTime * 1000))
+    }
+  }
+
+  private func add(
+    _ command: MPRemoteCommand, _ press: @escaping (MPRemoteCommandEvent) -> (String, Int?)?
+  ) {
+    command.isEnabled = true
+    let target = command.addTarget { [weak self] event in
+      guard let self = self, let (action, position) = press(event) else { return .commandFailed }
+      var arguments: [String: Any] = ["token": self.token, "action": action]
+      if let position = position { arguments["positionMs"] = position }
+      DispatchQueue.main.async { self.channel.invokeMethod("command", arguments: arguments) }
+      return .success
+    }
+    targets.append((command, target))
+  }
+
+  private func clear() {
+    for (command, target) in targets {
+      command.removeTarget(target)
+      command.isEnabled = false
+    }
+    targets = []
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    MPNowPlayingInfoCenter.default().playbackState = .stopped
   }
 }

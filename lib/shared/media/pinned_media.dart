@@ -87,6 +87,11 @@ final class PinnedMediaController extends ChangeNotifier {
     return item.playing || _heldPausedId == id;
   }
 
+  /// [id] was paused from outside its card: it stays as if from the bar.
+  void hold(String id) {
+    if (_item?.id == id) _heldPausedId = id;
+  }
+
   void report(PinnedMediaItem next) {
     final before = _item;
     final beforeHeld = _heldPausedId;

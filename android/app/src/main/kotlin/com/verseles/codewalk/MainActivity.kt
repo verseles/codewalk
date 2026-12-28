@@ -97,6 +97,13 @@ class MainActivity : FlutterActivity() {
                 FileSaveBridge.CHANNEL_NAME,
             ),
         )
+        MediaControlsBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                MediaControlsBridge.CHANNEL_NAME,
+            ),
+        )
         IncomingFilesBridge.attach(
             this,
             MethodChannel(
@@ -148,6 +155,7 @@ class MainActivity : FlutterActivity() {
         DrivingBridge.detach(this)
         FileSaveBridge.detach(this)
         IncomingFilesBridge.detach(this)
+        MediaControlsBridge.detach(this)
         super.onDestroy()
     }
 

@@ -81,7 +81,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard>
     final playback = _playback = context.read<AudioPlaybackPort?>();
     if (playback == null) return;
     _sound = LastSound.of(playback)
-      ..enter(widget.playerId)
+      ..enter(widget.playerId, title: widget.name)
       ..addListener(_changed);
     _updates = playback.updates.listen(_onPlaybackState);
   }
@@ -102,10 +102,11 @@ class _AudioPlayerCardState extends State<AudioPlayerCard>
     super.didUpdateWidget(old);
     if (old.playerId != widget.playerId) {
       _pinned?.clear(this, old.playerId);
-      _sound?.enter(widget.playerId);
+      _sound?.enter(widget.playerId, title: widget.name);
       _sound?.leave(old.playerId);
     }
     if (old.playerId != widget.playerId || old.name != widget.name) {
+      _sound?.retitle(widget.playerId, widget.name);
       _syncPinned();
     }
   }
@@ -136,6 +137,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard>
     final state = latest ?? playback.current;
     final active = state.isActive(widget.playerId);
     final playing = active && state.status == AudioPlaybackStatus.playing;
+    if (_sound?.pausedOutside == widget.playerId) pinned.hold(widget.playerId);
     final heldPaused =
         active &&
         state.status == AudioPlaybackStatus.paused &&

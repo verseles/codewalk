@@ -44,6 +44,7 @@ import '../platform/media/external_image_fetcher.dart';
 import '../platform/media/file_export_factory.dart';
 import '../platform/media/incoming_files_factory.dart';
 import '../platform/media/location_fix_factory.dart';
+import '../platform/media/media_controls_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
 import '../platform/media/video_playback_factory.dart';
 import '../platform/notifications/attention_answer_store.dart';
@@ -100,8 +101,10 @@ import '../shared/media/audio_playback.dart';
 import '../shared/media/cue_sound.dart';
 import '../shared/media/file_export.dart';
 import '../shared/media/incoming_files.dart';
+import '../shared/media/last_sound.dart';
 import '../shared/media/last_video.dart';
 import '../shared/media/location_fix_source.dart';
+import '../shared/media/media_controls_coordinator.dart';
 import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
 import '../shared/push/push_ports.dart';
@@ -490,6 +493,24 @@ AppDependencies createAppDependencies({
     if (now != null && now != read) lastVideo?.yieldSound();
     read = now;
   });
+  // Injected players have no system to tell.
+  final controls = audioPlayback == null && videoPlayback == null
+      ? createMediaControlsPort()
+      : null;
+  final mediaControls = controls == null
+      ? null
+      : MediaControlsCoordinator(
+          controls,
+          sound: playback.supported ? LastSound.of(playback) : null,
+          video: lastVideo,
+          fallbackTitle: (video) => video
+              ? l10nBridge.current.modelInputVideo
+              : l10nBridge.current.composerAttachAudio,
+          stopLabel: () => l10nBridge.current.liveStop,
+          hideTitles: () => preferences.attentionHideContent,
+          reading: () => readAloud.active != null,
+          alsoFollow: Listenable.merge([readAloud, preferences]),
+        );
   final voiceDictionary = VoiceDictionary(metadata: metadata);
   final dictionaryRemote = createVoiceDictionaryRemote();
   final mutes = SessionMuteStore(store: metadata);
@@ -684,6 +705,7 @@ AppDependencies createAppDependencies({
     mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
     audioPlayback: playback,
     videoPlayback: videos,
+    mediaControls: mediaControls,
     readAloud: readAloud,
     voiceMode: voiceMode,
     providerQuotas: ProviderQuotaController(

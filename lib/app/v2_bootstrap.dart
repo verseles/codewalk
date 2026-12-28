@@ -134,6 +134,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
     widget.dependencies.liveWake?.lifecycle(state);
     widget.dependencies.endpointHealth?.setForeground(_visible(state));
     widget.dependencies.attention?.lifecycle(state);
+    widget.dependencies.mediaControls?.lifecycle(state);
     if (state == AppLifecycleState.resumed) {
       widget.dependencies.push?.refresh();
     }
