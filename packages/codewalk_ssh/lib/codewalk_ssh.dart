@@ -25,3 +25,28 @@ export 'src/ssh_connection.dart'
         SshProcess,
         SshRunResult,
         SshStdin;
+export 'src/ssh_observer.dart'
+    show
+        SshChannelKind,
+        SshChannelOpenEvent,
+        SshConnectEvent,
+        SshDropEvent,
+        SshDropKind,
+        SshEvent,
+        SshEventOutcome,
+        SshEventSeverity,
+        SshExecEvent,
+        SshHandshakeEvent,
+        SshKeyParseEvent,
+        SshObserver,
+        SshPoolAction,
+        SshPoolEvent,
+        SshRefusalStage;
+export 'src/ssh_pool.dart'
+    show
+        SharedSshLease,
+        SshConnectionPool,
+        SshTransportDialer,
+        sameSshTransport;
+export 'src/ssh_pool_key.dart' show SshPoolKey;
+export 'src/ssh_transport.dart' show SshTransport, connectSshTransport;

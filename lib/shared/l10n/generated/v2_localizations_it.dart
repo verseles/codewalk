@@ -724,7 +724,7 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'Solo in memoria: operazione, esito, livello, ora UTC e durata limitata. Non vengono raccolti contenuti, credenziali o indirizzi.';
+      'Solo in memoria: operazione, esito, livello, ora UTC, durata limitata, categoria, conteggi e numeri opachi per sessione. Non vengono raccolti contenuti, credenziali, comandi, percorsi o indirizzi.';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -6104,4 +6104,40 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get noticeResumed => 'Ripreso dopo il riavvio del server';
+
+  @override
+  String get diagnosticsSshKeyParse => 'Leggi chiave SSH';
+
+  @override
+  String get diagnosticsSshConnect => 'Connessione TCP SSH';
+
+  @override
+  String get diagnosticsSshHandshake => 'Handshake e accesso SSH';
+
+  @override
+  String get diagnosticsSshPool => 'Pool connessioni SSH';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'Apri canale SSH';
+
+  @override
+  String get diagnosticsSshExec => 'Esegui comando SSH';
+
+  @override
+  String get diagnosticsSshDrop => 'Connessione SSH caduta';
+
+  @override
+  String get diagnosticsServerProbe => 'Verifica server attivo';
+
+  @override
+  String get diagnosticsSessionSwitch => 'Cambia sessione';
+
+  @override
+  String get diagnosticsProjectSwitch => 'Cambia progetto';
+
+  @override
+  String get diagnosticsAppResume => 'Riprendi app';
+
+  @override
+  String get diagnosticsUiStall => 'Blocco UI';
 }

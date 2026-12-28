@@ -238,7 +238,21 @@ final class ClaudeServer {
     EndpointAssessment assessment,
     ClaudeProbe? probe,
   ) {
+    if (connection is SharedSshLease) connection.promoteFromProbe();
     final previous = _connection;
+    // When sharing the same pooled transport on a live server, keep the
+    // existing lease, generation, and channels untouched.
+    if (_phase == ClaudeServerPhase.live &&
+        previous != null &&
+        sameSshTransport(previous, connection)) {
+      _assessment = assessment;
+      _probe = probe;
+      _failures = 0;
+      _retry?.cancel();
+      _retryAt = null;
+      unawaited(_closeConnection(connection));
+      return;
+    }
     _connection = connection;
     _assessment = assessment;
     _probe = probe;
@@ -350,18 +364,27 @@ final class ClaudeLease {
 final class ClaudeServers {
   ClaudeServers({
     ClaudeConnect? connect,
+    SshConnectionPool? pool,
     this.linger = const Duration(seconds: 20),
     this.now,
     this.backoff = const [1, 2, 4, 8, 15, 30],
     this.runShell,
     this.catalogStore,
-  }) : _connect = connect ?? connectClaudeSsh;
+  }) : _pool = pool ?? SshConnectionPool.shared,
+       _connect =
+           connect ??
+           ((endpoint, access) => (pool ?? SshConnectionPool.shared).connect(
+             host: endpoint.host,
+             port: endpoint.hasPort ? endpoint.port : 22,
+             login: access,
+           ));
 
   /// The servers of the running app.
   static final shared = ClaudeServers(
     catalogStore: V2MetadataStore(backend: PreferencesMetadataBackend()),
   );
 
+  final SshConnectionPool _pool;
   final ClaudeConnect _connect;
   final Duration linger;
   final DateTime Function()? now;
@@ -372,19 +395,22 @@ final class ClaudeServers {
   final _recovered = <String, _Recovered>{};
   final _data = <String, ClaudeLiveData>{};
 
-  static String _key(Uri endpoint, String secret) => '$endpoint $secret';
+  SshConnectionPool get pool => _pool;
+
+  static String _digest(Uri endpoint, String secret) =>
+      SshPoolKey.registryDigest(endpoint, secret);
+
+  static String _entryKey(String profileId, String digest) =>
+      '$profileId:$digest';
 
   /// Throws a [FormatException] when the saved sign-in cannot be read.
   ClaudeLease acquire(EndpointProfile profile, EndpointCredential credential) {
-    final key = _key(profile.endpoint, credential.secret);
     final access = SshAccess.decode(credential.secret);
-    final recovered = _recovered.remove(key);
+    final digest = _digest(profile.endpoint, credential.secret);
+    final key = _entryKey(profile.id, digest);
+    final recovered = _recovered.remove(digest);
     var entry = _entries[key];
-    if (entry == null || entry.server.profile.id != profile.id) {
-      if (entry != null) {
-        _entries.remove(key);
-        unawaited(entry.server.close());
-      }
+    if (entry == null) {
       final data = _data.putIfAbsent(
         profile.id,
         () => ClaudeLiveData(
@@ -416,7 +442,7 @@ final class ClaudeServers {
               data: data,
             );
       recovered?.cancel();
-      entry = _entries[key] = _Entry(key, server);
+      entry = _entries[key] = _Entry(key, digest, server);
     } else if (recovered != null) {
       recovered.cancel();
       entry.server._adopt(
@@ -443,13 +469,15 @@ final class ClaudeServers {
   /// What the open connection already tells of this address, so checking it
   /// signs in to nothing.
   EndpointAssessment? known(Uri endpoint, String secret) {
-    final key = _key(EndpointProfile.validateEndpoint(endpoint), secret);
-    final entry = _entries[key];
-    if (entry != null && entry.server.phase == ClaudeServerPhase.live) {
-      final assessment = entry.server.assessment;
-      if (assessment != null) return assessment;
+    final digest = _digest(EndpointProfile.validateEndpoint(endpoint), secret);
+    for (final entry in _entries.values) {
+      if (entry.digest != digest) continue;
+      if (entry.server.phase == ClaudeServerPhase.live) {
+        final assessment = entry.server.assessment;
+        if (assessment != null) return assessment;
+      }
     }
-    return _recovered[key]?.assessment;
+    return _recovered[digest]?.assessment;
   }
 
   /// A successful probe hands over its connection to the next server that
@@ -461,27 +489,32 @@ final class ClaudeServers {
     EndpointAssessment assessment, {
     ClaudeProbe? probe,
   }) {
-    final key = _key(EndpointProfile.validateEndpoint(endpoint), secret);
-    final entry = _entries[key];
-    if (entry != null) {
-      entry.server._adopt(connection, assessment, probe);
+    final digest = _digest(EndpointProfile.validateEndpoint(endpoint), secret);
+    final matches = _entries.values
+        .where((entry) => entry.digest == digest)
+        .toList();
+    if (matches.isNotEmpty) {
+      matches.first.server._adopt(connection, assessment, probe);
+      for (final other in matches.skip(1)) {
+        other.server.wake(retryRefused: true);
+      }
       return;
     }
-    final previous = _recovered.remove(key);
+    final previous = _recovered.remove(digest);
     if (previous != null) {
       previous.cancel();
       unawaited(_closeConnection(previous.connection));
     }
     final pending = _Recovered(connection, assessment, probe);
-    _recovered[key] = pending;
+    _recovered[digest] = pending;
     pending.timer = Timer(linger, () {
-      if (!identical(_recovered[key], pending)) return;
-      _recovered.remove(key);
+      if (!identical(_recovered[digest], pending)) return;
+      _recovered.remove(digest);
       unawaited(_closeConnection(connection));
     });
     void gone() {
-      if (!identical(_recovered[key], pending)) return;
-      _recovered.remove(key);
+      if (!identical(_recovered[digest], pending)) return;
+      _recovered.remove(digest);
       pending.cancel();
     }
 
@@ -498,8 +531,9 @@ final class ClaudeServers {
 }
 
 final class _Entry {
-  _Entry(this.key, this.server);
+  _Entry(this.key, this.digest, this.server);
   final String key;
+  final String digest;
   final ClaudeServer server;
   int holds = 0;
   Timer? idle;

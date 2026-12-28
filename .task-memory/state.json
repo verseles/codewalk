@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 27,
+  "artifact_seq": 31,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -432,6 +432,70 @@
       "stage": "S4",
       "supersedes": null,
       "title": "batch120 r2 re-review delivered (4/4)"
+    },
+    "A0028": {
+      "active": true,
+      "bytes": 275,
+      "created_at": "2026-12-28T11:51:34Z",
+      "evidence": "codewalk-760-ssh-pool-and-metrics-20261228T114033Z-d128 w001-run exit 0 (10m37s)",
+      "id": "A0028",
+      "impact": "Collect backend identities, read all 4 plans, resolve conflicts (plus frontier dissent if overriding sonnet-F), synthesize ART-EXECUTION-HANDOFF, record planning metrics, implement A+C in ~/cw/ssh760.",
+      "origin": "helper_batch.py w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0028.md",
+      "purpose": "4/4 independent planning batch for #760 (shared SSH pool + ADR-042 diagnostics)",
+      "rerun_when": "Material conflict requires focused critique or a deliverable is invalid.",
+      "sha256": "a5f55581edb699653ebdbdc6cd891aea7a2b437bab7b5ec25850ed461b0c0537",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#760 A+C independent plans delivered (4/4)"
+    },
+    "A0029": {
+      "active": true,
+      "bytes": 339,
+      "created_at": "2026-12-28T12:15:33Z",
+      "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w001-run exit 0 (12m28s)",
+      "id": "A0029",
+      "impact": "Read 3 deliverables, verify findings, check frontier dissent if overriding sonnet-F, fix, re-review r2 (concurrency/security/architecture), merge with CI 52290788922.",
+      "origin": "helper_batch.py w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0029.md",
+      "purpose": "Independent code review r1 of #760 (07dd9f41d)",
+      "rerun_when": "After applying r1 fixes.",
+      "sha256": "42aee5cae4d49a05be2250d1835b5a9ff289611dd480b22634dbb13bfd910d58",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#760 r1 independent review delivered (3/4 ok, Gemini handshake-failed)"
+    },
+    "A0030": {
+      "active": true,
+      "bytes": 237,
+      "created_at": "2026-12-28T12:32:38Z",
+      "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w002-continue exit 0 (11m1s)",
+      "id": "A0030",
+      "impact": "Read 3 deliverables, verify findings, fix any accepted warnings/criticals, record r2 metrics, close batch, check CI 52293845277, squash, push main, cut v2.121.0.",
+      "origin": "helper_batch.py w002-continue",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0030.md",
+      "purpose": "Independent code review r2 (re-review) of #760 r1 fixes (47a43098c)",
+      "rerun_when": "Only if a validated critical finding emerges (round cap after r2).",
+      "sha256": "41fb992be51115996d35eb1a3f9d70efc5d12e125cfeb06de6c33c7cb6c814c5",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#760 r2 re-review delivered (3/3 ok)"
+    },
+    "A0031": {
+      "active": true,
+      "bytes": 237,
+      "created_at": "2026-12-28T12:44:09Z",
+      "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w003-continue exit 0 (8m43s)",
+      "id": "A0031",
+      "impact": "Read 3 deliverables, apply any non-critical polish (only a validated critical could open r4), record r3 metrics, close review batch, check CI 52296119052, squash, push main, cut v2.121.0.",
+      "origin": "helper_batch.py w003-continue",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0031.md",
+      "purpose": "Final independent code review r3 of #760 r2 fixes (ef10bebfa)",
+      "rerun_when": "Only if a validated critical finding emerges.",
+      "sha256": "652126f7c1fefdfa6ff1a340a47a45495d29adbde69abbda6104553aec61a649",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#760 final r3 re-review delivered (3/3 ok)"
     }
   },
   "checklist": [
@@ -1340,10 +1404,46 @@
     {
       "at": "2026-12-28T09:39:02Z",
       "text": "Released v2.119.0 (tag ed4f677d3), fast-forwarded owner checkout via cwowner, closed #756 with Play Console draft, video shot list, and P0-P2 checklist. Squashed batch120 (#758, #757, #759 + release-notes/v2.120.0.md), rebased onto ed4f677d3 (resolved state.json only; BEHAVIOR.md auto-merged cleanly), pushed b3a730895 to main, deleted check/batch120."
+    },
+    {
+      "at": "2026-12-28T10:26:52Z",
+      "text": "Overnight flow complete: v2.118.0 (tag 1ac622cb0, #750/#754/#755 closed; macOS rerun cancelled twice due to runner capacity), v2.119.0 (tag ed4f677d3, #756 closed w/ Play Console draft & checklist; Play bundle 52267897374 green; Release 52267897235 macOS rerun triggered), v2.120.0 (tag e4802e15c, #757/#758/#759 closed; main CI 52267988587 green). #760 read-only SSH investigation posted (left open). #752 untouched. Owner checkout at e4802e15c. neo offline since 07:35 UTC; mercury kept idle; focused checks ran isolated on coolify."
+    },
+    {
+      "at": "2026-12-28T11:09:22Z",
+      "text": "Owner chose 'A com C em paralelo' for #760 (shared SSH pool with longer linger across Codex/Claude/Antigravity + latency instrumentation for handshake vs exec vs multi-session/render). Owner is awake (11:09 UTC); applying planner skill and step-by-step dispatch gate."
+    },
+    {
+      "at": "2026-12-28T11:09:50Z",
+      "text": "Prepared #760 (A+C) planning brief at /tmp/opencode/plan-760/payload.txt for 4/4 pool (helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high, helperGemini-helium-xhigh; repo /home/ubuntu/cw/main e4802e15c). Stopping at Gate 1 (Dispatch) because owner is awake in live chat (step-by-step mode)."
+    },
+    {
+      "at": "2026-12-28T11:40:41Z",
+      "text": "Owner authorized 'Usar modo flow até o fim' for #760 (A+C in parallel). ART-PLANNER-LEDGER #760: job_key=codewalk-760-ssh-pool-and-metrics-20261228T114033Z-d128 review_id=rvw_20261228T114033Z_475306ef work_item=codewalk-760-ssh-pool-and-metrics role='INDEPENDENT PLANNING HELPER' dir=/home/ubuntu/cw/main (e4802e15c) roster=[helperCC-haiku-5.5-max,helperCC-sonnet-5.6-low-F,helperGPT-6.2-sol-high,helperGemini-helium-xhigh]. neo remains offline; use coolify (/tmp/opencode) + GitHub CI."
+    },
+    {
+      "at": "2026-12-28T11:53:20Z",
+      "text": "ART-PLANNER-ASSESSMENT & ART-EXECUTION-HANDOFF finalized at /home/ubuntu/cw/plans/760-ssh-pool-and-metrics.md. All 4 #760 planners delivered (rvw_20261228T114033Z_475306ef r1 recorded: high-value sonnet-F & GPT-6.2-sol; useful-common haiku & Gemini-helium); batch codewalk-760-ssh-pool-and-metrics-20261228T114033Z-d128 closed. Zero material positions of sonnet-F overridden (no dissent needed). Merged GPT fresh manual-verification dial & refusalStage, sonnet-F SharedSshLease + overflow retry (max 3, pre-command, non-forward) + changedHostKey idle eviction + retain() + uiStall/sshKeyParse/keep-newest clipboard + conditional ssh_runtime stub. Starting implementation in ~/cw/ssh760 (lane-ssh760)."
+    },
+    {
+      "at": "2026-12-28T12:02:47Z",
+      "text": "Starting #760 r1 review batch: review_id=rvw_20261228T120230Z_349791e3, job_key=codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4, dir=/home/ubuntu/cw/ssh760, base=e4802e15c, head=07dd9f41d, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK_ITEM=codewalk-760-ssh-pool-and-metrics-rev, roster=[helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high, helperGemini-helium-xhigh]. Pushing check/ssh760 for full CI in parallel."
+    },
+    {
+      "at": "2026-12-28T12:16:50Z",
+      "text": "Judged #760 r1 (rvw_20261228T120230Z_349791e3, 3/4 ok, Gemini handshake-failed; metrics recorded, hey sent). No sonnet-F override (no dissent needed). Accepted 13 fixes: verify joiner + !retired; overflow dial reservation + least-loaded pick; removable drop listeners + per-channel overflow hold; run() timeout guard before overflow/execute; no retry on SSHChannelRequestError; _trackSession inside run() open; forward.destroy(); dynamic observer + generation-scoped link + fresh observer; retain/evict inflight dials + retired primary + fresh identityChanged eviction; setForeground sweep vs prior 20s deadline + workingHolds + promoteFromProbe; profileId in *_servers keys; deferred SwitchTiming + cold loading wait; WorkspaceController target-bound span. Rejected skipping held entries in verifyAll (needed after sleep)."
+    },
+    {
+      "at": "2026-12-28T12:32:55Z",
+      "text": "Judged #760 r2 (rvw_20261228T120230Z_349791e3, 3/3 ok, 0 criticals; haiku approve, sonnet-F & GPT fix_required). Accepted 10 surgical fixes: joinable pending overflow Completer; Claude/Antigravity recovered() waking remaining matches; retain() failure instead of redial loop; total live count incl. retired; overflow reuse verifying/idleSince gate; register _overflowReleases before open(); preserve probe flag on overflow; generation guard on fixed/transport links; SessionRoutePage gate warmViews/listener when disabled + failure outcome; WorkspaceController defer:true. Deferred: dartssh2 internal pre-exec check (needs fork), SftpClient hook."
+    },
+    {
+      "at": "2026-12-28T12:44:28Z",
+      "text": "Judged #760 final r3 (rvw_20261228T120230Z_349791e3, 3/3 ok, 0 criticals; round cap reached, no r4 runs). Accepted 5 surgical fixes: completer.future.ignore() on _openOverflow (+ failing dialer test); non-timeout error re-loops burst waiter while keeping TimeoutException bounded; separate overflow registration from initiating lease close when waiters exist; retired existing/_dialPrimary throws disconnected + joined overflow verify satisfies idle check; backgroundExpired flag for probe-only entries spanning resume. Plus check SessionLiveView.failure if exposed. Closing helper batch."
     }
   ],
-  "generation": 277,
-  "next_action": "Wait for main CI on b3a730895 to pass, then cut v2.120.0, run cwowner, close #757/#758/#759, remove batch120 worktree, and send final report + helper evaluation via hey.",
+  "generation": 298,
+  "next_action": "Apply r3 polish + failing overflow test, validate on coolify, commit, check CI, squash, push main, cut v2.121.0, comment #760.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1399,7 +1499,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T10:26:21Z",
+  "updated_at": "2026-12-28T12:45:31Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1455,6 +1555,34 @@
       "check": "Full main CI on batch120 (b3a730895)",
       "criterion": null,
       "evidence": "run 52267988587 CI_MAIN_120=0 across quality, v2_native_checks, coverage, v2_foundations, v2_web_checks, v2_native_builds android + linux visual smoke.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T12:02:25Z",
+      "check": "Focused #760 checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "gen-l10n --check 15/15 OK; pubspec.lock diff empty; codewalk_ssh 27/27 pass; harness_codex 71/71 pass; flutter analyze 24 touched targets 0 issues; focused flutter test 42/42 pass (ssh, diagnostics, diagnostics_history_pages, claude_servers, antigravity_servers, live_wake); 13 touched files dart-formatted.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T12:21:14Z",
+      "check": "Focused #760 r1-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "codewalk_ssh 32/32 pass; harness_codex 71/71 pass; flutter analyze 24 touched targets 0 issues; focused flutter test 43/43 pass (incl. non-destructive _adopt and two-profile server isolation); 13 files dart-formatted.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T12:35:07Z",
+      "check": "Focused #760 r2-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format 7 files 0 changed; codewalk_ssh 32/32 pass; harness_codex 71/71 pass; flutter analyze 6 targets 0 issues; focused flutter test 21/21 pass.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T12:45:31Z",
+      "check": "Focused #760 r3-polish checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "codewalk_ssh 33/33 pass (incl. failing overflow dial with no uncaught error); flutter analyze 3 targets 0 issues; all authored files <= 1,049L (sessions_controller 1,498L & session_live_controller 1,499L untouched).",
       "outcome": "pass"
     }
   ]

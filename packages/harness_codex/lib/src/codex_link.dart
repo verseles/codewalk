@@ -48,10 +48,11 @@ final class CodexLink {
     Uri endpoint,
     SshAccess access, {
     required String clientVersion,
+    SshConnectionOpener? open,
   }) => CodexLink(
     clientVersion: clientVersion,
     dial: () async {
-      final ssh = await connectCodexSsh(endpoint, access);
+      final ssh = await connectCodexSsh(endpoint, access, open: open);
       try {
         return (
           channel: await ssh.open(),

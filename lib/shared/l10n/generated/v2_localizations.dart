@@ -1406,7 +1406,7 @@ abstract class V2Localizations {
   /// V2 finite diagnostics and archive UI
   ///
   /// In en, this message translates to:
-  /// **'Memory only: operation, outcome, severity, UTC time and bounded duration. No content, credentials or addresses are collected.'**
+  /// **'Memory only: operation, outcome, severity, UTC time, bounded duration, category, counts and opaque per-run link numbers. No content, credentials, commands, paths or addresses are collected.'**
   String get diagnosticsPrivacy;
 
   /// CodeWalk UI string — logsPerformanceDuration
@@ -10338,6 +10338,78 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Continued after the server restarted'**
   String get noticeResumed;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Parse SSH key'**
+  String get diagnosticsSshKeyParse;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'SSH TCP connect'**
+  String get diagnosticsSshConnect;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'SSH handshake and sign-in'**
+  String get diagnosticsSshHandshake;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'SSH connection pool'**
+  String get diagnosticsSshPool;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Open SSH channel'**
+  String get diagnosticsSshChannelOpen;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Run SSH command'**
+  String get diagnosticsSshExec;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'SSH connection dropped'**
+  String get diagnosticsSshDrop;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Probe server'**
+  String get diagnosticsServerProbe;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Switch session'**
+  String get diagnosticsSessionSwitch;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Switch project'**
+  String get diagnosticsProjectSwitch;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Resume app'**
+  String get diagnosticsAppResume;
+
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'UI stall'**
+  String get diagnosticsUiStall;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

@@ -860,7 +860,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "Memory only: operation, outcome, severity, UTC time and bounded duration. No content, credentials or addresses are collected.",
+  "diagnosticsPrivacy": "Memory only: operation, outcome, severity, UTC time, bounded duration, category, counts and opaque per-run link numbers. No content, credentials, commands, paths or addresses are collected.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -7231,5 +7231,53 @@
   "noticeResumed": "Continued after the server restarted",
   "@noticeResumed": {
     "description": "Light timeline note when the agent went on with its work after its server restarted"
+  },
+  "diagnosticsSshKeyParse": "Parse SSH key",
+  "@diagnosticsSshKeyParse": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshConnect": "SSH TCP connect",
+  "@diagnosticsSshConnect": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshHandshake": "SSH handshake and sign-in",
+  "@diagnosticsSshHandshake": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshPool": "SSH connection pool",
+  "@diagnosticsSshPool": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshChannelOpen": "Open SSH channel",
+  "@diagnosticsSshChannelOpen": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshExec": "Run SSH command",
+  "@diagnosticsSshExec": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSshDrop": "SSH connection dropped",
+  "@diagnosticsSshDrop": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsServerProbe": "Probe server",
+  "@diagnosticsServerProbe": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsSessionSwitch": "Switch session",
+  "@diagnosticsSessionSwitch": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsProjectSwitch": "Switch project",
+  "@diagnosticsProjectSwitch": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsAppResume": "Resume app",
+  "@diagnosticsAppResume": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
+  "diagnosticsUiStall": "UI stall",
+  "@diagnosticsUiStall": {
+    "description": "V2 finite diagnostics and archive UI"
   }
 }

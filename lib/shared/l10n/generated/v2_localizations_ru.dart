@@ -723,7 +723,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'Только в памяти: операция, результат, уровень, время UTC и ограниченная длительность. Содержимое, учётные данные и адреса не собираются.';
+      'Только в памяти: операция, результат, уровень, время UTC, ограниченная длительность, категория, счётчики и непрозрачные номера. Содержимое, учётные данные, команды, пути и адреса не собираются.';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -6054,4 +6054,40 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get noticeResumed => 'Работа продолжена после перезапуска сервера';
+
+  @override
+  String get diagnosticsSshKeyParse => 'Чтение SSH-ключа';
+
+  @override
+  String get diagnosticsSshConnect => 'TCP-подключение SSH';
+
+  @override
+  String get diagnosticsSshHandshake => 'Handshake и вход SSH';
+
+  @override
+  String get diagnosticsSshPool => 'Пул подключений SSH';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'Открытие SSH-канала';
+
+  @override
+  String get diagnosticsSshExec => 'Команда SSH';
+
+  @override
+  String get diagnosticsSshDrop => 'Обрыв SSH';
+
+  @override
+  String get diagnosticsServerProbe => 'Опрос сервера';
+
+  @override
+  String get diagnosticsSessionSwitch => 'Переключение сессии';
+
+  @override
+  String get diagnosticsProjectSwitch => 'Переключение проекта';
+
+  @override
+  String get diagnosticsAppResume => 'Возобновление app';
+
+  @override
+  String get diagnosticsUiStall => 'Зависание UI';
 }

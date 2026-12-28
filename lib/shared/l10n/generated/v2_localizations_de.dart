@@ -729,7 +729,7 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'Nur im Speicher: Vorgang, Ergebnis, Stufe, UTC-Zeit und begrenzte Dauer. Keine Inhalte, Zugangsdaten oder Adressen werden erfasst.';
+      'Nur im Speicher: Vorgang, Ergebnis, Stufe, UTC-Zeit, begrenzte Dauer, Kategorie, Zähler und opake Nummern pro Lauf. Keine Inhalte, Zugangsdaten, Befehle, Pfade oder Adressen werden erfasst.';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -6126,4 +6126,40 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get noticeResumed => 'Nach dem Neustart des Servers fortgesetzt';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH-Schlüssel lesen';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH-TCP-Verbindung';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH-Handshake und Anmeldung';
+
+  @override
+  String get diagnosticsSshPool => 'SSH-Verbindungspool';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSH-Kanal öffnen';
+
+  @override
+  String get diagnosticsSshExec => 'SSH-Befehl ausführen';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH-Verbindung getrennt';
+
+  @override
+  String get diagnosticsServerProbe => 'Server testen';
+
+  @override
+  String get diagnosticsSessionSwitch => 'Sitzung wechseln';
+
+  @override
+  String get diagnosticsProjectSwitch => 'Projekt wechseln';
+
+  @override
+  String get diagnosticsAppResume => 'App fortsetzen';
+
+  @override
+  String get diagnosticsUiStall => 'UI-Hänger';
 }

@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "صرف میموری میں: عمل، نتیجہ، سطح، UTC وقت اور محدود دورانیہ۔ مواد، اسناد یا پتے جمع نہیں کیے جاتے۔",
+  "diagnosticsPrivacy": "صرف میموری میں: عمل، نتیجہ، سطح، UTC وقت، محدود دورانیہ، زمرہ، گنتی اور مبہم نمبر۔ مواد، اسناد، کمانڈز، پتے یا راستے جمع نہیں کیے جاتے۔",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "آپ کے الفاظ اس کلید میں پہلے سے موجود الفاظ میں شامل ہو جاتے ہیں۔ موجودہ کلید کی آن لائن نقل اس وقت تک رہتی ہے جب تک آپ اسے حذف نہ کریں۔",
   "settingsAppearanceLinkFavicons": "لنکس کے ساتھ ویب سائٹ آئیکن",
   "noticeInstructionsUpdated": "ہدایات اپ ڈیٹ ہوئیں: {sources}",
-  "noticeResumed": "سرور کے دوبارہ شروع ہونے کے بعد کام جاری رہا"
+  "noticeResumed": "سرور کے دوبارہ شروع ہونے کے بعد کام جاری رہا",
+  "diagnosticsSshKeyParse": "SSH کلید پڑھیں",
+  "diagnosticsSshConnect": "SSH TCP کنکشن",
+  "diagnosticsSshHandshake": "SSH ہینڈ شیک اور لاگ اِن",
+  "diagnosticsSshPool": "SSH کنکشن پول",
+  "diagnosticsSshChannelOpen": "SSH چینل کھولیں",
+  "diagnosticsSshExec": "SSH کمانڈ چلائیں",
+  "diagnosticsSshDrop": "SSH کنکشن منقطع",
+  "diagnosticsServerProbe": "سرور پروب",
+  "diagnosticsSessionSwitch": "سیشن بدلیں",
+  "diagnosticsProjectSwitch": "پروجیکٹ بدلیں",
+  "diagnosticsAppResume": "ایپ بحال کریں",
+  "diagnosticsUiStall": "UI تعطل"
 }

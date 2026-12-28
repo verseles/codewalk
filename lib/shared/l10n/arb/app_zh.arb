@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "仅保存在内存中：操作、结果、级别、UTC时间和有限时长。不收集内容、凭据或地址。",
+  "diagnosticsPrivacy": "仅保存在内存中：操作、结果、级别、UTC时间、有限时长、分类、计数与不透明编号。不收集内容、凭据、命令、路径或地址。",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。",
   "settingsAppearanceLinkFavicons": "链接网站图标",
   "noticeInstructionsUpdated": "指令已更新：{sources}",
-  "noticeResumed": "服务器重启后已继续"
+  "noticeResumed": "服务器重启后已继续",
+  "diagnosticsSshKeyParse": "解析 SSH 密钥",
+  "diagnosticsSshConnect": "SSH TCP 连接",
+  "diagnosticsSshHandshake": "SSH 握手与登录",
+  "diagnosticsSshPool": "SSH 连接池",
+  "diagnosticsSshChannelOpen": "打开 SSH 通道",
+  "diagnosticsSshExec": "执行 SSH 命令",
+  "diagnosticsSshDrop": "SSH 连接断开",
+  "diagnosticsServerProbe": "探测服务器",
+  "diagnosticsSessionSwitch": "切换会话",
+  "diagnosticsProjectSwitch": "切换项目",
+  "diagnosticsAppResume": "恢复应用",
+  "diagnosticsUiStall": "界面卡顿"
 }

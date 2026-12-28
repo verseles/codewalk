@@ -1,5 +1,10 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import '../../shared/diagnostics/diagnostics_controller.dart';
 import 'probe_factory_connected.dart' as implementation;
 
-EndpointProber createEndpointProber() => implementation.createEndpointProber();
+EndpointProber createEndpointProber({
+  bool fresh = false,
+  DiagnosticsController? diagnostics,
+}) =>
+    implementation.createEndpointProber(fresh: fresh, diagnostics: diagnostics);

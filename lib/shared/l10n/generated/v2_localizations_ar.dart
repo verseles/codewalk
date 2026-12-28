@@ -716,7 +716,7 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'في الذاكرة فقط: العملية والنتيجة والمستوى ووقت UTC ومدة محدودة. لا يُجمع المحتوى أو بيانات الاعتماد أو العناوين.';
+      'في الذاكرة فقط: العملية والنتيجة والمستوى ووقت UTC ومدة محدودة وفئة وعدادات وأرقام مبهمة. لا يُجمع المحتوى أو بيانات الاعتماد أو الأوامر أو المسارات أو العناوين.';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -5958,4 +5958,40 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get noticeResumed => 'استؤنف العمل بعد إعادة تشغيل الخادم';
+
+  @override
+  String get diagnosticsSshKeyParse => 'تحليل مفتاح SSH';
+
+  @override
+  String get diagnosticsSshConnect => 'اتصال TCP لـ SSH';
+
+  @override
+  String get diagnosticsSshHandshake => 'مصافحة وتسجيل SSH';
+
+  @override
+  String get diagnosticsSshPool => 'تجمع اتصالات SSH';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'فتح قناة SSH';
+
+  @override
+  String get diagnosticsSshExec => 'تنفيذ أمر SSH';
+
+  @override
+  String get diagnosticsSshDrop => 'انقطاع اتصال SSH';
+
+  @override
+  String get diagnosticsServerProbe => 'فحص حالة الخادم';
+
+  @override
+  String get diagnosticsSessionSwitch => 'تبديل الجلسة';
+
+  @override
+  String get diagnosticsProjectSwitch => 'تبديل المشروع';
+
+  @override
+  String get diagnosticsAppResume => 'استئناف التطبيق';
+
+  @override
+  String get diagnosticsUiStall => 'تعثر الواجهة';
 }

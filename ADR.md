@@ -45,7 +45,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-039: Real Windows STT Fix — Actionable Settings Links and Typed Microphone Preflight
 - ADR-040: Client-Owned Per-Project Icon Discovery
 - ADR-041: Chat Stability Invariants for Delta Reconciliation and Final Reveal
-- ADR-042: Global App Logs Toggle with Default-Off and Lazy Performance Instrumentation
+- ADR-042: Global App Logs Toggle with Default-Off and Lazy Performance Instrumentation (amended by ADR-088)
 - ADR-043: Files as a Shell-Gated Micro File Manager with Capability-Probed Mutations (ADR-023 Exception)
 - ADR-044: Windows STT Final Fix — Runner-Owned WASAPI Microphone Backend and Re-Enabled On-Device Engines
 - ADR-045: CodeWalk Refined Visual Layer Over Material Stack
@@ -70,7 +70,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-069: Local Speech-to-Text on Linux and Windows with sherpa-onnx and Parakeet
 - ADR-070: Local Dictation with tinyasr, Live Words and a Choice of Models
 - ADR-071: Dictation Through a Speech-to-Text Service
-- ADR-072: Codex over SSH, Straight from the App
+- ADR-072: Codex over SSH, Straight from the App (amended by ADR-088)
 - ADR-075: Session Titles Renewed by the Server, with Their Origin Kept on the Session
 - ADR-076: System Notifications from Observed Evidence, Behind a Neutral Port
 
@@ -85,6 +85,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-085: An Invite that Sends, and a Standing Consent to Renew the Agent's Rules
 - ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service (amended by ADR-087)
 - ADR-087: A `mediaPlayback` Foreground Service for Audio and Read Aloud in Both Android Builds
+- ADR-088: Shared SSH Connection Pool and Default-Off SSH/Switch Diagnostics
 
 ---
 
@@ -5222,3 +5223,38 @@ ADR-086 shipped system media controls without an Android foreground service. And
 - ⚠️ Requires a Google Play Console "Media playback" foreground service declaration and short demonstration video from the owner (note: `geolocator_android-5.2.1` also merges an unused `location` service into both builds).
 - ⚠️ Android 17 attribution of audio played by external `TextToSpeech` engine processes, real OEM resume behavior after 10 min, and `POST_NOTIFICATIONS` denial surfaces require real-device acceptance testing.
 - **Rollback:** stop requesting foreground promotion in `MediaControlsBridge` / set `controlsReadAloud = false`, remove the three permissions and `.MediaPlaybackService` together with their verifier assertions, and restore ADR-086's `_deaf`/`_silent` guards.
+
+## ADR-088: Shared SSH Connection Pool and Default-Off SSH/Switch Diagnostics (2026-12-28)
+
+**Status**: Accepted (owner chose Tracks A + C in parallel; Issue #760)
+
+**Related**: #760, #711 (credential schema untouched); amends ADR-042 (v2 finite diagnostics fields and zero-alloc default-off observer), ADR-072, ADR-073, and ADR-074 (shared refcounted transport across Codex, Claude Code, and Antigravity). Files: `packages/codewalk_ssh/lib/src/{ssh_pool_key,ssh_transport,ssh_connection,ssh_pool,ssh_observer}.dart`, `packages/codewalk_ssh/pubspec.yaml`, `packages/harness_codex/lib/src/{codex_ssh,codex_link,codex_endpoint}.dart`, `lib/platform/ssh/{ssh_runtime,ssh_runtime_io,ssh_runtime_stub,ssh_diagnostics_bridge}.dart`, `lib/platform/sessions/{codex,claude,antigravity}/*_servers.dart`, `lib/platform/endpoints/{ssh_prober_io,probe_factory,probe_factory_connected}.dart`, `lib/features/hosts/hosts_controller.dart`, `lib/shared/diagnostics/{diagnostics_controller,switch_timing}.dart`, `lib/app/{composition_root,app_dependencies,v2_bootstrap,workspace_controller,performance_probe}.dart`, `lib/features/sessions/session_route_page.dart`, `lib/features/settings/diagnostics_settings_page.dart`, `tool/l10n/diagnostics_catalog.py`.
+
+### Context
+
+Codex, Claude Code, and Antigravity each dialed separate SSH connections keyed by raw `'$endpoint $secret'` with a 20-second linger, and `DartSshConnection.close()` tore down the entire underlying transport. Moreover, `dartssh2` 4.5.0's `SSHKeepAlive` swallows errors and `ping()` has no timeout, so half-open sockets stayed open until a caller failed. App Logs (`ADR-042`) had no SSH phase, channel-count, refusal, UI-stall, or switch-latency events to separate reconnect overhead from OpenSSH `MaxSessions` contention or UI-isolate stalls.
+
+### Decision
+
+1. **Shared refcounted `SshConnectionPool` (`packages/codewalk_ssh`)**: one authenticated transport per length-prefixed SHA-256 `SshPoolKey` covering `(lowercased host, effective port, user, auth kind, password or private key, passphrase, confirmed host-key type, confirmed host-key blob)`. Unconfirmed (`identity == null`) and `changedHostKey` attempts never pool; `changedHostKey` evicts idle entries for that host and port. `SharedSshLease` stays separate from `SshConnection` so existing test fakes remain unchanged.
+2. **Per-lease channel ownership and single-flight dials**: each lease owns and tears down only the `exec`/`start`/`shell`/`forwardLocalUnix`/`sftp` channels opened through it (destroying any late-opening channel after close). Concurrent dials coalesce onto one in-flight dial per key; cancelling or timing out one waiter never cancels the shared dial. Per-harness server `linger` stays 20 s.
+3. **Reactive overflow retry (not Option B semaphore)**: on pre-command `SSHChannelOpenError` or `SSHChannelRequestError` refusal for `exec`, `shell`, or `sftp` (never Codex Unix forwards and never after a channel opens), retry once on an overflow transport capped at 3 transports per key, emitting an `overflow` event.
+4. **Foreground/background linger, bounded `verify()`, and revocation**: idle transports stay warm for 3 min in foreground (`resumed`, `inactive`) and are capped at 20 s in background (`paused`, `hidden`, `detached`), sweeping stored `idleSince` on resume to handle frozen mobile timers. Health probes (`probe: true`) do not extend `idleSince`. Bounded single-flight `verify(8 s)` runs on idle reuse (>30 s), resume, route change, and exec timeout, removing failed entries before closing so holders coalesce into one redial. `retain(Set<SshPoolKey>)` on complete, error-free profile reconcile evicts idle unsaved keys immediately and retires held ones. Manual Add/Edit/Renew verification uses a fresh-dial prober (`fresh: true`).
+5. **Non-destructive probe adoption**: Claude and Antigravity `_adopt` keep the live lease, generation, and channels unchanged when the incoming probe lease shares the same underlying transport (`sameSshTransport`), closing only the redundant probe lease.
+6. **Default-off `SshObserver` and finite diagnostics (amends ADR-042)**: `packages/codewalk_ssh` emits sealed, `String`-free `SshEvent` subtypes only when `observer != null && observer.enabled` (no `Stopwatch`, event, timer, or frame callback when disabled). `DiagnosticsController` adds finite `DiagnosticDetail`, optional `count`, opaque per-run `link` (reset on clear/disable), keep-newest `copyFiltered` (64 KiB cap), `ssh*`, `serverProbe`, `sessionSwitch`, `projectSwitch`, `appResume`, and `uiStall` (lag >= 200 ms and slow frames per 10 s while enabled and foreground). Conditional `lib/platform/ssh/ssh_runtime.dart` keeps `dartssh2` out of Web builds.
+
+### Rationale
+
+- Reusing authenticated transports eliminates repeated TCP, key exchange, auth, and key-parse latency across session, project, and harness switches while keeping per-harness RPC/catalog state isolated.
+- Keeping Option B (channel semaphore/queue) out of scope avoids premature admission complexity until real-device Track C logs confirm whether `MaxSessions` refusals actually occur.
+- Reactive overflow retry capped at 3 prevents sharing one transport across harnesses from regressing `MaxSessions` capacity.
+- Fresh-dial manual verification prevents a warm pooled connection from masking a revoked password or changed host key.
+
+### Consequences
+
+- ✅ Switches across harnesses/projects sharing identical confirmed SSH access reuse one warm connection with single-flight redial and per-lease teardown isolation.
+- ✅ Raw secrets are no longer stored as `*_servers.dart` map keys.
+- ✅ Default-off diagnostics give empirical breakdown of dial/handshake/open/exec/refusal/`uiStall`/switch latency with zero allocations when disabled and zero content/credentials/addresses emitted.
+- ⚠️ Real-device latency gains and `MaxSessions` contention remain to be measured by the owner with App Logs enabled before deciding on Option B.
+- ⚠️ `verify(8 s)` on a saturated link could falsely close a busy transport; Track C logs `verifyFailed` so the timeout can be tuned if needed.
+- **Rollback:** switch `CodexServers`, `ClaudeServers`, `AntigravityServers`, and `ssh_prober_io.dart` back to unpooled `SshConnection.connect`; detach `SshDiagnosticsBridge` and `PerformanceProbe` while preserving existing App Logs behavior.

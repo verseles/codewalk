@@ -717,7 +717,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'শুধু মেমরিতে: কাজ, ফলাফল, স্তর, UTC সময় ও সীমিত সময়কাল। বিষয়বস্তু, পরিচয়পত্র বা ঠিকানা সংগ্রহ করা হয় না।';
+      'শুধু মেমরিতে: কাজ, ফলাফল, স্তর, UTC সময়, সীমিত সময়কাল, ধরন, গণনা ও অস্পষ্ট নম্বর। বিষয়বস্তু, পরিচয়পত্র, কমান্ড, পাথ বা ঠিকানা সংগ্রহ করা হয় না।';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -5996,4 +5996,40 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get noticeResumed => 'সার্ভার পুনরায় চালু হওয়ার পর কাজ চলতে থাকে';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH কী পড়া';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP সংযোগ';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH হ্যান্ডশেক ও লগইন';
+
+  @override
+  String get diagnosticsSshPool => 'SSH সংযোগ পুল';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSH চ্যানেল খোলা';
+
+  @override
+  String get diagnosticsSshExec => 'SSH কমান্ড চালানো';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH সংযোগ বিচ্ছিন্ন';
+
+  @override
+  String get diagnosticsServerProbe => 'সার্ভার প্রোব';
+
+  @override
+  String get diagnosticsSessionSwitch => 'সেশন পরিবর্তন';
+
+  @override
+  String get diagnosticsProjectSwitch => 'প্রজেক্ট পরিবর্তন';
+
+  @override
+  String get diagnosticsAppResume => 'অ্যাপ পুনরায় চালু';
+
+  @override
+  String get diagnosticsUiStall => 'UI স্থবিরতা';
 }

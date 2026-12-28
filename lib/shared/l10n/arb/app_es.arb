@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "Solo en memoria: operación, resultado, nivel, hora UTC y duración limitada. No se recopilan contenido, credenciales ni direcciones.",
+  "diagnosticsPrivacy": "Solo en memoria: operación, resultado, nivel, hora UTC, duración limitada, categoría, recuentos y números opacos por ejecución. No se recopilan contenido, credenciales, comandos, rutas ni direcciones.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "Tus palabras se unen a las que ya hay con esa clave. La copia en línea de la clave actual sigue allí hasta que la elimines.",
   "settingsAppearanceLinkFavicons": "Iconos de sitios en enlaces",
   "noticeInstructionsUpdated": "Instrucciones actualizadas: {sources}",
-  "noticeResumed": "Continuó después de que el servidor se reiniciara"
+  "noticeResumed": "Continuó después de que el servidor se reiniciara",
+  "diagnosticsSshKeyParse": "Leer clave SSH",
+  "diagnosticsSshConnect": "Conexión TCP SSH",
+  "diagnosticsSshHandshake": "Handshake y acceso SSH",
+  "diagnosticsSshPool": "Pool de conexiones SSH",
+  "diagnosticsSshChannelOpen": "Abrir canal SSH",
+  "diagnosticsSshExec": "Ejecutar comando SSH",
+  "diagnosticsSshDrop": "Caída de conexión SSH",
+  "diagnosticsServerProbe": "Sondear servidor",
+  "diagnosticsSessionSwitch": "Cambiar sesión",
+  "diagnosticsProjectSwitch": "Cambiar proyecto",
+  "diagnosticsAppResume": "Reanudar app",
+  "diagnosticsUiStall": "Bloqueo de UI"
 }

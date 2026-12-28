@@ -79,6 +79,7 @@ import '../platform/sessions/session_tabs_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
 import '../platform/sessions/workspace_draft_store.dart';
 import '../platform/sessions/workspace_store.dart';
+import '../platform/ssh/ssh_runtime.dart';
 import '../platform/storage/attachment_blob_store_factory.dart';
 import '../platform/storage/credential_factory.dart';
 import '../platform/storage/metadata_store.dart';
@@ -93,6 +94,7 @@ import '../platform/voice/voice_mode_device_factory.dart';
 import '../platform/window/desktop_window_port.dart';
 import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
+import '../shared/diagnostics/switch_timing.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/manage/server_manage.dart';
@@ -138,6 +140,7 @@ import 'app_shell.dart';
 import 'attention_controller.dart';
 import 'desktop_window_controller.dart';
 import 'live_wake.dart';
+import 'performance_probe.dart';
 import 'workspace_chrome_controller.dart';
 import 'workspace_controller.dart';
 
@@ -216,10 +219,25 @@ AppDependencies createAppDependencies({
     final store? => SessionSnapshotStore(store, now: sessionClock),
     null => null,
   };
-  final prober = endpointProber ?? createEndpointProber();
   locator.registerSingleton<DiagnosticsController>(
     diagnostics ?? DiagnosticsController(),
   );
+  final sshRuntime = createSshRuntime(
+    diagnostics: locator<DiagnosticsController>(),
+  );
+  final performanceProbe = PerformanceProbe(
+    diagnostics: locator<DiagnosticsController>(),
+    openChannels: () => sshRuntime.openChannels,
+  );
+  final prober =
+      endpointProber ??
+      createEndpointProber(diagnostics: locator<DiagnosticsController>());
+  final verificationProber =
+      endpointProber ??
+      createEndpointProber(
+        fresh: true,
+        diagnostics: locator<DiagnosticsController>(),
+      );
   locator.registerSingleton<ReleaseHistoryController>(
     ReleaseHistoryController(
       source: releaseSource ?? createReleaseSource(),
@@ -237,6 +255,7 @@ AppDependencies createAppDependencies({
             credentials: createV2EndpointCredentials(metadata),
           ),
       prober: prober,
+      verificationProber: verificationProber,
       diagnostics: locator<DiagnosticsController>(),
       now: sessionClock,
       harnesses: createConnectOptions(),
@@ -291,16 +310,29 @@ AppDependencies createAppDependencies({
   void Function()? disposeProfileBindings;
   if (liveDirectory != null) {
     final hosts = locator<HostsController>();
-    void reconcileProfiles() => liveDirectory.reconcileProfiles(
-      profiles: hosts.profiles,
-      credentials: {
-        for (final profile in hosts.profiles)
+    void reconcileProfiles() {
+      final profiles = hosts.profiles;
+      final credentials = {
+        for (final profile in profiles)
           profile.id: ?hosts.credentialFor(profile),
-      },
-      available: hosts.loaded && !hosts.loading && !hosts.storageError,
-      complete: hosts.complete,
-      changingProfile: hosts.pendingBindingChange,
-    );
+      };
+      final available = hosts.loaded && !hosts.loading && !hosts.storageError;
+      final complete = hosts.complete;
+      liveDirectory.reconcileProfiles(
+        profiles: profiles,
+        credentials: credentials,
+        available: available,
+        complete: complete,
+        changingProfile: hosts.pendingBindingChange,
+      );
+      sshRuntime.retainProfiles(
+        profiles: profiles,
+        credentials: credentials,
+        available: available,
+        complete: complete,
+      );
+    }
+
     hosts.addListener(reconcileProfiles);
     reconcileProfiles();
     disposeProfileBindings = () => hosts.removeListener(reconcileProfiles);
@@ -309,14 +341,27 @@ AppDependencies createAppDependencies({
   // or a network change, and retries the list and the conversations that
   // gave up (#467).
   LiveRecovery? liveRecovery;
+  final resumeTiming = SwitchTiming(
+    locator<DiagnosticsController>(),
+    DiagnosticOperation.appResume,
+    openChannels: () => sshRuntime.openChannels,
+  );
   final liveWake = LiveWakeCoordinator(
     wake: (resumed) {
+      if (resumed) resumeTiming.start(detail: DiagnosticDetail.warm);
+      unawaited(
+        sshRuntime.verifyAll().whenComplete(() {
+          if (resumed) resumeTiming.complete();
+        }),
+      );
       liveDirectory?.wake(resumed: resumed);
       liveRecovery?.retry();
     },
     network: networkChanges,
-    onNetworkChanged: (changed) =>
-        endpointHealth.networkChanged(routeChanged: changed),
+    onNetworkChanged: (changed) {
+      if (changed) unawaited(sshRuntime.verifyAll());
+      endpointHealth.networkChanged(routeChanged: changed);
+    },
   );
   locator.registerSingleton(
     SessionsController(
@@ -362,6 +407,8 @@ AppDependencies createAppDependencies({
     health: endpointHealth,
     store: workspaceState,
     tabs: sessionTabs,
+    diagnostics: locator<DiagnosticsController>(),
+    openChannels: () => sshRuntime.openChannels,
   );
   final modelPreferences =
       modelPreferenceStore ?? ModelPreferenceStore(store: metadata);
@@ -771,6 +818,8 @@ AppDependencies createAppDependencies({
     unrestrictedOwnership: unrestrictedOwnership,
     pairing: locator<PairingController>(),
     diagnostics: locator<DiagnosticsController>(),
+    sshRuntime: sshRuntime,
+    performanceProbe: performanceProbe,
     releaseHistory: locator<ReleaseHistoryController>(),
     updates: updates,
     updateScheduler: updateScheduler,

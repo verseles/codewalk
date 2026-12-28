@@ -9,6 +9,7 @@ environment:
 
 dependencies:
   codewalk_core: ^0.0.0
+  crypto: ^3.0.7
   dartssh2: ^4.5.0
 
 dev_dependencies:

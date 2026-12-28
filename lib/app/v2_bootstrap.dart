@@ -125,14 +125,20 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
       state == AppLifecycleState.resumed ||
       state == AppLifecycleState.inactive;
 
-  void _startHealth() => widget.dependencies.endpointHealth?.start(
-    foreground: _visible(WidgetsBinding.instance.lifecycleState),
-  );
+  void _startHealth() {
+    final visible = _visible(WidgetsBinding.instance.lifecycleState);
+    widget.dependencies.endpointHealth?.start(foreground: visible);
+    widget.dependencies.sshRuntime?.setForeground(visible);
+    widget.dependencies.performanceProbe?.setForeground(visible);
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final visible = _visible(state);
     widget.dependencies.liveWake?.lifecycle(state);
-    widget.dependencies.endpointHealth?.setForeground(_visible(state));
+    widget.dependencies.endpointHealth?.setForeground(visible);
+    widget.dependencies.sshRuntime?.setForeground(visible);
+    widget.dependencies.performanceProbe?.setForeground(visible);
     widget.dependencies.attention?.lifecycle(state);
     widget.dependencies.mediaControls?.lifecycle(state);
     if (state == AppLifecycleState.resumed) {

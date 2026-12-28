@@ -1,17 +1,23 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
+
+import '../../shared/diagnostics/diagnostics_controller.dart';
 import 'endpoint_transport.dart';
 import 'ssh_prober_stub.dart' if (dart.library.io) 'ssh_prober_io.dart' as ssh;
 
 /// [blockedByBrowser] is replaceable so tests can stand in for a secure page.
 EndpointProber createEndpointProber({
   bool Function(Uri endpoint) blockedByBrowser = endpointBlockedByBrowser,
-}) => _Prober(blockedByBrowser);
+  bool fresh = false,
+  DiagnosticsController? diagnostics,
+}) => _Prober(blockedByBrowser, fresh: fresh, diagnostics: diagnostics);
 
 final class _Prober implements EndpointProber {
-  _Prober(this.blockedByBrowser);
+  _Prober(this.blockedByBrowser, {required this.fresh, this.diagnostics});
   final bool Function(Uri endpoint) blockedByBrowser;
+  final bool fresh;
+  final DiagnosticsController? diagnostics;
   @override
   EndpointProbeTask start(
     Uri endpoint,
@@ -20,12 +26,14 @@ final class _Prober implements EndpointProber {
     String? harnessKind,
   }) => endpoint.scheme == 'ssh'
       // A browser opens no SSH connection.
-      ? ssh.createSshProber()?.start(
-              endpoint,
-              secret,
-              connectionTimeout: connectionTimeout,
-              harnessKind: harnessKind,
-            ) ??
+      ? ssh
+                .createSshProber(fresh: fresh, diagnostics: diagnostics)
+                ?.start(
+                  endpoint,
+                  secret,
+                  connectionTimeout: connectionTimeout,
+                  harnessKind: harnessKind,
+                ) ??
             const _Settled(EndpointAssessment(EndpointStatus.sshUnsupported))
       : blockedByBrowser(endpoint)
       // Nothing is sent: the browser would refuse it as mixed content.
@@ -61,9 +69,8 @@ final class _ProbeTask implements EndpointProbeTask {
   late final Future<EndpointAssessment> result;
   Future<EndpointAssessment> _detect() async {
     try {
-      return await OpenCodeEndpointProbe(
-        _transport,
-      ).detect(cancellation: _cancellation);
+      return await OpenCodeEndpointProbe(_transport)
+          .detect(cancellation: _cancellation);
     } finally {
       _transport.close();
     }

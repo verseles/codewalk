@@ -718,7 +718,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'केवल मेमोरी में: कार्य, परिणाम, स्तर, UTC समय और सीमित अवधि। सामग्री, क्रेडेंशियल या पते एकत्र नहीं किए जाते।';
+      'केवल मेमोरी में: कार्य, परिणाम, स्तर, UTC समय, सीमित अवधि, श्रेणी, गणना और अस्पष्ट संख्याएँ। सामग्री, क्रेडेंशियल, कमांड, पथ या पते एकत्र नहीं किए जाते।';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -6008,4 +6008,40 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get noticeResumed => 'सर्वर के फिर से शुरू होने के बाद जारी रहा';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH कुंजी पढ़ें';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP कनेक्शन';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH हैंडशेक और लॉगिन';
+
+  @override
+  String get diagnosticsSshPool => 'SSH कनेक्शन पूल';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSH चैनल खोलें';
+
+  @override
+  String get diagnosticsSshExec => 'SSH कमांड चलाएँ';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH कनेक्शन टूटा';
+
+  @override
+  String get diagnosticsServerProbe => 'सर्वर जांच';
+
+  @override
+  String get diagnosticsSessionSwitch => 'सत्र बदलें';
+
+  @override
+  String get diagnosticsProjectSwitch => 'प्रोजेक्ट बदलें';
+
+  @override
+  String get diagnosticsAppResume => 'ऐप फिर चालू';
+
+  @override
+  String get diagnosticsUiStall => 'UI रुकावट';
 }

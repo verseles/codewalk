@@ -680,7 +680,8 @@ class V2LocalizationsZh extends V2Localizations {
   String get diagnosticsCopyTruncated => '日志已复制；副本限制为64 KiB。';
 
   @override
-  String get diagnosticsPrivacy => '仅保存在内存中：操作、结果、级别、UTC时间和有限时长。不收集内容、凭据或地址。';
+  String get diagnosticsPrivacy =>
+      '仅保存在内存中：操作、结果、级别、UTC时间、有限时长、分类、计数与不透明编号。不收集内容、凭据、命令、路径或地址。';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -5654,4 +5655,40 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get noticeResumed => '服务器重启后已继续';
+
+  @override
+  String get diagnosticsSshKeyParse => '解析 SSH 密钥';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP 连接';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH 握手与登录';
+
+  @override
+  String get diagnosticsSshPool => 'SSH 连接池';
+
+  @override
+  String get diagnosticsSshChannelOpen => '打开 SSH 通道';
+
+  @override
+  String get diagnosticsSshExec => '执行 SSH 命令';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH 连接断开';
+
+  @override
+  String get diagnosticsServerProbe => '探测服务器';
+
+  @override
+  String get diagnosticsSessionSwitch => '切换会话';
+
+  @override
+  String get diagnosticsProjectSwitch => '切换项目';
+
+  @override
+  String get diagnosticsAppResume => '恢复应用';
+
+  @override
+  String get diagnosticsUiStall => '界面卡顿';
 }

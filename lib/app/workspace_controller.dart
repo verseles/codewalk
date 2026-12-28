@@ -7,6 +7,8 @@ import '../features/hosts/endpoint_health_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../platform/sessions/workspace_store.dart';
+import '../shared/diagnostics/diagnostics_controller.dart';
+import '../shared/diagnostics/switch_timing.dart';
 
 enum ServerSwitchResult { selected, unchanged, busy, unhealthy, unavailable }
 
@@ -24,9 +26,17 @@ class WorkspaceController extends ChangeNotifier {
     required WorkspaceStore store,
     SessionTabsController? tabs,
     this.health,
+    DiagnosticsController? diagnostics,
+    int Function()? openChannels,
   }) : _catalog = catalog,
        _store = store,
-       _tabs = tabs {
+       _tabs = tabs,
+       _switchTiming = SwitchTiming(
+         diagnostics,
+         DiagnosticOperation.projectSwitch,
+         openChannels: openChannels,
+         defer: true,
+       ) {
     _catalog.addListener(_catalogChanged);
     _catalog.hosts.addListener(_hostsChanged);
     _store.addListener(_storeChanged);
@@ -37,6 +47,8 @@ class WorkspaceController extends ChangeNotifier {
   final WorkspaceStore _store;
   final SessionTabsController? _tabs;
   final EndpointHealthController? health;
+  final SwitchTiming _switchTiming;
+  String? _timingProfile;
   bool _switching = false;
   bool get switchingServer => _switching;
   bool _savingDefault = false;
@@ -106,16 +118,27 @@ class WorkspaceController extends ChangeNotifier {
       return ServerSwitchResult.unhealthy;
     }
     _switching = true;
+    _timingProfile = id;
+    _switchTiming.start(detail: DiagnosticDetail.cold);
     notifyListeners();
     try {
       await _store.initialize();
       if (_disposed) return ServerSwitchResult.unavailable;
       await _store.setActiveProfile(id);
       if (_disposed || _store.activeProfile != id) {
+        if (_timingProfile == id) {
+          _timingProfile = null;
+          _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+        }
         return ServerSwitchResult.unavailable;
       }
       await _catalog.selectProfile(id);
-      return _catalog.selectedProfile?.id == id
+      final selected = _catalog.selectedProfile?.id == id;
+      if (!selected && _timingProfile == id) {
+        _timingProfile = null;
+        _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+      }
+      return selected
           ? ServerSwitchResult.selected
           : ServerSwitchResult.unavailable;
     } finally {
@@ -189,11 +212,28 @@ class WorkspaceController extends ChangeNotifier {
       final lost = _profile != null && profile == null;
       _profile = profile;
       _restored = null;
+      if (_timingProfile != profile) {
+        _switchTiming.cancel();
+        _timingProfile = profile;
+        if (profile != null) {
+          _switchTiming.start(detail: DiagnosticDetail.warm);
+        }
+      }
       if (profile != null) unawaited(_store.setActiveProfile(profile));
       // The server in use was removed: the workspace moves to another one.
       if (lost) restoreServer();
     }
-    if (profile == null || !_catalog.loaded) return;
+    if (profile == null) return;
+    if (_timingProfile == profile) {
+      if (_catalog.loaded) {
+        _timingProfile = null;
+        _switchTiming.complete();
+      } else if (_catalog.failure != null) {
+        _timingProfile = null;
+        _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+      }
+    }
+    if (!_catalog.loaded) return;
     if (_restored != profile) {
       // Once per selection: a project that only shows up later, after the
       // user moved on, does not take the list back.
@@ -229,6 +269,7 @@ class WorkspaceController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _switchTiming.cancel();
     _catalog.removeListener(_catalogChanged);
     _catalog.hosts.removeListener(_hostsChanged);
     _store.removeListener(_storeChanged);

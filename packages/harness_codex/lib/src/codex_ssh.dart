@@ -35,10 +35,25 @@ final class CodexSshException implements Exception {
   String toString() => 'CodexSshException(${failure.name})';
 }
 
+typedef SshConnectionOpener =
+    Future<SshConnection> Function({
+      required String host,
+      required int port,
+      required SshAccess login,
+      required Duration timeout,
+    });
+
 /// One SSH connection to the machine Codex runs on; each [open] is one
 /// channel to the daemon the terminal uses too.
 final class CodexSsh {
   CodexSsh._(this._connection, this._start, this._timeout);
+
+  /// Wraps an already-authenticated (possibly pooled) [SshConnection].
+  factory CodexSsh.fromConnection(
+    SshConnection connection, {
+    String startCommand = daemonStart,
+    Duration timeout = const Duration(seconds: 15),
+  }) => CodexSsh._(connection, startCommand, timeout);
 
   static Future<CodexSsh> connect({
     required String host,
@@ -47,15 +62,18 @@ final class CodexSsh {
     Duration timeout = const Duration(seconds: 15),
     String startCommand = daemonStart,
     Future<SSHSocket> Function(String host, int port, Duration timeout)? dial,
+    SshConnectionOpener? open,
   }) async {
     try {
-      final connection = await SshConnection.connect(
-        host: host,
-        port: port,
-        login: login,
-        timeout: timeout,
-        dial: dial,
-      );
+      final connection = open != null
+          ? await open(host: host, port: port, login: login, timeout: timeout)
+          : await SshConnection.connect(
+              host: host,
+              port: port,
+              login: login,
+              timeout: timeout,
+              dial: dial,
+            );
       return CodexSsh._(connection, startCommand, timeout);
     } on SshException catch (error) {
       throw _codexFailure(error);

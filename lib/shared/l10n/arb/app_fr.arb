@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "En mémoire uniquement : opération, résultat, niveau, heure UTC et durée limitée. Aucun contenu, identifiant secret ou adresse n’est collecté.",
+  "diagnosticsPrivacy": "En mémoire uniquement : opération, résultat, niveau, heure UTC, durée limitée, catégorie, compteurs et numéros opaques par session. Aucun contenu, identifiant, commande, chemin ou adresse n’est collecté.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "Vos mots s''ajoutent à ceux déjà conservés avec cette clé. La copie en ligne de la clé actuelle reste jusqu''à ce que vous la supprimiez.",
   "settingsAppearanceLinkFavicons": "Icônes des sites sur les liens",
   "noticeInstructionsUpdated": "Instructions mises à jour : {sources}",
-  "noticeResumed": "Reprise après le redémarrage du serveur"
+  "noticeResumed": "Reprise après le redémarrage du serveur",
+  "diagnosticsSshKeyParse": "Analyser la clé SSH",
+  "diagnosticsSshConnect": "Connexion TCP SSH",
+  "diagnosticsSshHandshake": "Négociation et connexion SSH",
+  "diagnosticsSshPool": "Pool de connexions SSH",
+  "diagnosticsSshChannelOpen": "Ouvrir le canal SSH",
+  "diagnosticsSshExec": "Exécuter la commande SSH",
+  "diagnosticsSshDrop": "Connexion SSH perdue",
+  "diagnosticsServerProbe": "Sonder le serveur",
+  "diagnosticsSessionSwitch": "Changer de session",
+  "diagnosticsProjectSwitch": "Changer de projet",
+  "diagnosticsAppResume": "Reprendre l’app",
+  "diagnosticsUiStall": "Blocage UI"
 }

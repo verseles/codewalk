@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "Только в памяти: операция, результат, уровень, время UTC и ограниченная длительность. Содержимое, учётные данные и адреса не собираются.",
+  "diagnosticsPrivacy": "Только в памяти: операция, результат, уровень, время UTC, ограниченная длительность, категория, счётчики и непрозрачные номера. Содержимое, учётные данные, команды, пути и адреса не собираются.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "Ваши слова добавятся к тем, что уже хранятся по этому ключу. Копия текущего ключа останется в сети, пока вы её не удалите.",
   "settingsAppearanceLinkFavicons": "Значки сайтов у ссылок",
   "noticeInstructionsUpdated": "Инструкции обновлены: {sources}",
-  "noticeResumed": "Работа продолжена после перезапуска сервера"
+  "noticeResumed": "Работа продолжена после перезапуска сервера",
+  "diagnosticsSshKeyParse": "Чтение SSH-ключа",
+  "diagnosticsSshConnect": "TCP-подключение SSH",
+  "diagnosticsSshHandshake": "Handshake и вход SSH",
+  "diagnosticsSshPool": "Пул подключений SSH",
+  "diagnosticsSshChannelOpen": "Открытие SSH-канала",
+  "diagnosticsSshExec": "Команда SSH",
+  "diagnosticsSshDrop": "Обрыв SSH",
+  "diagnosticsServerProbe": "Опрос сервера",
+  "diagnosticsSessionSwitch": "Переключение сессии",
+  "diagnosticsProjectSwitch": "Переключение проекта",
+  "diagnosticsAppResume": "Возобновление app",
+  "diagnosticsUiStall": "Зависание UI"
 }

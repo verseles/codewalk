@@ -12,6 +12,47 @@ enum DiagnosticOperation {
   preferencesSave,
   archiveLoad,
   archiveSave,
+  sshKeyParse,
+  sshConnect,
+  sshHandshake,
+  sshPool,
+  sshChannelOpen,
+  sshExec,
+  sshDrop,
+  serverProbe,
+  sessionSwitch,
+  projectSwitch,
+  appResume,
+  uiStall,
+}
+
+enum DiagnosticDetail {
+  dialed,
+  joined,
+  reused,
+  overflow,
+  expired,
+  verifyOk,
+  verifyFailed,
+  evicted,
+  exec,
+  start,
+  shell,
+  sftp,
+  forward,
+  channelRefused,
+  openRefused,
+  requestRefused,
+  timeout,
+  disconnected,
+  remoteClosed,
+  background,
+  invalidated,
+  trustChanged,
+  warm,
+  cold,
+  slowFrames,
+  eventLoopLag,
 }
 
 enum DiagnosticOutcome { success, failure, cancelled }
@@ -25,6 +66,9 @@ final class DiagnosticEvent {
     this.outcome,
     this.severity,
     this.elapsedMs,
+    this.detail,
+    this.count,
+    this.link,
   );
 
   final DateTime timestamp;
@@ -32,6 +76,9 @@ final class DiagnosticEvent {
   final DiagnosticOutcome outcome;
   final DiagnosticSeverity severity;
   final int? elapsedMs;
+  final DiagnosticDetail? detail;
+  final int? count;
+  final int? link;
 
   String serialize() => jsonEncode({
     'timestamp': timestamp.toIso8601String(),
@@ -39,6 +86,9 @@ final class DiagnosticEvent {
     'outcome': outcome.name,
     'severity': severity.name,
     if (elapsedMs != null) 'elapsedMs': elapsedMs,
+    if (detail != null) 'detail': detail!.name,
+    if (count != null) 'count': count,
+    if (link != null) 'link': link,
   });
 }
 
@@ -58,12 +108,22 @@ final class DiagnosticsController extends ChangeNotifier {
   final Queue<int> _sizes = Queue();
   int _bytes = 2;
   int _generation = 0;
+  int _nextLink = 0;
   bool _enabled = false;
   bool _disposed = false;
 
   bool get enabled => _enabled && !_disposed;
+  int get generation => _generation;
   int get serializedBytes => _bytes;
   List<DiagnosticEvent> get events => List.unmodifiable(_events);
+
+  /// Returns an opaque per-run ordinal for correlating events without ever
+  /// deriving an identifier from host, user, credential, or session data.
+  int nextLink() {
+    if (!enabled) return 0;
+    _nextLink = _nextLink >= 999999 ? 1 : _nextLink + 1;
+    return _nextLink;
+  }
 
   void setEnabled(bool value) {
     if (_disposed || _enabled == value) return;
@@ -80,6 +140,7 @@ final class DiagnosticsController extends ChangeNotifier {
 
   void _clear() {
     _generation++;
+    _nextLink = 0;
     _events.clear();
     _sizes.clear();
     _bytes = 2;
@@ -90,6 +151,9 @@ final class DiagnosticsController extends ChangeNotifier {
     DiagnosticOutcome outcome, {
     DiagnosticSeverity severity = DiagnosticSeverity.info,
     int? elapsedMs,
+    DiagnosticDetail? detail,
+    int? count,
+    int? link,
   }) {
     if (!enabled) return;
     final event = DiagnosticEvent._(
@@ -98,6 +162,9 @@ final class DiagnosticsController extends ChangeNotifier {
       outcome,
       severity,
       elapsedMs?.clamp(0, 86400000),
+      detail,
+      count?.clamp(0, 100000),
+      link != null && link > 0 ? link.clamp(1, 999999) : null,
     );
     // Reserve a separator per event, bounding both JSON-array and line exports.
     final size = utf8.encode(event.serialize()).length + 1;
@@ -114,6 +181,7 @@ final class DiagnosticsController extends ChangeNotifier {
   }
 
   /// Filtering is finite too; clipboard writers never receive arbitrary input.
+  /// Keeps the newest matching events when the clipboard cap is reached.
   Future<DiagnosticCopyResult> copyFiltered({
     required Future<void> Function(String) write,
     DiagnosticOperation? operation,
@@ -122,16 +190,19 @@ final class DiagnosticsController extends ChangeNotifier {
   }) async {
     if (!enabled) return DiagnosticCopyResult.invalidated;
     final generation = _generation;
+    final matched = _events
+        .where(
+          (event) =>
+              (operation == null || operation == event.operation) &&
+              (outcome == null || outcome == event.outcome) &&
+              (severity == null || severity == event.severity),
+        )
+        .toList(growable: false);
     final lines = <String>[];
     var bytes = 0;
     var truncated = false;
-    for (final event in _events) {
-      if ((operation != null && operation != event.operation) ||
-          (outcome != null && outcome != event.outcome) ||
-          (severity != null && severity != event.severity)) {
-        continue;
-      }
-      final line = event.serialize();
+    for (var index = matched.length - 1; index >= 0; index--) {
+      final line = matched[index].serialize();
       final size = utf8.encode(line).length + (lines.isEmpty ? 0 : 1);
       if (bytes + size > maxClipboardBytes) {
         truncated = true;
@@ -144,7 +215,7 @@ final class DiagnosticsController extends ChangeNotifier {
       return DiagnosticCopyResult.invalidated;
     }
     try {
-      await write(lines.join('\n'));
+      await write(lines.reversed.join('\n'));
       if (!enabled || generation != _generation) {
         return DiagnosticCopyResult.invalidated;
       }

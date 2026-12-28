@@ -4,17 +4,29 @@ import 'package:harness_antigravity/harness_antigravity.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../shared/diagnostics/diagnostics_controller.dart';
 import '../sessions/antigravity/antigravity_servers.dart';
 import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
+import '../ssh/ssh_diagnostics_bridge.dart';
 import 'ssh_harness.dart';
 
 /// What answers over SSH: Claude Code, Antigravity or Codex (ADR-072,
 /// ADR-073, ADR-074).
-EndpointProber? createSshProber() => const _SshProber();
+///
+/// When [fresh] is true (manual Add/Edit/Renew verification), bypasses cached
+/// `known()` assessments and the connection pool so a stale transport never
+/// hides a rejected credential or changed host key.
+EndpointProber? createSshProber({
+  bool fresh = false,
+  DiagnosticsController? diagnostics,
+}) => _SshProber(fresh: fresh, diagnostics: diagnostics);
 
 final class _SshProber implements EndpointProber {
-  const _SshProber();
+  const _SshProber({required this.fresh, this.diagnostics});
+
+  final bool fresh;
+  final DiagnosticsController? diagnostics;
 
   @override
   EndpointProbeTask start(
@@ -29,42 +41,114 @@ final class _SshProber implements EndpointProber {
       secret,
       connectionTimeout,
     ),
-    SshHarness.codex => switch (CodexServers.shared.known(endpoint, secret)) {
-      // The open connection already tells.
-      final known? => _Known(known),
-      null => _Check(
-        endpoint,
-        secret,
-        CodexEndpointProber(clientVersion: '2').start(
+    SshHarness.codex => _startCodex(
+      endpoint,
+      secret,
+      connectionTimeout,
+      harnessKind,
+    ),
+    null => const _Known(EndpointAssessment(EndpointStatus.unrecognized)),
+  };
+
+  EndpointProbeTask _startCodex(
+    Uri endpoint,
+    String secret,
+    Duration? connectionTimeout,
+    String? harnessKind,
+  ) {
+    if (!fresh) {
+      final known = CodexServers.shared.known(endpoint, secret);
+      if (known != null) return _Known(known);
+    }
+    final watch = _startWatch(diagnostics);
+    final probe =
+        CodexEndpointProber(
+          clientVersion: '2',
+          connector: (uri, access) => CodexSsh.connect(
+            host: uri.host,
+            port: uri.hasPort ? uri.port : 22,
+            login: access,
+            timeout: connectionTimeout ?? const Duration(seconds: 15),
+            open:
+                ({
+                  required host,
+                  required port,
+                  required login,
+                  required timeout,
+                }) => fresh
+                ? SshConnection.connect(
+                    host: host,
+                    port: port,
+                    login: login,
+                    timeout: timeout,
+                    observer: SshConnectionPool.shared.observer,
+                  )
+                : SshConnectionPool.shared.connect(
+                    host: host,
+                    port: port,
+                    login: login,
+                    timeout: timeout,
+                    probe: true,
+                  ),
+          ),
+        ).start(
           endpoint,
           secret,
           connectionTimeout: connectionTimeout,
           harnessKind: harnessKind,
-        ),
-      ),
-    },
-    null => const _Known(EndpointAssessment(EndpointStatus.unrecognized)),
-  };
+        );
+    return _Check(
+      endpoint,
+      secret,
+      probe,
+      fresh: fresh,
+      diagnostics: diagnostics,
+      watch: watch,
+    );
+  }
 
   EndpointProbeTask _startAntigravity(
     Uri endpoint,
     String secret,
     Duration? connectionTimeout,
   ) {
-    final known = AntigravityServers.shared.known(endpoint, secret);
-    if (known != null) return _Known(known);
+    if (!fresh) {
+      final known = AntigravityServers.shared.known(endpoint, secret);
+      if (known != null) return _Known(known);
+    }
+    final watch = _startWatch(diagnostics);
     SshConnection? connection;
     AntigravityProbe? details;
     final probe = AntigravityEndpointProber(
-      adopt: (ssh, assessment, found) {
-        connection = ssh;
-        details = found;
-      },
+      connector: (uri, access) => fresh
+          ? SshConnection.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              observer: SshConnectionPool.shared.observer,
+            )
+          : SshConnectionPool.shared.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              probe: true,
+            ),
+      adopt: fresh
+          ? null
+          : (ssh, assessment, found) {
+              connection = ssh;
+              details = found;
+            },
     ).start(endpoint, secret, connectionTimeout: connectionTimeout);
     return _CheckAntigravity(
       endpoint,
       secret,
       probe,
+      fresh: fresh,
+      diagnostics: diagnostics,
+      watch: watch,
       connection: () => connection,
       details: () => details,
     );
@@ -75,24 +159,73 @@ final class _SshProber implements EndpointProber {
     String secret,
     Duration? connectionTimeout,
   ) {
-    final known = ClaudeServers.shared.known(endpoint, secret);
-    if (known != null) return _Known(known);
+    if (!fresh) {
+      final known = ClaudeServers.shared.known(endpoint, secret);
+      if (known != null) return _Known(known);
+    }
+    final watch = _startWatch(diagnostics);
     SshConnection? connection;
     ClaudeProbe? details;
     final probe = ClaudeEndpointProber(
-      adopt: (ssh, assessment, found) {
-        connection = ssh;
-        details = found;
-      },
+      connector: (uri, access) => fresh
+          ? SshConnection.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              observer: SshConnectionPool.shared.observer,
+            )
+          : SshConnectionPool.shared.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              probe: true,
+            ),
+      adopt: fresh
+          ? null
+          : (ssh, assessment, found) {
+              connection = ssh;
+              details = found;
+            },
     ).start(endpoint, secret, connectionTimeout: connectionTimeout);
     return _CheckClaude(
       endpoint,
       secret,
       probe,
+      fresh: fresh,
+      diagnostics: diagnostics,
+      watch: watch,
       connection: () => connection,
       details: () => details,
     );
   }
+}
+
+Stopwatch? _startWatch(DiagnosticsController? diagnostics) =>
+    diagnostics != null && diagnostics.enabled ? (Stopwatch()..start()) : null;
+
+void _finishWatch(
+  Stopwatch? watch,
+  DiagnosticsController? diagnostics,
+  EndpointAssessment found,
+) {
+  if (watch == null) return;
+  watch.stop();
+  recordServerProbe(
+    diagnostics,
+    ok: found.canUse,
+    cancelled: found.status == EndpointStatus.cancelled,
+    elapsedMs: watch.elapsedMilliseconds,
+  );
+}
+
+void _evictIfIdentityChanged(Uri endpoint, EndpointAssessment found) {
+  if (found.status != EndpointStatus.identityChanged) return;
+  SshConnectionPool.shared.evictHostPort(
+    endpoint.host,
+    endpoint.hasPort ? endpoint.port : 22,
+  );
 }
 
 final class _Known implements EndpointProbeTask {
@@ -106,11 +239,21 @@ final class _Known implements EndpointProbeTask {
 
 /// A check that also brings back the connection it found the way for.
 final class _Check implements EndpointProbeTask {
-  _Check(Uri endpoint, String secret, this._probe)
-    : result = _probe.result.then((found) {
-        if (found.canUse) CodexServers.shared.recovered(endpoint, secret);
-        return found;
-      });
+  _Check(
+    Uri endpoint,
+    String secret,
+    this._probe, {
+    required bool fresh,
+    DiagnosticsController? diagnostics,
+    Stopwatch? watch,
+  }) : result = _probe.result.then((found) {
+         _finishWatch(watch, diagnostics, found);
+         if (fresh) _evictIfIdentityChanged(endpoint, found);
+         if (!fresh && found.canUse) {
+           CodexServers.shared.recovered(endpoint, secret);
+         }
+         return found;
+       });
   final EndpointProbeTask _probe;
   @override
   final Future<EndpointAssessment> result;
@@ -124,12 +267,17 @@ final class _CheckClaude implements EndpointProbeTask {
     Uri endpoint,
     String secret,
     this._probe, {
+    required bool fresh,
+    DiagnosticsController? diagnostics,
+    Stopwatch? watch,
     required SshConnection? Function() connection,
     required ClaudeProbe? Function() details,
   }) {
     result = _probe.result.then((found) {
+      _finishWatch(watch, diagnostics, found);
+      if (fresh) _evictIfIdentityChanged(endpoint, found);
       final ssh = connection();
-      if (found.canUse && ssh != null) {
+      if (!fresh && found.canUse && ssh != null) {
         ClaudeServers.shared.recovered(
           endpoint,
           secret,
@@ -155,12 +303,17 @@ final class _CheckAntigravity implements EndpointProbeTask {
     Uri endpoint,
     String secret,
     this._probe, {
+    required bool fresh,
+    DiagnosticsController? diagnostics,
+    Stopwatch? watch,
     required SshConnection? Function() connection,
     required AntigravityProbe? Function() details,
   }) {
     result = _probe.result.then((found) {
+      _finishWatch(watch, diagnostics, found);
+      if (fresh) _evictIfIdentityChanged(endpoint, found);
       final ssh = connection();
-      if (found.canUse && ssh != null) {
+      if (!fresh && found.canUse && ssh != null) {
         AntigravityServers.shared.recovered(
           endpoint,
           secret,

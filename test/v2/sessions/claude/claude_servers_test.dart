@@ -151,4 +151,110 @@ void main() {
     lease.release();
     await _until(() => second.closed);
   });
+
+  test(
+    'non-destructive _adopt keeps live same-transport lease intact',
+    () async {
+      const confirmed = SshAccess.password(
+        user: 'me',
+        password: 'x',
+        identity: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest',
+      );
+      final secret = confirmed.encode();
+      final credential = EndpointCredential(
+        kind: EndpointAuthKind.sshLogin,
+        secret: secret,
+      );
+      final shared = _FakeSharedLease();
+      final incoming = _FakeSharedLease(token: shared.transportToken);
+      final pool = SshConnectionPool();
+      var calls = 0;
+      final servers = ClaudeServers(
+        pool: pool,
+        connect: (_, _) async => calls++ == 0 ? shared : incoming,
+        linger: const Duration(milliseconds: 40),
+      );
+      final lease = servers.acquire(_profile, credential);
+      await _until(() => lease.server.phase == ClaudeServerPhase.live);
+      expect(lease.server.connection, same(shared));
+
+      servers.recovered(
+        _endpoint,
+        secret,
+        incoming,
+        const EndpointAssessment(EndpointStatus.compatible, version: '2.1.351'),
+      );
+      await _until(() => incoming.closed);
+      expect(lease.server.connection, same(shared));
+      expect(shared.closed, isFalse);
+      expect(lease.server.assessment?.version, '2.1.351');
+      expect(shared.promoted, greaterThan(0));
+      lease.release();
+      await _until(() => shared.closed);
+    },
+  );
+
+  test(
+    'two profiles sharing endpoint and secret keep both servers alive',
+    () async {
+      final c1 = _FakeConnection();
+      final c2 = _FakeConnection();
+      var calls = 0;
+      final servers = ClaudeServers(
+        connect: (_, _) async => calls++ == 0 ? c1 : c2,
+        linger: const Duration(milliseconds: 40),
+      );
+      final profile2 = EndpointProfile(
+        id: 'profile_claude2',
+        label: 'Desk 2',
+        endpoint: _endpoint,
+        harnessKind: 'claude',
+      );
+      final l1 = servers.acquire(_profile, _credential);
+      final l2 = servers.acquire(profile2, _credential);
+      await _until(() => l1.server.phase == ClaudeServerPhase.live);
+      await _until(() => l2.server.phase == ClaudeServerPhase.live);
+      expect(c1.closed, isFalse);
+      expect(c2.closed, isFalse);
+      l1.release();
+      l2.release();
+      await _until(() => c1.closed && c2.closed);
+    },
+  );
+}
+
+final class _FakeSharedLease implements SharedSshLease {
+  _FakeSharedLease({Object? token}) : transportToken = token ?? Object();
+
+  @override
+  final Object transportToken;
+  bool closed = false;
+  int promoted = 0;
+  final _done = Completer<void>();
+
+  @override
+  void promoteFromProbe() => promoted++;
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async => SshRunResult(
+    stdout: utf8.encode(jsonEncode(_probeAnswer)),
+    stderr: const [],
+    exitCode: 0,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -197,6 +197,17 @@ class _DiagnosticsSettingsPageState extends State<DiagnosticsSettingsPage> {
                       l.logsPerformanceDuration(event.elapsedMs!),
                       textDirection: TextDirection.ltr,
                     ),
+                  if (event.detail != null ||
+                      event.count != null ||
+                      event.link != null)
+                    Text(
+                      [
+                        if (event.detail != null) event.detail!.name,
+                        if (event.count != null) 'n=${event.count}',
+                        if (event.link != null) '#${event.link}',
+                      ].join(' · '),
+                      textDirection: TextDirection.ltr,
+                    ),
                 ],
               ),
             ),
@@ -218,6 +229,18 @@ String diagnosticOperationLabel(
   DiagnosticOperation.preferencesSave => l.diagnosticsPreferencesSave,
   DiagnosticOperation.archiveLoad => l.diagnosticsArchiveLoad,
   DiagnosticOperation.archiveSave => l.diagnosticsArchiveSave,
+  DiagnosticOperation.sshKeyParse => l.diagnosticsSshKeyParse,
+  DiagnosticOperation.sshConnect => l.diagnosticsSshConnect,
+  DiagnosticOperation.sshHandshake => l.diagnosticsSshHandshake,
+  DiagnosticOperation.sshPool => l.diagnosticsSshPool,
+  DiagnosticOperation.sshChannelOpen => l.diagnosticsSshChannelOpen,
+  DiagnosticOperation.sshExec => l.diagnosticsSshExec,
+  DiagnosticOperation.sshDrop => l.diagnosticsSshDrop,
+  DiagnosticOperation.serverProbe => l.diagnosticsServerProbe,
+  DiagnosticOperation.sessionSwitch => l.diagnosticsSessionSwitch,
+  DiagnosticOperation.projectSwitch => l.diagnosticsProjectSwitch,
+  DiagnosticOperation.appResume => l.diagnosticsAppResume,
+  DiagnosticOperation.uiStall => l.diagnosticsUiStall,
 };
 
 String diagnosticOutcomeLabel(V2Localizations l, DiagnosticOutcome outcome) =>

@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
+import '../../shared/diagnostics/diagnostics_controller.dart';
+import '../../shared/diagnostics/switch_timing.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/session_catalog_source.dart';
@@ -80,6 +82,68 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
   /// unknown yet.
   bool _ready = false;
   SessionsController? _catalog;
+  SwitchTiming? _switchTiming;
+  SessionRef? _timingRef;
+  SessionLiveController? _timedLive;
+  bool _sawLoading = false;
+
+  void _ensureSwitchTiming(
+    SessionRef ref, {
+    required bool warm,
+    required DiagnosticsController diagnostics,
+  }) {
+    if (_timingRef == ref) return;
+    _detachTimedLive();
+    _switchTiming?.cancel();
+    _timingRef = ref;
+    _sawLoading = false;
+    _switchTiming = SwitchTiming(
+      diagnostics,
+      DiagnosticOperation.sessionSwitch,
+      defer: true,
+    )..start(detail: warm ? DiagnosticDetail.warm : DiagnosticDetail.cold);
+  }
+
+  void _watchLive(SessionLiveController live, {required bool warm}) {
+    if (identical(_timedLive, live)) return;
+    _detachTimedLive();
+    _timedLive = live;
+    if (live.loading) _sawLoading = true;
+    if (live.failure != null || live.view?.failure != null) {
+      _switchTiming?.complete(outcome: DiagnosticOutcome.failure);
+      return;
+    }
+    // Complete immediately only for an already-started warm view; a cold
+    // controller starts loading post-frame and must not record ~0 ms.
+    if (!live.loading && (warm || _sawLoading)) {
+      _switchTiming?.complete();
+      return;
+    }
+    live.addListener(_liveChanged);
+  }
+
+  void _liveChanged() {
+    final live = _timedLive;
+    if (live == null) return;
+    if (live.failure != null || live.view?.failure != null) {
+      _switchTiming?.complete(outcome: DiagnosticOutcome.failure);
+      _detachTimedLive();
+      return;
+    }
+    if (live.loading) {
+      _sawLoading = true;
+      return;
+    }
+    if (!_sawLoading) return;
+    _switchTiming?.complete();
+    _detachTimedLive();
+  }
+
+  void _detachTimedLive() {
+    final previous = _timedLive;
+    _timedLive = null;
+    previous?.removeListener(_liveChanged);
+  }
 
   @override
   void didChangeDependencies() {
@@ -112,6 +176,10 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
     if (old.host != widget.host || old.session != widget.session) {
       _task?.cancel();
       _task = null;
+      _detachTimedLive();
+      _switchTiming?.cancel();
+      _switchTiming = null;
+      _timingRef = null;
       _summary = null;
       _binding = null;
       _live = null;
@@ -126,6 +194,8 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
 
   @override
   void dispose() {
+    _detachTimedLive();
+    _switchTiming?.cancel();
     _task?.cancel();
     super.dispose();
   }
@@ -377,7 +447,8 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
             ?.summary ??
         row;
     if (summary != null) {
-      SessionLiveController create() => SessionLiveController(
+      SessionLiveController? created;
+      SessionLiveController create() => created = SessionLiveController(
         hosts: hosts,
         profile: profile,
         summary: summary,
@@ -392,6 +463,12 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
         browsing: context.read<ProjectContextsController?>()?.browsing,
       );
       final live = _live ??= tabs == null ? create() : tabs.live(ref, create);
+      final diagnostics = context.read<DiagnosticsController?>();
+      if (diagnostics != null && diagnostics.enabled) {
+        final wasWarm = created == null || !identical(live, created);
+        _ensureSwitchTiming(ref, warm: wasWarm, diagnostics: diagnostics);
+        _watchLive(live, warm: wasWarm);
+      }
       if (row != null && !identical(live.summary, row)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) live.updateSummary(row);

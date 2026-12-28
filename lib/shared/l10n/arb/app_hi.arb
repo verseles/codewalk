@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "केवल मेमोरी में: कार्य, परिणाम, स्तर, UTC समय और सीमित अवधि। सामग्री, क्रेडेंशियल या पते एकत्र नहीं किए जाते।",
+  "diagnosticsPrivacy": "केवल मेमोरी में: कार्य, परिणाम, स्तर, UTC समय, सीमित अवधि, श्रेणी, गणना और अस्पष्ट संख्याएँ। सामग्री, क्रेडेंशियल, कमांड, पथ या पते एकत्र नहीं किए जाते।",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "आपके शब्द उस कुंजी में पहले से मौजूद शब्दों से जुड़ जाते हैं। मौजूदा कुंजी की ऑनलाइन कॉपी तब तक रहती है जब तक आप उसे हटा न दें।",
   "settingsAppearanceLinkFavicons": "लिंक वेबसाइट आइकन",
   "noticeInstructionsUpdated": "निर्देश अपडेट हुए: {sources}",
-  "noticeResumed": "सर्वर के फिर से शुरू होने के बाद जारी रहा"
+  "noticeResumed": "सर्वर के फिर से शुरू होने के बाद जारी रहा",
+  "diagnosticsSshKeyParse": "SSH कुंजी पढ़ें",
+  "diagnosticsSshConnect": "SSH TCP कनेक्शन",
+  "diagnosticsSshHandshake": "SSH हैंडशेक और लॉगिन",
+  "diagnosticsSshPool": "SSH कनेक्शन पूल",
+  "diagnosticsSshChannelOpen": "SSH चैनल खोलें",
+  "diagnosticsSshExec": "SSH कमांड चलाएँ",
+  "diagnosticsSshDrop": "SSH कनेक्शन टूटा",
+  "diagnosticsServerProbe": "सर्वर जांच",
+  "diagnosticsSessionSwitch": "सत्र बदलें",
+  "diagnosticsProjectSwitch": "प्रोजेक्ट बदलें",
+  "diagnosticsAppResume": "ऐप फिर चालू",
+  "diagnosticsUiStall": "UI रुकावट"
 }

@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "メモリのみ：操作、結果、レベル、UTC時刻、制限付き所要時間。内容、認証情報、アドレスは収集しません。",
+  "diagnosticsPrivacy": "メモリのみ：操作、結果、レベル、UTC時刻、制限付き所要時間、分類、件数、不透明な番号。内容、認証情報、コマンド、パス、アドレスは収集しません。",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "あなたの単語は、そのキーにすでにある単語に加わります。現在のキーのオンラインのコピーは、削除するまで残ります。",
   "settingsAppearanceLinkFavicons": "リンクのサイトアイコン",
   "noticeInstructionsUpdated": "指示を更新しました: {sources}",
-  "noticeResumed": "サーバーの再起動後に再開しました"
+  "noticeResumed": "サーバーの再起動後に再開しました",
+  "diagnosticsSshKeyParse": "SSH鍵の解析",
+  "diagnosticsSshConnect": "SSH TCP接続",
+  "diagnosticsSshHandshake": "SSHハンドシェイク・認証",
+  "diagnosticsSshPool": "SSH接続プール",
+  "diagnosticsSshChannelOpen": "SSHチャネルを開く",
+  "diagnosticsSshExec": "SSHコマンド実行",
+  "diagnosticsSshDrop": "SSH接続切断",
+  "diagnosticsServerProbe": "サーバー確認応答",
+  "diagnosticsSessionSwitch": "セッション切替",
+  "diagnosticsProjectSwitch": "プロジェクト切替",
+  "diagnosticsAppResume": "アプリ復帰",
+  "diagnosticsUiStall": "UI停滞"
 }

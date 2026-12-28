@@ -13,6 +13,7 @@ class HostsController extends ChangeNotifier {
   HostsController({
     required this.repository,
     required this.prober,
+    this.verificationProber,
     String Function()? createId,
     DateTime Function()? now,
     DiagnosticsController? diagnostics,
@@ -23,6 +24,10 @@ class HostsController extends ChangeNotifier {
   final DiagnosticsController? _diagnostics;
   final EndpointProfileRepository repository;
   final EndpointProber prober;
+
+  /// Optional fresh-dial prober for manual Add/Edit/Renew verification so a
+  /// warm pooled connection never hides a rejected password or changed key.
+  final EndpointProber? verificationProber;
 
   /// The harnesses the add flow offers. Without it new profiles are saved
   /// without a harness kind.
@@ -315,7 +320,10 @@ class HostsController extends ChangeNotifier {
         );
         return const EndpointAssessment(EndpointStatus.authenticationRequired);
       }
-      final task = _task = prober.start(
+      final activeProber = verifyForSave
+          ? (verificationProber ?? prober)
+          : prober;
+      final task = _task = activeProber.start(
         validated,
         secret,
         harnessKind: harnessKind,

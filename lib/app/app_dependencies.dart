@@ -28,6 +28,7 @@ import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/quick_reply_store.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
+import '../platform/ssh/ssh_runtime.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/manage/server_manage.dart';
@@ -55,6 +56,7 @@ import 'app_preferences_controller.dart';
 import 'attention_controller.dart';
 import 'desktop_window_controller.dart';
 import 'live_wake.dart';
+import 'performance_probe.dart';
 import 'workspace_chrome_controller.dart';
 import 'workspace_controller.dart';
 
@@ -71,6 +73,8 @@ class AppDependencies {
     this.agentRules,
     this.pairing,
     this.diagnostics,
+    this.sshRuntime,
+    this.performanceProbe,
     this.releaseHistory,
     this.releaseAnnouncements,
     this.updates,
@@ -280,6 +284,8 @@ class AppDependencies {
   final ServerManage? serverManage;
   final PairingController? pairing;
   final DiagnosticsController? diagnostics;
+  final SshRuntime? sshRuntime;
+  final PerformanceProbe? performanceProbe;
   final ReleaseHistoryController? releaseHistory;
   final ReleaseAnnouncementsController? releaseAnnouncements;
   final UpdateCheckController? updates;
@@ -353,6 +359,8 @@ class AppDependencies {
     updates?.dispose();
     apkUpdates?.dispose();
     linuxUpdates?.dispose();
+    performanceProbe?.dispose();
+    sshRuntime?.dispose();
     diagnostics?.dispose();
   }
 }

@@ -695,7 +695,7 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'メモリのみ：操作、結果、レベル、UTC時刻、制限付き所要時間。内容、認証情報、アドレスは収集しません。';
+      'メモリのみ：操作、結果、レベル、UTC時刻、制限付き所要時間、分類、件数、不透明な番号。内容、認証情報、コマンド、パス、アドレスは収集しません。';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -5746,4 +5746,40 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get noticeResumed => 'サーバーの再起動後に再開しました';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH鍵の解析';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP接続';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSHハンドシェイク・認証';
+
+  @override
+  String get diagnosticsSshPool => 'SSH接続プール';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSHチャネルを開く';
+
+  @override
+  String get diagnosticsSshExec => 'SSHコマンド実行';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH接続切断';
+
+  @override
+  String get diagnosticsServerProbe => 'サーバー確認応答';
+
+  @override
+  String get diagnosticsSessionSwitch => 'セッション切替';
+
+  @override
+  String get diagnosticsProjectSwitch => 'プロジェクト切替';
+
+  @override
+  String get diagnosticsAppResume => 'アプリ復帰';
+
+  @override
+  String get diagnosticsUiStall => 'UI停滞';
 }

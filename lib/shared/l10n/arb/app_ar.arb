@@ -350,7 +350,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "في الذاكرة فقط: العملية والنتيجة والمستوى ووقت UTC ومدة محدودة. لا يُجمع المحتوى أو بيانات الاعتماد أو العناوين.",
+  "diagnosticsPrivacy": "في الذاكرة فقط: العملية والنتيجة والمستوى ووقت UTC ومدة محدودة وفئة وعدادات وأرقام مبهمة. لا يُجمع المحتوى أو بيانات الاعتماد أو الأوامر أو المسارات أو العناوين.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3955,5 +3955,17 @@
   "voiceDictionarySyncJoins": "تنضم كلماتك إلى الكلمات المحفوظة بذلك المفتاح. تبقى النسخة على الإنترنت للمفتاح الحالي حتى تحذفها.",
   "settingsAppearanceLinkFavicons": "أيقونات المواقع بجانب الروابط",
   "noticeInstructionsUpdated": "تم تحديث التعليمات: {sources}",
-  "noticeResumed": "استؤنف العمل بعد إعادة تشغيل الخادم"
+  "noticeResumed": "استؤنف العمل بعد إعادة تشغيل الخادم",
+  "diagnosticsSshKeyParse": "تحليل مفتاح SSH",
+  "diagnosticsSshConnect": "اتصال TCP لـ SSH",
+  "diagnosticsSshHandshake": "مصافحة وتسجيل SSH",
+  "diagnosticsSshPool": "تجمع اتصالات SSH",
+  "diagnosticsSshChannelOpen": "فتح قناة SSH",
+  "diagnosticsSshExec": "تنفيذ أمر SSH",
+  "diagnosticsSshDrop": "انقطاع اتصال SSH",
+  "diagnosticsServerProbe": "فحص حالة الخادم",
+  "diagnosticsSessionSwitch": "تبديل الجلسة",
+  "diagnosticsProjectSwitch": "تبديل المشروع",
+  "diagnosticsAppResume": "استئناف التطبيق",
+  "diagnosticsUiStall": "تعثر الواجهة"
 }

@@ -695,7 +695,7 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      '메모리에만 저장: 작업, 결과, 수준, UTC 시간과 제한된 소요 시간. 콘텐츠, 인증 정보 또는 주소는 수집하지 않습니다.';
+      '메모리에만 저장: 작업, 결과, 수준, UTC 시간, 제한된 소요 시간, 분류, 개수, 불투명 번호. 콘텐츠, 인증 정보, 명령, 경로, 주소는 수집하지 않습니다.';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -5748,4 +5748,40 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get noticeResumed => '서버가 다시 시작된 후 계속했습니다';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH 키 해석';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP 연결';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH 핸드셰이크 및 로그인';
+
+  @override
+  String get diagnosticsSshPool => 'SSH 연결 풀';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSH 채널 열기';
+
+  @override
+  String get diagnosticsSshExec => 'SSH 명령 실행';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH 연결 끊김';
+
+  @override
+  String get diagnosticsServerProbe => '서버 프로브';
+
+  @override
+  String get diagnosticsSessionSwitch => '세션 전환';
+
+  @override
+  String get diagnosticsProjectSwitch => '프로젝트 전환';
+
+  @override
+  String get diagnosticsAppResume => '앱 복귀';
+
+  @override
+  String get diagnosticsUiStall => 'UI 지연';
 }

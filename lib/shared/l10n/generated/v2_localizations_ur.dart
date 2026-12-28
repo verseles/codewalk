@@ -717,7 +717,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get diagnosticsPrivacy =>
-      'صرف میموری میں: عمل، نتیجہ، سطح، UTC وقت اور محدود دورانیہ۔ مواد، اسناد یا پتے جمع نہیں کیے جاتے۔';
+      'صرف میموری میں: عمل، نتیجہ، سطح، UTC وقت، محدود دورانیہ، زمرہ، گنتی اور مبہم نمبر۔ مواد، اسناد، کمانڈز، پتے یا راستے جمع نہیں کیے جاتے۔';
 
   @override
   String logsPerformanceDuration(int elapsedMs) {
@@ -6002,4 +6002,40 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get noticeResumed => 'سرور کے دوبارہ شروع ہونے کے بعد کام جاری رہا';
+
+  @override
+  String get diagnosticsSshKeyParse => 'SSH کلید پڑھیں';
+
+  @override
+  String get diagnosticsSshConnect => 'SSH TCP کنکشن';
+
+  @override
+  String get diagnosticsSshHandshake => 'SSH ہینڈ شیک اور لاگ اِن';
+
+  @override
+  String get diagnosticsSshPool => 'SSH کنکشن پول';
+
+  @override
+  String get diagnosticsSshChannelOpen => 'SSH چینل کھولیں';
+
+  @override
+  String get diagnosticsSshExec => 'SSH کمانڈ چلائیں';
+
+  @override
+  String get diagnosticsSshDrop => 'SSH کنکشن منقطع';
+
+  @override
+  String get diagnosticsServerProbe => 'سرور پروب';
+
+  @override
+  String get diagnosticsSessionSwitch => 'سیشن بدلیں';
+
+  @override
+  String get diagnosticsProjectSwitch => 'پروجیکٹ بدلیں';
+
+  @override
+  String get diagnosticsAppResume => 'ایپ بحال کریں';
+
+  @override
+  String get diagnosticsUiStall => 'UI تعطل';
 }

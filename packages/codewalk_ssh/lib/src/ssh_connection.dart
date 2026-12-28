@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'byte_channel.dart';
+import 'ssh_observer.dart';
+import 'ssh_transport.dart';
 
 /// The public key a server proves to own, as in `known_hosts`.
 final class SshHostKey {
@@ -106,63 +107,41 @@ abstract interface class SshConnection {
     required SshAccess login,
     Duration timeout = const Duration(seconds: 15),
     Future<SSHSocket> Function(String host, int port, Duration timeout)? dial,
+    SshObserver? observer,
   }) async {
-    final identities = _identities(login);
-    final identity = login.identity;
-    final confirmed = identity == null ? null : SshHostKey.parse(identity);
-    final SSHSocket socket;
-    try {
-      socket =
-          await (dial?.call(host, port, timeout) ??
-              SSHSocket.connect(host, port, timeout: timeout));
-    } on Object {
-      throw const SshException(SshFailure.unreachable);
-    }
-    SshException? refused;
-    final client = SSHClient(
-      socket,
-      username: login.user,
-      algorithms: SSHAlgorithms(hostkey: hostKeyOrder(confirmed)),
-      handshakeTimeout: timeout,
-      authTimeout: timeout,
-      identities: identities,
-      onPasswordRequest: login.password == null ? null : () => login.password,
-      // Servers that ask for the password as a question (PAM).
-      onUserInfoRequest: login.password == null
-          ? null
-          : (request) => [
-              for (final prompt in request.prompts)
-                prompt.echo ? '' : login.password!,
-            ],
-      onVerifyHostKeyBlob: (type, fingerprint, blob) {
-        final key = SshHostKey(type: type, key: base64.encode(blob));
-        if (key == confirmed) return true;
-        refused = SshException(
-          identity == null
-              ? SshFailure.unknownHostKey
-              : SshFailure.changedHostKey,
-          hostKey: key,
-          fingerprint: utf8.decode(fingerprint, allowMalformed: true),
-        );
-        return false;
-      },
+    final initialLink = observer != null && observer.enabled
+        ? observer.nextLink()
+        : null;
+    final initialGen = observer != null && observer.enabled
+        ? observer.generation
+        : -1;
+    var cachedLink = initialLink;
+    var cachedGen = initialGen;
+    final transport = await connectSshTransport(
+      host: host,
+      port: port,
+      login: login,
+      timeout: timeout,
+      dial: dial,
+      observer: observer,
+      link: initialLink,
     );
-    final connection = DartSshConnection(client, timeout);
-    unawaited(connection.done);
-    try {
-      await client.authenticated;
-      return connection;
-    } on Object catch (error) {
-      unawaited(connection.close().then((_) {}, onError: (Object _) {}));
-      throw refused ??
-          SshException(
-            // Any other end, before or during the sign-in, says nothing of
-            // the password or the key.
-            error is SSHAuthFailError
-                ? SshFailure.refusedLogin
-                : SshFailure.unreachable,
-          );
-    }
+    return DartSshConnection.view(
+      transport,
+      timeout,
+      getObserver: observer == null ? null : () => observer,
+      getLink: observer == null
+          ? null
+          : () {
+              if (!observer.enabled) return null;
+              if (cachedLink == null || cachedGen != observer.generation) {
+                cachedGen = observer.generation;
+                cachedLink = observer.nextLink();
+              }
+              return cachedLink;
+            },
+      closeTransport: true,
+    );
   }
 
   Future<void> get done;
@@ -189,20 +168,135 @@ abstract interface class SshConnection {
   });
 }
 
+/// Per-channel lease on an overflow transport. Releasing it never touches the
+/// caller's primary lease or its `done` future.
+typedef SshOverflowHandle = ({
+  SshTransport transport,
+  int? Function() link,
+  void Function() release,
+});
+
+/// Callback returning a per-channel overflow handle after a pre-command
+/// `SSHChannelOpenError`, or null when overflow is unavailable or capped.
+typedef SshOverflowOpener =
+    Future<SshOverflowHandle?> Function(SshTransport refused);
+
 final class DartSshConnection implements SshConnection {
-  DartSshConnection(this._client, this._timeout);
+  DartSshConnection(SSHClient client, this._timeout)
+    : _transport = DartSshTransport(client),
+      _getObserver = null,
+      _getLink = null,
+      _closeTransport = true,
+      _onRefusedRetry = null,
+      _onExecTimeout = null,
+      _onClose = null,
+      _externalDone = null;
 
-  final SSHClient _client;
+  DartSshConnection.view(
+    this._transport,
+    this._timeout, {
+    SshObserver? Function()? getObserver,
+    int? Function()? getLink,
+    bool closeTransport = false,
+    SshOverflowOpener? onRefusedRetry,
+    void Function(SshTransport transport)? onExecTimeout,
+    Future<void> Function()? onClose,
+    Future<void>? externalDone,
+  }) : _getObserver = getObserver,
+       _getLink = getLink,
+       _closeTransport = closeTransport,
+       _onRefusedRetry = onRefusedRetry,
+       _onExecTimeout = onExecTimeout,
+       _onClose = onClose,
+       _externalDone = externalDone;
+
+  final SshTransport _transport;
   final Duration _timeout;
+  final SshObserver? Function()? _getObserver;
+  final int? Function()? _getLink;
+  final bool _closeTransport;
+  final SshOverflowOpener? _onRefusedRetry;
+  final void Function(SshTransport transport)? _onExecTimeout;
+  final Future<void> Function()? _onClose;
+  final Future<void>? _externalDone;
+
+  final _sessions = <SSHSession>{};
+  final _forwards = <SSHForwardChannel>{};
+  final _sftpClients = <SftpClient>{};
+  final _overflowReleases = <void Function()>{};
+  final _closedCompleter = Completer<void>();
+  bool _closed = false;
+
+  SshObserver? get _observer {
+    final obs = _getObserver?.call();
+    return obs != null && obs.enabled ? obs : null;
+  }
 
   @override
-  late final Future<void> done = _client.done.then(
-    (_) {},
-    onError: (Object _) {},
-  );
+  late final Future<void> done = Future.any([
+    _closedCompleter.future,
+    (_externalDone ?? _transport.done).then((_) {}, onError: (Object _) {}),
+  ]);
 
   @override
-  Future<void> close() => _client.close();
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    for (final session in _sessions.toList()) {
+      _sessions.remove(session);
+      try {
+        session.channel.destroy();
+      } on Object {
+        // Already closed.
+      }
+    }
+    for (final forward in _forwards.toList()) {
+      _forwards.remove(forward);
+      try {
+        forward.destroy();
+      } on Object {
+        // Already closed.
+      }
+    }
+    for (final sftp in _sftpClients.toList()) {
+      _sftpClients.remove(sftp);
+      unawaited(sftp.close().then((_) {}, onError: (Object _) {}));
+    }
+    for (final release in _overflowReleases.toList()) {
+      _overflowReleases.remove(release);
+      release();
+    }
+    if (!_closedCompleter.isCompleted) _closedCompleter.complete();
+    final onClose = _onClose;
+    if (onClose != null) {
+      await onClose();
+    } else if (_closeTransport) {
+      await _transport.close();
+    }
+  }
+
+  void _trackSession(SSHSession session, {void Function()? onRelease}) {
+    _sessions.add(session);
+    if (onRelease != null) _overflowReleases.add(onRelease);
+    void cleanup() {
+      _sessions.remove(session);
+      if (onRelease != null && _overflowReleases.remove(onRelease)) {
+        onRelease();
+      }
+    }
+
+    unawaited(session.done.then((_) => cleanup(), onError: (_) => cleanup()));
+  }
+
+  void _trackForward(SSHForwardChannel forward) {
+    _forwards.add(forward);
+    unawaited(
+      forward.done.then(
+        (_) => _forwards.remove(forward),
+        onError: (Object _) => _forwards.remove(forward),
+      ),
+    );
+  }
 
   @override
   Future<SshRunResult> run(
@@ -211,94 +305,407 @@ final class DartSshConnection implements SshConnection {
     Duration? timeout,
   }) {
     SSHSession? session;
+    SshTransport usedTransport = _transport;
+    int? Function()? usedLink = _getLink;
     var expired = false;
-    final result = _channel(() async {
-      final opened = session = await _client.execute(command);
-      if (expired) {
-        opened.channel.destroy();
+    final execWatch = _observer != null ? (Stopwatch()..start()) : null;
+    final result = () async {
+      try {
+        final opened = await _openChannel(
+          SshChannelKind.exec,
+          allowOverflow: true,
+          isExpired: () => expired,
+          open: (transport, onOverflowRelease) async {
+            if (_closed || expired) {
+              throw const SshException(SshFailure.disconnected);
+            }
+            usedTransport = transport;
+            final created = await transport.execute(command);
+            if (_closed || expired) {
+              created.channel.destroy();
+              throw const SshException(SshFailure.disconnected);
+            }
+            _trackSession(created, onRelease: onOverflowRelease);
+            return created;
+          },
+          onOverflowSelected: (handle) {
+            usedTransport = handle.transport;
+            usedLink = handle.link;
+          },
+        );
+        session = opened;
+        final stdout = BytesBuilder(copy: false);
+        final stderr = BytesBuilder(copy: false);
+        try {
+          if (stdin != null) opened.stdin.add(_bytes(stdin));
+          await Future.wait([
+            opened.stdout.forEach(stdout.add),
+            opened.stderr.forEach(stderr.add),
+            opened.done,
+            if (stdin != null) opened.stdin.close(),
+          ], eagerError: true);
+          if (!expired) {
+            _emitExec(
+              execWatch,
+              SshEventOutcome.success,
+              SshEventSeverity.info,
+              count: usedTransport.openChannels,
+              link: usedLink?.call(),
+            );
+          }
+          return SshRunResult(
+            stdout: stdout.takeBytes(),
+            stderr: stderr.takeBytes(),
+            exitCode: opened.exitCode,
+          );
+        } on Object {
+          opened.channel.destroy();
+          rethrow;
+        }
+      } on SshException catch (error) {
+        if (!expired) {
+          _emitExec(
+            execWatch,
+            SshEventOutcome.failure,
+            SshEventSeverity.warning,
+            disconnected: error.failure == SshFailure.disconnected,
+            count: usedTransport.openChannels,
+            link: usedLink?.call(),
+          );
+        }
+        rethrow;
+      } on Object {
+        if (!expired) {
+          _emitExec(
+            execWatch,
+            SshEventOutcome.failure,
+            SshEventSeverity.warning,
+            disconnected: true,
+            count: usedTransport.openChannels,
+            link: usedLink?.call(),
+          );
+        }
         throw const SshException(SshFailure.disconnected);
       }
-      final stdout = BytesBuilder(copy: false);
-      final stderr = BytesBuilder(copy: false);
-      try {
-        if (stdin != null) opened.stdin.add(_bytes(stdin));
-        await Future.wait([
-          opened.stdout.forEach(stdout.add),
-          opened.stderr.forEach(stderr.add),
-          opened.done,
-          if (stdin != null) opened.stdin.close(),
-        ], eagerError: true);
-        return SshRunResult(
-          stdout: stdout.takeBytes(),
-          stderr: stderr.takeBytes(),
-          exitCode: opened.exitCode,
-        );
-      } on Object {
-        opened.channel.destroy();
-        rethrow;
-      }
-    });
+    }();
     if (timeout == null) return result;
     return result.timeout(
       timeout,
       onTimeout: () {
         expired = true;
         session?.channel.destroy();
+        _onExecTimeout?.call(usedTransport);
+        _emitExec(
+          execWatch,
+          SshEventOutcome.failure,
+          SshEventSeverity.warning,
+          timedOut: true,
+          count: usedTransport.openChannels,
+          link: usedLink?.call(),
+        );
         throw TimeoutException('SSH command timed out', timeout);
       },
     );
   }
 
   @override
-  Future<SshProcess> start(String command) =>
-      _channel(() async => SshProcess._(await _client.execute(command)));
-
-  @override
-  Future<ByteChannel> forwardLocalUnix(String path) => _channel(() {
-    var expired = false;
-    final opened = _client.forwardLocalUnix(path).then((channel) async {
-      final forwarded = _ForwardedChannel(channel);
-      if (expired) await forwarded.close();
-      return forwarded;
-    });
-    return opened.timeout(
-      _timeout,
-      onTimeout: () {
-        expired = true;
+  Future<SshProcess> start(String command) => _openChannel(
+    SshChannelKind.start,
+    allowOverflow: true,
+    open: (transport, onOverflowRelease) async {
+      final session = await transport.execute(command);
+      if (_closed) {
+        session.channel.destroy();
         throw const SshException(SshFailure.disconnected);
-      },
-    );
-  });
+      }
+      _trackSession(session, onRelease: onOverflowRelease);
+      return SshProcess._(session);
+    },
+  );
 
   @override
-  Future<SftpClient> sftp() => _channel(_client.sftp);
+  Future<ByteChannel> forwardLocalUnix(String path) => _openChannel(
+    SshChannelKind.forward,
+    allowOverflow: false,
+    open: (transport, _) {
+      var expired = false;
+      final opened = transport.forwardLocalUnix(path).then((channel) {
+        if (_closed || expired) {
+          try {
+            channel.destroy();
+          } on Object {
+            // Already closed.
+          }
+          throw const SshException(SshFailure.disconnected);
+        }
+        _trackForward(channel);
+        return _ForwardedChannel(channel);
+      });
+      return opened.timeout(
+        _timeout,
+        onTimeout: () {
+          expired = true;
+          throw const SshException(SshFailure.disconnected);
+        },
+      );
+    },
+  );
+
+  @override
+  Future<SftpClient> sftp() => _openChannel(
+    SshChannelKind.sftp,
+    allowOverflow: true,
+    open: (transport, onOverflowRelease) async {
+      final client = await transport.sftp();
+      if (_closed) {
+        unawaited(client.close().then((_) {}, onError: (Object _) {}));
+        throw const SshException(SshFailure.disconnected);
+      }
+      _sftpClients.add(client);
+      if (onOverflowRelease != null) _overflowReleases.add(onOverflowRelease);
+      return client;
+    },
+  );
 
   @override
   Future<SshProcess> shell({
     required int width,
     required int height,
     String? command,
-  }) => _channel(() async {
-    final pty = SSHPtyConfig(width: width, height: height);
-    return SshProcess._(
-      await (command == null
-          ? _client.shell(pty: pty)
-          : _client.execute(command, pty: pty)),
-    );
-  });
+  }) => _openChannel(
+    SshChannelKind.shell,
+    allowOverflow: true,
+    open: (transport, onOverflowRelease) async {
+      final pty = SSHPtyConfig(width: width, height: height);
+      final session = await (command == null
+          ? transport.shell(pty: pty)
+          : transport.execute(command, pty: pty));
+      if (_closed) {
+        session.channel.destroy();
+        throw const SshException(SshFailure.disconnected);
+      }
+      _trackSession(session, onRelease: onOverflowRelease);
+      return SshProcess._(session);
+    },
+  );
 
-  Future<T> _channel<T>(Future<T> Function() open) async {
-    try {
-      return await open();
-    } on SshException {
-      rethrow;
-    } on SSHChannelOpenError {
-      throw const SshException(SshFailure.channelRefused);
-    } on SSHChannelRequestError {
-      throw const SshException(SshFailure.channelRefused);
-    } on Object {
+  Future<T> _openChannel<T>(
+    SshChannelKind kind, {
+    required bool allowOverflow,
+    bool Function()? isExpired,
+    void Function(SshOverflowHandle handle)? onOverflowSelected,
+    required Future<T> Function(
+      SshTransport transport,
+      void Function()? onOverflowRelease,
+    )
+    open,
+  }) async {
+    if (_closed || (isExpired?.call() ?? false)) {
       throw const SshException(SshFailure.disconnected);
     }
+    final watch = _observer != null ? (Stopwatch()..start()) : null;
+    try {
+      final value = await open(_transport, null);
+      _emitChannelOpen(
+        watch,
+        kind,
+        SshEventOutcome.success,
+        SshEventSeverity.info,
+        count: _transport.openChannels,
+        link: _getLink?.call(),
+      );
+      return value;
+    } on SshException {
+      _emitChannelOpen(
+        watch,
+        kind,
+        SshEventOutcome.failure,
+        SshEventSeverity.warning,
+        count: _transport.openChannels,
+        link: _getLink?.call(),
+      );
+      rethrow;
+    } on SSHChannelOpenError {
+      final retried = await _tryOverflow(
+        kind,
+        allowOverflow,
+        _transport,
+        open,
+        watch,
+        isExpired: isExpired,
+        onOverflowSelected: onOverflowSelected,
+      );
+      if (retried != null) return retried;
+      throw const SshException(SshFailure.channelRefused);
+    } on SSHChannelRequestError {
+      // Request setup failed after the session channel already opened; report
+      // refusal stage without retrying on overflow.
+      _emitChannelOpen(
+        watch,
+        kind,
+        SshEventOutcome.failure,
+        SshEventSeverity.warning,
+        refusalStage: SshRefusalStage.request,
+        count: _transport.openChannels,
+        link: _getLink?.call(),
+      );
+      throw const SshException(SshFailure.channelRefused);
+    } on Object {
+      _emitChannelOpen(
+        watch,
+        kind,
+        SshEventOutcome.failure,
+        SshEventSeverity.warning,
+        count: _transport.openChannels,
+        link: _getLink?.call(),
+      );
+      throw const SshException(SshFailure.disconnected);
+    }
+  }
+
+  Future<T?> _tryOverflow<T>(
+    SshChannelKind kind,
+    bool allowOverflow,
+    SshTransport refused,
+    Future<T> Function(
+      SshTransport transport,
+      void Function()? onOverflowRelease,
+    )
+    open,
+    Stopwatch? watch, {
+    bool Function()? isExpired,
+    void Function(SshOverflowHandle handle)? onOverflowSelected,
+  }) async {
+    _emitChannelOpen(
+      watch,
+      kind,
+      SshEventOutcome.failure,
+      SshEventSeverity.warning,
+      refusalStage: SshRefusalStage.open,
+      count: refused.openChannels,
+      link: _getLink?.call(),
+    );
+    final opener = _onRefusedRetry;
+    if (!allowOverflow ||
+        opener == null ||
+        _closed ||
+        (isExpired?.call() ?? false)) {
+      return null;
+    }
+    final handle = await opener(refused);
+    if (handle == null) return null;
+    if (_closed || (isExpired?.call() ?? false)) {
+      handle.release();
+      throw const SshException(SshFailure.disconnected);
+    }
+    onOverflowSelected?.call(handle);
+    var released = false;
+    void releaseOnce() {
+      if (released) return;
+      released = true;
+      _overflowReleases.remove(releaseOnce);
+      handle.release();
+    }
+
+    // Register before awaiting open() so a lease close during a stalled open
+    // still releases the overflow hold.
+    _overflowReleases.add(releaseOnce);
+
+    final retryWatch = _observer != null ? (Stopwatch()..start()) : null;
+    try {
+      final value = await open(handle.transport, releaseOnce);
+      _emitChannelOpen(
+        retryWatch,
+        kind,
+        SshEventOutcome.success,
+        SshEventSeverity.info,
+        count: handle.transport.openChannels,
+        link: handle.link(),
+      );
+      return value;
+    } on SSHChannelOpenError {
+      releaseOnce();
+      _emitChannelOpen(
+        retryWatch,
+        kind,
+        SshEventOutcome.failure,
+        SshEventSeverity.warning,
+        refusalStage: SshRefusalStage.open,
+        count: handle.transport.openChannels,
+        link: handle.link(),
+      );
+      throw const SshException(SshFailure.channelRefused);
+    } on SSHChannelRequestError {
+      releaseOnce();
+      _emitChannelOpen(
+        retryWatch,
+        kind,
+        SshEventOutcome.failure,
+        SshEventSeverity.warning,
+        refusalStage: SshRefusalStage.request,
+        count: handle.transport.openChannels,
+        link: handle.link(),
+      );
+      throw const SshException(SshFailure.channelRefused);
+    } on SshException {
+      releaseOnce();
+      rethrow;
+    } on Object {
+      releaseOnce();
+      throw const SshException(SshFailure.disconnected);
+    }
+  }
+
+  void _emitChannelOpen(
+    Stopwatch? watch,
+    SshChannelKind kind,
+    SshEventOutcome outcome,
+    SshEventSeverity severity, {
+    SshRefusalStage? refusalStage,
+    required int count,
+    required int? link,
+  }) {
+    if (watch == null) return;
+    watch.stop();
+    final observer = _observer;
+    if (observer == null) return;
+    observer.onEvent(
+      SshChannelOpenEvent(
+        kind: kind,
+        refusalStage: refusalStage,
+        outcome: outcome,
+        severity: severity,
+        elapsedMs: watch.elapsedMilliseconds,
+        count: count,
+        link: link,
+      ),
+    );
+  }
+
+  void _emitExec(
+    Stopwatch? watch,
+    SshEventOutcome outcome,
+    SshEventSeverity severity, {
+    bool timedOut = false,
+    bool disconnected = false,
+    required int count,
+    required int? link,
+  }) {
+    if (watch == null) return;
+    watch.stop();
+    final observer = _observer;
+    if (observer == null) return;
+    observer.onEvent(
+      SshExecEvent(
+        timedOut: timedOut,
+        disconnected: disconnected,
+        outcome: outcome,
+        severity: severity,
+        elapsedMs: watch.elapsedMilliseconds,
+        count: count,
+        link: link,
+      ),
+    );
   }
 }
 
@@ -313,7 +720,7 @@ List<SSHHostkeyType> hostKeyOrder(SshHostKey? confirmed) {
   return [...usual.where(same), ...usual.where((type) => !same(type))];
 }
 
-List<SSHKeyPair>? _identities(SshAccess login) {
+List<SSHKeyPair>? parseSshIdentities(SshAccess login) {
   final pem = login.privateKey;
   if (pem == null) return null;
   try {
@@ -346,5 +753,11 @@ final class _ForwardedChannel implements ByteChannel {
   @override
   void add(List<int> bytes) => _channel.sink.add(_bytes(bytes));
   @override
-  Future<void> close() => _channel.close().then((_) {}, onError: (Object _) {});
+  Future<void> close() async {
+    try {
+      _channel.destroy();
+    } on Object {
+      // Already closed.
+    }
+  }
 }

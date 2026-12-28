@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 /// One saved Codex server in use: its connection and the threads followed on
@@ -205,16 +206,34 @@ typedef CodexConnect = CodexLink Function(Uri endpoint, SshAccess access);
 final class CodexServers {
   CodexServers({
     CodexConnect? connect,
+    SshConnectionPool? pool,
     this.linger = const Duration(seconds: 20),
     this.now,
-  }) : _connect =
+  }) : _pool = pool ?? SshConnectionPool.shared,
+       _connect =
            connect ??
-           ((endpoint, access) =>
-               CodexLink.ssh(endpoint, access, clientVersion: '2'));
+           ((endpoint, access) => CodexLink.ssh(
+             endpoint,
+             access,
+             clientVersion: '2',
+             open:
+                 ({
+                   required host,
+                   required port,
+                   required login,
+                   required timeout,
+                 }) => (pool ?? SshConnectionPool.shared).connect(
+                   host: host,
+                   port: port,
+                   login: login,
+                   timeout: timeout,
+                 ),
+           ));
 
   /// The servers of the running app.
   static final shared = CodexServers();
 
+  final SshConnectionPool _pool;
   final CodexConnect _connect;
   final Duration linger;
   final DateTime Function()? now;
@@ -223,36 +242,42 @@ final class CodexServers {
   final _previousAccess = <(String, Uri), Map<SessionRef, Json>>{};
   final _owedAccess = <(String, Uri), Set<SessionRef>>{};
 
-  static String _key(Uri endpoint, String secret) => '$endpoint $secret';
+  static String _digest(Uri endpoint, String secret) =>
+      SshPoolKey.registryDigest(endpoint, secret);
+
+  static String _entryKey(String profileId, String digest) =>
+      '$profileId:$digest';
 
   /// Throws a [FormatException] when the saved sign-in cannot be read.
   CodexLease acquire(EndpointProfile profile, EndpointCredential credential) {
-    final key = _key(profile.endpoint, credential.secret);
+    final access = SshAccess.decode(credential.secret);
+    final digest = _digest(profile.endpoint, credential.secret);
+    final key = _entryKey(profile.id, digest);
     var entry = _entries[key];
-    if (entry == null || entry.server.profile.id != profile.id) {
-      final access = SshAccess.decode(credential.secret);
-      entry = _entries[key] = _Entry(
-        key,
-        CodexServer(
-          profile,
-          _connect(profile.endpoint, access),
-          previousAccess: _previousAccess.putIfAbsent((
-            profile.id,
-            profile.endpoint,
-          ), () => {}),
-          owedAccess: _owedAccess.putIfAbsent((
-            profile.id,
-            profile.endpoint,
-          ), () => {}),
-          now: now,
-        ),
-      );
-    }
+    entry ??= _entries[key] = _Entry(
+      key,
+      digest,
+      CodexServer(
+        profile,
+        _connect(profile.endpoint, access),
+        previousAccess: _previousAccess.putIfAbsent((
+          profile.id,
+          profile.endpoint,
+        ), () => {}),
+        owedAccess: _owedAccess.putIfAbsent((
+          profile.id,
+          profile.endpoint,
+        ), () => {}),
+        now: now,
+      ),
+    );
     entry
       ..holds += 1
       ..idle?.cancel();
     return CodexLease._(this, entry);
   }
+
+  SshConnectionPool get pool => _pool;
 
   void _release(_Entry entry) {
     if (--entry.holds > 0) return;
@@ -266,22 +291,24 @@ final class CodexServers {
   /// What the open connection already tells of this address, so checking it
   /// signs in to nothing. A lost or refused one tells nothing of now.
   EndpointAssessment? known(Uri endpoint, String secret) {
-    final link =
-        _entries[_key(EndpointProfile.validateEndpoint(endpoint), secret)]
-            ?.server
-            .link;
-    return switch (link?.phase) {
-      CodexLinkPhase.live => link!.assessment,
-      _ => null,
-    };
+    final digest = _digest(EndpointProfile.validateEndpoint(endpoint), secret);
+    for (final entry in _entries.values) {
+      if (entry.digest != digest) continue;
+      final link = entry.server.link;
+      if (link.phase == CodexLinkPhase.live) return link.assessment;
+    }
+    return null;
   }
 
   /// A check just reached this address: what waits or gave up tries now.
-  void recovered(Uri endpoint, String secret) =>
-      _entries[_key(EndpointProfile.validateEndpoint(endpoint), secret)]
-          ?.server
-          .link
-          .wake(retryRefused: true);
+  void recovered(Uri endpoint, String secret) {
+    final digest = _digest(EndpointProfile.validateEndpoint(endpoint), secret);
+    for (final entry in _entries.values) {
+      if (entry.digest == digest) {
+        entry.server.link.wake(retryRefused: true);
+      }
+    }
+  }
 
   void wake({bool resumed = false}) {
     for (final entry in _entries.values.toList()) {
@@ -291,8 +318,9 @@ final class CodexServers {
 }
 
 final class _Entry {
-  _Entry(this.key, this.server);
+  _Entry(this.key, this.digest, this.server);
   final String key;
+  final String digest;
   final CodexServer server;
   int holds = 0;
   Timer? idle;

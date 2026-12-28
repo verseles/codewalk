@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "Nur im Speicher: Vorgang, Ergebnis, Stufe, UTC-Zeit und begrenzte Dauer. Keine Inhalte, Zugangsdaten oder Adressen werden erfasst.",
+  "diagnosticsPrivacy": "Nur im Speicher: Vorgang, Ergebnis, Stufe, UTC-Zeit, begrenzte Dauer, Kategorie, Zähler und opake Nummern pro Lauf. Keine Inhalte, Zugangsdaten, Befehle, Pfade oder Adressen werden erfasst.",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst.",
   "settingsAppearanceLinkFavicons": "Website-Symbole bei Links",
   "noticeInstructionsUpdated": "Anweisungen aktualisiert: {sources}",
-  "noticeResumed": "Nach dem Neustart des Servers fortgesetzt"
+  "noticeResumed": "Nach dem Neustart des Servers fortgesetzt",
+  "diagnosticsSshKeyParse": "SSH-Schlüssel lesen",
+  "diagnosticsSshConnect": "SSH-TCP-Verbindung",
+  "diagnosticsSshHandshake": "SSH-Handshake und Anmeldung",
+  "diagnosticsSshPool": "SSH-Verbindungspool",
+  "diagnosticsSshChannelOpen": "SSH-Kanal öffnen",
+  "diagnosticsSshExec": "SSH-Befehl ausführen",
+  "diagnosticsSshDrop": "SSH-Verbindung getrennt",
+  "diagnosticsServerProbe": "Server testen",
+  "diagnosticsSessionSwitch": "Sitzung wechseln",
+  "diagnosticsProjectSwitch": "Projekt wechseln",
+  "diagnosticsAppResume": "App fortsetzen",
+  "diagnosticsUiStall": "UI-Hänger"
 }

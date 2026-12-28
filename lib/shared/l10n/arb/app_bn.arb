@@ -351,7 +351,7 @@
   "@diagnosticsCopyTruncated": {
     "description": "V2 finite diagnostics and archive UI"
   },
-  "diagnosticsPrivacy": "শুধু মেমরিতে: কাজ, ফলাফল, স্তর, UTC সময় ও সীমিত সময়কাল। বিষয়বস্তু, পরিচয়পত্র বা ঠিকানা সংগ্রহ করা হয় না।",
+  "diagnosticsPrivacy": "শুধু মেমরিতে: কাজ, ফলাফল, স্তর, UTC সময়, সীমিত সময়কাল, ধরন, গণনা ও অস্পষ্ট নম্বর। বিষয়বস্তু, পরিচয়পত্র, কমান্ড, পাথ বা ঠিকানা সংগ্রহ করা হয় না।",
   "@diagnosticsPrivacy": {
     "description": "V2 finite diagnostics and archive UI"
   },
@@ -3956,5 +3956,17 @@
   "voiceDictionarySyncJoins": "আপনার শব্দগুলো ওই কী-তে থাকা শব্দের সাথে যুক্ত হয়। বর্তমান কী-র অনলাইন কপি আপনি না মোছা পর্যন্ত থাকে।",
   "settingsAppearanceLinkFavicons": "লিঙ্কে ওয়েবসাইট আইকন",
   "noticeInstructionsUpdated": "নির্দেশনা আপডেট হয়েছে: {sources}",
-  "noticeResumed": "সার্ভার পুনরায় চালু হওয়ার পর কাজ চলতে থাকে"
+  "noticeResumed": "সার্ভার পুনরায় চালু হওয়ার পর কাজ চলতে থাকে",
+  "diagnosticsSshKeyParse": "SSH কী পড়া",
+  "diagnosticsSshConnect": "SSH TCP সংযোগ",
+  "diagnosticsSshHandshake": "SSH হ্যান্ডশেক ও লগইন",
+  "diagnosticsSshPool": "SSH সংযোগ পুল",
+  "diagnosticsSshChannelOpen": "SSH চ্যানেল খোলা",
+  "diagnosticsSshExec": "SSH কমান্ড চালানো",
+  "diagnosticsSshDrop": "SSH সংযোগ বিচ্ছিন্ন",
+  "diagnosticsServerProbe": "সার্ভার প্রোব",
+  "diagnosticsSessionSwitch": "সেশন পরিবর্তন",
+  "diagnosticsProjectSwitch": "প্রজেক্ট পরিবর্তন",
+  "diagnosticsAppResume": "অ্যাপ পুনরায় চালু",
+  "diagnosticsUiStall": "UI স্থবিরতা"
 }

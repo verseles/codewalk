@@ -16,11 +16,13 @@ Future<CodexSsh> connectCodexSsh(
   Uri endpoint,
   SshAccess access, {
   Duration timeout = const Duration(seconds: 15),
+  SshConnectionOpener? open,
 }) => CodexSsh.connect(
   host: endpoint.host,
   port: endpoint.port,
   login: access,
   timeout: timeout,
+  open: open,
 );
 
 /// Checks that a Codex the app can use answers at an SSH address.
