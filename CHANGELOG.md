@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.117.0 - 2026-12-28
+
+> 📣 Audio and video keep playing on a slim bar at the top while you scroll, and OpenCode's system messages now say what happened in a few words.
+
+### Conversation
+
+- **What plays stays in reach:** when the card of a playing audio or video leaves the screen, one line at the top shows its name, play or pause, and close. Tap the name to go back to the card. A playing video no longer stops when you scroll away.
+- **Clearer system notes:** on OpenCode, changed instructions, a restart, finished background scripts and jobs, and automations show as one short line instead of the text written for the model. Tap the line to read all of it.
+
 ## v2.116.0 - 2026-12-28
 
 > 📣 Read code and text blocks in full screen, see website favicons beside external links in native apps, and find the active model check right after its name.
