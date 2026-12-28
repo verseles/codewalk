@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 25,
+  "artifact_seq": 27,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -400,6 +400,38 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#756 r2 re-review delivered (GPT + Gemini stand-in)"
+    },
+    "A0026": {
+      "active": true,
+      "bytes": 281,
+      "created_at": "2026-12-28T08:34:37Z",
+      "evidence": "codewalk-batch120-757-758-759-20261228T082131Z-073e w001-run exit 0 (12m43s)",
+      "id": "A0026",
+      "impact": "Collect backend identities, read all 4 deliverables, check frontier dissent if overriding sonnet-F, deduplicate and verify findings, fix and re-review if needed.",
+      "origin": "helper_batch.py w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0026.md",
+      "purpose": "Independent code review of batch120 (#758, #757, #759) 1ac622cb0..01a7234a1",
+      "rerun_when": "Material code change after fixes.",
+      "sha256": "b2836c6d99c8612c0783d780a95c1afccc21f57a92dab331911c586ab444b722",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "batch120 r1 independent review delivered (4/4)"
+    },
+    "A0027": {
+      "active": true,
+      "bytes": 269,
+      "created_at": "2026-12-28T08:42:32Z",
+      "evidence": "codewalk-batch120-757-758-759-20261228T082131Z-073e w002-continue exit 0 (6m22s)",
+      "id": "A0027",
+      "impact": "Collect r2 identities, read all 4 reports, judge, record r2 metrics, close helper batch if converged.",
+      "origin": "helper_batch.py w002-continue",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0027.md",
+      "purpose": "4/4 r2 re-review of batch120 (#758, #757, #759) 01a7234a1..b3956c256",
+      "rerun_when": "Only if a validated critical finding remains after r2.",
+      "sha256": "beb0b0e4420ced27c08a0e7214ad5510aebd13da8d199226080bdd17b6b3aaf4",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "batch120 r2 re-review delivered (4/4)"
     }
   },
   "checklist": [
@@ -1280,10 +1312,30 @@
     {
       "at": "2026-12-28T07:41:17Z",
       "text": "User asked to use coolify for light checks to avoid overloading mercury. Checked coolify read-only: aarch64, 4 cores, 17 GiB RAM free, 46 GiB disk free, Flutter 3.50.1 installed; never touch prod containers/infra. v2.118.0 Release run 52241814135 failed on macOS runner capacity and was rerun --failed. Posted #760 read-only SSH investigation comment (issuecomment-8143164911). Committed batch120 (#758, #757, #759) at b5407bf62 on lane-batch120."
+    },
+    {
+      "at": "2026-12-28T08:17:48Z",
+      "text": "Squashed #756 (1ac622cb0..19feade83 + release-notes/v2.119.0.md) into aa5467794 (tree verified unchanged) and pushed main; deleted check/mediafgs. All CI jobs on 49cf7b86a passed except Kotlin pauseTimer recursive type (fixed in 19feade83). Launched both pre-tag dry runs (release.yml + play-bundle.yml) for 2.119.0."
+    },
+    {
+      "at": "2026-12-28T08:21:36Z",
+      "text": "ART-REVIEWER-LEDGER batch120 r1: job_key=codewalk-batch120-757-758-759-20261228T082131Z-073e review_id=rvw_20261228T082132Z_8412b944 work_item=codewalk-batch120-757-758-759 role='INDEPENDENT CODE REVIEW HELPER' dir=/home/ubuntu/cw/batch120 boundary=1ac622cb0..01a7234a1 roster=[helperCC-haiku-5.5-max,helperCC-sonnet-5.6-low-F,helperGPT-6.2-sol-high,helperGemini-helium-xhigh] (DeepSeek excluded Mon 06:00-10:00 UTC; Claude quota reset 08:20 UTC)."
+    },
+    {
+      "at": "2026-12-28T08:35:20Z",
+      "text": "ART-REVIEW-JUDGMENT batch120 r1 (4/4 delivered; rvw_20261228T082132Z_8412b944; no frontier override needed — accepted both sonnet-F findings): ACCEPT 4 fixes: (1) CRITICAL unanimous 4/4: _tapPrompt calls _reveal(prompt.id, matchHighlight: false) so non-target prompts in past stretches jump cleanly; (2) WARNING (sonnet-F/GPT/Gemini): session_past_timeline passes prompt: past.joined ? live.prompt : null and session_live_page passes c.jump.last(items, const []) so neither unjoined live nor waiting prompts pin over older mid-turn text; (3) WARNING (GPT/Gemini): _reveal aligns UserInput at 0.0/top=0 only when isPinnablePrompt && pinnedMediaTop == 0; (4) WARNING (haiku/GPT/Gemini): antigravity_slot isLoading excludes only server waiting and live-watch detached-run branch. REJECT haiku #3 (verified false: SessionLiveController.failure only reads view.failure on evicted at line 1380, never waiting)."
+    },
+    {
+      "at": "2026-12-28T08:35:55Z",
+      "text": "ART-REVIEWER-LEDGER batch120 r2: boundary 01a7234a1..b3956c256 (full 1ac622cb0..b3956c256) on lane-batch120. Resuming all 4 sessions (job key codewalk-batch120-757-758-759-20261228T082131Z-073e): haiku, sonnet-F, GPT-6.2-sol-high, Gemini-helium-xhigh. Verifying coolify focused tests and check/batch120 CI in parallel."
+    },
+    {
+      "at": "2026-12-28T08:42:45Z",
+      "text": "ART-REVIEW-JUDGMENT batch120 r2 (4/4 delivered; 3 approve, 1 fix_required; 0 criticals; rvw_20261228T082132Z_8412b944): ACCEPT GPT warning (session_live_timeline.dart:483): also require _media.controller.current == null when top-aligning a UserInput reveal (covers active player pinned during reveal). ACCEPT haiku doc suggestion (BEHAVIOR.md:970): scope index fallback to live timeline and joined stretches. Skip other suggestions (minor helper extract / extra tests) as non-blocking to stay minimal; note session_live_timeline.dart is 1499/1500. No r3 needed (1-line non-concurrency/non-interface guard; validate on coolify + CI)."
     }
   ],
-  "generation": 261,
-  "next_action": "Run focused checks for batch120 on coolify (/tmp/opencode) and watch CI for #756 (52249237424) and check/batch120; run full reviewer batch for batch120 after Claude quota resets at 08:20 UTC.",
+  "generation": 272,
+  "next_action": "Record r2 metrics, close batch120 helper sessions, commit polish on lane-batch120, wait for v2.119.0 dry runs (task-822) and cut v2.119.0 before merging batch120 for v2.120.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1339,7 +1391,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T07:55:41Z",
+  "updated_at": "2026-12-28T08:57:26Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1360,6 +1412,20 @@
       "check": "Focused batch120 analyze and tests on coolify",
       "criterion": null,
       "evidence": "b5407bf62 ran 244/247 pass on coolify (all #758 and #759 Codex/Claude/Antigravity pass); fixed #757 reveal alignment + test assertions in b61727928 and 2f68f6240; session_pinned_media_test pass (r2) and session_prompt_jump_test 16/16 pass (2f68f6240). Full CI running on check/batch120.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T08:44:48Z",
+      "check": "Focused batch120 r2 polish analyze and tests on coolify",
+      "criterion": null,
+      "evidence": "8a359e151 passed flutter analyze on session_live_timeline.dart and 24/24 tests (session_prompt_jump_test.dart + session_pinned_media_test.dart); b3956c256 passed 43/43 incl. antigravity_selection_test.dart. Full CI 52259084981 running on check/batch120.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T08:57:26Z",
+      "check": "v2.119.0 main CI, Play bundle dry run, and release dry run (partial)",
+      "criterion": null,
+      "evidence": "aa5467794: CI 52255222071 SUCCESS; Play bundle dry run 52255250165 SUCCESS; Release dry run 52255246797 passed plan, build-android, Windows x64, Linux x64/arm64 (macOS arm64 cancelled due to hosted runner capacity; rerun --failed started).",
       "outcome": "pass"
     }
   ]

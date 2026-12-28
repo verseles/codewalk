@@ -275,23 +275,30 @@ def require_media_fgs_xmltree(manifest: str) -> None:
     if len(matched) != 1:
         raise ValueError(f"APK manifest must declare {MEDIA_FGS_SERVICE} exactly once, found {len(matched)}")
     attrs = _direct_attrs(matched[0])
-    if not re.search(r'android:exported\([^)]*\)=\(type 0x12\)(?:0x0|false)|android:exported="false"', attrs):
+    if not re.search(
+        r'android:exported(?:\([^)]*\))?=(?:\(type 0x12\))?(?:0x0|false|"false")\s*(?:$|\n|\()',
+        attrs,
+    ):
         raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:exported=false")
-    if not re.search(r'android:stopWithTask\([^)]*\)=\(type 0x12\)(?:0x0|false)|android:stopWithTask="false"', attrs):
+    if not re.search(
+        r'android:stopWithTask(?:\([^)]*\))?=(?:\(type 0x12\))?(?:0x0|false|"false")\s*(?:$|\n|\()',
+        attrs,
+    ):
         raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:stopWithTask=false")
     fg_match = re.search(
-        r'android:foregroundServiceType\([^)]*\)=\(type 0x[0-9a-f]+\)(0x[0-9a-fA-F]+|\S+)|android:foregroundServiceType="([^"]+)"',
+        r'android:foregroundServiceType(?:\([^)]*\))?=(?:\(type 0x[0-9a-f]+\))?(0x[0-9a-fA-F]+|\d+|"[^"]+")(?:\s|$|\n|\()',
         attrs,
     )
     valid_type = False
     if fg_match:
-        if fg_match.group(1):
+        raw = fg_match.group(1)
+        if raw.startswith('"'):
+            valid_type = raw == '"mediaPlayback"'
+        else:
             try:
-                valid_type = int(fg_match.group(1), 16) == 0x2
+                valid_type = int(raw, 0) == 0x2
             except ValueError:
                 valid_type = False
-        elif fg_match.group(2):
-            valid_type = fg_match.group(2) == "mediaPlayback"
     if not valid_type:
         raise ValueError(f"{MEDIA_FGS_SERVICE} must declare foregroundServiceType=mediaPlayback")
 

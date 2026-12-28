@@ -353,6 +353,26 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
         )
         self.verify()
 
+    def test_media_fgs_xmltree_accepts_aapt2_untyped_booleans_and_flags(self):
+        whole = self.fixture.manifest
+        self.fixture.manifest = (
+            whole.replace('=(type 0x12)0x0', '=false')
+            .replace('=(type 0x11)0x2', '=0x2')
+        )
+        self.verify()
+        for bad, msg in (
+            ('=false\n', '=false_evil\n'),
+            ('=0x2\n', '=0x20\n'),
+        ):
+            with self.subTest(bad=msg):
+                self.fixture.manifest = (
+                    whole.replace('=(type 0x12)0x0', '=false')
+                    .replace('=(type 0x11)0x2', '=0x2')
+                    .replace(bad, msg, 1)
+                )
+                with self.assertRaises(ValueError):
+                    self.verify()
+
     def test_an_apk_with_other_abis_is_refused(self):
         libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/x86_64/libapp.so": V2_AOT}
         with self.assertRaisesRegex(ValueError, "only arm64-v8a"):
