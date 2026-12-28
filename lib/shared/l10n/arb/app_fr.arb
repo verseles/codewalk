@@ -3954,5 +3954,7 @@
   "voiceDictionarySyncDeleteBody": "Cela désactive aussi la synchronisation ici. Les mots de cet appareil restent. Un autre appareil qui utilise encore cette clé remet sa copie en ligne.",
   "voiceDictionarySyncDeleteFailed": "Impossible de supprimer la copie en ligne.",
   "voiceDictionarySyncJoins": "Vos mots s''ajoutent à ceux déjà conservés avec cette clé. La copie en ligne de la clé actuelle reste jusqu''à ce que vous la supprimiez.",
-  "settingsAppearanceLinkFavicons": "Icônes des sites sur les liens"
+  "settingsAppearanceLinkFavicons": "Icônes des sites sur les liens",
+  "noticeInstructionsUpdated": "Instructions mises à jour : {sources}",
+  "noticeResumed": "Reprise après le redémarrage du serveur"
 }

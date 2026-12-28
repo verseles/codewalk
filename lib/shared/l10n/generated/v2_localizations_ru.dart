@@ -6046,4 +6046,12 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'Значки сайтов у ссылок';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'Инструкции обновлены: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'Работа продолжена после перезапуска сервера';
 }

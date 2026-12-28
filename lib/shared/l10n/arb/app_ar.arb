@@ -3953,5 +3953,7 @@
   "voiceDictionarySyncDeleteBody": "يؤدي هذا أيضًا إلى إيقاف المزامنة هنا. تبقى الكلمات على هذا الجهاز. أي جهاز آخر لا يزال يستخدم هذا المفتاح يعيد رفع نسخته.",
   "voiceDictionarySyncDeleteFailed": "تعذر حذف النسخة على الإنترنت.",
   "voiceDictionarySyncJoins": "تنضم كلماتك إلى الكلمات المحفوظة بذلك المفتاح. تبقى النسخة على الإنترنت للمفتاح الحالي حتى تحذفها.",
-  "settingsAppearanceLinkFavicons": "أيقونات المواقع بجانب الروابط"
+  "settingsAppearanceLinkFavicons": "أيقونات المواقع بجانب الروابط",
+  "noticeInstructionsUpdated": "تم تحديث التعليمات: {sources}",
+  "noticeResumed": "استؤنف العمل بعد إعادة تشغيل الخادم"
 }

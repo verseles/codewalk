@@ -6008,4 +6008,12 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'Link favicons';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'Instructions updated: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'Continued after the server restarted';
 }

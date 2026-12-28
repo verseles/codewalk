@@ -6000,4 +6000,12 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'लिंक वेबसाइट आइकन';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'निर्देश अपडेट हुए: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'सर्वर के फिर से शुरू होने के बाद जारी रहा';
 }

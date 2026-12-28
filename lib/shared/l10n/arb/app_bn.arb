@@ -3954,5 +3954,7 @@
   "voiceDictionarySyncDeleteBody": "এতে এখানে সিঙ্কও বন্ধ হয়। এই ডিভাইসের শব্দগুলো থাকে। এই কী ব্যবহার করা অন্য ডিভাইস তার কপি আবার রাখে।",
   "voiceDictionarySyncDeleteFailed": "অনলাইন কপি মোছা যায়নি।",
   "voiceDictionarySyncJoins": "আপনার শব্দগুলো ওই কী-তে থাকা শব্দের সাথে যুক্ত হয়। বর্তমান কী-র অনলাইন কপি আপনি না মোছা পর্যন্ত থাকে।",
-  "settingsAppearanceLinkFavicons": "লিঙ্কে ওয়েবসাইট আইকন"
+  "settingsAppearanceLinkFavicons": "লিঙ্কে ওয়েবসাইট আইকন",
+  "noticeInstructionsUpdated": "নির্দেশনা আপডেট হয়েছে: {sources}",
+  "noticeResumed": "সার্ভার পুনরায় চালু হওয়ার পর কাজ চলতে থাকে"
 }

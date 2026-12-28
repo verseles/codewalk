@@ -5988,4 +5988,12 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'লিঙ্কে ওয়েবসাইট আইকন';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'নির্দেশনা আপডেট হয়েছে: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'সার্ভার পুনরায় চালু হওয়ার পর কাজ চলতে থাকে';
 }

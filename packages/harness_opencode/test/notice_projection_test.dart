@@ -243,17 +243,256 @@ void main() {
     );
   });
 
-  test('sources, descriptions, metadata and location are never copied', () {
-    for (final type in ['session.instructions.updated', 'session.synthetic']) {
-      final encoded = jsonEncode([
-        for (final event in projectNotice(noticeFrame(type)))
-          {
-            'extra': event.meta.source.extra?.value,
-            'text': ((event as ItemUpserted).item as Notice).text,
-          },
-      ]);
-      expect(encoded, isNot(contains('fake-private')));
+  test('only the short description and the source names are copied', () {
+    for (final (type, shown) in [
+      ('session.instructions.updated', 'fake-private-source'),
+      ('session.synthetic', 'fake-private-description'),
+    ]) {
+      final event = projectNotice(noticeFrame(type)).single;
+      final notice = (event as ItemUpserted).item as Notice;
+      expect([?notice.summary!.label, ...notice.summary!.sources], [shown]);
+      expect(
+        jsonEncode([event.meta.source.extra?.value, notice.text]),
+        isNot(contains('fake-private')),
+      );
     }
+  });
+
+  group('a row says what it is in few words (#753)', () {
+    Notice live(String type, Map<String, Object?> data) =>
+        noticeOf(projectNotice(noticeFrame(type, data: data)));
+    Notice history(String type, Map<String, Object?> row) =>
+        projectOpenCodeHistory(
+              [message('row', type, row)],
+              historyRef,
+              sourceVersion: '2.0.22',
+            ).single
+            as Notice;
+    void both(Map<String, Object?> row, NoticeSummary? summary, String text) {
+      for (final notice in [
+        live('session.synthetic', row),
+        history('synthetic', row),
+        openCodeInboxRow(
+              {
+                'type': 'synthetic',
+                'payload': row,
+                'delivery': 'steer',
+                'id': 'msg_in',
+                'sessionID': historyRef.nativeId,
+                'time': {'created': 10},
+              },
+              historyRef,
+              sourceVersion: '2.0.22',
+              generation: 'g',
+            ).items.single
+            as Notice,
+      ]) {
+        expect(notice.summary, summary, reason: '$row');
+        expect(notice.text, text, reason: '$row');
+        expect(notice.kind.known, NoticeKind.continuation);
+      }
+    }
+
+    test('the instructions that changed, live and from both histories', () {
+      const text = 'New rules.';
+      final summary = NoticeSummary(
+        topic: NoticeTopic.instructions,
+        sources: ['core/date', '/w/AGENTS.md'],
+      );
+      final notices = [
+        live('session.instructions.updated', {
+          'delta': {'core/date': 'a', '/w/AGENTS.md': 'removed'},
+          'text': text,
+        }),
+        history('system', {
+          'text': text,
+          'metadata': {
+            'notice': 'instructions',
+            'instructionSources': ['core/date', '/w/AGENTS.md'],
+          },
+        }),
+        history('system', {
+          'text': text,
+          'description': 'Instructions updated: core/date, /w/AGENTS.md',
+        }),
+      ];
+      for (final notice in notices) {
+        expect(notice.summary, summary);
+        expect(notice.text, text);
+      }
+      // No names: the text says it.
+      for (final notice in [
+        live('session.instructions.updated', {
+          'delta': <String, Object?>{},
+          'text': text,
+        }),
+        history('system', {
+          'text': text,
+          'description': 'Instructions updated: ',
+        }),
+        history('system', {'text': text}),
+      ]) {
+        expect(notice.summary, isNull);
+      }
+      expect(
+        history('system', {'text': text, 'description': 'A note'}).summary,
+        NoticeSummary(label: 'A note'),
+      );
+    });
+
+    test('going on after a restart', () {
+      final resumed = NoticeSummary(topic: NoticeTopic.resumed);
+      const text = 'The server restarted while you were working.';
+      both(
+        {
+          'text': text,
+          'metadata': {'notice': 'restart'},
+        },
+        resumed,
+        text,
+      );
+      both(
+        {'text': text, 'description': 'Continuing after restart'},
+        resumed,
+        text,
+      );
+    });
+
+    test('a script, with how it ended and what it gave back', () {
+      String envelope(String state, String body) =>
+          '<background-result kind="codemode" id="job_1" state="$state">\n'
+          '$body\n</background-result>';
+      for (final (state, outcome) in [
+        ('completed', OutcomeKind.succeeded),
+        ('error', OutcomeKind.failed),
+        ('cancelled', OutcomeKind.interrupted),
+      ]) {
+        both(
+          {
+            'text': envelope(state, 'done'),
+            'description': 'Count files',
+            'metadata': {
+              'source': 'codemode',
+              'jobID': 'job_1',
+              'state': state,
+            },
+          },
+          NoticeSummary(
+            topic: NoticeTopic.script,
+            label: 'Count files',
+            outcome: outcome,
+          ),
+          'done',
+        );
+        // Without metadata, the envelope alone tells it.
+        both(
+          {'text': envelope(state, 'undefined')},
+          NoticeSummary(topic: NoticeTopic.script, outcome: outcome),
+          '',
+        );
+      }
+      both(
+        {
+          'text': 'Script failed',
+          'metadata': {'source': 'codemode', 'state': 'error'},
+        },
+        NoticeSummary(topic: NoticeTopic.script, outcome: OutcomeKind.failed),
+        '',
+      );
+    });
+
+    test('another job, by its description', () {
+      const text =
+          '<background-result kind="image" id="job_2" state="error" '
+          'description="a state=&quot;completed&quot; cat">\n'
+          'No credits\n</background-result>';
+      final failed = NoticeSummary(
+        topic: NoticeTopic.job,
+        label: 'Draw a cat',
+        outcome: OutcomeKind.failed,
+      );
+      both(
+        {
+          'text': text,
+          'description': 'Draw a cat',
+          'metadata': {
+            'source': 'generate_image',
+            'jobID': 'job_2',
+            'state': 'error',
+          },
+        },
+        failed,
+        'No credits',
+      );
+      both({'text': text, 'description': 'Draw a cat'}, failed, 'No credits');
+      // The job without its envelope.
+      both(
+        {
+          'text': 'No credits',
+          'description': 'Draw a cat',
+          'metadata': {'jobID': 'job_2', 'state': 'error'},
+        },
+        failed,
+        'No credits',
+      );
+      both({'text': text}, null, 'No credits');
+    });
+
+    test('an automation, its cut name whole again', () {
+      final name = 'Every morning check the ${'very ' * 8}long list';
+      Map<String, Object?> wake(String description) => {
+        'text': 'Do it.',
+        'description': description,
+        'metadata': {
+          'source': 'automation',
+          'automation': {'name': name},
+        },
+      };
+      final cut = name.substring(0, 47);
+      both(
+        wake('Automation "$cut…"'),
+        NoticeSummary(label: 'Automation "$name"'),
+        'Do it.',
+      );
+      both(
+        wake('Automation "$cut…" · mail/new: hi'),
+        NoticeSummary(label: 'Automation "$name" · mail/new: hi'),
+        'Do it.',
+      );
+      // Another name, or one that is not cut, stays as the server wrote it.
+      for (final description in [
+        'Automation "Other${cut.substring(5)}…"',
+        'Automation "Short"',
+        'Woke up',
+      ]) {
+        both(wake(description), NoticeSummary(label: description), 'Do it.');
+      }
+    });
+
+    test('any other row, by its description on one clean, bounded line', () {
+      both({'text': 'Model words'}, null, 'Model words');
+      both({'text': 'Model words', 'description': ' \n '}, null, 'Model words');
+      both(
+        {
+          'text': '<system-reminder>\nModel words\n</system-reminder>',
+          'description': ' Plan\nmode\u202e ',
+        },
+        NoticeSummary(label: 'Plan mode'),
+        'Model words',
+      );
+      final secret = live('session.synthetic', {
+        'text': 't',
+        'description': '${'x' * 240} token=abc123456789012345',
+      }).summary!.label!;
+      expect(secret, isNot(contains('abc1')));
+      expect(
+        live('session.synthetic', {
+          'text': 't',
+          'description': '😀' * 400,
+        }).summary!.label,
+        '${'😀' * 255}…',
+      );
+    });
   });
 
   test('other sessions and unrelated types project nothing', () {
@@ -442,7 +681,9 @@ void main() {
       const legacyText =
           '<shell id="sh_01KPN1" state="completed" command="nohup websockify --web /usr/share/novnc 6080 localhost:5900 >/tmp/novnc.log 2>&1 &\necho &quot;ok&quot;">\n(no output)\n</shell>';
       final unmarked = noticeOf(
-        projectNotice(noticeFrame('session.synthetic', data: {'text': legacyText})),
+        projectNotice(
+          noticeFrame('session.synthetic', data: {'text': legacyText}),
+        ),
       );
       expect(unmarked.shellReport, isNotNull);
       expect(unmarked.shellReport!.shellId, 'sh_01KPN1');
@@ -466,7 +707,9 @@ void main() {
         },
       };
       for (final notice in [
-        noticeOf(projectNotice(noticeFrame('session.synthetic', data: v23Payload))),
+        noticeOf(
+          projectNotice(noticeFrame('session.synthetic', data: v23Payload)),
+        ),
         projectOpenCodeHistory(
               [message('sh_hist', 'synthetic', v23Payload)],
               historyRef,
@@ -479,7 +722,10 @@ void main() {
         expect(notice.shellReport!.outcome, OutcomeKind.failed);
         expect(notice.shellReport!.exitCode, 2);
         expect(notice.shellReport!.truncated, isTrue);
-        expect(notice.shellReport!.command, isNot(contains('supersecret123456')));
+        expect(
+          notice.shellReport!.command,
+          isNot(contains('supersecret123456')),
+        );
         expect(notice.text, isNot(contains('topsecret999')));
         expect(notice.text, isNot(contains('/tmp/opencode-secret')));
         expect(notice.text, contains('[redacted]'));
@@ -593,40 +839,43 @@ void main() {
     },
   );
 
-  test('session.skill.activated matches history skill row and redacts name', () {
-    final live = noticeOf(
-      projectNotice(
-        noticeFrame(
-          'session.skill.activated',
-          id: 'evt_sk1',
-          version: 1,
-          data: {'name': 'flutter-review'},
+  test(
+    'session.skill.activated matches history skill row and redacts name',
+    () {
+      final live = noticeOf(
+        projectNotice(
+          noticeFrame(
+            'session.skill.activated',
+            id: 'evt_sk1',
+            version: 1,
+            data: {'name': 'flutter-review'},
+          ),
         ),
-      ),
-    );
-    final history =
-        projectOpenCodeHistory(
-              [
-                message('sk1', 'skill', {'name': 'flutter-review'}),
-              ],
-              historyRef,
-              sourceVersion: '2.3.0',
-            ).single
-            as Notice;
-    expect(live.id, history.id);
-    expect(live.kind.known, NoticeKind.skillActivated);
-    expect(history.kind.known, NoticeKind.skillActivated);
-    expect(live.text, 'flutter-review');
-    expect(history.text, 'flutter-review');
-    expect(
-      () => projectNotice(
-        noticeFrame(
-          'session.skill.activated',
-          version: 1,
-          data: {'name': 42},
+      );
+      final history =
+          projectOpenCodeHistory(
+                [
+                  message('sk1', 'skill', {'name': 'flutter-review'}),
+                ],
+                historyRef,
+                sourceVersion: '2.3.0',
+              ).single
+              as Notice;
+      expect(live.id, history.id);
+      expect(live.kind.known, NoticeKind.skillActivated);
+      expect(history.kind.known, NoticeKind.skillActivated);
+      expect(live.text, 'flutter-review');
+      expect(history.text, 'flutter-review');
+      expect(
+        () => projectNotice(
+          noticeFrame(
+            'session.skill.activated',
+            version: 1,
+            data: {'name': 42},
+          ),
         ),
-      ),
-      failsWith(OpenCodeNoticeProjectionFailure.malformed),
-    );
-  });
+        failsWith(OpenCodeNoticeProjectionFailure.malformed),
+      );
+    },
+  );
 }

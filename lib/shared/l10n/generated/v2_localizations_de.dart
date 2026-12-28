@@ -6118,4 +6118,12 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'Website-Symbole bei Links';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'Anweisungen aktualisiert: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'Nach dem Neustart des Servers fortgesetzt';
 }

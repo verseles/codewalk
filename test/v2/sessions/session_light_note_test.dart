@@ -31,10 +31,12 @@ Notice _notice(
   NoticeKind kind,
   String text, {
   ItemStatus status = ItemStatus.completed,
+  NoticeSummary? summary,
 }) => Notice(
   meta: _meta(id, status: status),
   kind: OpenValue.known(kind),
   text: text,
+  summary: summary,
 );
 
 Future<void> _pump(
@@ -363,6 +365,87 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('a note says what it is, and opens to its whole text (#753)', (
+    tester,
+  ) async {
+    final notes = {
+      'Instructions updated: AGENTS.md, core/date': NoticeSummary(
+        topic: NoticeTopic.instructions,
+        sources: ['AGENTS.md', 'core/date'],
+      ),
+      'Continued after the server restarted': NoticeSummary(
+        topic: NoticeTopic.resumed,
+      ),
+      'Script · Count files · Finished': NoticeSummary(
+        topic: NoticeTopic.script,
+        label: 'Count files',
+        outcome: OutcomeKind.succeeded,
+      ),
+      'Draw a cat · Failed': NoticeSummary(
+        topic: NoticeTopic.job,
+        label: 'Draw a cat',
+        outcome: OutcomeKind.failed,
+      ),
+      'Plan mode': NoticeSummary(label: 'Plan mode'),
+    };
+    await _pump(tester, [
+      for (final (i, summary) in notes.values.indexed)
+        _notice(
+          '$i',
+          NoticeKind.continuation,
+          'Model words $i',
+          summary: summary,
+        ),
+    ]);
+    expect(find.textContaining('Model words'), findsNothing);
+    for (final (i, line) in notes.keys.indexed) {
+      final note = find.byKey(ValueKey('timeline-note-test/$i'));
+      expect(
+        find.descendant(of: note, matching: find.text(line)),
+        findsOneWidget,
+      );
+      await tester.tap(note);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: note, matching: find.text(line)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<CanonicalMessageBody>(
+              find.descendant(
+                of: note,
+                matching: find.byType(CanonicalMessageBody),
+              ),
+            )
+            .source,
+        'Model words $i',
+      );
+    }
+  });
+
+  testWidgets('a note with only a short line opens to nothing more (#753)', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _notice(
+        'o',
+        NoticeKind.continuation,
+        '',
+        summary: NoticeSummary(
+          topic: NoticeTopic.script,
+          outcome: OutcomeKind.interrupted,
+        ),
+      ),
+    ]);
+    final note = find.byKey(const ValueKey('timeline-note-test/o'));
+    expect(find.text('Script · Cancelled'), findsOneWidget);
+    await tester.tap(note);
+    await tester.pumpAndSettle();
+    expect(find.text('Script · Cancelled'), findsOneWidget);
+    expect(find.byType(CanonicalMessageBody), findsNothing);
   });
 
   testWidgets('a note with no text takes no room', (tester) async {

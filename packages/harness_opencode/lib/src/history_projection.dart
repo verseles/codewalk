@@ -10,6 +10,7 @@ import 'display_label.dart';
 import 'error_projection.dart';
 import 'goal_projection.dart';
 import 'item_ids.dart';
+import 'notice_summary.dart';
 import 'notice_text.dart';
 import 'script_calls.dart';
 import 'shell_projection.dart';
@@ -637,6 +638,7 @@ List<TimelineItem> projectOpenCodeHistory(
             meta: meta('notice', 0, status: completed),
             kind: const OpenValue.known(NoticeKind.system),
             text: openCodeNoticeText(text(message['text'])),
+            summary: openCodeSystemSummary(message),
           ),
         );
       // A switch of agent or model mid-session (#426), as the official

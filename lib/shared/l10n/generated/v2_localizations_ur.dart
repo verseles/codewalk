@@ -5994,4 +5994,12 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'لنکس کے ساتھ ویب سائٹ آئیکن';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'ہدایات اپ ڈیٹ ہوئیں: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'سرور کے دوبارہ شروع ہونے کے بعد کام جاری رہا';
 }

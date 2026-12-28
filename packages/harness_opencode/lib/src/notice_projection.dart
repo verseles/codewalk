@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'goal_projection.dart';
 import 'item_ids.dart';
+import 'notice_summary.dart';
 import 'notice_text.dart';
 import 'version_policy.dart';
 
@@ -32,11 +33,7 @@ const _maxEpochMillis = 8640000000000000;
 const _instructions = 'session.instructions.updated';
 const _synthetic = 'session.synthetic';
 const _skillActivated = 'session.skill.activated';
-const _durableVersions = {
-  _instructions: 2,
-  _synthetic: 1,
-  _skillActivated: 1,
-};
+const _durableVersions = {_instructions: 2, _synthetic: 1, _skillActivated: 1};
 
 /// Projects the durable 2.0.22 instruction-update and synthetic events into
 /// [Notice] items without owning a stream or clock.
@@ -48,8 +45,10 @@ const _durableVersions = {
 /// whose ID equals the history `system`/`synthetic` row: the server derives
 /// that message ID from the event ID.
 ///
-/// A recognized subagent report retains its display fields. Other metadata,
-/// instruction sources and the frame location stay out of the timeline.
+/// A recognized subagent report retains its display fields, and a
+/// [NoticeSummary] the row's short description and the names of the changed
+/// instructions (#753). Other metadata and the frame location stay out of the
+/// timeline.
 List<SessionEvent> projectOpenCodeNoticeEvent(
   Object? value,
   SessionState current, {
@@ -97,6 +96,7 @@ List<SessionEvent> projectOpenCodeNoticeEvent(
 
   final String? text;
   final NoticeKind kind;
+  NoticeSummary? summary;
   if (type == _instructions) {
     final delta = _object(data['delta']);
     if (delta.length > _listLimit) {
@@ -110,6 +110,7 @@ List<SessionEvent> projectOpenCodeNoticeEvent(
         ? _text(data['text'], cap: _textLimit)
         : null;
     kind = NoticeKind.system;
+    summary = openCodeInstructionsSummary(delta.keys);
   } else if (type == _skillActivated) {
     if (data.containsKey('id')) {
       _text(data['id'], cap: _idLimit, nonempty: true);
@@ -179,6 +180,7 @@ List<SessionEvent> projectOpenCodeNoticeEvent(
               meta: meta,
               kind: OpenValue.known(kind),
               text: type == _skillActivated ? text : openCodeNoticeText(text),
+              summary: summary,
             ),
     ),
   ]);

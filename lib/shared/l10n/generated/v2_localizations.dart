@@ -10326,6 +10326,18 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Link favicons'**
   String get settingsAppearanceLinkFavicons;
+
+  /// Light timeline note when the instructions the agent follows changed; sources are file or setting names
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions updated: {sources}'**
+  String noticeInstructionsUpdated(String sources);
+
+  /// Light timeline note when the agent went on with its work after its server restarted
+  ///
+  /// In en, this message translates to:
+  /// **'Continued after the server restarted'**
+  String get noticeResumed;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

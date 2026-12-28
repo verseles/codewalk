@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/message_image.dart';
 import '../../shared/rendering/canonical_message_body.dart';
@@ -185,11 +186,13 @@ class SessionTimelineTile extends StatelessWidget {
       _ => null,
     };
     if (light != null) {
+      final title = item is Notice ? _summaryLine(l10n, item.summary) : null;
       // A note with nothing to say, such as an instructions update that
       // rendered empty, takes no room.
-      if (light.trim().isEmpty) return const SizedBox.shrink();
+      if (title == null && light.trim().isEmpty) return const SizedBox.shrink();
       final note = SessionLightNote(
         key: ValueKey('timeline-note-${item.id.value}'),
+        title: title,
         text: light,
         // An unknown part has nothing more to show.
         rich: item is Notice,
@@ -750,12 +753,35 @@ class SessionTimelineTile extends StatelessWidget {
   }
 }
 
+/// A notice in one line (#753), in the user's language where CodeWalk knows
+/// what it is; null when only its text says it.
+String? _summaryLine(V2Localizations l10n, NoticeSummary? summary) {
+  if (summary == null) return null;
+  final name = switch (summary.topic) {
+    NoticeTopic.instructions => l10n.noticeInstructionsUpdated(
+      summary.sources.join(', '),
+    ),
+    NoticeTopic.resumed => l10n.noticeResumed,
+    NoticeTopic.script => [l10n.toolKindScript, ?summary.label].join(' · '),
+    NoticeTopic.job || null => summary.label,
+  };
+  if (name == null) return null;
+  final outcome = switch (summary.outcome) {
+    OutcomeKind.succeeded => l10n.attentionFinished,
+    OutcomeKind.failed => l10n.statusFailed,
+    OutcomeKind.interrupted => l10n.liveSubagentsCancelled,
+    null => null,
+  };
+  return outcome == null ? name : '$name · $outcome';
+}
+
 /// One light line in the timeline (#491): a small info mark and the text in
 /// one muted line, the whole of it on a tap.
 class SessionLightNote extends StatefulWidget {
   const SessionLightNote({
     super.key,
     required this.text,
+    this.title,
     this.icon = Symbols.info,
     this.rich = true,
     this.onTapLink,
@@ -764,6 +790,9 @@ class SessionLightNote extends StatefulWidget {
   });
 
   final String text;
+
+  /// What the closed note shows instead of [text], and the open one above it.
+  final String? title;
   final IconData icon;
 
   /// Whether the open note renders its text as Markdown, selectable, with
@@ -789,8 +818,11 @@ class _SessionLightNoteState extends State<SessionLightNote> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final text = widget.text.trim();
-    final richOpen = _open && widget.rich;
+    final body = widget.text.trim();
+    final title = widget.title == body ? null : widget.title;
+    final text = title ?? body;
+    // A title with nothing under it only opens to be read whole.
+    final richOpen = _open && widget.rich && body.isNotEmpty;
     final icon = Icon(widget.icon, size: 16, color: muted);
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -814,16 +846,37 @@ class _SessionLightNoteState extends State<SessionLightNote> {
           Flexible(
             child: richOpen
                 ? SelectionArea(
-                    child: CanonicalMessageBody(
-                      source: text,
-                      complete: true,
-                      allowBasicHtml: false,
-                      bodyStyle: theme.textTheme.labelMedium?.copyWith(
-                        color: muted,
-                      ),
-                      onTapLink: widget.onTapLink,
-                      onTapFilePath: widget.onTapFilePath,
-                      onCopyCode: widget.onCopyCode,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (title != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Builder(
+                              builder: (context) => Text(
+                                title,
+                                style: conversationTextStyle(
+                                  context,
+                                  theme.textTheme.labelMedium!.copyWith(
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        CanonicalMessageBody(
+                          source: body,
+                          complete: true,
+                          allowBasicHtml: false,
+                          bodyStyle: theme.textTheme.labelMedium?.copyWith(
+                            color: muted,
+                          ),
+                          onTapLink: widget.onTapLink,
+                          onTapFilePath: widget.onTapFilePath,
+                          onCopyCode: widget.onCopyCode,
+                        ),
+                      ],
                     ),
                   )
                 // Below the conversation's text scale.

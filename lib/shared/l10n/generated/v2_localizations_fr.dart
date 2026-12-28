@@ -6099,4 +6099,12 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'Icônes des sites sur les liens';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'Instructions mises à jour : $sources';
+  }
+
+  @override
+  String get noticeResumed => 'Reprise après le redémarrage du serveur';
 }

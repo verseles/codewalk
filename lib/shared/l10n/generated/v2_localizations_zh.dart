@@ -5646,4 +5646,12 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => '链接网站图标';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return '指令已更新：$sources';
+  }
+
+  @override
+  String get noticeResumed => '服务器重启后已继续';
 }

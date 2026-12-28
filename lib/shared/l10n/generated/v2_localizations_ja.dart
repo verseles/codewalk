@@ -5738,4 +5738,12 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'リンクのサイトアイコン';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return '指示を更新しました: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'サーバーの再起動後に再開しました';
 }

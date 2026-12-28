@@ -6074,4 +6074,13 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'Iconos de sitios en enlaces';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'Instrucciones actualizadas: $sources';
+  }
+
+  @override
+  String get noticeResumed =>
+      'Continuó después de que el servidor se reiniciara';
 }

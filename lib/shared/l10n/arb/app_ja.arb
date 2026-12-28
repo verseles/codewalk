@@ -3954,5 +3954,7 @@
   "voiceDictionarySyncDeleteBody": "このデバイスの同期もオフになります。このデバイスの単語は残ります。このキーを使い続けている別のデバイスは、自分のコピーを再び保存します。",
   "voiceDictionarySyncDeleteFailed": "オンラインのコピーを削除できませんでした。",
   "voiceDictionarySyncJoins": "あなたの単語は、そのキーにすでにある単語に加わります。現在のキーのオンラインのコピーは、削除するまで残ります。",
-  "settingsAppearanceLinkFavicons": "リンクのサイトアイコン"
+  "settingsAppearanceLinkFavicons": "リンクのサイトアイコン",
+  "noticeInstructionsUpdated": "指示を更新しました: {sources}",
+  "noticeResumed": "サーバーの再起動後に再開しました"
 }

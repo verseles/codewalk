@@ -5740,4 +5740,12 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => '링크 사이트 아이콘';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return '지침 업데이트됨: $sources';
+  }
+
+  @override
+  String get noticeResumed => '서버가 다시 시작된 후 계속했습니다';
 }

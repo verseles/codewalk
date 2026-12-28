@@ -94,7 +94,9 @@ TimelineItemSignature _itemSignature(TimelineItem item) => (
         _mediaIds(media),
       ),
     Notice(:final shellReport?) => shellReport,
-    Notice(:final media) when media.isNotEmpty => _mediaIds(media),
+    Notice(:final summary, :final media)
+        when summary != null || media.isNotEmpty =>
+      (summary, _mediaIds(media)),
     TurnOutcome(:final error) => (error?.kind.value, error?.rawMessage),
     _ => null,
   },

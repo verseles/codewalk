@@ -3954,5 +3954,7 @@
   "voiceDictionarySyncDeleteBody": "Questo disattiva anche la sincronizzazione qui. Le parole su questo dispositivo restano. Un altro dispositivo che usa ancora questa chiave ricarica la sua copia.",
   "voiceDictionarySyncDeleteFailed": "Impossibile eliminare la copia online.",
   "voiceDictionarySyncJoins": "Le tue parole si uniscono a quelle già conservate con quella chiave. La copia online della chiave attuale resta finché non la elimini.",
-  "settingsAppearanceLinkFavicons": "Icone dei siti nei link"
+  "settingsAppearanceLinkFavicons": "Icone dei siti nei link",
+  "noticeInstructionsUpdated": "Istruzioni aggiornate: {sources}",
+  "noticeResumed": "Ripreso dopo il riavvio del server"
 }

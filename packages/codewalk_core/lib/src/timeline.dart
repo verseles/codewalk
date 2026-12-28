@@ -488,6 +488,7 @@ sealed class TimelineItem {
       report: item.report,
       shellReport: item.shellReport,
       compaction: item.compaction,
+      summary: item.summary,
       media: item.media,
     ),
     final TurnOutcome item => TurnOutcome(
@@ -938,6 +939,65 @@ final class CompactionInfo {
   final TokenBreakdown? usage;
 }
 
+/// What a notice is about, when the harness says so and not only in the words
+/// it wrote for the model.
+enum NoticeTopic {
+  /// The instructions the agent follows changed; [NoticeSummary.sources]
+  /// says which.
+  instructions,
+
+  /// The harness went on with work a restart had stopped.
+  resumed,
+
+  /// A script left running in the background ended.
+  script,
+
+  /// Any other background job ended.
+  job,
+}
+
+/// A notice in few words, for people (#753). [Notice.text] stays whole.
+final class NoticeSummary {
+  NoticeSummary({
+    this.topic,
+    this.label,
+    this.outcome,
+    List<String> sources = const [],
+  }) : sources = List.unmodifiable(sources);
+
+  /// Null when the harness gave only a [label].
+  final NoticeTopic? topic;
+
+  /// The harness's own short name for it: bounded, on one line and without
+  /// credentials.
+  final String? label;
+
+  /// How the background work ended; null when it is not such work.
+  final OutcomeKind? outcome;
+
+  /// What changed, for [NoticeTopic.instructions], as bounded as [label].
+  final List<String> sources;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! NoticeSummary ||
+        other.topic != topic ||
+        other.label != label ||
+        other.outcome != outcome ||
+        other.sources.length != sources.length) {
+      return false;
+    }
+    for (var i = 0; i < sources.length; i++) {
+      if (other.sources[i] != sources[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(topic, label, outcome, Object.hashAll(sources));
+}
+
 /// A related child's notice belongs to this item's owner, not that child.
 /// It does not establish the child's own execution outcome.
 final class Notice extends TimelineItem {
@@ -950,6 +1010,7 @@ final class Notice extends TimelineItem {
     this.shellReport,
     this.selection,
     this.compaction,
+    this.summary,
     this.media = const [],
   });
 
@@ -968,6 +1029,10 @@ final class Notice extends TimelineItem {
   /// Optional trigger and token usage for a [NoticeKind.compaction] notice
   /// (#520). Null when omitted or unsupported by the harness.
   final CompactionInfo? compaction;
+
+  /// What a [NoticeKind.system] or [NoticeKind.continuation] notice says, in
+  /// few words (#753). Null when the harness reports only [text].
+  final NoticeSummary? summary;
 
   /// The files that work told of here left on the server (#695).
   final List<AttachmentRef> media;

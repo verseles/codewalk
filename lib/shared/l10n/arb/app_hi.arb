@@ -3954,5 +3954,7 @@
   "voiceDictionarySyncDeleteBody": "इससे यहाँ सिंक भी बंद हो जाता है। इस डिवाइस के शब्द बने रहते हैं। यही कुंजी इस्तेमाल कर रहा दूसरा डिवाइस अपनी कॉपी फिर से डाल देता है।",
   "voiceDictionarySyncDeleteFailed": "ऑनलाइन कॉपी हटाई नहीं जा सकी।",
   "voiceDictionarySyncJoins": "आपके शब्द उस कुंजी में पहले से मौजूद शब्दों से जुड़ जाते हैं। मौजूदा कुंजी की ऑनलाइन कॉपी तब तक रहती है जब तक आप उसे हटा न दें।",
-  "settingsAppearanceLinkFavicons": "लिंक वेबसाइट आइकन"
+  "settingsAppearanceLinkFavicons": "लिंक वेबसाइट आइकन",
+  "noticeInstructionsUpdated": "निर्देश अपडेट हुए: {sources}",
+  "noticeResumed": "सर्वर के फिर से शुरू होने के बाद जारी रहा"
 }

@@ -7218,5 +7218,18 @@
   "settingsAppearanceLinkFavicons": "Link favicons",
   "@settingsAppearanceLinkFavicons": {
     "description": "Display menu toggle label for showing website favicons beside external links"
+  },
+  "noticeInstructionsUpdated": "Instructions updated: {sources}",
+  "@noticeInstructionsUpdated": {
+    "description": "Light timeline note when the instructions the agent follows changed; sources are file or setting names",
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeResumed": "Continued after the server restarted",
+  "@noticeResumed": {
+    "description": "Light timeline note when the agent went on with its work after its server restarted"
   }
 }

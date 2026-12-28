@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'display_label.dart';
 import 'generated_media.dart';
+import 'notice_summary.dart';
 import 'shell_observation.dart';
 import 'shell_projection.dart';
 import 'subagent_child.dart';
@@ -41,7 +42,9 @@ final _envelopes = [
 /// `<subagent ...>` and `<background-result kind="subagent" ...>`), background
 /// shell results (`source == 'shell'`, both `<shell ...>` and
 /// `<background-result kind="shell" ...>`, including user-shell echoes), and
-/// the `<background-result ...>` envelope of any other marked background job.
+/// the `<background-result ...>` envelope of any other background job. What is
+/// neither a subagent nor a shell gets a [NoticeSummary] when the row says in
+/// few words what it is (#753), as the official client shows it.
 Notice openCodeSyntheticNotice(
   ItemMeta meta,
   SessionRef parent,
@@ -53,6 +56,14 @@ Notice openCodeSyntheticNotice(
   final metaMap = metadata is Map<String, Object?> ? metadata : null;
   final source = metaMap?['source'];
 
+  if (openCodeIsResumeNotice(payload)) {
+    return Notice(
+      meta: meta,
+      kind: const OpenValue.known(NoticeKind.continuation),
+      text: openCodeNoticeText(text),
+      summary: NoticeSummary(topic: NoticeTopic.resumed),
+    );
+  }
   if (source == 'subagent') {
     return _subagentNotice(
       meta,
@@ -64,13 +75,7 @@ Notice openCodeSyntheticNotice(
     );
   }
   if (source == 'shell') {
-    return _shellNotice(
-      meta,
-      text,
-      payload,
-      metaMap!,
-      readLabel: readLabel,
-    );
+    return _shellNotice(meta, text, payload, metaMap!, readLabel: readLabel);
   }
   if (source == null) {
     final fallbackShell = _tryUnmarkedShellNotice(
@@ -86,25 +91,29 @@ Notice openCodeSyntheticNotice(
       : openCodeGeneratedMedia(meta.id.value, text, metaMap);
   // Any other background job, named after its tool (scripts, images, videos):
   // the envelope says what it is, so a tool renamed or added later is read too.
-  if (source is String) {
-    final unwrapped = _unwrapBackgroundResult(text);
-    if (unwrapped != null) {
-      final clean = openCodeRedactedText(
-        unwrapped,
-        openCodeShellOutputLimit,
-      ).text;
-      return Notice(
-        meta: meta,
-        kind: const OpenValue.known(NoticeKind.continuation),
-        text: clean,
-        media: media,
-      );
-    }
-  }
+  final envelope = _backgroundResult(text);
+  final job =
+      envelope != null &&
+          (source is String || (envelope.id != null && envelope.state != null))
+      ? envelope
+      : null;
+  final script =
+      source == 'codemode' || (source == null && job?.kind == 'codemode');
+  final summary = openCodeSyntheticSummary(
+    payload,
+    script: script,
+    job: job != null,
+    state: job?.state,
+  );
+  var body = job == null
+      ? openCodeNoticeText(text)
+      : openCodeRedactedText(job.body, openCodeShellOutputLimit).text;
+  if (script && _emptyScript.contains(body.trim())) body = '';
   return Notice(
     meta: meta,
     kind: const OpenValue.known(NoticeKind.continuation),
-    text: openCodeNoticeText(text),
+    text: body,
+    summary: summary,
     media: media,
   );
 }
@@ -123,7 +132,8 @@ Notice _subagentNotice(
   // The producer interpolates the description verbatim, including quotes
   // and newlines. Match that boundary without trimming Markdown indentation.
   final description = payload['description'];
-  final body = _unwrapTagged(
+  final body =
+      _unwrapTagged(
         text,
         _subagentHeader,
         '\n</subagent>',
@@ -189,8 +199,8 @@ Notice _shellNotice(
   final command = rawCommand == null
       ? null
       : redactCredentialText(rawCommand).trim();
-  final shellId = _safeShellId(metadata['shellID']) ??
-      _safeShellId(extracted?.id);
+  final shellId =
+      _safeShellId(metadata['shellID']) ?? _safeShellId(extracted?.id);
 
   int? exitCode;
   String? exitToken;
@@ -204,7 +214,8 @@ Notice _shellNotice(
       // Ignore malformed optional metadata rather than breaking the notice.
     }
   }
-  final timedOut = metadata['timeout'] == true || (extracted?.timedOut ?? false);
+  final timedOut =
+      metadata['timeout'] == true || (extracted?.timedOut ?? false);
   final killed = metadata['killed'] == true || (extracted?.killed ?? false);
   final truncated =
       metadata['truncated'] == true || (extracted?.truncated ?? false);
@@ -481,13 +492,36 @@ final _attrKilled = RegExp(r'\bkilled="true"');
 final _attrTruncated = RegExp(r'\btruncated="true"');
 final _attrSignal = RegExp(r'\bsignal="[^"\r\n]+"');
 
-String? _unwrapBackgroundResult(String text) {
+/// What a script that gave nothing back leaves as its result.
+const _emptyScript = {
+  'undefined',
+  'Script finished',
+  'Script failed',
+  'Script cancelled',
+};
+
+({String kind, String? id, String? state, String body})? _backgroundResult(
+  String text,
+) {
   const closing = '\n</background-result>';
   final match = _genericBackgroundResultHeader.matchAsPrefix(text);
   if (match == null || !text.endsWith(closing)) return null;
   if (match.end > text.length - closing.length) return null;
-  return text.substring(match.end, text.length - closing.length);
+  final attributes = match.group(2)!;
+  return (
+    kind: match.group(1)!,
+    id: _attrId.matchAsPrefix(attributes)?.group(1),
+    state: _attrState.firstMatch(attributes)?.group(1),
+    body: text.substring(match.end, text.length - closing.length),
+  );
 }
+
+// The producer writes the ID first and the state next, before any words of
+// its own, such as a description, that may quote either.
+final _attrId = RegExp(r' id="([^"\r\n]+)"');
+final _attrState = RegExp(
+  r'^(?: id="[^"\r\n]+")? state="(completed|error|cancelled)"',
+);
 
 final _subagentHeader = RegExp(
   r'^<subagent sessionID="[^"\r\n]+" state="[^"\r\n]+" description="',
@@ -497,14 +531,12 @@ final _backgroundSubagentHeader = RegExp(
   r'^<background-result kind="subagent" sessionID="[^"\r\n]+" state="[^"\r\n]+" description="',
 );
 
-final _shellHeader = RegExp(
-  r'^<shell id="([^"\r\n]+)" state="([^"\r\n]+)"',
-);
+final _shellHeader = RegExp(r'^<shell id="([^"\r\n]+)" state="([^"\r\n]+)"');
 
 final _backgroundShellHeader = RegExp(
   r'^<background-result kind="shell" id="([^"\r\n]+)" state="([^"\r\n]+)"',
 );
 
 final _genericBackgroundResultHeader = RegExp(
-  r'^<background-result kind="[^"\r\n]+"[^\r\n]*>\n',
+  r'^<background-result kind="([^"\r\n]+)"([^\r\n]*)>\n',
 );

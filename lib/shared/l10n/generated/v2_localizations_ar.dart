@@ -5950,4 +5950,12 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get settingsAppearanceLinkFavicons => 'أيقونات المواقع بجانب الروابط';
+
+  @override
+  String noticeInstructionsUpdated(String sources) {
+    return 'تم تحديث التعليمات: $sources';
+  }
+
+  @override
+  String get noticeResumed => 'استؤنف العمل بعد إعادة تشغيل الخادم';
 }
