@@ -4,7 +4,6 @@ import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
-import 'package:codewalk/shared/rendering/reply_code.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -600,7 +599,7 @@ void main() {
           items: [
             AssistantText(
               meta: liveMeta(opened.ref, 'answer'),
-              text: 'Choose $replyCodeMark`yes`',
+              text: 'Choose [`yes`]',
               complete: true,
             ),
           ],
@@ -623,7 +622,7 @@ void main() {
     final opened = await _open(tester, outbox, dictation: _noVoice);
     AssistantText answer() => AssistantText(
       meta: liveMeta(opened.ref, 'answer'),
-      text: 'Choose $replyCodeMark`yes`',
+      text: 'Choose [`yes`]',
       complete: true,
     );
     opened.handle.emit(

@@ -84,9 +84,10 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
   }
 }
 
-/// An offered reply as a compact tonal button that flows with the text
-/// (#637). A long one wraps inside itself.
-class _ReplyButton extends StatelessWidget {
+/// An offered reply as a compact 3D button that flows with the text (#637,
+/// #755): a solid edge under it, into which it sinks while pressed. A long
+/// one wraps inside itself.
+class _ReplyButton extends StatefulWidget {
   const _ReplyButton({required this.text, this.style, required this.onTap});
 
   final String text;
@@ -94,34 +95,76 @@ class _ReplyButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_ReplyButton> createState() => _ReplyButtonState();
+}
+
+class _ReplyButtonState extends State<_ReplyButton> {
+  static const _edge = 3.0;
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = widget.text;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      // With the edge, as much above as below.
+      padding: const EdgeInsets.fromLTRB(2, 2, 2, 1),
       child: Semantics(
         container: true,
         button: true,
         label: '${context.v2L10n.replySendLabel}: $text',
         excludeSemantics: true,
-        onTap: onTap,
-        child: Material(
-          color: scheme.secondaryContainer,
-          borderRadius: AppShapes.borderSmall,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: ValueKey('reply-button-$text'),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: Text(
-                text,
-                style: (style ?? const TextStyle()).copyWith(
-                  color: scheme.onSecondaryContainer,
-                  fontWeight: FontWeight.w600,
+        onTap: widget.onTap,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              top: _edge,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  // Darker than the button in a light theme, lighter in a
+                  // dark one.
+                  color: Color.lerp(
+                    scheme.secondaryContainer,
+                    scheme.onSecondaryContainer,
+                    0.3,
+                  ),
+                  borderRadius: AppShapes.borderSmall,
                 ),
               ),
             ),
-          ),
+            AnimatedPadding(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 60),
+              padding: _pressed
+                  ? const EdgeInsets.only(top: _edge)
+                  : const EdgeInsets.only(bottom: _edge),
+              child: Material(
+                color: scheme.secondaryContainer,
+                borderRadius: AppShapes.borderSmall,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey('reply-button-$text'),
+                  onTap: widget.onTap,
+                  onHighlightChanged: (pressed) =>
+                      setState(() => _pressed = pressed),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      text,
+                      style: (widget.style ?? const TextStyle()).copyWith(
+                        color: scheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

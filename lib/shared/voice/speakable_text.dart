@@ -8,13 +8,16 @@ import '../rendering/reply_code.dart';
 /// timeline finds it) are left out; link text, inline code and list items
 /// stay, one sentence or block per line, with no run of spaces.
 String speakableText(String markdown) {
-  // The mark of an offered reply is never read (#635).
-  markdown = markdown.replaceAll(replyCodeMark, '');
   final document = md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
     encodeHtml: false,
     blockSyntaxes: const [BlockMathSyntax()],
-    inlineSyntaxes: [SingleLineBlockMathSyntax(), InlineMathSyntax()],
+    inlineSyntaxes: [
+      SingleLineBlockMathSyntax(),
+      InlineMathSyntax(),
+      // The brackets of an offered reply are never read (#754).
+      ReplyCodeSyntax(),
+    ],
   );
   final nodes = document.parseLines(
     markdown.replaceAll('\r\n', '\n').split('\n'),

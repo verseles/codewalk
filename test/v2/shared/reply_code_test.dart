@@ -55,13 +55,13 @@ Future<void> _pump(
 );
 
 void main() {
-  test('the mark makes a reply of the code after it (#635)', () {
-    final nodes = _parse('Answer with $replyCodeMark`yes, go ahead` or not.');
+  test('brackets around code make a reply of it (#635, #754)', () {
+    final nodes = _parse('Answer with [`yes, go ahead`] or not.');
     final code = _code(nodes);
     expect(code.textContent, 'yes, go ahead');
     expect(code.attributes['reply'], '1');
-    // The mark never reaches the text.
-    expect(nodes.single.textContent.contains(replyCodeMark), isFalse);
+    // The brackets never reach the text.
+    expect(nodes.single.textContent, 'Answer with yes, go ahead or not.');
     // Plain code stays code.
     expect(_code(_parse('Run `ls`.')).attributes['reply'], isNull);
   });
@@ -73,11 +73,71 @@ void main() {
       'x' * 101,
       '   ',
     ]) {
-      final code = _code(_parse('$replyCodeMark`$text`'));
+      final code = _code(_parse('[`$text`]'));
       expect(code.attributes['reply'], isNull, reason: text);
       expect(isReplyText(text), isFalse, reason: text);
     }
     expect(isReplyText('Sim, pode seguir'), isTrue);
+  });
+
+  test('only code alone in its own brackets is a reply (#754)', () {
+    List<String> replies(String source) {
+      final found = <String>[];
+      void visit(List<md.Node>? nodes) {
+        for (final node in nodes ?? const <md.Node>[]) {
+          if (node is! md.Element) continue;
+          if (node.attributes['reply'] == '1') found.add(node.textContent);
+          visit(node.children);
+        }
+      }
+
+      visit(_parse(source));
+      return found;
+    }
+
+    expect(replies('[`Yes`][`No`] [`Later`]: or'), ['Yes', 'No', 'Later']);
+    expect(replies('- [`Yes`]\n- [`No`]'), ['Yes', 'No']);
+    expect(replies('[``a ` b``]'), ['a ` b']);
+    for (final source in [
+      '[`x`](https://example.com)',
+      '[`x`][ref]\n\n[ref]: https://example.com',
+      '[`x`][]\n\n[`x`]: https://example.com',
+      '[`x`]\n\n[`x`]: https://example.com',
+      '[text][`x`]\n\n[`x`]: https://example.com',
+      '![`x`]',
+      r'\[`x`]',
+      '[[`x`]](https://example.com)',
+      '[`a` and `b`]',
+      '[ `x` ]',
+      '- [x] `done`',
+      '    [`x`]',
+      '```\n[`x`]\n```',
+      '`` [`x`] ``',
+      '\u2063`x`',
+    ]) {
+      expect(replies(source), isEmpty, reason: source);
+    }
+    expect(hasReplyCode('Choose [`x`].'), isTrue);
+    expect(hasReplyCode('[`x`](y)'), isFalse);
+    // What cannot be offered keeps what its author wrote.
+    expect(_parse('[`a\u200Bb`]').single.textContent, '[a\u200Bb]');
+  });
+
+  testWidgets('the button sinks into its edge while pressed (#755)', (
+    tester,
+  ) async {
+    await _pump(tester, 'Choose [`yes`].', onReply: (_) {});
+    final button = find.byKey(const ValueKey('reply-button-yes'));
+    final body = find.byType(MarkdownContent);
+    final rest = tester.getRect(button);
+    final height = tester.getSize(body).height;
+    final press = await tester.startGesture(rest.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button), rest.translate(0, 3));
+    expect(tester.getSize(body).height, height);
+    await press.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button), rest);
   });
 
   testWidgets('a reply in the last answer sends itself on a tap', (
@@ -86,16 +146,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     final sent = <String>[];
     final copied = <String>[];
-    await _pump(
-      tester,
-      '$replyCodeMark`yes`',
-      onReply: sent.add,
-      onCopy: copied.add,
-    );
-    expect(
-      find.textContaining(replyCodeMark, findRichText: true),
-      findsNothing,
-    );
+    await _pump(tester, '[`yes`]', onReply: sent.add, onCopy: copied.add);
+    expect(find.textContaining('[', findRichText: true), findsNothing);
     await tester.tap(find.textContaining('yes', findRichText: true));
     await tester.pump();
     expect(sent, ['yes']);
@@ -115,8 +167,8 @@ void main() {
     final sent = <String>[];
     await _pump(
       tester,
-      'Choose $replyCodeMark`yes` or $replyCodeMark`$long`.\n\n'
-      '| A | B |\n| - | - |\n| one | $replyCodeMark`no` |\n',
+      'Choose [`yes`] or [`$long`].\n\n'
+      '| A | B |\n| - | - |\n| one | [`no`] |\n',
       onReply: sent.add,
     );
     final yes = find.byKey(const ValueKey('reply-button-yes'));
@@ -150,7 +202,7 @@ void main() {
 
   testWidgets('elsewhere a reply copies like any code', (tester) async {
     final copied = <String>[];
-    await _pump(tester, '$replyCodeMark`yes`', onCopy: copied.add);
+    await _pump(tester, '[`yes`]', onCopy: copied.add);
     await tester.tap(find.textContaining('yes', findRichText: true));
     await tester.pump();
     expect(copied, ['yes']);

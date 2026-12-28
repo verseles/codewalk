@@ -362,7 +362,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       return Text(
         String.fromCharCodes(
           widget.source.runes.take(widget.maxRichCharsForRender),
-        ).replaceAll(replyCodeMark, ''),
+        ),
         style: widget.bodyStyle ?? theme.textTheme.bodyMedium,
         maxLines: MessageRenderBudget.plainFallbackMaxLines,
         overflow: TextOverflow.ellipsis,
@@ -427,8 +427,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
     final paths = links == null ? null : (links.root, links.folder, opens);
     final inlineSyntaxes = <md.InlineSyntax>[
       if (document) FileLabelLinkSyntax(),
-      // Before the usual code syntax, which would leave its mark in the text.
-      ReplyCodeSyntax(),
+      // Before the usual link and code syntaxes, which would leave its brackets
+      // in the text. A document offers none: there they are its author's.
+      if (!document) ReplyCodeSyntax(),
       InlineFilePathSyntax(canOpen: canOpen),
       FilePathSyntax(canOpen: canOpen),
     ];
@@ -601,7 +602,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       widget.enableImages
           ? (widget.enableImages, widget.autoLoadStandaloneImages)
           : null,
-      widget.onReply != null && widget.source.contains(replyCodeMark),
+      widget.onReply != null && hasReplyCode(widget.source),
       tableFont,
       mediaKey,
       favicons,

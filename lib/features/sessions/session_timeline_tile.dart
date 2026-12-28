@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/message_image.dart';
@@ -569,11 +570,7 @@ class SessionTimelineTile extends StatelessWidget {
                   id: MessageActionId.copy,
                   label: l10n.messageCopyAll,
                   icon: Symbols.content_copy,
-                  // Without the invisible mark of an offered reply (#635).
-                  onSelected: (context) => copyConversationText(
-                    context,
-                    text.replaceAll(replyCodeMark, ''),
-                  ),
+                  onSelected: (context) => copyConversationText(context, text),
                 ),
               // The whole message only: never a streaming answer, one whose
               // start history lost, one shown only in part for its length,

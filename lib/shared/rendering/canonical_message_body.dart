@@ -8,7 +8,6 @@ import 'markdown_content.dart';
 import 'markdown_media_source.dart';
 import 'message_render_budget.dart';
 import 'render_stream_throttle.dart';
-import 'reply_code.dart';
 
 /// Canonical-bound rich body for v2 timeline items (V2-071A).
 ///
@@ -122,7 +121,7 @@ class CanonicalMessageBody extends StatelessWidget {
       case RenderDecisionKind.plainTruncated:
         final truncated = String.fromCharCodes(
           source.runes.take(MessageRenderBudget.richRenderMaxChars),
-        ).replaceAll(replyCodeMark, '');
+        );
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

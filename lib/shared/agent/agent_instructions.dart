@@ -8,11 +8,11 @@ const agentRulesUrl =
 /// The revision of the rules the app invites the user to (#744). Raised only
 /// when an agent should behave differently; a typo renews [agentRulesDigest]
 /// alone.
-const agentRulesRevision = 1;
+const agentRulesRevision = 2;
 
 /// The SHA-256 of `docs/agent-instructions.md`, with LF line ends.
 const agentRulesDigest =
-    '3bd62cd63348b99734f13bbf2967cba1fd7d37d1abe40477f461c6f6af5a9766';
+    '533d06fddee4f3e9fb9d75a7afb0f5a4c0f93e7352331775216daba1076f00a8';
 
 /// The last line of an agent that did what the app asked it to.
 const agentRulesOk = 'codewalk:rules=ok';

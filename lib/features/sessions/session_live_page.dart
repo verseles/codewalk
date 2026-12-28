@@ -176,7 +176,7 @@ class _SessionLivePageState extends State<SessionLivePage>
         c.composer.canSend &&
         last != null &&
         last.complete &&
-        last.text.contains(replyCodeMark) &&
+        hasReplyCode(last.text) &&
         last.id.value != _repliedTo;
     _replyFor = eligible ? last.id.value : null;
     return _replyFor;

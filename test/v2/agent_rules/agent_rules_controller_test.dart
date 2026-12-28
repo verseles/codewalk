@@ -250,7 +250,7 @@ void main() {
   /// A second controller beside the app's own, for a later revision.
   AgentRulesController later(
     WidgetTester tester, {
-    int revision = 2,
+    int revision = agentRulesRevision + 1,
     bool Function()? blocked,
   }) {
     final host = Object();
@@ -272,7 +272,10 @@ void main() {
     return controller;
   }
 
-  const confirmed = AgentRulesEntry(asked: 1, confirmed: 1);
+  const confirmed = AgentRulesEntry(
+    asked: agentRulesRevision,
+    confirmed: agentRulesRevision,
+  );
 
   testWidgets('invites after a quiet moment, and a tap sends by itself', (
     tester,
@@ -293,7 +296,7 @@ void main() {
     await tester.tap(key('agent_rules_accept'));
     await wait(tester, 1);
     expect(actions.created, ['/work/alpha']);
-    expect(actions.createdTitles, ['CodeWalk rules r1']);
+    expect(actions.createdTitles, ['CodeWalk rules r$agentRulesRevision']);
     final picked = actions.createdSelections.single!;
     expect(
       (
@@ -332,7 +335,7 @@ void main() {
     directory.say(ExecutionKind.idle, answer: 'Done.\n\n$agentRulesOk\n');
     await wait(tester, 4);
     expect(find.text('Your agent says it now knows CodeWalk.'), findsOneWidget);
-    expect(record()!['confirmed'], 1);
+    expect(record()!['confirmed'], agentRulesRevision);
     await wait(tester, 7);
     expect(card, findsNothing);
     expect(directory.handles.every((handle) => handle.closes == 1), isTrue);
@@ -435,7 +438,7 @@ void main() {
     final again = later(tester);
     await wait(tester);
     expect(again.card, isNull);
-    final next = later(tester, revision: 3);
+    final next = later(tester, revision: agentRulesRevision + 2);
     await wait(tester);
     expect(next.card!.update, isTrue);
   });
@@ -488,7 +491,7 @@ void main() {
     expect(app.agentRules!.card!.session, _made);
     directory.say(ExecutionKind.idle, answer: 'Fixed.\n$agentRulesOk');
     await wait(tester, 4);
-    expect(record()!['confirmed'], 1);
+    expect(record()!['confirmed'], agentRulesRevision);
     expect(outbox.drafts, hasLength(1));
     expect(actions.calls.where((call) => call == 'create'), hasLength(1));
   });
@@ -516,7 +519,7 @@ void main() {
     await tester.tap(key('agent_rules_copy'));
     await wait(tester, 1);
     expect(copied, [agentInstructionsRequest(app.localizations.current)]);
-    expect(record()!['asked'], 1);
+    expect(record()!['asked'], agentRulesRevision);
 
     actions.outcomes.clear();
     await tester.tap(key('agent_rules_retry'));
@@ -763,7 +766,7 @@ void main() {
     directory.say(ExecutionKind.idle, answer: agentRulesOk);
     await wait(tester, 5);
     expect(card, findsNothing);
-    expect(record()!['confirmed'], 1);
+    expect(record()!['confirmed'], agentRulesRevision);
     expect(record()!['closedInstall'], isFalse);
   });
 
@@ -778,7 +781,11 @@ void main() {
   });
 
   group('Always update', () {
-    const agreed = AgentRulesEntry(asked: 1, confirmed: 1, always: true);
+    const agreed = AgentRulesEntry(
+      asked: agentRulesRevision,
+      confirmed: agentRulesRevision,
+      always: true,
+    );
 
     testWidgets('a tap keeps the choice and runs', (tester) async {
       remember(confirmed);
@@ -788,7 +795,9 @@ void main() {
       unawaited(controller.accept(always: true));
       await wait(tester, 1);
       expect(record()!['always'], isTrue);
-      expect(actions.createdTitles, ['CodeWalk rules r2']);
+      expect(actions.createdTitles, [
+        'CodeWalk rules r${agentRulesRevision + 1}',
+      ]);
       expect(outbox.drafts, hasLength(1));
     });
 
@@ -797,7 +806,9 @@ void main() {
       await open(tester);
       final controller = later(tester);
       await wait(tester, 4);
-      expect(actions.createdTitles, ['CodeWalk rules r2']);
+      expect(actions.createdTitles, [
+        'CodeWalk rules r${agentRulesRevision + 1}',
+      ]);
       expect(outbox.drafts, hasLength(1));
       directory.say(ExecutionKind.running);
       await wait(tester, 1);
@@ -821,7 +832,7 @@ void main() {
     });
 
     testWidgets('never without a confirmed install', (tester) async {
-      remember(const AgentRulesEntry(asked: 1, always: true));
+      remember(const AgentRulesEntry(asked: agentRulesRevision, always: true));
       await open(tester);
       final controller = later(tester);
       await wait(tester, 5);
@@ -842,14 +853,14 @@ void main() {
 
     testWidgets('skips what another device already did', (tester) async {
       remember(agreed);
-      title = 'CodeWalk rules r2';
+      title = 'CodeWalk rules r${agentRulesRevision + 1}';
       await open(tester);
       final controller = later(tester);
       await wait(tester, 6);
       expect(actions.calls, isNot(contains('create')));
       expect(controller.card, isNull);
-      expect(record()!['asked'], 2);
-      expect(record()!['confirmed'], 1);
+      expect(record()!['asked'], agentRulesRevision + 1);
+      expect(record()!['confirmed'], agentRulesRevision);
     });
 
     testWidgets('asks for the quiet moment again after the refresh', (

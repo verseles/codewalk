@@ -16,7 +16,6 @@ import 'package:codewalk/shared/rendering/markdown_content.dart';
 import 'package:codewalk/shared/rendering/mermaid_flowchart_view.dart';
 import 'package:codewalk/shared/rendering/message_render_budget.dart';
 import 'package:codewalk/shared/rendering/render_mermaid_block.dart';
-import 'package:codewalk/shared/rendering/reply_code.dart';
 import 'package:codewalk/shared/theme/chat_appearance.dart';
 import 'package:codewalk/shared/theme/conversation_font_loader.dart';
 import 'package:codewalk/shared/theme/conversation_fonts.dart';
@@ -457,7 +456,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         CanonicalMessageBody(
-          source: 'Choose $replyCodeMark`yes`',
+          source: 'Choose [`yes`]',
           complete: true,
           bodyStyle: const TextStyle(fontSize: 20),
           onReply: (_) {},
