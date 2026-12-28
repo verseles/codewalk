@@ -6115,4 +6115,7 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Website-Symbole bei Links';
 }

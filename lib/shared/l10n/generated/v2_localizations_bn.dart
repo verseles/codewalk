@@ -5985,4 +5985,7 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'আপনার শব্দগুলো ওই কী-তে থাকা শব্দের সাথে যুক্ত হয়। বর্তমান কী-র অনলাইন কপি আপনি না মোছা পর্যন্ত থাকে।';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'লিঙ্কে ওয়েবসাইট আইকন';
 }

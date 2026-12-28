@@ -3953,5 +3953,6 @@
   "voiceDictionarySyncDelete": "删除在线副本",
   "voiceDictionarySyncDeleteBody": "这也会关闭此处的同步。此设备上的词语会保留。仍在使用此密钥的其他设备会重新上传其副本。",
   "voiceDictionarySyncDeleteFailed": "无法删除在线副本。",
-  "voiceDictionarySyncJoins": "你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。"
+  "voiceDictionarySyncJoins": "你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。",
+  "settingsAppearanceLinkFavicons": "链接网站图标"
 }

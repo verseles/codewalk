@@ -3953,5 +3953,6 @@
   "voiceDictionarySyncDelete": "Eliminar copia en línea",
   "voiceDictionarySyncDeleteBody": "Esto también desactiva la sincronización aquí. Las palabras de este dispositivo se quedan. Otro dispositivo que aún use esta clave vuelve a subir su copia.",
   "voiceDictionarySyncDeleteFailed": "No se pudo eliminar la copia en línea.",
-  "voiceDictionarySyncJoins": "Tus palabras se unen a las que ya hay con esa clave. La copia en línea de la clave actual sigue allí hasta que la elimines."
+  "voiceDictionarySyncJoins": "Tus palabras se unen a las que ya hay con esa clave. La copia en línea de la clave actual sigue allí hasta que la elimines.",
+  "settingsAppearanceLinkFavicons": "Iconos de sitios en enlaces"
 }

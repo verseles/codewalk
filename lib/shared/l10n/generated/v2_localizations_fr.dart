@@ -6096,4 +6096,7 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Vos mots s\'ajoutent à ceux déjà conservés avec cette clé. La copie en ligne de la clé actuelle reste jusqu\'à ce que vous la supprimiez.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Icônes des sites sur les liens';
 }

@@ -380,6 +380,8 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                   showTokensPerSecond: preferences.showTokensPerSecond,
                   showDeepSeekPricingWindow:
                       preferences.showDeepSeekPricingWindow,
+                  showLinkFavicons: preferences.showLinkFavicons,
+                  linkFavicons: dependencies.linkFavicons,
                   composerSpellCheck: preferences.composerSpellCheck,
                   composerTips: preferences.composerTips,
                   timelineWidth: preferences.timelineWidth,

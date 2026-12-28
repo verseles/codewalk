@@ -110,6 +110,7 @@ import '../shared/releases/linux_update.dart';
 import '../shared/releases/play_build.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
+import '../shared/rendering/link_favicons.dart';
 import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/command_ids.dart';
 import '../shared/sessions/session_actions.dart';
@@ -179,6 +180,7 @@ AppDependencies createAppDependencies({
   FileExportPort? fileExport,
   ConversationFontLoader? conversationFonts,
   ExternalImageFetcher? externalImageFetcher,
+  LinkFavicons? linkFavicons,
   MarkdownImageCache? markdownImages,
   AttentionNoticePort? attentionNotices,
   PushDistributor? pushDistributor,
@@ -616,6 +618,7 @@ AppDependencies createAppDependencies({
             (linuxUpdates.busy ||
                 linuxUpdates.status == LinuxUpdateStatus.ready)),
   );
+  final imageFetcher = externalImageFetcher ?? createExternalImageFetcher();
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
@@ -694,7 +697,9 @@ AppDependencies createAppDependencies({
     messageImages: messageImages ?? createMessageImageSink(),
     fileExport: fileExport ?? createFileExportPort(),
     conversationFonts: conversationFonts,
-    externalImageFetcher: externalImageFetcher ?? createExternalImageFetcher(),
+    externalImageFetcher: imageFetcher,
+    linkFavicons:
+        linkFavicons ?? (kIsWeb ? null : LinkFavicons(fetcher: imageFetcher)),
     markdownImages: markdownImages ?? MarkdownImageCache(),
     unrestrictedOwnership: unrestrictedOwnership,
     pairing: locator<PairingController>(),

@@ -5735,4 +5735,7 @@ class V2LocalizationsJa extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'あなたの単語は、そのキーにすでにある単語に加わります。現在のキーのオンラインのコピーは、削除するまで残ります。';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'リンクのサイトアイコン';
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -844,6 +845,13 @@ class _WorkspaceDisplaySheet extends StatelessWidget {
                 value: preferences.showDeepSeekPricingWindow,
                 onChanged: preferences.setShowDeepSeekPricingWindow,
               ),
+              if (!kIsWeb)
+                SwitchListTile.adaptive(
+                  key: const ValueKey('display-toggle-link-favicons'),
+                  title: Text(l.settingsAppearanceLinkFavicons),
+                  value: preferences.showLinkFavicons,
+                  onChanged: preferences.setShowLinkFavicons,
+                ),
               SwitchListTile.adaptive(
                 key: const ValueKey('display-toggle-composer-tips'),
                 title: Text(l.settingsAppearanceComposerTips),

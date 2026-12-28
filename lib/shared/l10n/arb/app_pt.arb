@@ -3953,5 +3953,6 @@
   "voiceDictionarySyncDelete": "Apagar cópia online",
   "voiceDictionarySyncDeleteBody": "Isto também desliga a sincronização aqui. As palavras deste aparelho ficam. Outro aparelho que ainda use esta chave coloca a cópia dele de volta.",
   "voiceDictionarySyncDeleteFailed": "Não foi possível apagar a cópia online.",
-  "voiceDictionarySyncJoins": "Suas palavras se juntam às que já estão nessa chave. A cópia online da chave atual fica lá até você apagar."
+  "voiceDictionarySyncJoins": "Suas palavras se juntam às que já estão nessa chave. A cópia online da chave atual fica lá até você apagar.",
+  "settingsAppearanceLinkFavicons": "Ícones de sites nos links"
 }

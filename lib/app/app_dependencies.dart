@@ -38,6 +38,7 @@ import '../shared/media/incoming_files.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
+import '../shared/rendering/link_favicons.dart';
 import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
@@ -107,6 +108,7 @@ class AppDependencies {
     this.fileExport,
     this.conversationFonts,
     this.externalImageFetcher,
+    this.linkFavicons,
     this.markdownImages,
     this.readAloud,
     this.voiceMode,
@@ -254,6 +256,9 @@ class AppDependencies {
   /// Fetches uncredentialed external Markdown timeline images (#561).
   final ExternalImageFetcher? externalImageFetcher;
 
+  /// Native external link favicon loader and bounded cache (#748); null on Web.
+  final LinkFavicons? linkFavicons;
+
   /// Shared bounded memory LRU cache for Markdown timeline images (#561).
   final MarkdownImageCache? markdownImages;
 
@@ -315,6 +320,7 @@ class AppDependencies {
     unawaited(sessionDrafts?.flush());
     sessionDrafts?.dispose();
     markdownImages?.dispose();
+    linkFavicons?.dispose();
     // It asks the reader what it is doing, so it leaves first.
     voiceMode?.dispose();
     readAloud?.dispose();

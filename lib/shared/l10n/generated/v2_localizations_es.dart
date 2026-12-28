@@ -6071,4 +6071,7 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Tus palabras se unen a las que ya hay con esa clave. La copia en línea de la clave actual sigue allí hasta que la elimines.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Iconos de sitios en enlaces';
 }

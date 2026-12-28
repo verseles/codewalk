@@ -6053,4 +6053,7 @@ class V2LocalizationsPt extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Suas palavras se juntam às que já estão nessa chave. A cópia online da chave atual fica lá até você apagar.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Ícones de sites nos links';
 }

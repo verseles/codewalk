@@ -55,6 +55,7 @@ from session_task_list_catalog import NEW_KEYS as TASK_LIST_NEW_KEYS
 from session_compaction_catalog import NEW_KEYS as COMPACTION_NEW_KEYS
 from session_tps_catalog import NEW_KEYS as TPS_NEW_KEYS
 from session_deepseek_catalog import NEW_KEYS as DEEPSEEK_NEW_KEYS
+from link_favicons_catalog import NEW_KEYS as LINK_FAVICONS_NEW_KEYS
 from provider_quota_catalog import NEW_KEYS as PROVIDER_QUOTA_NEW_KEYS
 from render_extras_catalog import NEW_KEYS as RENDER_EXTRAS_NEW_KEYS
 from voice_api_catalog import NEW_KEYS as VOICE_API_NEW_KEYS
@@ -236,6 +237,7 @@ KEYS |= set(TASK_LIST_NEW_KEYS)
 KEYS |= set(COMPACTION_NEW_KEYS)
 KEYS |= set(TPS_NEW_KEYS)
 KEYS |= set(DEEPSEEK_NEW_KEYS)
+KEYS |= set(LINK_FAVICONS_NEW_KEYS)
 KEYS |= set(PROVIDER_QUOTA_NEW_KEYS)
 KEYS |= set(RENDER_EXTRAS_NEW_KEYS)
 KEYS |= set(VOICE_API_NEW_KEYS)

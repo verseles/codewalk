@@ -8,6 +8,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../theme/app_shapes.dart';
+import '../theme/chat_appearance.dart';
 import '../theme/codewalk_palettes.dart';
 import '../theme/conversation_fonts.dart';
 import '../theme/opencode_theme_presets.dart';
@@ -15,6 +16,7 @@ import 'dictation_icon.dart';
 import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
+import 'link_favicons.dart';
 import 'markdown_image_source.dart';
 import 'markdown_media_player.dart';
 import 'markdown_media_source.dart';
@@ -57,6 +59,7 @@ class MarkdownContent extends StatefulWidget {
     this.enableCodeHighlight = false,
     this.enableImages = false,
     this.autoLoadStandaloneImages = true,
+    this.enableLinkFavicons = true,
     this.maxRichCharsForRender = MessageRenderBudget.richRenderMaxChars,
     this.bodyStyle,
     this.codeFont = ConversationCodeFont.system,
@@ -83,6 +86,10 @@ class MarkdownContent extends StatefulWidget {
   final bool enableCodeHighlight;
   final bool enableImages;
   final bool autoLoadStandaloneImages;
+
+  /// Whether external links may show website favicons when provided by
+  /// [ChatAppearance] (#748). Disabled for formatted project files.
+  final bool enableLinkFavicons;
   final int maxRichCharsForRender;
 
   /// The style of running text (paragraphs, lists, quotes, tables and inline
@@ -325,6 +332,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
     enableMath: widget.enableMath,
     enableImages: widget.enableImages,
     autoLoadStandaloneImages: widget.autoLoadStandaloneImages,
+    enableLinkFavicons: widget.enableLinkFavicons,
     bodyStyle: strong
         ? (widget.bodyStyle ?? const TextStyle()).copyWith(
             fontWeight: FontWeight.bold,
@@ -431,7 +439,6 @@ class _MarkdownContentState extends State<MarkdownContent> {
       inlineSyntaxes.add(BasicHtmlInlineSyntax());
       builders['cwHtmlText'] = BasicHtmlTextBuilder();
       builders['cwHtmlProgress'] = BasicHtmlProgressBuilder();
-      paddingBuilders['a'] = BasicHtmlLinkPaddingBuilder();
     }
     if (widget.enableMath) {
       blockSyntaxes.add(const BlockMathSyntax());
@@ -465,6 +472,23 @@ class _MarkdownContentState extends State<MarkdownContent> {
     final mediaKey = named ? (media, widget.autoLoadStandaloneImages) : null;
     if (named) inlineSyntaxes.add(MediaImageSyntax());
     final mediaLines = media == null ? null : MediaLineSyntax(media);
+    final favicons =
+        widget.enableLinkFavicons && ChatAppearance.showLinkFaviconsOf(context)
+        ? ChatAppearance.linkFaviconsOf(context)
+        : null;
+    if (favicons != null) {
+      paddingBuilders['a'] = LinkFaviconPaddingBuilder(
+        basicHtml: widget.allowBasicHtml,
+      );
+      builders[linkFaviconTag] = LinkFaviconBuilder(
+        favicons: favicons,
+        onTap: widget.onLink == null && widget.onFile == null && media == null
+            ? null
+            : _onLink,
+      );
+    } else if (widget.allowBasicHtml) {
+      paddingBuilders['a'] = BasicHtmlLinkPaddingBuilder();
+    }
     if (mediaLines != null) {
       // Before the galleries, which would take the images among them.
       blockSyntaxes.add(mediaLines);
@@ -580,12 +604,13 @@ class _MarkdownContentState extends State<MarkdownContent> {
       widget.onReply != null && widget.source.contains(replyCodeMark),
       tableFont,
       mediaKey,
+      favicons,
     );
     final markdown = MarkdownBody(
       // A new trailing text, image auto-load flag or link scope parses again:
       // the body keeps its spans until its data changes.
       key: trailing == null
-          ? (paths == null && imagesKey == (null, false, null, null)
+          ? (paths == null && imagesKey == (null, false, null, null, null)
                 ? null
                 : ValueKey((paths, imagesKey)))
           : ValueKey((

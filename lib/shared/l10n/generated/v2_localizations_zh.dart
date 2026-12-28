@@ -5643,4 +5643,7 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       '你的词语会与该密钥下已有的词语合并。当前密钥的在线副本会保留，直到你将其删除。';
+
+  @override
+  String get settingsAppearanceLinkFavicons => '链接网站图标';
 }

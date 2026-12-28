@@ -10320,6 +10320,12 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Your words join the ones already kept with that key. The online copy of the current key stays until you delete it.'**
   String get voiceDictionarySyncJoins;
+
+  /// Display menu toggle label for showing website favicons beside external links
+  ///
+  /// In en, this message translates to:
+  /// **'Link favicons'**
+  String get settingsAppearanceLinkFavicons;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

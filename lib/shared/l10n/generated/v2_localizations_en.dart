@@ -6005,4 +6005,7 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Your words join the ones already kept with that key. The online copy of the current key stays until you delete it.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Link favicons';
 }

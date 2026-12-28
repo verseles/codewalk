@@ -241,4 +241,41 @@ void main() {
       expect(third.showDeepSeekPricingWindow, isTrue);
     },
   );
+
+  test(
+    'showLinkFavicons defaults true, persists only false, ignores malformed (#748)',
+    () async {
+      final backend = FakeMetadataBackend();
+      final first = controller(backend);
+      addTearDown(first.dispose);
+      await first.initialize();
+      expect(first.showLinkFavicons, isTrue);
+      expect(
+        backend.values.containsKey('cw2.settings.showLinkFavicons'),
+        isFalse,
+      );
+
+      first.setShowLinkFavicons(false);
+      await first.flush();
+      expect(backend.values['cw2.settings.showLinkFavicons'], isFalse);
+
+      final second = controller(backend);
+      addTearDown(second.dispose);
+      await second.initialize();
+      expect(second.showLinkFavicons, isFalse);
+
+      second.setShowLinkFavicons(true);
+      await second.flush();
+      expect(
+        backend.values.containsKey('cw2.settings.showLinkFavicons'),
+        isFalse,
+      );
+
+      backend.values['cw2.settings.showLinkFavicons'] = 'not-a-bool';
+      final third = controller(backend);
+      addTearDown(third.dispose);
+      await third.initialize();
+      expect(third.showLinkFavicons, isTrue);
+    },
+  );
 }

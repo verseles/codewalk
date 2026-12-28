@@ -161,6 +161,7 @@ class _ProjectFileMarkdownViewState extends State<ProjectFileMarkdownView> {
                 enableSvg: true,
                 enableCodeHighlight: true,
                 enableImages: true,
+                enableLinkFavicons: false,
                 bodyStyle: Theme.of(context).textTheme.bodyLarge,
                 onLink: (_, href, _) => _open(href),
                 onFile: (file) {

@@ -5947,4 +5947,7 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'تنضم كلماتك إلى الكلمات المحفوظة بذلك المفتاح. تبقى النسخة على الإنترنت للمفتاح الحالي حتى تحذفها.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'أيقونات المواقع بجانب الروابط';
 }

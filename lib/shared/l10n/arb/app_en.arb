@@ -7214,5 +7214,9 @@
   "voiceDictionarySyncJoins": "Your words join the ones already kept with that key. The online copy of the current key stays until you delete it.",
   "@voiceDictionarySyncJoins": {
     "description": "Dictionary sync: what choosing another key does"
+  },
+  "settingsAppearanceLinkFavicons": "Link favicons",
+  "@settingsAppearanceLinkFavicons": {
+    "description": "Display menu toggle label for showing website favicons beside external links"
   }
 }

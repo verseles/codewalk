@@ -6043,4 +6043,7 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'Ваши слова добавятся к тем, что уже хранятся по этому ключу. Копия текущего ключа останется в сети, пока вы её не удалите.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'Значки сайтов у ссылок';
 }

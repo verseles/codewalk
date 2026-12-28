@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../rendering/link_favicons.dart';
 import 'conversation_fonts.dart';
 
 /// How assistant responses reach the timeline: as they stream, or each
@@ -24,6 +25,8 @@ class ChatAppearance extends InheritedWidget {
     this.expandedTools = false,
     this.showTokensPerSecond = false,
     this.showDeepSeekPricingWindow = true,
+    this.showLinkFavicons = true,
+    this.linkFavicons,
     this.composerSpellCheck = true,
     this.composerTips = true,
     this.timelineWidth = 0,
@@ -65,6 +68,12 @@ class ChatAppearance extends InheritedWidget {
   /// beside the composer chip (#576) and on its picker rows (#671).
   final bool showDeepSeekPricingWindow;
 
+  /// Whether external links in conversations display website favicons (#748).
+  final bool showLinkFavicons;
+
+  /// Native favicon loader and bounded cache (#748); null on Web or in tests.
+  final LinkFavicons? linkFavicons;
+
   /// Whether composer fields use the platform's native spell check.
   final bool composerSpellCheck;
 
@@ -84,6 +93,12 @@ class ChatAppearance extends InheritedWidget {
   static bool showDeepSeekPricingWindowOf(BuildContext context) =>
       maybeOf(context)?.showDeepSeekPricingWindow ?? true;
 
+  static bool showLinkFaviconsOf(BuildContext context) =>
+      maybeOf(context)?.showLinkFavicons ?? true;
+
+  static LinkFavicons? linkFaviconsOf(BuildContext context) =>
+      maybeOf(context)?.linkFavicons;
+
   @override
   bool updateShouldNotify(ChatAppearance oldWidget) =>
       mathRendering != oldWidget.mathRendering ||
@@ -96,6 +111,8 @@ class ChatAppearance extends InheritedWidget {
       expandedTools != oldWidget.expandedTools ||
       showTokensPerSecond != oldWidget.showTokensPerSecond ||
       showDeepSeekPricingWindow != oldWidget.showDeepSeekPricingWindow ||
+      showLinkFavicons != oldWidget.showLinkFavicons ||
+      !identical(linkFavicons, oldWidget.linkFavicons) ||
       composerSpellCheck != oldWidget.composerSpellCheck ||
       composerTips != oldWidget.composerTips ||
       timelineWidth != oldWidget.timelineWidth ||

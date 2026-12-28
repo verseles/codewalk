@@ -3953,5 +3953,6 @@
   "voiceDictionarySyncDelete": "Online-Kopie löschen",
   "voiceDictionarySyncDeleteBody": "Das schaltet auch hier die Synchronisierung aus. Die Wörter auf diesem Gerät bleiben. Ein anderes Gerät mit diesem Schlüssel lädt seine Kopie wieder hoch.",
   "voiceDictionarySyncDeleteFailed": "Die Online-Kopie konnte nicht gelöscht werden.",
-  "voiceDictionarySyncJoins": "Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst."
+  "voiceDictionarySyncJoins": "Deine Wörter kommen zu denen dazu, die schon unter diesem Schlüssel liegen. Die Online-Kopie des aktuellen Schlüssels bleibt, bis du sie löschst.",
+  "settingsAppearanceLinkFavicons": "Website-Symbole bei Links"
 }

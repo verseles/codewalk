@@ -5997,4 +5997,7 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'आपके शब्द उस कुंजी में पहले से मौजूद शब्दों से जुड़ जाते हैं। मौजूदा कुंजी की ऑनलाइन कॉपी तब तक रहती है जब तक आप उसे हटा न दें।';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'लिंक वेबसाइट आइकन';
 }

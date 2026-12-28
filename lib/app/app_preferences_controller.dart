@@ -355,6 +355,8 @@ class AppPreferencesController extends ChangeNotifier {
   bool _showTokensPerSecond = true;
   // On by default (#576): shows DeepSeek OFF-PEAK / PEAK 2x beside the chip.
   bool _showDeepSeekPricingWindow = true;
+  // On by default (#748): shows website favicons beside external links.
+  bool _showLinkFavicons = true;
   ChatRenderMode get chatRenderMode => _chatRenderMode;
   bool get showReasoning => _showReasoning;
   bool get showToolCalls => _showToolCalls;
@@ -363,6 +365,7 @@ class AppPreferencesController extends ChangeNotifier {
   bool get taskListCollapsed => _taskListCollapsed;
   bool get showTokensPerSecond => _showTokensPerSecond;
   bool get showDeepSeekPricingWindow => _showDeepSeekPricingWindow;
+  bool get showLinkFavicons => _showLinkFavicons;
 
   void setChatRenderMode(ChatRenderMode value) {
     if (_disposed || _chatRenderMode == value) return;
@@ -410,6 +413,12 @@ class AppPreferencesController extends ChangeNotifier {
     if (_disposed || _showDeepSeekPricingWindow == value) return;
     _showDeepSeekPricingWindow = value;
     _changed('showDeepSeekPricingWindow');
+  }
+
+  void setShowLinkFavicons(bool value) {
+    if (_disposed || _showLinkFavicons == value) return;
+    _showLinkFavicons = value;
+    _changed('showLinkFavicons');
   }
 
   /// Whether the composer uses the platform's native spell check,
@@ -719,6 +728,7 @@ class AppPreferencesController extends ChangeNotifier {
     'taskListCollapsed': _taskListCollapsed ? true : null,
     'showTokensPerSecond': _showTokensPerSecond ? null : false,
     'showDeepSeekPricingWindow': _showDeepSeekPricingWindow ? null : false,
+    'showLinkFavicons': _showLinkFavicons ? null : false,
     'composerSpellCheck': _composerSpellCheck ? null : false,
     'quotaBarBlocks': _quotaBarBlocks ? null : false,
     'quotaShowRemaining': _quotaShowRemaining ? true : null,
@@ -938,6 +948,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (deepSeekPricing is bool) {
         _showDeepSeekPricingWindow = deepSeekPricing;
       }
+      final linkFavicons = value('showLinkFavicons');
+      if (linkFavicons is bool) _showLinkFavicons = linkFavicons;
       final spellCheck = value('composerSpellCheck');
       if (spellCheck is bool) _composerSpellCheck = spellCheck;
       final quotaBarBlocks = value('quotaBarBlocks');

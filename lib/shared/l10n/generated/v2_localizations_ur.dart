@@ -5991,4 +5991,7 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       'آپ کے الفاظ اس کلید میں پہلے سے موجود الفاظ میں شامل ہو جاتے ہیں۔ موجودہ کلید کی آن لائن نقل اس وقت تک رہتی ہے جب تک آپ اسے حذف نہ کریں۔';
+
+  @override
+  String get settingsAppearanceLinkFavicons => 'لنکس کے ساتھ ویب سائٹ آئیکن';
 }

@@ -5737,4 +5737,7 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get voiceDictionarySyncJoins =>
       '내 단어가 그 키에 이미 있는 단어와 합쳐집니다. 현재 키의 온라인 사본은 삭제할 때까지 남습니다.';
+
+  @override
+  String get settingsAppearanceLinkFavicons => '링크 사이트 아이콘';
 }
