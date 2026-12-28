@@ -541,9 +541,6 @@ void main() {
       final activeTile = tester.widget<ListTile>(
         row('model-opencode/long-model'),
       );
-      final otherTile = tester.widget<ListTile>(
-        row('model-opencode/other-model'),
-      );
       expect(activeTile.title, isA<Row>());
       expect(
         find.descendant(
@@ -574,7 +571,91 @@ void main() {
         ),
       );
       expect(menuRect.left, closeTo(otherMenuRect.left, 0.5));
-      expect(otherTile.title, isA<Row>());
+      expect(
+        find.descendant(
+          of: row('model-opencode/other-model'),
+          matching: find.byIcon(Symbols.check),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'short active model check follows the name in LTR/RTL and dims when disabled (#751)',
+    (tester) async {
+      final active = ModelEntry(
+        id: 'short',
+        providerId: 'opencode',
+        label: 'Mini',
+        variants: ['low', 'high'],
+      );
+      await open(
+        tester,
+        size: const Size(360, 640),
+        state: SessionSelectionState(
+          selection: _selection(active, 'high'),
+          models: [active],
+        ),
+      );
+      await openPicker(tester);
+      final activeRow = row('model-opencode/short');
+      final textRect = tester.getRect(
+        find.descendant(of: activeRow, matching: find.text('Mini')),
+      );
+      final check = find.descendant(
+        of: activeRow,
+        matching: find.byIcon(Symbols.check),
+      );
+      final checkRect = tester.getRect(check);
+      expect(checkRect.left - textRect.right, closeTo(6, 1.5));
+      expect(tester.widget<Icon>(check).color, isNull);
+
+      // RTL places the check immediately to the left of the name.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(
+        tester,
+        size: const Size(360, 640),
+        locale: const Locale('ar'),
+        state: SessionSelectionState(
+          selection: _selection(active, 'high'),
+          models: [active],
+        ),
+      );
+      await openPicker(tester);
+      final rtlRow = row('model-opencode/short');
+      final rtlTextRect = tester.getRect(
+        find.descendant(of: rtlRow, matching: find.text('Mini')),
+      );
+      final rtlCheckRect = tester.getRect(
+        find.descendant(of: rtlRow, matching: find.byIcon(Symbols.check)),
+      );
+      expect(rtlTextRect.left - rtlCheckRect.right, closeTo(6, 1.5));
+
+      // Disabled current row inherits ListTile's muted IconTheme instead of
+      // hardcoding primary.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(
+        tester,
+        size: const Size(360, 640),
+        state: SessionSelectionState(
+          selection: const Selection(
+            modelProviderId: 'opencode',
+            modelId: 'unlisted',
+            agentId: 'build',
+          ),
+          models: [active],
+        ),
+      );
+      await openPicker(tester);
+      final unlistedCheck = find.byIcon(Symbols.check);
+      expect(unlistedCheck, findsOneWidget);
+      final checkElement = tester.element(unlistedCheck);
+      expect(tester.widget<Icon>(unlistedCheck).color, isNull);
+      expect(
+        IconTheme.of(checkElement).color,
+        isNot(Theme.of(checkElement).colorScheme.primary),
+      );
     },
   );
 

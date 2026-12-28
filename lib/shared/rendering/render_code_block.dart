@@ -492,9 +492,9 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
   ) {
     final colorScheme = Theme.of(context).colorScheme;
     final buttonStyle = IconButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.all(6),
-      minimumSize: const Size(32, 32),
+      visualDensity: VisualDensity.standard,
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(36, 40),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     return Padding(

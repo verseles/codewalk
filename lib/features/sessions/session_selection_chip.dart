@@ -566,13 +566,9 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             Flexible(
               child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6),
-              child: Icon(
-                Symbols.check,
-                size: 18,
-                color: theme.colorScheme.primary,
-              ),
+            const Padding(
+              padding: EdgeInsetsDirectional.only(start: 6),
+              child: Icon(Symbols.check, size: 18),
             ),
           ],
         ),
@@ -648,13 +644,9 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                 ),
               ),
               if (selected)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: Icon(
-                    Symbols.check,
-                    size: 18,
-                    color: theme.colorScheme.primary,
-                  ),
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 6),
+                  child: Icon(Symbols.check, size: 18),
                 ),
             ],
           ),
@@ -668,7 +660,9 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                   compact:
                       MediaQuery.textScalerOf(context).scale(12) >= 16 &&
                       MediaQuery.sizeOf(context).width < 420 &&
-                      (model.variants.isNotEmpty || variant != null),
+                      (model.variants.isNotEmpty ||
+                          variant != null ||
+                          selected),
                 ),
               if (model.variants.isNotEmpty || variant != null)
                 Padding(
