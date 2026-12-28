@@ -9,6 +9,7 @@ import '../l10n/l10n_context.dart';
 import '../media/attachment_sniff.dart';
 import '../media/audio_playback.dart';
 import '../media/last_sound.dart';
+import '../media/pinned_media.dart';
 import 'app_indeterminate_progress.dart';
 import 'media_scrubber.dart';
 
@@ -59,36 +60,134 @@ class AudioPlayerCard extends StatefulWidget {
   State<AudioPlayerCard> createState() => _AudioPlayerCardState();
 }
 
-class _AudioPlayerCardState extends State<AudioPlayerCard> {
+class _AudioPlayerCardState extends State<AudioPlayerCard>
+    with AutomaticKeepAliveClientMixin {
   bool _fetchUnavailable = false;
+  bool _watching = false;
+  bool _wasLaidOut = false;
   LastSound? _sound;
+  AudioPlaybackPort? _playback;
+  StreamSubscription<AudioPlaybackState>? _updates;
+  PinnedMediaController? _pinned;
+  Object? _ownerKey;
+
+  /// The line at the top of a timeline needs the card it leads back to.
+  @override
+  bool get wantKeepAlive => _pinned?.holds(widget.playerId) ?? false;
 
   @override
   void initState() {
     super.initState();
-    final playback = context.read<AudioPlaybackPort?>();
+    final playback = _playback = context.read<AudioPlaybackPort?>();
     if (playback == null) return;
     _sound = LastSound.of(playback)
       ..enter(widget.playerId)
       ..addListener(_changed);
+    _updates = playback.updates.listen(_onPlaybackState);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ownerKey = PinnedMediaOwnerScope.maybeOf(context);
+    final pinned = PinnedMediaScope.maybeOf(context);
+    if (pinned == _pinned) return;
+    _pinned?.clear(this, widget.playerId);
+    _pinned = pinned;
+    _syncPinned();
   }
 
   @override
   void didUpdateWidget(AudioPlayerCard old) {
     super.didUpdateWidget(old);
-    if (old.playerId == widget.playerId) return;
-    _sound?.enter(widget.playerId);
-    _sound?.leave(old.playerId);
+    if (old.playerId != widget.playerId) {
+      _pinned?.clear(this, old.playerId);
+      _sound?.enter(widget.playerId);
+      _sound?.leave(old.playerId);
+    }
+    if (old.playerId != widget.playerId || old.name != widget.name) {
+      _syncPinned();
+    }
   }
 
   @override
   void dispose() {
+    _pinned?.clear(this, widget.playerId);
+    unawaited(_updates?.cancel());
     _sound?.removeListener(_changed);
     _sound?.leave(widget.playerId);
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    setState(() {});
+    _syncPinned();
+  }
+
+  void _onPlaybackState(AudioPlaybackState state) {
+    if (!mounted) return;
+    _syncPinned(state);
+  }
+
+  void _syncPinned([AudioPlaybackState? latest]) {
+    final pinned = _pinned;
+    final playback = _playback;
+    if (pinned == null || playback == null) return;
+    final state = latest ?? playback.current;
+    final active = state.isActive(widget.playerId);
+    final playing = active && state.status == AudioPlaybackStatus.playing;
+    final heldPaused =
+        active &&
+        state.status == AudioPlaybackStatus.paused &&
+        !state.completed &&
+        pinned.holds(widget.playerId);
+    if (!playing && !heldPaused) {
+      pinned.clear(this, widget.playerId);
+      updateKeepAlive();
+      return;
+    }
+    pinned.report(
+      PinnedMediaItem(
+        reporter: this,
+        id: widget.playerId,
+        name: widget.name ?? context.v2L10n.composerAttachAudio,
+        isVideo: false,
+        playing: playing,
+        away: !_inView(),
+        ownerKey: _ownerKey,
+        onToggle: () => unawaited(_togglePlay()),
+        onStop: () => unawaited(_sound?.stop(id: widget.playerId)),
+        card: () => mounted ? context : null,
+      ),
+    );
+    updateKeepAlive();
+    _watch();
+  }
+
+  void _watch() {
+    if (_watching || _pinned == null) return;
+    final state = _playback?.current;
+    final mine = state?.isActive(widget.playerId) ?? false;
+    final keep =
+        mine &&
+        (state!.status == AudioPlaybackStatus.playing ||
+            (_pinned!.holds(widget.playerId) &&
+                state.status == AudioPlaybackStatus.paused &&
+                !state.completed));
+    if (!keep) return;
+    _watching = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _watching = false;
+      if (!mounted) return;
+      _syncPinned();
+    });
+  }
+
+  bool _inView() {
+    final seen = insideItsLists(context.findRenderObject());
+    if (seen != null) _wasLaidOut = true;
+    return seen ?? !_wasLaidOut;
+  }
 
   bool get _fetching => _sound?.isReading(widget.playerId) ?? false;
 
@@ -103,6 +202,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = context.v2L10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

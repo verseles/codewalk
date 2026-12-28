@@ -13,6 +13,7 @@ import 'message_action_bar.dart';
 import 'session_error_card.dart';
 import 'session_live_scroll.dart';
 import 'session_message_turn.dart';
+import 'session_pinned_media.dart';
 import 'session_pinned_prompt.dart';
 import 'session_timeline_controls.dart';
 import 'session_timeline_place.dart';
@@ -186,6 +187,13 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 
   /// Whether [SessionLiveTimeline.prompt] is out of the screen.
   final _promptAway = ValueNotifier(false);
+
+  /// The audio or video that plays, and the way back to it (#750).
+  late final _media = TimelinePinnedMedia(
+    scroll: () => widget.scroll,
+    places: _places,
+    rows: () => mounted ? _rows : const [],
+  );
 
   /// Measured on the last layout. What moves the list next measures again, so
   /// a prompt about to be followed never shows twice.
@@ -473,7 +481,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
         }
       }
       final shown = _places.contextOf(rows[index]);
-      if (shown != null && shown.mounted) {
+      // A row that plays may be built and still not laid out.
+      if (shown != null && shown.mounted && _places.lays(rows[index])) {
         scroll.runProgrammatic(
           () => Scrollable.ensureVisible(
             shown,
@@ -483,21 +492,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
         );
         return scroll.keepBelow(shown, SessionPinnedPrompt.height);
       }
-      final controller = scroll.controller;
-      if (!controller.hasClients) return;
-      final built = [
-        for (final (i, row) in rows.indexed)
-          if (_places.contextOf(row) != null) i,
-      ];
-      if (built.isEmpty) return;
-      final position = controller.position;
-      final up = index < built.first;
-      final to =
-          (position.pixels + position.viewportDimension * 0.9 * (up ? -1 : 1))
-              .clamp(position.minScrollExtent, position.maxScrollExtent);
-      // At the end the list can reach: the row is not there.
-      if (to == position.pixels) return;
-      scroll.runProgrammatic(() => position.jumpTo(to));
+      if (!_places.pageToward(scroll, rows, index)) return;
       await WidgetsBinding.instance.endOfFrame;
     }
   }
@@ -541,6 +536,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     widget.bottomEndOverlayShown?.removeListener(_overlayChanged);
     _liveItems.dispose();
     _promptAway.dispose();
+    _media.dispose();
     widget.scroll.controller.removeListener(widget.scroll.onViewportChanged);
     if (widget.scroll.loadThrough == _loadThrough) {
       widget.scroll.loadThrough = null;
@@ -1077,13 +1073,15 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     if (!controller.hasClients) return;
     // Its start is read below the prompt that stays at the top.
     final prompt = widget.prompt != null && widget.onShowPrompt != null;
-    final top = prompt ? SessionPinnedPrompt.height : 0.0;
+    final top =
+        widget.scroll.pinnedMediaTop +
+        (prompt ? SessionPinnedPrompt.height : 0.0);
     if (box.size.height <= controller.position.viewportDimension - top) return;
     widget.scroll.runProgrammatic(
       () => Scrollable.ensureVisible(context, duration: Duration.zero),
     );
     widget.scroll.reveal();
-    if (prompt) widget.scroll.clearRevealed(context);
+    if (top > 0) widget.scroll.clearRevealed(context);
   }
 
   /// The rows of [items] from [start] on as [display] shows them.
@@ -1271,23 +1269,25 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                     onReaderResize: _onReaderResize,
                     child: PageStorage(
                       bucket: _rowState,
-                      child: SessionTimelineList(
-                        controller: widget.scroll.controller,
-                        lists: _lists,
-                        rows: rows,
-                        olderCount: _olderCount,
-                        leads: leads,
-                        aboveOlder: aboveOlder,
-                        rowBuilder: (index) => _row(
-                          rows,
-                          index,
-                          answerIndex,
-                          turnTpsByItem,
-                          inlineStats,
+                      child: _media.scope(
+                        child: SessionTimelineList(
+                          controller: widget.scroll.controller,
+                          lists: _lists,
+                          rows: rows,
+                          olderCount: _olderCount,
+                          leads: leads,
+                          aboveOlder: aboveOlder,
+                          rowBuilder: (index) => _row(
+                            rows,
+                            index,
+                            answerIndex,
+                            turnTpsByItem,
+                            inlineStats,
+                          ),
+                          controls: _controls,
+                          emptyBuilder: widget.emptyBuilder,
+                          covered: _promptAway,
                         ),
-                        controls: _controls,
-                        emptyBuilder: widget.emptyBuilder,
-                        covered: _promptAway,
                       ),
                     ),
                   ),
@@ -1295,24 +1295,18 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
               ),
             ),
           ),
-          if (widget.prompt case final prompt?)
-            PositionedDirectional(
-              top: 0,
-              start: 0,
-              end: 0,
-              child: SessionPinnedPrompt(
-                prompt: prompt,
-                shown: _promptAway,
-                onTap: widget.onShowPrompt,
-              ),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            child: SessionPinnedBars(
+              prompt: widget.prompt,
+              promptAway: _promptAway,
+              onShowPrompt: widget.onShowPrompt,
+              media: _media,
+              olderLoading: widget.olderLoading,
             ),
-          if (widget.olderLoading)
-            const PositionedDirectional(
-              top: SessionPinnedPrompt.height + 8,
-              start: 0,
-              end: 0,
-              child: Center(child: SessionOlderPill()),
-            ),
+          ),
           if (widget.bottomStartOverlay case final overlay?)
             PositionedDirectional(start: 16, bottom: 4, child: overlay),
           if (_showJumpControl ||
@@ -1385,16 +1379,19 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       key: row.key,
       builder: (context) {
         if (isAnswer) _answerContext = context;
-        return SessionTimelineRowView(
-          key: _places.keyOf(row),
-          timeline: widget,
-          row: row,
-          found: found,
-          turnTpsByItem: turnTpsByItem,
-          inlineStats: inlineStats,
-          turnOf: _turnOf,
-          expandedSubagentCalls: _expandedSubagentCalls,
-          onToggleGroup: _toggle,
+        return PinnedMediaOwnerScope(
+          ownerKey: row.key,
+          child: SessionTimelineRowView(
+            key: _places.keyOf(row),
+            timeline: widget,
+            row: row,
+            found: found,
+            turnTpsByItem: turnTpsByItem,
+            inlineStats: inlineStats,
+            turnOf: _turnOf,
+            expandedSubagentCalls: _expandedSubagentCalls,
+            onToggleGroup: _toggle,
+          ),
         );
       },
     );
@@ -1469,7 +1466,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     _revealPending = false;
     _cut = null;
     final items = widget.items;
-    if (!timelineOverloaded(items, _from, units: _units)) {
+    // What plays keeps its row, and so its line at the top (#750).
+    if (_media.controller.current != null ||
+        !timelineOverloaded(items, _from, units: _units)) {
       widget.scroll.jumpToLatest();
       return;
     }

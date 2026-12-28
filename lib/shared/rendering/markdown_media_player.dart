@@ -15,6 +15,7 @@ import '../media/audio_playback.dart';
 import '../media/file_export.dart';
 import '../media/last_sound.dart';
 import '../media/last_video.dart';
+import '../media/pinned_media.dart';
 import '../media/video_file.dart';
 import '../media/video_playback.dart';
 import '../sessions/session_project_files.dart';
@@ -223,18 +224,27 @@ class _MarkdownMediaPlayerState extends State<MarkdownMediaPlayer>
   _Media<Object?> get _media => _bound!;
   bool get _video => isVideoFileName(markdownMediaName(widget.target));
   VideoPlaybackPort? _videos;
+  PinnedMediaController? _pinned;
 
   @override
   bool get wantKeepAlive => switch (_bound) {
-    // A video holds a decoder: scrolled away it goes, unless it fills the
-    // screen, which its card sees to.
-    final media? => !_video && (media.reading || media.active),
+    // A video holds a decoder: scrolled away it goes unless it fills the
+    // screen or the timeline's pinned media bar holds it while playing (#750).
+    final media? =>
+      (!_video && (media.reading || media.active)) ||
+          (_video && (_pinned?.holds(media.id) ?? false)),
     null => false,
   };
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final pinned = PinnedMediaScope.maybeOf(context);
+    if (pinned != _pinned) {
+      _pinned?.removeListener(_changed);
+      _pinned = pinned;
+      _pinned?.addListener(_changed);
+    }
     final scope = _scope = MarkdownImageScope.maybeOf(context);
     final playback = context.read<AudioPlaybackPort?>();
     final videos = _videos = context.read<VideoPlaybackPort?>();
@@ -283,6 +293,7 @@ class _MarkdownMediaPlayerState extends State<MarkdownMediaPlayer>
 
   @override
   void dispose() {
+    _pinned?.removeListener(_changed);
     _leave();
     super.dispose();
   }

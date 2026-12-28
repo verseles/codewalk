@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n_context.dart';
 import '../media/audio_playback.dart';
 import '../media/last_video.dart';
+import '../media/pinned_media.dart';
 import '../media/video_playback.dart';
 import 'app_indeterminate_progress.dart';
 import 'media_scrubber.dart';
@@ -65,10 +65,15 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   );
 
   bool _watching = false;
+  bool _wasLaidOut = false;
+  PinnedMediaController? _pinned;
+  Object? _ownerKey;
 
   /// The list below a video that fills the screen may move; its place stays.
   @override
-  bool get wantKeepAlive => _video.whole == widget.playerId;
+  bool get wantKeepAlive =>
+      _video.whole == widget.playerId ||
+      (_pinned?.holds(widget.playerId) ?? false);
 
   @override
   void initState() {
@@ -82,17 +87,32 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   @override
   void didUpdateWidget(VideoPlayerCard old) {
     super.didUpdateWidget(old);
-    if (old.playerId == widget.playerId) return;
-    _video
-      ..enter(widget.playerId)
-      ..leave(old.playerId);
+    if (old.playerId != widget.playerId) {
+      _pinned?.clear(this, old.playerId);
+      _video
+        ..enter(widget.playerId)
+        ..leave(old.playerId);
+    }
+    if (old.playerId != widget.playerId || old.name != widget.name) {
+      _syncPinned();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _ownerKey = PinnedMediaOwnerScope.maybeOf(context);
+    final pinned = PinnedMediaScope.maybeOf(context);
+    if (pinned != _pinned) {
+      _pinned?.clear(this, widget.playerId);
+      _pinned = pinned;
+      _syncPinned();
+      updateKeepAlive();
+    }
     // Another page covers this one.
-    if (!TickerMode.valuesOf(context).enabled && !wantKeepAlive) {
+    if (!TickerMode.valuesOf(context).enabled &&
+        _video.whole != widget.playerId) {
+      _pinned?.clear(this, widget.playerId);
       _video.release(widget.playerId);
     }
   }
@@ -101,6 +121,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
+      _pinned?.clear(this, widget.playerId);
       _video.release(widget.playerId);
     }
   }
@@ -108,6 +129,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pinned?.clear(this, widget.playerId);
     _video
       ..removeListener(_changed)
       ..leave(widget.playerId);
@@ -115,6 +137,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
   }
 
   void _changed() {
+    _syncPinned();
     setState(() {});
     updateKeepAlive();
     _watch();
@@ -122,16 +145,53 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
 
   bool get _open => _video.playerOf(widget.playerId) != null;
 
+  void _syncPinned() {
+    final pinned = _pinned;
+    if (pinned == null) return;
+    final state = _video.current;
+    final mine = state.isActive(widget.playerId);
+    final playing = mine && state.status == AudioPlaybackStatus.playing;
+    final heldPaused =
+        mine &&
+        state.status == AudioPlaybackStatus.paused &&
+        !state.completed &&
+        pinned.holds(widget.playerId);
+    if (!playing && !heldPaused) {
+      pinned.clear(this, widget.playerId);
+      return;
+    }
+    pinned.report(
+      PinnedMediaItem(
+        reporter: this,
+        id: widget.playerId,
+        name: widget.name,
+        isVideo: true,
+        playing: playing,
+        away: _video.whole != widget.playerId && !_inView(),
+        ownerKey: _ownerKey,
+        onToggle: _toggle,
+        onStop: () => unawaited(_video.stop(id: widget.playerId)),
+        card: () => mounted ? context : null,
+      ),
+    );
+  }
+
   /// While this card's player is open, playing or not, looks after each frame
   /// whether the card still shows: its message may be longer than the screen,
   /// and scrolling, a resize or what comes below it may push it out.
   void _watch() {
-    if (_watching || !_open) return;
+    if (_watching || (!_open && !(_pinned?.holds(widget.playerId) ?? false))) {
+      return;
+    }
     _watching = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _watching = false;
       if (!mounted) return;
-      if (_open && !wantKeepAlive && !_inView()) {
+      _syncPinned();
+      if (_open &&
+          _video.whole != widget.playerId &&
+          !(_pinned?.holds(widget.playerId) ?? false) &&
+          !_inView()) {
         _video.release(widget.playerId);
       }
       _watch();
@@ -160,20 +220,9 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
 
   /// Whether some of the card is inside every list around it.
   bool _inView() {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return true;
-    for (
-      var viewport = RenderAbstractViewport.maybeOf(box);
-      viewport != null;
-      viewport = RenderAbstractViewport.maybeOf(viewport.parent)
-    ) {
-      final place = MatrixUtils.transformRect(
-        box.getTransformTo(viewport),
-        Offset.zero & box.size,
-      );
-      if (!place.overlaps(viewport.paintBounds)) return false;
-    }
-    return true;
+    final seen = insideItsLists(context.findRenderObject());
+    if (seen != null) _wasLaidOut = true;
+    return seen ?? !_wasLaidOut;
   }
 
   @override

@@ -67,6 +67,9 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// be off, or the next one unloads them again.
   bool Function(ItemId id)? loadThrough;
 
+  /// What the pinned media bar covers of the list, under the prompt's (#750).
+  double pinnedMediaTop = 0;
+
   /// Whether the timeline follows the newest content.
   bool get following => _following;
 
@@ -353,7 +356,10 @@ final class SessionLiveScroll extends ChangeNotifier {
       if (box == null || !box.attached) return;
       final position = controller.position;
       final start = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0);
-      final to = max(position.minScrollExtent, start.offset - top);
+      final to = max(
+        position.minScrollExtent,
+        start.offset - top - pinnedMediaTop,
+      );
       if (position.pixels > to) runProgrammatic(() => controller.jumpTo(to));
       await WidgetsBinding.instance.endOfFrame;
     }

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../shared/rendering/reading_place.dart';
 import '../../shared/theme/chat_appearance.dart';
+import 'session_live_scroll.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_signature.dart';
 import 'session_timeline_view.dart';
@@ -24,6 +25,34 @@ final class TimelineRowPlaces {
   /// The context of [row] while the list builds it.
   BuildContext? contextOf(SessionTimelineRow row) =>
       _keys[row.key]?.currentContext;
+
+  /// Whether the list lays [row] out now, and not only keeps it alive.
+  bool lays(SessionTimelineRow row) {
+    final box = contextOf(row)?.findRenderObject();
+    return box != null && !(lazyListPlace(box)?.keptAlive ?? true);
+  }
+
+  /// Moves the list one step toward the row at [index] of [rows], which it
+  /// has not built: almost a viewport, so nothing is skipped. False when it
+  /// cannot move that way.
+  bool pageToward(
+    SessionLiveScroll scroll,
+    List<SessionTimelineRow> rows,
+    int index,
+  ) {
+    if (!scroll.controller.hasClients) return false;
+    final first = rows.indexWhere(lays);
+    if (first < 0) return false;
+    final position = scroll.controller.position;
+    final step = position.viewportDimension * 0.9 * (index < first ? -1 : 1);
+    final to = (position.pixels + step).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (to == position.pixels) return false;
+    scroll.runProgrammatic(() => position.jumpTo(to));
+    return true;
+  }
 
   /// Forgets the rows no longer built.
   void prune() => _keys.removeWhere((_, key) => key.currentContext == null);
