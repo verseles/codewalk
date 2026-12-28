@@ -374,6 +374,38 @@ void main() {
     expect(scroll.pinnedMediaTop, 0);
   });
 
+  testWidgets('a jump down to the top of a long last message (#750)', (
+    tester,
+  ) async {
+    final (scroll, _, _) = await mountTimeline(
+      tester,
+      items: [
+        ...filler(0, 20),
+        textItem(20, '[Song](clips/song.mp3)\n\n${'word ' * 900}'),
+      ],
+    );
+    final list = scroll.controller;
+    final play = find.byKey(
+      const ValueKey('attachment-audio-play-clips/song.mp3'),
+    );
+    list.jumpTo(list.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 40 && play.hitTestable().evaluate().isEmpty; i++) {
+      scroll.markUserIntent();
+      list.jumpTo(list.offset - 200);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(play);
+    await tester.pumpAndSettle(const Duration(milliseconds: 20));
+    list.jumpTo(list.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    expect(play.hitTestable(), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('pinned-media-jump')));
+    await tester.pumpAndSettle();
+    expect(play.hitTestable(), findsOneWidget);
+    expect(scroll.following, isFalse);
+  });
+
   testWidgets('any audio card in a list stays while it plays (#750)', (
     tester,
   ) async {

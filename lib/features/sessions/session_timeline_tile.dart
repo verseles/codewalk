@@ -753,18 +753,13 @@ class SessionTimelineTile extends StatelessWidget {
   }
 }
 
-/// At most 256 characters of [names], which the open note shows whole.
-String _short(String names) => names.runes.length <= 256
-    ? names
-    : '${String.fromCharCodes(names.runes.take(255))}…';
-
 /// A notice in one line (#753), in the user's language where CodeWalk knows
 /// what it is; null when only its text says it.
 String? _summaryLine(V2Localizations l10n, NoticeSummary? summary) {
   if (summary == null) return null;
   final name = switch (summary.topic) {
     NoticeTopic.instructions => l10n.noticeInstructionsUpdated(
-      _short(summary.sources.join(', ')),
+      summary.sources.join(', '),
     ),
     NoticeTopic.resumed => l10n.noticeResumed,
     NoticeTopic.script => [l10n.toolKindScript, ?summary.label].join(' · '),
@@ -777,7 +772,12 @@ String? _summaryLine(V2Localizations l10n, NoticeSummary? summary) {
     OutcomeKind.interrupted => l10n.liveSubagentsCancelled,
     null => null,
   };
-  return outcome == null ? name : '$name · $outcome';
+  final end = outcome == null ? '' : ' · $outcome';
+  // At most 256 characters in all; how it ended is never cut.
+  final room = 256 - end.runes.length;
+  return name.runes.length <= room
+      ? '$name$end'
+      : '${String.fromCharCodes(name.runes.take(room - 1))}…$end';
 }
 
 /// One light line in the timeline (#491): a small info mark and the text in

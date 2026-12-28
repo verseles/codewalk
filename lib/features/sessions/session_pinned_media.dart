@@ -59,7 +59,10 @@ final class TimelinePinnedMedia {
   Future<void> reveal() async {
     final media = controller.shown;
     if (media == null) return;
-    final scroll = this.scroll()..markUserIntent();
+    // Paging to the end on the way is no wish to follow what is new.
+    final scroll = this.scroll()
+      ..markUserIntent()
+      ..holdFollow();
     final moves = scroll.readerMoves;
     // Only a safety net: it ends when the row is laid out or the list cannot
     // move toward it.

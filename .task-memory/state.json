@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 18,
+  "artifact_seq": 21,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -288,6 +288,54 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#748 r1 review batch handshake timeout"
+    },
+    "A0019": {
+      "active": true,
+      "bytes": 118,
+      "created_at": "2026-12-28T03:39:50Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-750-os-media-controls-20261228T033633Z-84ed/w001-run",
+      "id": "A0019",
+      "impact": "No plans yet; diagnose the shared transport",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0019.md",
+      "purpose": "Independent plans for OS media controls",
+      "rerun_when": "Shared cause fixed",
+      "sha256": "71c3814074740b6627e7e45c4dc55c727e4fe750e3d2ca78fcb21ba64f9d6f62",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#750 OS controls planning batch: handshake timeout"
+    },
+    "A0020": {
+      "active": true,
+      "bytes": 103,
+      "created_at": "2026-12-28T03:57:49Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-750-os-media-controls-20261228T034543Z-4cb0/<helper>/001.md",
+      "id": "A0020",
+      "impact": "Synthesize one plan for slice 2",
+      "origin": "helper_batch w001, all helpers",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0020.md",
+      "purpose": "OS media controls plans",
+      "rerun_when": "Material conflict remains",
+      "sha256": "c4581631ea2d93f1913d13995dcd9353b93930963dd5bea38b29f1a9cf1592d8",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#750 slice 2 plans delivered (4/4)"
+    },
+    "A0021": {
+      "active": true,
+      "bytes": 37,
+      "created_at": "2026-12-28T04:13:46Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-117-pinned-media-notices-20261228T035804Z-ea8b/<helper>/001.md",
+      "id": "A0021",
+      "impact": "Judge, fix on lane-notice753, record metrics rvw_20261228T035805Z_e083df64",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0021.md",
+      "purpose": "Review #753 + #750 slice 1",
+      "rerun_when": "Material change",
+      "sha256": "16d19438e762288ee40357dace79513cb07dea9ae449788379befdf6fbafbd2d",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "v2.117.0 batch review r1 delivered (4/4)"
     }
   },
   "checklist": [
@@ -1020,10 +1068,86 @@
     {
       "at": "2026-12-28T03:29:54Z",
       "text": "Owner answers 2026-12-28 ~03:30Z before sleeping (flow active): #753 implement all 6 gaps after #750, with review, CI and its own minor; #752 F-Droid deferred, leave issue open, publish nothing. Use gh with GITHUB_TOKEN unset (env value invalid)."
+    },
+    {
+      "at": "2026-12-28T03:30:35Z",
+      "text": "v2.116.0 tagged and pushed (1e7ba7b55 on origin/main) with #749+#748+#751; issues being closed, check branches deleted; owner checkout fast-forwarded. Installer publication not confirmed yet."
+    },
+    {
+      "at": "2026-12-28T03:36:08Z",
+      "text": "#750 slice 1 (pinned 1-line bar, Dart only) and #753 (NoticeSummary in codewalk_core + openCode adapter) built in lanes ~/cw/media750 and ~/cw/notice753, both uncommitted, on main 1e7ba7b55. Root cause of away=false: kept-alive row has a zero transform, NaN rect overlaps. Plan: one release v2.117.0 with both, then #750 slice 2 (OS media controls, native) as its own release with dry run. Test runner on neo: ~/cw/bin/cwneot LANE 'cmd' secs (scripts ~/cw/logs/run750.sh, run753.sh)."
+    },
+    {
+      "at": "2026-12-28T03:36:38Z",
+      "text": "ART-PLANNER-LEDGER #750 slice 2 (OS media controls): job key codewalk-750-os-media-controls-20261228T033633Z-84ed, ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-750-os-media-controls, dir /home/ubuntu/cw/main, payload /tmp/opencode/plan750/payload.md, review_id rvw_20261228T033633Z_eb04b6a4, all enabled helpers, OPENCODE_BIN=~/.opencode/bin/opencode, timeout 2690."
+    },
+    {
+      "at": "2026-12-28T03:45:44Z",
+      "text": "Helper handshake failures diagnosed: opencode run --standalone hangs on mercury (private 'serve --stdio' child never answers); without it READY in 3 s. Workaround: OPENCODE_HELPER_STANDALONE=0 (runner's own knob) + OPENCODE_BIN V2. #750 slice 2 planning redispatched with job key codewalk-750-os-media-controls-20261228T034543Z-4cb0, same payload, roster, role, dir. #753 lane green on neo."
+    },
+    {
+      "at": "2026-12-28T03:58:05Z",
+      "text": "ART-REVIEWER-LEDGER v2.117.0 batch (#753+#750 slice 1): boundary 1e7ba7b55e8b936bf9c28a58fb76a074169413f9..ad61b2c615c8bf19ecbd952110cf5871dd2d31b2 on lane notice753, job key codewalk-117-pinned-media-notices-20261228T035804Z-ea8b, WORK ITEM codewalk-117-pinned-media-notices, dir /home/ubuntu/cw/notice753, payload /tmp/opencode/rev117/payload.md, review_id rvw_20261228T035805Z_e083df64, all helpers, STANDALONE=0. CI on check/batch117 via cwci in parallel."
+    },
+    {
+      "at": "2026-12-28T04:03:12Z",
+      "text": "#750 slice 2 synthesized from A0020 (Sonnet-F direction: own bridges, no Android FGS, dbus direct dep; generic title when attentionHideContent; Android 17 pauses audio when hidden, 15+ no Play while hidden). Written UNCOMMITTED in ~/cw/osmedia (lane-osmedia on top of batch117): lib/shared/media/media_controls*.dart, lib/platform/media/media_controls_*.dart, MediaControlsBridge.kt, windows/runner/{system_media_controls,media_controls}.*, MediaControls class in MainFlutterWindow.swift; tests media_controls_test, media_controls_platform_test, web test. Test script ~/cw/logs/runos.sh via cwneot osmedia."
+    },
+    {
+      "at": "2026-12-28T04:05:40Z",
+      "text": "#750 slice 2 COMMITTED on lane-osmedia (172 focused tests pass on neo; ADR-086 and BEHAVIOR.md written; web test needs CI Chrome). Prepared: ~/cw/plans/v2.117.0-notes.md, close-753.md; logs/add-plan-row.py <v2-plan.md> adds the #753 row in the release docs commit."
+    },
+    {
+      "at": "2026-12-28T04:06:11Z",
+      "text": "osmedia e2b80a262 pushed to check/osmedia: CI run 52221592026, release dry run 52221590542 (2.118.0, all platforms), both in progress at 04:07Z. batch117 CI run 52220663647. Helpers need OPENCODE_HELPER_STANDALONE=0 and OPENCODE_BIN V2; gh needs GITHUB_TOKEN unset."
+    },
+    {
+      "at": "2026-12-28T04:06:32Z",
+      "text": "release.yml dry run refuses any branch but main (run 52221590542 failed in plan, nothing compiled; not a code fault). So osmedia native builds are proven only by a dry run after it lands on main, before the v2.118.0 tag. CI of check/osmedia 52221592026 still running (watcher sh_2bad3e21f001M3M6KRidQFSniA)."
+    },
+    {
+      "at": "2026-12-28T04:13:53Z",
+      "text": "ART-REVIEW-JUDGMENT batch117 r1 (A0021, rvw_20261228T035805Z_e083df64). ACCEPT: (1) CRITICAL video_player_card.dart:253 elsewhere must be _video.whole==playerId, + widget test picture visible; (2) _unloadOlder top via _places.lays; (3) notice_summary.dart redact whole description before split(','); (4) reveal() loop stops if media no longer current or scroll.following; (5) resume check only when source==null or notice==restart; (6) scroll swap resyncs pinnedMediaTop; (7) clearRevealed passes 0 without prompt; (8) BEHAVIOR.md:801 playing or not for page over/app hidden; (9) video _syncPinned calls updateKeepAlive; (10) yieldSound clears bar hold; (11) cap composed title 256. REJECT as minor: away inset under bars, jump-to-latest cut, pill padding."
+    },
+    {
+      "at": "2026-12-28T04:14:00Z",
+      "text": "batch117 fixes 1, 4 and 5 applied UNCOMMITTED in ~/cw/notice753 (video elsewhere, reveal loop, resume check). Fix 3 NOT applied: the replace pattern did not match in notice_summary.dart."
+    },
+    {
+      "at": "2026-12-28T04:14:08Z",
+      "text": "batch117 fix 3 (redact before split) now applied too, uncommitted in ~/cw/notice753; fixes 1,3,4,5 done."
+    },
+    {
+      "at": "2026-12-28T04:14:17Z",
+      "text": "batch117 fix 2 applied (line 988 uses _places.lays), uncommitted; fixes 1-5 done."
+    },
+    {
+      "at": "2026-12-28T04:20:56Z",
+      "text": "batch117 fixes 1-11 committed 87f3029dd on lane-notice753 (focused tests pass on neo), docs commit 1293d9851 after it (notes v2.117.0 + plan row); r2 review running (key rev117). osmedia rebased on it (ee12380b0, web tear-off compile error fixed); payload and key in /tmp/opencode/rev118, review started after r2. Continuation payloads must begin with the ROLE/WORK ITEM header."
+    },
+    {
+      "at": "2026-12-28T04:33:10Z",
+      "text": "batch117 r2 judged: approve x2, 3 small accepted fixes (reveal holdFollow, composed title cap 256, BEHAVIOR wording) applied UNCOMMITTED in ~/cw/notice753, tests running on neo (out sh_2baead1c9001G72KsGEvGhAqhx); no r3 needed. rev118 r1: Sonnet and GPT delivered, Gemini handshake failed (technical), Haiku running. ACCEPT for osmedia: paused lease heartbeat, no notification timeout gap API24-25, per-token native presses, path/URL title cases, paused small seeks told, system resume never reopens a refused video, yielded video leaves controls, MPRIS introspection, pausedOutside hold only once. NEW owner request (awake now): issue to replace the hidden U+2063 reply-button mark by [`Text`], update the rules installed by invite, no backward compatibility; pleno creating it."
+    },
+    {
+      "at": "2026-12-28T04:39:08Z",
+      "text": "batch117 final a17fde77d on lane-notice753, CI running (cwci notice753 batch117, out sh_2baedd51a001UvSu5HNiGYFwaS). osmedia: all r1 findings (3 reviewers; Gemini handshake technical failure) fixed and rebased; 179 focused tests pass; r2 review and CI started. Issues created: #754 ([`Texto`] instead of U+2063; bump agentRulesRevision 1 to 2 + digest, docs/agent-instructions.md, owner's own AGENTS.main.md:187) and #755 (relief look). SVG ~/cw/plans/reply-button/botoes-resposta.svg sent by hey; AWAITING OWNER CHOICE A (recommended, bottom edge) / B / C."
+    },
+    {
+      "at": "2026-12-28T04:41:54Z",
+      "text": "OWNER APPROVED look A for #755 (3D button: solid 3 px bottom edge, darker in light theme, lighter in dark; pressed sinks 3 px, total height fixed); commented on the issue. #754 and #755 go together in lane ~/cw/reply754 (branch lane-reply754 from lane-osmedia)."
+    },
+    {
+      "at": "2026-12-28T04:48:39Z",
+      "text": "osmedia r2 (Sonnet approve, GPT 4 findings, Haiku pending) all fixed and committed; 181 focused tests pass; r3 by GPT only, CI restarted. reply754: #754+#755 written uncommitted (revision 2 of the rules), agent_rules tests adapted, running. Owner asked for a recommendation on the Android foreground service: recommended (b) add mediaPlayback service in both builds as its own release after v2.118.0; AWAITING OWNER ANSWER."
+    },
+    {
+      "at": "2026-12-28T04:54:06Z",
+      "text": "#754 + #755 committed on lane-reply754 (rebased on lane-osmedia ea8511546), focused tests pass; review rev119 started (payload/key in /tmp/opencode/rev119). osmedia: all r2 findings fixed (ea8511546), GPT r3 running (out sh_2baf9c4da001oBhxNWP9p4JCCa), its CI must be restarted for ea8511546."
     }
   ],
-  "generation": 208,
-  "next_action": "Release v2.116.0 from adaaa0c63 (CI 52211775418 green): notes from ~/cw/plans/v2.116.0-batch-notes.md, cut, close #749/#748/#751, delete check/batch116, check/748, check/749. Then #750 in ~/cw/media750, then #753.",
+  "generation": 234,
+  "next_action": "When CI batch117 green: cd ~/cw/main, git merge --ff-only lane-notice753, cwrel minor, close #753 with ~/cw/plans/close-753.md, check release. Then osmedia r3 + CI, push main, release.yml dry run from main, v2.118.0, close #750. Then judge rev119, CI, goldens, release with #754/#755. Owner answer pending on the Android service (A recommended). Then helper sessions, metrics, final report.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1053,6 +1177,10 @@
     {
       "at": "2026-12-27T22:56:17Z",
       "request": "Após terminar o lote atual e os assets Play Store, entregar em ordem: #750 (Fixar mídia em reprodução no topo e expor controles do sistema), #751 (Exibir o check do modelo ativo logo após o nome), #752 (Pesquisar e decidir como publicar o CodeWalk no F-Droid), #753 (Investigar como o OpenCode Web interpreta mensagens do sistema). Repositório verseles/codewalk. Reler corpo e comentários antes de cada entrega. Uma faixa separada em ~/cw por issue; só senior edita código; revisão, CI verde no SHA, uma versão minor por entrega e fechar a issue após entrega. Perguntar só decisões de produto; #752 exige pesquisar opções e decidir com o dono antes de publicar. O aviso do vigia enfileira as quatro; não substitui o OK explícito de retomada da sessão pedido pelo dono. Sem neo até autorização, sem Flutter/Dart no mercury, Syncthing do mercury pausado."
+    },
+    {
+      "at": "2026-12-28T04:36:00Z",
+      "request": "Depois do lote atual e de #750–#753, entregar #754 (Botão de resposta: trocar o caractere oculto U+2063 por código entre colchetes [`Texto`]), https://github.com/verseles/codewalk/issues/754. Issue aberta, corpo lido, zero comentários em 2026-12-28; reler antes de iniciar. Sem retrocompatibilidade; preservar links Markdown, tratar os conflitos de sintaxe e atualizar as regras instaladas por convite em docs/agent-instructions.md, revisão e digest. Avaliar cópia, leitura em voz alta e renderização fora da última resposta conforme o contrato. Faixa separada em ~/cw, só senior edita código, revisão, CI verde no SHA, uma minor e fechar depois da entrega. Perguntar só decisões de produto. Aguardar OK explícito do dono para sair da pausa; o aviso do vigia apenas enfileira."
     }
   ],
   "request": {
@@ -1075,7 +1203,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T03:29:54Z",
+  "updated_at": "2026-12-28T04:54:06Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
