@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.120.0 - 2026-12-28
+
+> 📣 The top bar now pins the prompt behind what you are reading, Gemini codename chips are shorter, and Codex, Claude Code and Antigravity match OpenCode during brief reconnects.
+
+### Conversation
+
+- **Contextual pinned prompt:** while scrolling or reading older history, the pinned top bar now shows the user message that originated the text at the top of the screen (instead of always the newest message). It hides whenever that prompt is visible, and tapping it scrolls straight to that prompt without leaving an older history stretch.
+- **Shorter Gemini model chips:** the composer chip now removes "Gemini " before Helium, Neon, Argon, Carbon, Hydrogen and Titanium (so "Gemini Helium" shows as "Helium", while versioned names keep their version like "4 Neon").
+- **Smoother reconnects across harnesses:** Codex, Claude Code and Antigravity now match OpenCode by marking a session stale only after its first sync and omitting connection failures during transient reconnects, keeping the 7-second quiet window consistent across harnesses.
+
 ## v2.119.0 - 2026-12-28
 
 > 📣 Conversation audio and read aloud now keep playing on Android with the screen off or while you use other apps, with full lock-screen and headset controls.

@@ -1336,10 +1336,14 @@
     {
       "at": "2026-12-28T09:16:45Z",
       "text": "Dry run 52255246797 built ALL 5 platforms (incl. macOS arm64 on rerun) and Play bundle 52255250165 passed. verify caught a real regex bug in tool/release/verify_v2_artifacts.py: aapt2 dump xmltree prints untyped =false / =0x2 rather than (type 0x12)0x0 / (type 0x11)0x2 (verified real APK AXML: exported=0x0, stopWithTask=0x0, foregroundServiceType=0x2). Fixed + regression-tested (118/118 OK) and pushed 60931d583 to main."
+    },
+    {
+      "at": "2026-12-28T09:39:02Z",
+      "text": "Released v2.119.0 (tag ed4f677d3), fast-forwarded owner checkout via cwowner, closed #756 with Play Console draft, video shot list, and P0-P2 checklist. Squashed batch120 (#758, #757, #759 + release-notes/v2.120.0.md), rebased onto ed4f677d3 (resolved state.json only; BEHAVIOR.md auto-merged cleanly), pushed b3a730895 to main, deleted check/batch120."
     }
   ],
-  "generation": 275,
-  "next_action": "Watch release.yml dry run on 60931d583 (verify all 5 assets); on green cut v2.119.0, close #756, fast-forward owner checkout, then merge & release batch120 as v2.120.0.",
+  "generation": 277,
+  "next_action": "Wait for main CI on b3a730895 to pass, then cut v2.120.0, run cwowner, close #757/#758/#759, remove batch120 worktree, and send final report + helper evaluation via hey.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1395,7 +1399,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T09:38:14Z",
+  "updated_at": "2026-12-28T10:26:21Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1444,6 +1448,13 @@
       "check": "v2.119.0 release.yml dry run (60931d583)",
       "criterion": null,
       "evidence": "run 52264327958 DRY_RELEASE_FINAL=0: all 5 platforms built, verify_v2_artifacts.py passed with real APK/bundle/desktop assets, candidate manifest written. Play bundle 52255250165 passed on aa5467794 (no app code changed since).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T10:26:21Z",
+      "check": "Full main CI on batch120 (b3a730895)",
+      "criterion": null,
+      "evidence": "run 52267988587 CI_MAIN_120=0 across quality, v2_native_checks, coverage, v2_foundations, v2_web_checks, v2_native_builds android + linux visual smoke.",
       "outcome": "pass"
     }
   ]
