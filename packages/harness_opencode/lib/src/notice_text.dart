@@ -56,7 +56,8 @@ Notice openCodeSyntheticNotice(
   final metaMap = metadata is Map<String, Object?> ? metadata : null;
   final source = metaMap?['source'];
 
-  if (openCodeIsResumeNotice(payload)) {
+  if ((source == null || metaMap?['notice'] == 'restart') &&
+      openCodeIsResumeNotice(payload)) {
     return Notice(
       meta: meta,
       kind: const OpenValue.known(NoticeKind.continuation),

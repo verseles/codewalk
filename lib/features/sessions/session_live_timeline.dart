@@ -395,6 +395,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       widget.scroll.controller.addListener(widget.scroll.onViewportChanged);
       if (old.scroll.loadThrough == _loadThrough) old.scroll.loadThrough = null;
       widget.scroll.loadThrough = _loadThrough;
+      _media.leave(old.scroll);
       _fillPages = 0;
       _from = null;
       _units = 1;
@@ -985,7 +986,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     }
     final rows = _rows;
     bool built(SessionTimelineRow row) => _places.contextOf(row) != null;
-    final top = rows.lastIndexWhere((row) => !built(row)) + 1;
+    final top = rows.lastIndexWhere((row) => !_places.lays(row)) + 1;
     // A row kept alive above, as by its open menu, would be lost.
     if (top == rows.length ||
         rows
@@ -1081,7 +1082,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       () => Scrollable.ensureVisible(context, duration: Duration.zero),
     );
     widget.scroll.reveal();
-    if (top > 0) widget.scroll.clearRevealed(context);
+    if (top > 0) widget.scroll.clearRevealed(context, prompt: prompt);
   }
 
   /// The rows of [items] from [start] on as [display] shows them.

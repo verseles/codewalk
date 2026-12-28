@@ -5,6 +5,7 @@ import 'package:codewalk/features/sessions/session_live_timeline.dart';
 import 'package:codewalk/features/sessions/session_pinned_media.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/media/audio_playback.dart';
+import 'package:codewalk/shared/media/last_video.dart';
 import 'package:codewalk/shared/media/pinned_media.dart';
 import 'package:codewalk/shared/media/video_playback.dart';
 import 'package:codewalk/shared/rendering/markdown_image_loader.dart';
@@ -244,6 +245,7 @@ void main() {
       final video = videos.last;
       expect(video.state.value.playing, isTrue);
       expect(video.disposed, isFalse);
+      expect(find.byKey(const ValueKey('fake-picture')), findsOneWidget);
 
       // Scrolling a playing video offscreen keeps its decoder alive and shows bar.
       controller.jumpTo(controller.position.maxScrollExtent);
@@ -280,6 +282,30 @@ void main() {
       expect(video.disposed, isTrue);
     },
   );
+
+  testWidgets('a video paused from the bar leaves for another sound (#750)', (
+    tester,
+  ) async {
+    final (scroll, sound, videos) = await mountTimeline(
+      tester,
+      items: [textItem(0, '[Demo](clips/demo.mp4)'), ...filler(1, 20)],
+    );
+    final controller = scroll.controller;
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('video-play-clips/demo.mp4')));
+    await tester.pumpAndSettle();
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pinned-media-toggle')));
+    await tester.pumpAndSettle();
+    final bar = find.byKey(const ValueKey('pinned-media'));
+    expect(bar, findsOneWidget);
+    LastVideo.of(videos, sound).yieldSound();
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    expect(videos.last.disposed, isTrue);
+  });
 
   testWidgets('a slow player keeps the bar while it obeys (#750)', (
     tester,

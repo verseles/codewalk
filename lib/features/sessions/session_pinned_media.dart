@@ -38,6 +38,12 @@ final class TimelinePinnedMedia {
       ? 0
       : SessionPinnedMedia.height;
 
+  /// The timeline has another scroll than [old] now.
+  void leave(SessionLiveScroll old) {
+    old.pinnedMediaTop = 0;
+    _changed();
+  }
+
   void dispose() {
     scroll().pinnedMediaTop = 0;
     controller.dispose();
@@ -60,7 +66,12 @@ final class TimelinePinnedMedia {
     for (var pass = 0; pass < 10000; pass++) {
       final rows = this.rows();
       final index = rows.indexWhere((row) => row.key == media.ownerKey);
-      if (index < 0 || scroll.readerMoves != moves) return;
+      if (index < 0 ||
+          scroll.readerMoves != moves ||
+          scroll.following ||
+          controller.current?.id != media.id) {
+        return;
+      }
       final card = media.card();
       if (card != null && card.mounted && places.lays(rows[index])) {
         // The card, not the row: its message may be longer than the screen.

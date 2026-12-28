@@ -155,9 +155,11 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
         mine &&
         state.status == AudioPlaybackStatus.paused &&
         !state.completed &&
+        !_video.yielded(widget.playerId) &&
         pinned.holds(widget.playerId);
     if (!playing && !heldPaused) {
       pinned.clear(this, widget.playerId);
+      updateKeepAlive();
       return;
     }
     pinned.report(
@@ -174,6 +176,8 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
         card: () => mounted ? context : null,
       ),
     );
+    // Back in view, a paused one is no longer held.
+    updateKeepAlive();
   }
 
   /// While this card's player is open, playing or not, looks after each frame
@@ -250,7 +254,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
                     video: _video,
                     playerId: widget.playerId,
                     keyId: widget.keyId,
-                    elsewhere: wantKeepAlive,
+                    elsewhere: _video.whole == widget.playerId,
                     onToggle: _toggle,
                   )
                 : ColoredBox(

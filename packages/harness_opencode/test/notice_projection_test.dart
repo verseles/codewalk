@@ -320,6 +320,14 @@ void main() {
         expect(notice.summary, summary);
         expect(notice.text, text);
       }
+      // A credential with a comma inside is hidden whole, not cut first.
+      final secret = history('system', {
+        'text': text,
+        'description':
+            'Instructions updated: password="hunter2,correcthorse", a.md',
+      }).summary;
+      expect('${secret?.sources}', isNot(contains('hunter2')));
+      expect('${secret?.sources}', isNot(contains('correcthorse')));
       // No names: the text says it.
       for (final notice in [
         live('session.instructions.updated', {
@@ -355,6 +363,21 @@ void main() {
         {'text': text, 'description': 'Continuing after restart'},
         resumed,
         text,
+      );
+    });
+
+    test('a job named like a restart stays a job', () {
+      both(
+        {
+          'text': 'done',
+          'description': 'Continuing after restart',
+          'metadata': {'source': 'image', 'jobID': 'job_1'},
+        },
+        NoticeSummary(
+          topic: NoticeTopic.job,
+          label: 'Continuing after restart',
+        ),
+        'done',
       );
     });
 

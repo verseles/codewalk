@@ -338,10 +338,11 @@ final class SessionLiveScroll extends ChangeNotifier {
     }
   }
 
-  /// Moves the revealed [answer] below the prompt pinned at the top.
-  void clearRevealed(BuildContext? answer) {
+  /// Moves the revealed [answer] below what is pinned at the top, the
+  /// [prompt] included when there is one.
+  void clearRevealed(BuildContext? answer, {bool prompt = true}) {
     if (!_revealed || answer == null) return;
-    unawaited(keepBelow(answer, SessionPinnedPrompt.height));
+    unawaited(keepBelow(answer, prompt ? SessionPinnedPrompt.height : 0));
   }
 
   /// Keeps the start of [row], just brought into view, [top] below the edge,

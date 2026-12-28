@@ -32,7 +32,9 @@ NoticeSummary? openCodeSystemSummary(Map<String, Object?> row) {
   if (description is String &&
       description.trimLeft().startsWith(_instructionsPrefix)) {
     return openCodeInstructionsSummary(
-      description.trimLeft().substring(_instructionsPrefix.length).split(','),
+      redactCredentialText(
+        description,
+      ).trimLeft().substring(_instructionsPrefix.length).split(','),
     );
   }
   final label = _label(description);

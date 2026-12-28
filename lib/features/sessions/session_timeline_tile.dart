@@ -753,13 +753,18 @@ class SessionTimelineTile extends StatelessWidget {
   }
 }
 
+/// At most 256 characters of [names], which the open note shows whole.
+String _short(String names) => names.runes.length <= 256
+    ? names
+    : '${String.fromCharCodes(names.runes.take(255))}…';
+
 /// A notice in one line (#753), in the user's language where CodeWalk knows
 /// what it is; null when only its text says it.
 String? _summaryLine(V2Localizations l10n, NoticeSummary? summary) {
   if (summary == null) return null;
   final name = switch (summary.topic) {
     NoticeTopic.instructions => l10n.noticeInstructionsUpdated(
-      summary.sources.join(', '),
+      _short(summary.sources.join(', ')),
     ),
     NoticeTopic.resumed => l10n.noticeResumed,
     NoticeTopic.script => [l10n.toolKindScript, ?summary.label].join(' · '),

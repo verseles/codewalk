@@ -27,6 +27,9 @@ class _Video {
   bool wanted = true;
   bool failed = false;
 
+  /// Whether another sound took its turn since its last Play.
+  bool yielded = false;
+
   /// What its player is still to be told, the last word of each.
   bool? play;
   Duration? seek;
@@ -214,6 +217,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
     video
       ..wanted = true
       ..failed = false
+      ..yielded = false
       ..play = true
       ..silence = true;
     if (video.copy == null && video.answer == null) {
@@ -453,6 +457,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   void yieldSound() {
     final video = _video;
     if (video == null) return;
+    video.yielded = true;
     _moving?.cancel();
     if (video.reading) {
       _drop();
@@ -464,6 +469,9 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
     }
     _notifyLater();
   }
+
+  /// Whether [id] made way for another sound, and nobody played it since.
+  bool yielded(String id) => _video?.id == id && _video!.yielded;
 
   static bool _cue(String? id) => id?.startsWith(CuePlayer.prefix) ?? false;
 
