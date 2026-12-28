@@ -75,6 +75,14 @@ final class _Player extends DBusObject {
 
   static const _root = 'org.mpris.MediaPlayer2';
   static const _interface = 'org.mpris.MediaPlayer2.Player';
+  static const _buttons = [
+    'Play',
+    'Pause',
+    'PlayPause',
+    'Stop',
+    'Next',
+    'Previous',
+  ];
 
   final DateTime Function() _clock;
   final void Function(MediaCommand) _command;
@@ -93,9 +101,12 @@ final class _Player extends DBusObject {
   Future<void> update(NowPlaying now) async {
     final before = _player;
     final expected = _position;
+    // While paused, any move is a jump.
+    final still = !_now.playing && !now.playing;
     final jumped =
         now.token == _now.token &&
-        (now.position - expected).abs() > const Duration(seconds: 1);
+        (now.position - expected).abs() >
+            (still ? Duration.zero : const Duration(seconds: 1));
     _now = now;
     _at = _clock();
     final changed = {
@@ -149,6 +160,61 @@ final class _Player extends DBusObject {
     _interface => _player,
     _ => const {},
   };
+
+  @override
+  List<DBusIntrospectInterface> introspect() {
+    DBusIntrospectMethod method(
+      String name, [
+      Map<String, String> takes = const {},
+    ]) => DBusIntrospectMethod(
+      name,
+      args: [
+        for (final MapEntry(key: name, value: type) in takes.entries)
+          DBusIntrospectArgument(
+            DBusSignature(type),
+            DBusArgumentDirection.in_,
+            name: name,
+          ),
+      ],
+    );
+    List<DBusIntrospectProperty> properties(Map<String, DBusValue> values) => [
+      for (final MapEntry(:key, :value) in values.entries)
+        DBusIntrospectProperty(
+          key,
+          value.signature,
+          access: DBusPropertyAccess.read,
+        ),
+    ];
+    return [
+      DBusIntrospectInterface(
+        _root,
+        methods: [method('Raise'), method('Quit')],
+        properties: properties(_about),
+      ),
+      DBusIntrospectInterface(
+        _interface,
+        methods: [
+          for (final name in _buttons) method(name),
+          method('Seek', {'Offset': 'x'}),
+          method('SetPosition', {'TrackId': 'o', 'Position': 'x'}),
+          method('OpenUri', {'Uri': 's'}),
+        ],
+        signals: [
+          DBusIntrospectSignal(
+            'Seeked',
+            args: [
+              DBusIntrospectArgument(
+                DBusSignature('x'),
+                DBusArgumentDirection.out,
+                name: 'Position',
+              ),
+            ],
+          ),
+        ],
+        properties: properties(_player),
+      ),
+    ];
+  }
 
   @override
   Future<DBusMethodResponse> getProperty(String interface, String name) async {

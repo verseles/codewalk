@@ -67,15 +67,20 @@ const _titleLimit = 120;
 /// address or a folder; null when nothing is left.
 String? mediaControlsTitle(String? name) {
   if (name == null) return null;
-  var title = redactCredentialText(name)
-      .replaceAll(RegExp(r'[\s\p{Cc}\p{Cf}]+', unicode: true), ' ')
-      .trim();
-  if (title.contains('://') ||
-      !title.contains(' ') && title.contains(RegExp(r'[/\\]'))) {
-    title = title.split(RegExp('[?#]')).first;
-    title = title
-        .split(RegExp(r'[/\\]'))
-        .lastWhere((part) => part.isNotEmpty, orElse: () => '');
+  var title = redactCredentialText(
+    name,
+  ).replaceAll(RegExp(r'[\s\p{Cc}\p{Cf}]+', unicode: true), ' ').trim();
+  final address = title.lastIndexOf('://');
+  if (address >= 0) {
+    // The host is not a name to show.
+    title = _last(
+      title.substring(address + 3).split(RegExp('[?#]')).first,
+      skip: 1,
+    );
+  } else if (!title.contains(' ') && title.contains(RegExp(r'[/\\]'))) {
+    title = _last(title.split(RegExp('[?#]')).first);
+  } else if (_path.hasMatch(title)) {
+    title = _last(title);
   }
   final runes = title.runes;
   if (runes.length > _titleLimit) {
@@ -83,3 +88,14 @@ String? mediaControlsTitle(String? name) {
   }
   return title.isEmpty ? null : title;
 }
+
+/// A path with a space in it: from a root, a home or a drive, or to a file.
+/// Another slash is of the name, as in "AC/DC live".
+final _path = RegExp(
+  r'^(~?[/\\]|\.{1,2}[/\\]|[A-Za-z]:[/\\])|[/\\][^/\\]*\.[A-Za-z0-9]{2,4}$',
+);
+
+String _last(String path, {int skip = 0}) => path
+    .split(RegExp(r'[/\\]'))
+    .skip(skip)
+    .lastWhere((part) => part.isNotEmpty, orElse: () => '');

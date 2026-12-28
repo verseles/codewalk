@@ -6,9 +6,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.h>
 
-#include <atomic>
 #include <chrono>
-#include <memory>
 
 namespace media = winrt::Windows::Media;
 using Controls = media::SystemMediaTransportControls;
@@ -16,20 +14,14 @@ using Button = media::SystemMediaTransportControlsButton;
 
 namespace {
 
-// Outlives the controls while a press is being told.
-struct Presses {
-  explicit Presses(HWND window) : window(window) {}
-
-  void Tell(SystemMediaAction action, int64_t position_ms = 0) const {
-    PostMessageW(window, kSystemMediaPressMessage,
-                 (static_cast<WPARAM>(token.load()) << 8) |
-                     static_cast<WPARAM>(action),
-                 static_cast<LPARAM>(position_ms));
-  }
-
-  const HWND window;
-  std::atomic<uint32_t> token{0};
-};
+// Tells the window of a press made while |token| showed.
+void Tell(HWND window, uint32_t token, SystemMediaAction action,
+          int64_t position_ms = 0) {
+  PostMessageW(
+      window, kSystemMediaPressMessage,
+      (static_cast<WPARAM>(token) << 8) | static_cast<WPARAM>(action),
+      static_cast<LPARAM>(position_ms));
+}
 
 winrt::Windows::Foundation::TimeSpan Span(int64_t ms) {
   return std::chrono::milliseconds(ms);
@@ -38,7 +30,7 @@ winrt::Windows::Foundation::TimeSpan Span(int64_t ms) {
 }  // namespace
 
 struct SystemMediaControls::State {
-  explicit State(HWND window) : presses(std::make_shared<Presses>(window)) {}
+  explicit State(HWND window) : window(window) {}
 
   // Made on the first showing.
   void Make() {
@@ -48,43 +40,59 @@ struct SystemMediaControls::State {
                                       ISystemMediaTransportControlsInterop>();
     Controls made{nullptr};
     winrt::check_hresult(interop->GetForWindow(
-        presses->window,
-        winrt::guid_of<media::ISystemMediaTransportControls>(),
+        window, winrt::guid_of<media::ISystemMediaTransportControls>(),
         winrt::put_abi(made)));
-    pressed = made.ButtonPressed(
-        [presses = presses](
+    controls = made;
+  }
+
+  // Each audio or video has handlers of its own, so a late press keeps the
+  // token it was made for.
+  void Listen(uint32_t next) {
+    if (listening && next == token) return;
+    Unlisten();
+    token = next;
+    pressed = controls.ButtonPressed(
+        [window = window, next](
             const Controls&,
             const media::SystemMediaTransportControlsButtonPressedEventArgs&
                 args) {
           switch (args.Button()) {
             case Button::Play:
-              presses->Tell(SystemMediaAction::kPlay);
+              Tell(window, next, SystemMediaAction::kPlay);
               break;
             case Button::Pause:
-              presses->Tell(SystemMediaAction::kPause);
+              Tell(window, next, SystemMediaAction::kPause);
               break;
             case Button::Stop:
-              presses->Tell(SystemMediaAction::kStop);
+              Tell(window, next, SystemMediaAction::kStop);
               break;
             default:
               break;
           }
         });
-    sought = made.PlaybackPositionChangeRequested(
-        [presses = presses](
+    sought = controls.PlaybackPositionChangeRequested(
+        [window = window, next](
             const Controls&,
             const media::PlaybackPositionChangeRequestedEventArgs& args) {
-          presses->Tell(
-              SystemMediaAction::kSeek,
-              std::chrono::duration_cast<std::chrono::milliseconds>(
-                  args.RequestedPlaybackPosition())
-                  .count());
+          Tell(window, next, SystemMediaAction::kSeek,
+               std::chrono::duration_cast<std::chrono::milliseconds>(
+                   args.RequestedPlaybackPosition())
+                   .count());
         });
-    controls = made;
+    listening = true;
   }
 
-  std::shared_ptr<Presses> presses;
+  void Unlisten() {
+    if (!listening) return;
+    listening = false;
+    controls.ButtonPressed(pressed);
+    controls.PlaybackPositionChangeRequested(sought);
+  }
+
+  const HWND window;
   Controls controls{nullptr};
+  bool listening = false;
+  uint32_t token = 0;
   winrt::event_token pressed{};
   winrt::event_token sought{};
 };
@@ -95,10 +103,7 @@ SystemMediaControls::SystemMediaControls(HWND window)
 SystemMediaControls::~SystemMediaControls() {
   Clear();
   try {
-    if (state_->controls) {
-      state_->controls.ButtonPressed(state_->pressed);
-      state_->controls.PlaybackPositionChangeRequested(state_->sought);
-    }
+    state_->Unlisten();
   } catch (...) {
   }
   delete state_;
@@ -107,7 +112,7 @@ SystemMediaControls::~SystemMediaControls() {
 void SystemMediaControls::Show(const SystemMediaNow& now) noexcept {
   try {
     state_->Make();
-    state_->presses->token = now.token;
+    state_->Listen(now.token);
     auto& controls = state_->controls;
     controls.IsEnabled(true);
     controls.IsPlayEnabled(now.playing || now.can_play);

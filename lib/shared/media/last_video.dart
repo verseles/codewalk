@@ -30,6 +30,10 @@ class _Video {
   /// Whether another sound took its turn since its last Play.
   bool yielded = false;
 
+  /// Whether its last Play came from the system's controls, which open
+  /// nothing again.
+  bool outside = false;
+
   /// What its player is still to be told, the last word of each.
   bool? play;
   Duration? seek;
@@ -199,6 +203,14 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   String? get pausedOutside => _pausedOutside;
   String? _pausedOutside;
 
+  /// Whether [id] was paused so, told once: its card then holds the line, and
+  /// lets it go as after a pause from there.
+  bool takePausedOutside(String id) {
+    if (_pausedOutside != id) return false;
+    _pausedOutside = null;
+    return true;
+  }
+
   /// Pauses [id] if it plays, or is about to; for the system's media controls.
   void pause(String id) {
     final video = _video;
@@ -216,7 +228,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
     final video = _video;
     if (video == null || video.id != id || !_shown(video)) return;
     if (playing || video.seen.completed) return;
-    unawaited(toggle(id, () async => null));
+    unawaited(toggle(id, () async => null, outside: true));
   }
 
   /// A card of [id] is gone; with the last of them goes the video.
@@ -235,7 +247,11 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
   void _notifyLater() => scheduleMicrotask(notifyListeners);
 
   @override
-  Future<bool> toggle(String id, Future<StagedVideo?> Function() load) {
+  Future<bool> toggle(
+    String id,
+    Future<StagedVideo?> Function() load, {
+    bool outside = false,
+  }) {
     _pausedOutside = null;
     var video = _video;
     if (video?.id == id) {
@@ -259,6 +275,7 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
       ..wanted = true
       ..failed = false
       ..yielded = false
+      ..outside = outside
       ..play = true
       ..silence = true;
     if (video.copy == null && video.answer == null) {
@@ -427,7 +444,9 @@ final class LastVideo extends ChangeNotifier implements MediaTurn<StagedVideo> {
       }
     } on VideoPlayRefused {
       if (video.play == play) video.play = null;
-      if (video.refused) {
+      if (video.outside) {
+        // It stays open as it was, for a tap in the app.
+      } else if (video.refused) {
         // Refused to a tap that found it ready, it cannot play at all.
         video.failed = true;
       } else {

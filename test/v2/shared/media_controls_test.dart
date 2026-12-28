@@ -209,6 +209,26 @@ void main() {
     expect(port.now, isNull);
   });
 
+  test('what is paused has them back after a reading', () async {
+    make();
+    await play('a', title: 'Song');
+    port.press(MediaAction.pause);
+    await settle();
+    final token = port.now!.token;
+    reading = true;
+    settings.notifyListeners();
+    await settle();
+    expect(port.now, isNull);
+    port.press(MediaAction.play, token: token);
+    await settle();
+    expect(player.current.status, AudioPlaybackStatus.paused);
+    reading = false;
+    settings.notifyListeners();
+    await settle();
+    expect(port.now!.title, 'Song');
+    expect(port.now!.playing, isFalse);
+  });
+
   test('a seek stays inside what plays, and needs its length', () async {
     make();
     await play('a');
@@ -302,6 +322,65 @@ void main() {
     expect(port.now!.video, isFalse);
   });
 
+  test('a video that made way for a sound being read has none', () async {
+    make();
+    await playVideo('v');
+    final read = Completer<AudioPlayerMedia?>();
+    sound.enter('a', title: 'Song');
+    unawaited(sound.toggle('a', () => read.future));
+    await settle();
+    expect(port.now, isNull);
+    read.complete();
+    await settle();
+    expect(port.now, isNull);
+  });
+
+  test('a browser that refuses the system Play opens nothing again', () async {
+    make();
+    final shown = await playVideo('v');
+    port.press(MediaAction.pause);
+    await settle();
+    shown.refusals = 1;
+    port.press(MediaAction.play);
+    await settle();
+    expect(videos.opened, hasLength(1));
+    expect(shown.disposed, isFalse);
+    expect(port.now!.playing, isFalse);
+    shown.refusals = 0;
+    port.press(MediaAction.play);
+    await settle();
+    expect(shown.state.value.playing, isTrue);
+  });
+
+  test('a short seek while paused is told', () async {
+    make();
+    await play('a');
+    port.press(MediaAction.pause);
+    await settle();
+    player.emit(
+      player.current.copyWith(position: const Duration(milliseconds: 300)),
+    );
+    await settle();
+    expect(port.now!.position, const Duration(milliseconds: 300));
+  });
+
+  testWidgets('what is paused is told again before Android drops it', (
+    tester,
+  ) async {
+    final controls = make();
+    sound.enter('a');
+    unawaited(sound.toggle('a', () async => mp3));
+    await tester.pump();
+    port.press(MediaAction.pause);
+    await tester.pump();
+    final told = port.told.length;
+    await tester.pump(const Duration(minutes: 5));
+    expect(port.told, hasLength(told + 1));
+    controls.dispose();
+    await tester.pump(const Duration(minutes: 5));
+    expect(port.told, hasLength(told + 2), reason: 'only the end');
+  });
+
   test('names stay hidden with the notifications that hide theirs', () async {
     make();
     await play('a', title: 'Secret plan.mp3');
@@ -362,6 +441,16 @@ void main() {
       mediaControlsTitle('https://u:p@example.com/x/a.mp3?token=1#t'),
       'a.mp3',
     );
+    for (final path in [
+      '/home/ana/My Videos/a.mp3',
+      r'C:\Users\Ana Lima\a.mp3',
+      '~/My Videos/a.mp3',
+      'My Videos/a.mp3',
+      'file:///home/ana/a.mp3',
+    ]) {
+      expect(mediaControlsTitle(path), 'a.mp3', reason: path);
+    }
+    expect(mediaControlsTitle('https://private.example/'), isNull);
     expect(mediaControlsTitle('x' * 300)!.length, 120);
     expect(
       mediaControlsTitle('${'x' * 100} token=abc123456789012345'),

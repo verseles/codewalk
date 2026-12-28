@@ -152,7 +152,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard>
     final state = _video.current;
     final mine = state.isActive(widget.playerId);
     final playing = mine && state.status == AudioPlaybackStatus.playing;
-    if (_video.pausedOutside == widget.playerId) pinned.hold(widget.playerId);
+    if (_video.takePausedOutside(widget.playerId)) pinned.hold(widget.playerId);
     final heldPaused =
         mine &&
         state.status == AudioPlaybackStatus.paused &&

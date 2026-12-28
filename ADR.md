@@ -5161,14 +5161,14 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
    | Linux | MPRIS, in Dart over `dbus` (already resolved, now a direct dependency) | `media_controls_mpris.dart` |
    | Web | `navigator.mediaSession` | `media_controls_web.dart` |
 
-3. **A token for each audio or video.** Every press carries the token its bridge last showed, and Dart ignores one that is not the current one, so a late press does not reach what plays next.
+3. **A token for each audio or video.** Every press carries the token its button was shown with, and Dart ignores one that is not the current one, so a late press does not reach what plays next.
 4. **Commands act only on what is loaded.** They pause, resume, seek or stop it; nothing is read, opened or started from them. The controls appear once a card's audio or video plays, stay while it is paused, and go when it ends, stops, fails or yields the player.
 5. **Reading aloud and the cues of voice mode have no controls**, and the bridge never asks for audio focus.
 6. **Titles are made safe for a lock screen**: one line of at most 120 characters, without credentials, an address or a folder. While notifications hide their content (`attentionHideContent`), the title is only "Audio" or "Video", in the app's language.
 7. **No foreground service on Android**, so no new permission and no Play declaration. The coordinator follows what the system then allows:
    - Android 17 [silences background audio](https://developer.android.com/about/versions/17/changes/bg-audio) of an app without one, so there an audio is paused when the app goes out of sight, rather than go on unheard.
    - From Android 15 on, Play is not offered while the app is out of sight; Pause and Stop are.
-   - The system may end the app at any time. The notification then expires by itself on Android 8 and later: after 1 minute if it was playing, 10 if paused.
+   - The system may end the app at any time. The notification then expires by itself: after 1 minute if it was playing, 10 if paused; the app renews it meanwhile. Android 7 cannot expire one, so it gets only the media session.
 
 ### Rationale
 

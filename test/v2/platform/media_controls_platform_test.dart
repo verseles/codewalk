@@ -150,6 +150,21 @@ void main() {
       expect(await desktop.nameHasOwner(MprisMediaControls.busName), isTrue);
     });
 
+    test('tells what it can do', () async {
+      await port.show(_now());
+      final interfaces = (await remote.introspect()).interfaces;
+      final found = interfaces.singleWhere((one) => one.name == player);
+      expect(
+        found.methods.map((method) => method.name),
+        containsAll(['PlayPause', 'Seek', 'SetPosition']),
+      );
+      expect(found.signals.single.name, 'Seeked');
+      expect(
+        found.properties.map((property) => property.name),
+        contains('Metadata'),
+      );
+    });
+
     test('hears every button', () async {
       await port.show(_now());
       for (final method in ['Play', 'Pause', 'PlayPause', 'Stop', 'Next']) {

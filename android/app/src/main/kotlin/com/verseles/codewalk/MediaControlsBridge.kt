@@ -33,8 +33,9 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
     private const val TAG = "cw-media"
     private const val ID = 0xC0DF
 
-    // Dart tells what plays every few seconds. An app the system killed tells
-    // nothing, and its notification goes by itself.
+    // Dart tells what plays every few seconds, and what is paused every few
+    // minutes. An app the system killed tells nothing, and its notification
+    // goes by itself.
     private const val PLAYING_EXPIRES_MS = 60_000L
     private const val PAUSED_EXPIRES_MS = 600_000L
 
@@ -108,7 +109,8 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         session = null
     }
 
-    private val callback = object : MediaSession.Callback() {
+    /** What is pressed while [token] shows; the next one has its own. */
+    private class Presses(private val token: Int) : MediaSession.Callback() {
         override fun onPlay() = press("play", token)
         override fun onPause() = press("pause", token)
         override fun onStop() = press("stop", token)
@@ -125,7 +127,9 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         val canPlay = call.argument<Boolean>("canPlay") == true
         val position = call.argument<Number>("positionMs")?.toLong() ?: 0L
         val duration = call.argument<Number>("durationMs")?.toLong() ?: 0L
-        token = call.argument<Number>("token")?.toInt() ?: return
+        val next = call.argument<Number>("token")?.toInt() ?: return
+        val another = session == null || next != token
+        token = next
 
         val context = activity.applicationContext
         val open = PendingIntent.getActivity(
@@ -138,10 +142,10 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val live = session ?: MediaSession(context, "CodeWalk").also {
-            it.setCallback(callback)
             it.setSessionActivity(open)
             session = it
         }
+        if (another) live.setCallback(Presses(next))
         live.setMetadata(
             MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -187,21 +191,19 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         playing: Boolean,
         canPlay: Boolean,
     ) {
+        // Before Android 8 none expires, so one of a killed app would stay:
+        // the session alone serves a headset's button there.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    NOTIFICATIONS,
-                    "CodeWalk",
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply { setShowBadge(false) },
-            )
-            Notification.Builder(context, NOTIFICATIONS)
-                .setTimeoutAfter(if (playing) PLAYING_EXPIRES_MS else PAUSED_EXPIRES_MS)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(
+                NOTIFICATIONS,
+                "CodeWalk",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply { setShowBadge(false) },
+        )
+        val builder = Notification.Builder(context, NOTIFICATIONS)
+            .setTimeoutAfter(if (playing) PLAYING_EXPIRES_MS else PAUSED_EXPIRES_MS)
         // Before Android 13 the buttons are the notification's own.
         val buttons = mutableListOf<Notification.Action>()
         if (playing) {
@@ -244,7 +246,9 @@ object MediaControlsBridge : MethodChannel.MethodCallHandler {
         label,
         PendingIntent.getBroadcast(
             context,
-            request,
+            // One of its own for each audio or video, so a late press keeps
+            // the token it was shown with.
+            token * 4 + request,
             Intent(context, MediaActionReceiver::class.java)
                 .putExtra(EXTRA_ACTION, action)
                 .putExtra(EXTRA_TOKEN, token),

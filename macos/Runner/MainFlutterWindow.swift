@@ -455,8 +455,13 @@ final class MediaControls {
     guard let token = now["token"] as? Int, let title = now["title"] as? String else { return }
     let playing = now["playing"] as? Bool ?? false
     let duration = Double(now["durationMs"] as? Int ?? 0) / 1000
-    self.token = token
-    if targets.isEmpty { listen() }
+    // Each audio or video has targets of its own, so a late press keeps the
+    // token it was made for.
+    if targets.isEmpty || token != self.token {
+      self.token = token
+      unlisten()
+      listen()
+    }
 
     let center = MPRemoteCommandCenter.shared()
     center.playCommand.isEnabled = playing || (now["canPlay"] as? Bool ?? false)
@@ -495,9 +500,9 @@ final class MediaControls {
     _ command: MPRemoteCommand, _ press: @escaping (MPRemoteCommandEvent) -> (String, Int?)?
   ) {
     command.isEnabled = true
-    let target = command.addTarget { [weak self] event in
+    let target = command.addTarget { [weak self, token] event in
       guard let self = self, let (action, position) = press(event) else { return .commandFailed }
-      var arguments: [String: Any] = ["token": self.token, "action": action]
+      var arguments: [String: Any] = ["token": token, "action": action]
       if let position = position { arguments["positionMs"] = position }
       DispatchQueue.main.async { self.channel.invokeMethod("command", arguments: arguments) }
       return .success
@@ -505,12 +510,16 @@ final class MediaControls {
     targets.append((command, target))
   }
 
-  private func clear() {
+  private func unlisten() {
     for (command, target) in targets {
       command.removeTarget(target)
       command.isEnabled = false
     }
     targets = []
+  }
+
+  private func clear() {
+    unlisten()
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     MPNowPlayingInfoCenter.default().playbackState = .stopped
   }

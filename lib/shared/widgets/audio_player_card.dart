@@ -137,7 +137,9 @@ class _AudioPlayerCardState extends State<AudioPlayerCard>
     final state = latest ?? playback.current;
     final active = state.isActive(widget.playerId);
     final playing = active && state.status == AudioPlaybackStatus.playing;
-    if (_sound?.pausedOutside == widget.playerId) pinned.hold(widget.playerId);
+    if (_sound?.takePausedOutside(widget.playerId) ?? false) {
+      pinned.hold(widget.playerId);
+    }
     final heldPaused =
         active &&
         state.status == AudioPlaybackStatus.paused &&

@@ -84,6 +84,14 @@ final class LastSound extends ChangeNotifier
   String? get pausedOutside => _pausedOutside;
   String? _pausedOutside;
 
+  /// Whether [id] was paused so, told once: its card then holds the line, and
+  /// lets it go as after a pause from there.
+  bool takePausedOutside(String id) {
+    if (_pausedOutside != id) return false;
+    _pausedOutside = null;
+    return true;
+  }
+
   /// Pauses [id] if it plays; for the system's media controls.
   void pause(String id) {
     final now = _playback.current;
