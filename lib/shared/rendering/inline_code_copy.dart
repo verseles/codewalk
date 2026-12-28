@@ -115,56 +115,66 @@ class _ReplyButtonState extends State<_ReplyButton> {
         label: '${context.v2L10n.replySendLabel}: $text',
         excludeSemantics: true,
         onTap: widget.onTap,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              top: _edge,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  // Darker than the button in a light theme, lighter in a
-                  // dark one.
-                  color: Color.lerp(
-                    scheme.secondaryContainer,
-                    scheme.onSecondaryContainer,
-                    0.3,
+        // The edge is a part of the button too.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                top: _edge,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    // Darker than the button in a light theme, lighter in a
+                    // dark one.
+                    color: Color.lerp(
+                      scheme.secondaryContainer,
+                      scheme.brightness == Brightness.light
+                          ? Colors.black
+                          : Colors.white,
+                      0.28,
+                    ),
+                    borderRadius: AppShapes.borderSmall,
                   ),
-                  borderRadius: AppShapes.borderSmall,
                 ),
               ),
-            ),
-            AnimatedPadding(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 60),
-              padding: _pressed
-                  ? const EdgeInsets.only(top: _edge)
-                  : const EdgeInsets.only(bottom: _edge),
-              child: Material(
-                color: scheme.secondaryContainer,
-                borderRadius: AppShapes.borderSmall,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: ValueKey('reply-button-$text'),
-                  onTap: widget.onTap,
-                  onHighlightChanged: (pressed) =>
-                      setState(() => _pressed = pressed),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      text,
-                      style: (widget.style ?? const TextStyle()).copyWith(
-                        color: scheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w600,
+              AnimatedPadding(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 60),
+                padding: _pressed
+                    ? const EdgeInsets.only(top: _edge)
+                    : const EdgeInsets.only(bottom: _edge),
+                child: Material(
+                  color: scheme.secondaryContainer,
+                  borderRadius: AppShapes.borderSmall,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('reply-button-$text'),
+                    onTap: widget.onTap,
+                    onHighlightChanged: (pressed) =>
+                        setState(() => _pressed = pressed),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        text,
+                        style: (widget.style ?? const TextStyle()).copyWith(
+                          color: scheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

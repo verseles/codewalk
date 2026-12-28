@@ -70,6 +70,7 @@ void main() {
     for (final text in [
       'safe\u202Etxet',
       'zero\u200Bwidth',
+      'y\u034Fes',
       'x' * 101,
       '   ',
     ]) {
@@ -78,6 +79,7 @@ void main() {
       expect(isReplyText(text), isFalse, reason: text);
     }
     expect(isReplyText('Sim, pode seguir'), isTrue);
+    expect(isReplyText('\u2764\uFE0F Sim'), isTrue);
   });
 
   test('only code alone in its own brackets is a reply (#754)', () {
@@ -109,6 +111,11 @@ void main() {
       '[[`x`]](https://example.com)',
       '[`a` and `b`]',
       '[ `x` ]',
+      '[see [`x`] here](https://example.com)',
+      '[ [`x`]](https://example.com)',
+      '![alt [`x`]](https://example.com/a.png)',
+      '[`y`][`x`]\n\n[`x`]: https://example.com',
+      '[`x  y`]\n\n[`X y`]: https://example.com',
       '- [x] `done`',
       '    [`x`]',
       '```\n[`x`]\n```',
@@ -117,6 +124,16 @@ void main() {
     ]) {
       expect(replies(source), isEmpty, reason: source);
     }
+    // A link elsewhere, or a stray bracket, takes none away.
+    expect(replies('[a](https://a.b) [`x`] [c](https://a.b)'), ['x']);
+    expect(replies('1 [ 2: [`x`]'), ['x']);
+    // A long broken text costs little.
+    final broken = [
+      for (var i = 1; i < 400; i++) '[${'`' * (i % 9 + 1)}a',
+    ].join(' ');
+    final clock = Stopwatch()..start();
+    expect(hasReplyCode('$broken ${'word ' * 40000}'), isFalse);
+    expect(clock.elapsedMilliseconds, lessThan(1000));
     expect(hasReplyCode('Choose [`x`].'), isTrue);
     expect(hasReplyCode('[`x`](y)'), isFalse);
     // What cannot be offered keeps what its author wrote.
@@ -138,6 +155,18 @@ void main() {
     await press.cancel();
     await tester.pumpAndSettle();
     expect(tester.getRect(button), rest);
+  });
+
+  testWidgets('its edge answers a tap, once (#755)', (tester) async {
+    final sent = <String>[];
+    await _pump(tester, 'Choose [`yes`].', onReply: sent.add);
+    final face = tester.getRect(find.byKey(const ValueKey('reply-button-yes')));
+    await tester.tapAt(face.bottomCenter + const Offset(0, 2));
+    await tester.pumpAndSettle();
+    expect(sent, ['yes']);
+    await tester.tapAt(face.center);
+    await tester.pumpAndSettle();
+    expect(sent, ['yes', 'yes']);
   });
 
   testWidgets('a reply in the last answer sends itself on a tap', (
