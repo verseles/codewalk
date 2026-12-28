@@ -489,7 +489,7 @@ final class ClaudeSlot {
       failure: failure,
       version: server.assessment?.version,
       lastSyncedAt: sessions.syncedAt(ref),
-      stale: phase != SessionLivePhase.live,
+      stale: phase != SessionLivePhase.live && sessions.syncedAt(ref) != null,
       state: sessions.store.peek(ref),
     );
   }
@@ -498,10 +498,7 @@ final class ClaudeSlot {
       switch (server.phase) {
         _ when closed => (SessionLivePhase.closed, null),
         ClaudeServerPhase.closed => (SessionLivePhase.closed, null),
-        ClaudeServerPhase.waiting => (
-          SessionLivePhase.reconnecting,
-          SessionLiveFailure.connection,
-        ),
+        ClaudeServerPhase.waiting => (SessionLivePhase.reconnecting, null),
         ClaudeServerPhase.connecting => (
           sessions.syncedAt(ref) == null
               ? SessionLivePhase.connecting
@@ -526,7 +523,7 @@ final class ClaudeSlot {
           ),
           ClaudeWatchPhase.live
               when sessions.liveRun(ref) != null && !sessions.isAttached(ref) =>
-            (SessionLivePhase.reconnecting, SessionLiveFailure.connection),
+            (SessionLivePhase.reconnecting, null),
           ClaudeWatchPhase.live => (SessionLivePhase.live, null),
         },
       };

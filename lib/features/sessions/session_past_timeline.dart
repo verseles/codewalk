@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -9,7 +8,6 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'message_action_bar.dart';
 import 'session_live_timeline.dart';
-import 'session_pinned_prompt.dart';
 import 'session_prompt_jump.dart';
 import 'session_timeline_controls.dart';
 
@@ -60,28 +58,7 @@ class _PastTimelineState extends State<_PastTimeline> {
     // The first layout opens on the prompt; what comes before it is added
     // above, which does not move it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      widget.past.settle();
-      final last = widget.live.prompt?.id;
-      if (last == null || last == widget.past.target) return;
-      // Then it moves clear of the last prompt, which stays at the top.
-      final scroll = widget.past.scroll;
-      final moves = scroll.readerMoves;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final controller = scroll.controller;
-        if (!mounted || !controller.hasClients || scroll.readerMoves != moves) {
-          return;
-        }
-        final position = controller.position;
-        scroll.runProgrammatic(
-          () => position.jumpTo(
-            max(
-              position.minScrollExtent,
-              position.pixels - SessionPinnedPrompt.height,
-            ),
-          ),
-        );
-      });
+      if (mounted) widget.past.settle();
     });
   }
 
@@ -156,7 +133,7 @@ class _PastTimelineState extends State<_PastTimeline> {
                 onQuote: live.onQuote,
                 highlight: live.highlight ?? past.target,
                 reveals: live.reveals,
-                prompt: live.prompt,
+                prompt: past.joined ? live.prompt : null,
                 onShowPrompt: live.onShowPrompt,
               ),
             ),
@@ -182,15 +159,12 @@ class _PastTimelineState extends State<_PastTimeline> {
   }
 }
 
-/// Goes to the message pinned over the timeline (#731).
-Future<void> showLastPrompt(
+/// Goes to the message pinned over the timeline (#731, #757).
+Future<void> showPinnedPrompt(
   BuildContext context,
   SessionPromptJump jump,
-  List<TimelineItem> items,
-  List<UserInput> waiting,
+  UserInput prompt,
 ) async {
-  final prompt = jump.last(items, waiting);
-  if (prompt == null) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.v2L10n;
   final message = switch (await jump.show(prompt)) {

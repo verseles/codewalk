@@ -169,8 +169,8 @@ class SessionLiveTimeline extends StatefulWidget {
   /// not on the screen (#731); null for none.
   final UserInput? prompt;
 
-  /// Takes the reader to [prompt].
-  final VoidCallback? onShowPrompt;
+  /// Takes the reader to the pinned prompt.
+  final ValueChanged<UserInput>? onShowPrompt;
 
   @override
   State<SessionLiveTimeline> createState() => _SessionLiveTimelineState();
@@ -185,8 +185,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// when the follow would jump and reports no direction of its own.
   static const int _maxDeferrals = 3;
 
-  /// Whether [SessionLiveTimeline.prompt] is out of the screen.
-  final _promptAway = ValueNotifier(false);
+  /// The prompt pinned at the top and whether it shows (#731, #757).
+  final _pinned = TimelinePinnedPrompt();
 
   /// The audio or video that plays, and the way back to it (#750).
   late final _media = TimelinePinnedMedia(
@@ -195,28 +195,23 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     rows: () => mounted ? _rows : const [],
   );
 
-  /// Measured on the last layout. What moves the list next measures again, so
-  /// a prompt about to be followed never shows twice.
-  void _syncPrompt() {
-    final prompt = widget.prompt;
-    final controller = widget.scroll.controller;
-    if (prompt == null || widget.onShowPrompt == null) {
-      _promptAway.value = false;
-      return;
-    }
-    if (_centerMoved || _followScheduled || !controller.hasClients) return;
-    final before = _promptAway.value;
-    _promptAway.value = _places.away(
-      _rows,
-      prompt.id,
-      center: _olderCount,
-      from: controller.position.pixels + SessionPinnedPrompt.height,
-      to: _screenEnd,
-    );
-    // Known only after the answer was revealed: it moves below it.
-    if (before || !_promptAway.value) return;
-    widget.scroll.clearRevealed(_answerContext);
-  }
+  void _syncPrompt() => _pinned.sync(
+    controller: widget.scroll.controller,
+    rows: _rows,
+    items: widget.items,
+    places: _places,
+    center: _olderCount,
+    to: _screenEnd,
+    fallback: widget.prompt,
+    enabled: widget.onShowPrompt != null,
+    busy: _centerMoved || _followScheduled,
+    onShown: () => widget.scroll.clearRevealed(_answerContext),
+  );
+
+  void _tapPrompt(UserInput prompt) =>
+      widget.scroll.isPast && timelineIndexOf(widget.items, prompt.id) >= 0
+      ? unawaited(_reveal(prompt.id, matchHighlight: false))
+      : widget.onShowPrompt?.call(prompt);
 
   int _followPasses = 0;
   int _deferrals = 0;
@@ -402,8 +397,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       _cut = null;
     }
     if (old.settled != widget.settled) _settledChanged();
-    // A new prompt is about to be laid out: it is not away until it is.
-    if (old.prompt?.id != widget.prompt?.id) _promptAway.value = false;
+    if (old.prompt?.id != widget.prompt?.id) _afterNextFrame(_syncPrompt);
     if (widget.highlight == null) {
       // The search closed or found nothing: a reveal on its way stops, and
       // the follow it held is the reader's again.
@@ -437,7 +431,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// aligns it near the top. Its moves are the timeline's own: they load no
   /// older page, and the follow stays off until the reader moves the list.
   /// A newer search, a closed search or the reader's own scroll stops it.
-  Future<void> _reveal(ItemId target) async {
+  Future<void> _reveal(ItemId target, {bool matchHighlight = true}) async {
     final run = ++_revealRun;
     final scroll = widget.scroll;
     scroll
@@ -451,7 +445,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     for (var pass = 0; pass < 10000; pass++) {
       if (!mounted ||
           run != _revealRun ||
-          widget.highlight != target ||
+          (matchHighlight && widget.highlight != target) ||
           scroll.readerMoves != moves ||
           // The reader jumped to the newest content.
           scroll.following) {
@@ -484,14 +478,19 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       final shown = _places.contextOf(rows[index]);
       // A row that plays may be built and still not laid out.
       if (shown != null && shown.mounted && _places.lays(rows[index])) {
+        final isPrompt = switch (rows[index]) {
+          SessionItemRow(:final UserInput item) when isPinnablePrompt(item) =>
+            scroll.pinnedMediaTop == 0 && _media.controller.current == null,
+          _ => false,
+        };
         scroll.runProgrammatic(
           () => Scrollable.ensureVisible(
             shown,
-            alignment: 0.24,
+            alignment: isPrompt ? 0.0 : 0.24,
             duration: Duration.zero,
           ),
         );
-        return scroll.keepBelow(shown, SessionPinnedPrompt.height);
+        return scroll.keepBelow(shown, isPrompt ? 0 : SessionPinnedPrompt.height);
       }
       if (!_places.pageToward(scroll, rows, index)) return;
       await WidgetsBinding.instance.endOfFrame;
@@ -536,7 +535,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   void dispose() {
     widget.bottomEndOverlayShown?.removeListener(_overlayChanged);
     _liveItems.dispose();
-    _promptAway.dispose();
+    _pinned.dispose();
     _media.dispose();
     widget.scroll.controller.removeListener(widget.scroll.onViewportChanged);
     if (widget.scroll.loadThrough == _loadThrough) {
@@ -1287,7 +1286,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                           ),
                           controls: _controls,
                           emptyBuilder: widget.emptyBuilder,
-                          covered: _promptAway,
+                          covered: _pinned.away,
                         ),
                       ),
                     ),
@@ -1301,9 +1300,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             start: 0,
             end: 0,
             child: SessionPinnedBars(
-              prompt: widget.prompt,
-              promptAway: _promptAway,
-              onShowPrompt: widget.onShowPrompt,
+              pinnedPrompt: _pinned.prompt,
+              promptAway: _pinned.away,
+              onShowPrompt: widget.onShowPrompt == null ? null : _tapPrompt,
               media: _media,
               olderLoading: widget.olderLoading,
             ),

@@ -111,7 +111,7 @@ void main() {
                 scroll: scroll,
                 settled: true,
                 prompt: pinnedPrompt,
-                onShowPrompt: pinnedPrompt == null ? null : () {},
+                onShowPrompt: pinnedPrompt == null ? null : (_) {},
               ),
             ),
           ),

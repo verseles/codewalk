@@ -92,22 +92,22 @@ final class TimelinePinnedMedia {
   }
 }
 
-/// What stays over the top of the timeline: the last prompt (#731), the media
-/// that plays (#750), each while it is not on the screen, and the loading of
-/// older messages.
+/// What stays over the top of the timeline: the prompt that originated what
+/// shows (#731, #757), the media that plays (#750), each while it is not on
+/// the screen, and the loading of older messages.
 class SessionPinnedBars extends StatelessWidget {
   const SessionPinnedBars({
     super.key,
-    required this.prompt,
+    required this.pinnedPrompt,
     required this.promptAway,
     required this.onShowPrompt,
     required this.media,
     required this.olderLoading,
   });
 
-  final UserInput? prompt;
+  final ValueListenable<UserInput?> pinnedPrompt;
   final ValueListenable<bool> promptAway;
-  final VoidCallback? onShowPrompt;
+  final ValueChanged<UserInput>? onShowPrompt;
   final TimelinePinnedMedia media;
   final bool olderLoading;
 
@@ -116,12 +116,7 @@ class SessionPinnedBars extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (prompt case final prompt?)
-        SessionPinnedPrompt(
-          prompt: prompt,
-          shown: promptAway,
-          onTap: onShowPrompt,
-        ),
+      SessionPinnedPrompt(prompt: pinnedPrompt, onTap: onShowPrompt),
       SessionPinnedMedia(
         controller: media.controller,
         onJump: () => unawaited(media.reveal()),
@@ -132,8 +127,7 @@ class SessionPinnedBars extends StatelessWidget {
           // Its place does not depend on whether the prompt shows.
           builder: (_, away, _) => Padding(
             padding: EdgeInsets.only(
-              top:
-                  8 + (prompt != null && away ? 0 : SessionPinnedPrompt.height),
+              top: 8 + (away ? 0 : SessionPinnedPrompt.height),
             ),
             child: const Center(child: SessionOlderPill()),
           ),

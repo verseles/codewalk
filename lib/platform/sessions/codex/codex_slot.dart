@@ -139,7 +139,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
       failure: failure,
       version: server.link.assessment?.version,
       lastSyncedAt: sessions.syncedAt(ref),
-      stale: phase != SessionLivePhase.live,
+      stale: phase != SessionLivePhase.live && sessions.syncedAt(ref) != null,
       state: phase == SessionLivePhase.evicted
           ? null
           : sessions.store.peek(ref),
@@ -154,7 +154,7 @@ final class CodexSlot implements CodexUnrestrictedHost {
       case CodexLinkPhase.refused:
         return codexRefusal(server.link.assessment);
       case CodexLinkPhase.waiting:
-        return (SessionLivePhase.reconnecting, SessionLiveFailure.connection);
+        return (SessionLivePhase.reconnecting, null);
       case CodexLinkPhase.connecting:
         return (
           sessions.syncedAt(ref) == null

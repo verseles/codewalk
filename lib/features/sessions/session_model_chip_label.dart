@@ -38,8 +38,14 @@ final _rules = <(RegExp, String)>[
   (RegExp(r'^Kimi (K[\d.]+)'), r'$1'),
   // 11. "… Highspeed" → "… HS".
   (RegExp(r'\s+Highspeed$'), ' HS'),
-  // 12. Gemini's codenames: "Gemini 4 Neon" → "4 Neon".
-  (RegExp(r'^Gemini ([\d.]+) (Neon|Argon|Carbon|Hydrogen)'), r'$1 $2'),
+  // 12. Gemini's codenames: "Gemini 4 Neon" → "4 Neon",
+  // "Gemini Helium" → "Helium".
+  (
+    RegExp(
+      r'^Gemini (?=([\d.]+ )?(Helium|Neon|Argon|Carbon|Hydrogen|Titanium)\b)',
+    ),
+    '',
+  ),
   // 13. "DeepSeek V4 Pro" → "DS V4 Pro".
   (RegExp('^DeepSeek '), 'DS '),
   // 14. "Nemotron 3 Ultra" → "Nemo 3 Ultra".

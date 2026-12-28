@@ -284,7 +284,7 @@ final class AntigravitySlot {
       failure: failure,
       version: server.assessment?.version,
       lastSyncedAt: sessions.syncedAt(ref),
-      stale: phase != SessionLivePhase.live,
+      stale: phase != SessionLivePhase.live && sessions.syncedAt(ref) != null,
       state: sessions.store.peek(ref),
     );
   }
@@ -293,10 +293,7 @@ final class AntigravitySlot {
       switch (server.phase) {
         _ when closed => (SessionLivePhase.closed, null),
         AntigravityServerPhase.closed => (SessionLivePhase.closed, null),
-        AntigravityServerPhase.waiting => (
-          SessionLivePhase.reconnecting,
-          SessionLiveFailure.connection,
-        ),
+        AntigravityServerPhase.waiting => (SessionLivePhase.reconnecting, null),
         AntigravityServerPhase.connecting => (
           sessions.syncedAt(ref) == null
               ? SessionLivePhase.connecting
@@ -321,7 +318,7 @@ final class AntigravitySlot {
           ),
           AntigravityWatchPhase.live
               when sessions.liveRun(ref) != null && !sessions.isAttached(ref) =>
-            (SessionLivePhase.reconnecting, SessionLiveFailure.connection),
+            (SessionLivePhase.reconnecting, null),
           AntigravityWatchPhase.live => (SessionLivePhase.live, null),
         },
       };
@@ -672,6 +669,11 @@ final class AntigravitySlot {
   /// One held elsewhere, offline or failed has nothing to wait for.
   bool isLoading(SessionRef ref) =>
       _current &&
+      server.phase != AntigravityServerPhase.waiting &&
+      !(server.phase == AntigravityServerPhase.live &&
+          sessions.phase(ref) == AntigravityWatchPhase.live &&
+          sessions.liveRun(ref) != null &&
+          !sessions.isAttached(ref)) &&
       !sessions.isHeldExternally(ref) &&
       switch (_phase(ref)) {
         (

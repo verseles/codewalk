@@ -442,20 +442,33 @@ void main() {
     );
   });
 
-  testWidgets('the last prompt stays on one line at the top while it is off '
-      'the screen, and a tap goes to it (#731)', (tester) async {
+  testWidgets('the prompt that originated the visible text stays on one line '
+      'at the top while it is off the screen, and a tap goes to it '
+      '(#731, #757)', (tester) async {
     final (handle: _, :session) = await _open(tester);
     final pinned = find.byKey(const ValueKey('pinned-prompt'));
-    Finder line(String text) =>
-        find.descendant(of: pinned, matching: find.text(text));
-    // The newest turn is on the screen.
-    expect(pinned, findsNothing);
+    String? pinnedText() => tester
+        .widgetList<Text>(
+          find.descendant(of: pinned, matching: find.byType(Text)),
+        )
+        .firstOrNull
+        ?.data;
+    // At the bottom of a long conversation, the bar pins the prompt of the
+    // visible top turn (earlier than prompt 399), never forcing prompt 399.
+    final initialPinned = pinnedText();
+    if (initialPinned != null) {
+      expect(initialPinned, matches(RegExp(r'^prompt \d+$')));
+      expect(initialPinned, isNot('prompt 399'));
+    }
     await tester.drag(
       find.byType(CustomScrollView).first,
       const Offset(0, 900),
     );
     await tester.pumpAndSettle();
-    expect(line('prompt 399'), findsOneWidget);
+    final olderPrompt = pinnedText();
+    expect(olderPrompt, matches(RegExp(r'^prompt \d+$')));
+    expect(olderPrompt, isNot('prompt 399'));
+    expect(olderPrompt, isNot(initialPinned));
     expect(tester.getSize(pinned).height, 40);
     expect(
       tester.getSemantics(pinned),
@@ -464,21 +477,50 @@ void main() {
     await tester.tap(pinned);
     await tester.pumpAndSettle();
     expect(pinned, findsNothing);
-    expect(find.text('prompt 399').hitTestable(), findsOneWidget);
+    expect(find.text(olderPrompt!).hitTestable(), findsOneWidget);
 
-    // Also over a stretch far back, without covering what was chosen.
+    // Over a stretch far back, prompt 100 is unobstructed at first; scrolling
+    // into its answer pins prompt 100 (not prompt 399) and tapping returns to
+    // it without leaving the past stretch.
     await _list(tester);
     await _choose(tester, 100);
     await tester.pumpAndSettle();
-    expect(line('prompt 399'), findsOneWidget);
+    expect(pinned, findsNothing);
+    expect(find.text('prompt 100').hitTestable(), findsOneWidget);
+    final tlTop = tester.getTopLeft(find.byType(SessionLiveTimeline)).dy;
+    final answerTop = tester.getTopLeft(find.textContaining('answer 100')).dy;
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      Offset(0, -(answerTop - tlTop + 40)),
+    );
+    await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(find.text('prompt 100')).dy,
-      greaterThan(tester.getBottomLeft(pinned).dy),
+      find.descendant(of: pinned, matching: find.text('prompt 100')),
+      findsOneWidget,
     );
     await tester.tap(pinned);
     await tester.pumpAndSettle();
     expect(pinned, findsNothing);
-    expect(find.text('prompt 399').hitTestable(), findsOneWidget);
+    expect(find.text('prompt 100').hitTestable(), findsOneWidget);
+    // Scroll past prompt 100 into turn 101 so the pinned prompt differs from
+    // past.target, and verify tapping it still scrolls inside the stretch.
+    final p101Top = tester.getTopLeft(find.text('prompt 101')).dy;
+    final a101Top = tester.getTopLeft(find.textContaining('answer 101')).dy;
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      Offset(0, -(a101Top - tlTop + 40)),
+    );
+    await tester.pumpAndSettle();
+    expect(p101Top, isPositive);
+    expect(
+      find.descendant(of: pinned, matching: find.text('prompt 101')),
+      findsOneWidget,
+    );
+    await tester.tap(pinned);
+    await tester.pumpAndSettle();
+    expect(pinned, findsNothing);
+    expect(find.text('prompt 101').hitTestable(), findsOneWidget);
+    expect(find.text('prompt 399'), findsNothing);
     expect(session.reads, isNot(contains('around 399')));
   });
 
@@ -496,7 +538,12 @@ void main() {
     await tester.tap(pinned);
     await tester.pumpAndSettle();
     expect(find.text('prompt 399').hitTestable(), findsOneWidget);
-    expect(pinned, findsNothing);
+    // Clamped at the end of the conversation, an older turn may sit at the
+    // top and take the bar; prompt 399 itself is no longer pinned (#757).
+    expect(
+      find.descendant(of: pinned, matching: find.text('prompt 399')),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -542,7 +589,7 @@ void main() {
     );
   });
 
-  testWidgets('the first message is not covered by the last one (#731)', (
+  testWidgets('the first message stays unobstructed when visible (#731, #757)', (
     tester,
   ) async {
     await _open(tester, turns: 15, resident: 30);
@@ -555,10 +602,8 @@ void main() {
     final first = find.byKey(const ValueKey('live-jump-first'));
     await tester.tap(first);
     await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.text('prompt 0')).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(pinned).dy),
-    );
+    expect(pinned, findsNothing);
+    expect(find.text('prompt 0').hitTestable(), findsOneWidget);
     expect(_position(tester).pixels, _position(tester).minScrollExtent);
   });
 

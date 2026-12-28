@@ -284,7 +284,11 @@ void main() {
 
     health.setForeground(false);
     first.drop();
-    await until(() => live.view?.failure == SessionLiveFailure.connection);
+    await until(
+      () =>
+          live.view?.phase == SessionLivePhase.reconnecting &&
+          live.view?.failure == null,
+    );
     directory.wake(resumed: true);
     health.setForeground(true);
     await until(() => live.resumeGrace);

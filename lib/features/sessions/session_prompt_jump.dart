@@ -63,8 +63,7 @@ class SessionPromptJump extends ChangeNotifier {
   bool _wasLive = false;
 
   /// Whether the person wrote [prompt] and it has something to show.
-  static bool _sent(UserInput prompt) =>
-      !prompt.automatic && promptLine(prompt).isNotEmpty;
+  static bool _sent(UserInput prompt) => isPinnablePrompt(prompt);
 
   void _forgetNewest() {
     _newestRun++;

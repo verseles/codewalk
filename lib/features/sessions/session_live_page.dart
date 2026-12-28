@@ -1263,13 +1263,15 @@ class _SessionLivePageState extends State<SessionLivePage>
                                                   item,
                                                   turn,
                                                 ),
-                                            prompt: c.jump.last(items, pinned),
-                                            onShowPrompt: () => unawaited(
-                                              showLastPrompt(
+                                            prompt: c.jump.last(
+                                              items,
+                                              const [],
+                                            ),
+                                            onShowPrompt: (prompt) => unawaited(
+                                              showPinnedPrompt(
                                                 context,
                                                 c.jump,
-                                                items,
-                                                pinned,
+                                                prompt,
                                               ),
                                             ),
                                             wrapMessage: (item, tile) =>
