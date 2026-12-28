@@ -2,6 +2,18 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.118.0 - 2026-12-28
+
+> 📣 Control the audio and video of a conversation from your lock screen, headset and media keys, and answer your agent with new 3D reply buttons.
+
+### Conversation
+
+- **System media controls:** the audio or video that plays shows in Android's notification and lock screen, Windows' media overlay, macOS' Now Playing, Linux desktops (audio) and the browser (video), with its name, play, pause, stop and position. Headset buttons and media keys work too.
+- **Private by choice:** the name follows the "Hide content" setting of notifications: when it is on, only "Audio" or "Video" shows.
+- **Android in the background:** the system may stop audio once CodeWalk is out of sight. On Android 17 it pauses, and you can go on when you return.
+- **3D reply buttons:** the answers an agent offers now look like real buttons, with an edge they sink into when you press.
+- **Reply buttons without hidden characters:** agents now write them as code in square brackets, such as ``[`Yes, publish it`]``, which more harnesses keep intact. The old hidden mark no longer works: accept the invite to update your agent's rules, or ask for it in Settings.
+
 ## v2.117.0 - 2026-12-28
 
 > 📣 Audio and video keep playing on a slim bar at the top while you scroll, and OpenCode's system messages now say what happened in a few words.
