@@ -31,7 +31,7 @@ final class MediaControlsCoordinator {
     _updates = sound?.updates.listen((_) => _look());
     _commands = _port.commands.listen(_obey);
     unawaited(
-      _port.start().then((sdk) {
+      _port.start().catchError((Object _) => null).then((sdk) {
         _sdk = sdk;
         _look();
       }),

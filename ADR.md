@@ -5168,7 +5168,7 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
 7. **No foreground service on Android**, so no new permission and no Play declaration. The coordinator follows what the system then allows:
    - Android 17 [silences background audio](https://developer.android.com/about/versions/17/changes/bg-audio) of an app without one, so there an audio is paused when the app goes out of sight, rather than go on unheard.
    - From Android 15 on, Play is not offered while the app is out of sight; Pause and Stop are.
-   - The system may end the app at any time. The notification then expires by itself: after 1 minute if it was playing, 10 if paused; the app renews it meanwhile. Android 7 cannot expire one, so it gets only the media session.
+   - The system may end the app at any time. The notification then expires by itself: after 1 minute if it was playing, 10 if paused. The app renews it while it runs, so one of an app the system froze may go before it returns. Android 7 cannot expire one, so it gets only the media session.
 
 ### Rationale
 
