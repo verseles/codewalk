@@ -1332,10 +1332,14 @@
     {
       "at": "2026-12-28T08:42:45Z",
       "text": "ART-REVIEW-JUDGMENT batch120 r2 (4/4 delivered; 3 approve, 1 fix_required; 0 criticals; rvw_20261228T082132Z_8412b944): ACCEPT GPT warning (session_live_timeline.dart:483): also require _media.controller.current == null when top-aligning a UserInput reveal (covers active player pinned during reveal). ACCEPT haiku doc suggestion (BEHAVIOR.md:970): scope index fallback to live timeline and joined stretches. Skip other suggestions (minor helper extract / extra tests) as non-blocking to stay minimal; note session_live_timeline.dart is 1499/1500. No r3 needed (1-line non-concurrency/non-interface guard; validate on coolify + CI)."
+    },
+    {
+      "at": "2026-12-28T09:16:45Z",
+      "text": "Dry run 52255246797 built ALL 5 platforms (incl. macOS arm64 on rerun) and Play bundle 52255250165 passed. verify caught a real regex bug in tool/release/verify_v2_artifacts.py: aapt2 dump xmltree prints untyped =false / =0x2 rather than (type 0x12)0x0 / (type 0x11)0x2 (verified real APK AXML: exported=0x0, stopWithTask=0x0, foregroundServiceType=0x2). Fixed + regression-tested (118/118 OK) and pushed 60931d583 to main."
     }
   ],
-  "generation": 272,
-  "next_action": "Record r2 metrics, close batch120 helper sessions, commit polish on lane-batch120, wait for v2.119.0 dry runs (task-822) and cut v2.119.0 before merging batch120 for v2.120.0.",
+  "generation": 275,
+  "next_action": "Watch release.yml dry run on 60931d583 (verify all 5 assets); on green cut v2.119.0, close #756, fast-forward owner checkout, then merge & release batch120 as v2.120.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1391,7 +1395,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T08:57:26Z",
+  "updated_at": "2026-12-28T09:38:14Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1426,6 +1430,20 @@
       "check": "v2.119.0 main CI, Play bundle dry run, and release dry run (partial)",
       "criterion": null,
       "evidence": "aa5467794: CI 52255222071 SUCCESS; Play bundle dry run 52255250165 SUCCESS; Release dry run 52255246797 passed plan, build-android, Windows x64, Linux x64/arm64 (macOS arm64 cancelled due to hosted runner capacity; rerun --failed started).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T09:22:46Z",
+      "check": "Full GitHub CI on check/batch120 (8a359e151)",
+      "criterion": null,
+      "evidence": "run 52259084981 CI_EXIT=0 across quality, v2_native_checks, v2_foundations, v2_web_checks, test_shards 0..3, coverage, and v2_native_builds.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T09:38:14Z",
+      "check": "v2.119.0 release.yml dry run (60931d583)",
+      "criterion": null,
+      "evidence": "run 52264327958 DRY_RELEASE_FINAL=0: all 5 platforms built, verify_v2_artifacts.py passed with real APK/bundle/desktop assets, candidate manifest written. Play bundle 52255250165 passed on aa5467794 (no app code changed since).",
       "outcome": "pass"
     }
   ]

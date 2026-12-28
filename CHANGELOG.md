@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.119.0 - 2026-12-28
+
+> 📣 Conversation audio and read aloud now keep playing on Android with the screen off or while you use other apps, with full lock-screen and headset controls.
+
+### Android background playback
+
+- **Screen off and other apps:** audio clips and read aloud now run as a dedicated Android media-playback foreground service (in both the GitHub APK and the Google Play bundle), so playback continues when the screen turns off or you switch apps.
+- **Lock-screen and headset controls:** play, pause, stop and audio focus stay synchronized between the card, the pinned bar and Android's media notification. A pause holds the service briefly (up to 10 minutes) so you can resume right away, then steps down cleanly.
+- **Privacy and safety:** notifications continue to honor "Hide content", showing generic labels ("Audio" or "Read aloud") when enabled. Stopping, ending, losing audio focus permanently or dismissing the session releases the service and wake lock immediately.
+
 ## v2.118.0 - 2026-12-28
 
 > 📣 Control the audio and video of a conversation from your lock screen, headset and media keys, and answer your agent with new 3D reply buttons.
