@@ -80,7 +80,9 @@ final class WebMediaControls implements MediaControlsPort {
     for (final name in _actions.keys) {
       _handle(name, null);
     }
-    _try(_session.setPositionState);
+    // An external member with optional parameters has no tear-off.
+    // ignore: unnecessary_lambdas
+    _try(() => _session.setPositionState());
     _try(() => _session.metadata = null);
     _try(() => _session.playbackState = 'none');
   }
