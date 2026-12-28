@@ -1,0 +1,95 @@
+name: Build macOS
+
+# One macOS release build, called by release.yml for each runner image it
+# tries. It publishes nothing.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      build_number:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  # The commit of the FLUTTER_VERSION tag; a moved tag fails the SDK check.
+  FLUTTER_REVISION: "ae9b586f34a8443573f82ef57c3bf914a908cbf7"
+
+jobs:
+  build:
+    name: Build macOS (arm64)
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: arm64
+          cache: true
+
+      - name: Verify the pinned Flutter SDK
+        run: |
+          flutter --version --machine > "$RUNNER_TEMP/flutter-version.json"
+          python3 - <<'PY'
+          import json, os, sys
+          sdk = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "flutter-version.json")))
+          found = (sdk["frameworkVersion"], sdk["frameworkRevision"])
+          if found != (os.environ["FLUTTER_VERSION"], os.environ["FLUTTER_REVISION"]):
+              sys.exit(f"Flutter {found} is not the pinned SDK")
+          PY
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - run: flutter pub get
+
+      - name: Dictate with the pinned tinyasr model
+        env:
+          CODEWALK_TINYASR_MODELS: ${{ runner.temp }}/tinyasr-models
+        run: flutter test --no-pub test/v2/voice/tinyasr_native_test.dart
+
+      # CocoaPods path: Flutter 3.47 enables SPM by default, while
+      # speech_to_text 7.3.0 declares macOS 10.14 in its SPM manifest.
+      - name: Build the v2 macOS release
+        env:
+          FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+          # video_player_avfoundation 2.12 needs Swift 6.2; the image's default
+          # Xcode 16.4 has 6.1 (#736).
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: >-
+          flutter build macos --release --target lib/main_v2.dart
+          --build-name "${{ inputs.version }}"
+          --build-number "${{ inputs.build_number }}"
+
+      - name: Open the packaged tinyasr library
+        run: python3 tool/release/smoke_tinyasr.py "build/macos/Build/Products/Release/codewalk.app/Contents/Frameworks/tinyasr.framework/tinyasr"
+
+      - name: Package macOS artifact
+        run: |
+          app_dir="build/macos/Build/Products/Release/codewalk.app"
+          test -x "$app_dir/Contents/MacOS/codewalk"
+          file "$app_dir/Contents/MacOS/codewalk" | grep -q 'arm64'
+          plutil -p "$app_dir/Contents/Info.plist"
+          tar -czf "codewalk-macos-arm64.tar.gz" -C build/macos/Build/Products/Release codewalk.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codewalk-macos-arm64
+          path: codewalk-macos-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 2

@@ -267,75 +267,23 @@ jobs:
           retention-days: 2
 
   build-macos:
-    name: Build macOS (arm64)
     needs: plan
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+    uses: ./.github/workflows/build-macos.yml
+    with:
+      runner: macos-15
+      version: ${{ needs.plan.outputs.version }}
+      build_number: ${{ needs.plan.outputs.build_number }}
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: arm64
-          cache: true
-
-      - name: Verify the pinned Flutter SDK
-        run: |
-          flutter --version --machine > "$RUNNER_TEMP/flutter-version.json"
-          python3 - <<'PY'
-          import json, os, sys
-          sdk = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "flutter-version.json")))
-          found = (sdk["frameworkVersion"], sdk["frameworkRevision"])
-          if found != (os.environ["FLUTTER_VERSION"], os.environ["FLUTTER_REVISION"]):
-              sys.exit(f"Flutter {found} is not the pinned SDK")
-          PY
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.25"
-
-      - run: flutter pub get
-
-      - name: Dictate with the pinned tinyasr model
-        env:
-          CODEWALK_TINYASR_MODELS: ${{ runner.temp }}/tinyasr-models
-        run: flutter test --no-pub test/v2/voice/tinyasr_native_test.dart
-
-      # CocoaPods path: Flutter 3.47 enables SPM by default, while
-      # speech_to_text 7.3.0 declares macOS 10.14 in its SPM manifest.
-      - name: Build the v2 macOS release
-        env:
-          FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
-          MACOSX_DEPLOYMENT_TARGET: "12.0"
-          # video_player_avfoundation 2.12 needs Swift 6.2; the image's default
-          # Xcode 16.4 has 6.1 (#736).
-          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-        run: >-
-          flutter build macos --release --target lib/main_v2.dart
-          --build-name "${{ needs.plan.outputs.version }}"
-          --build-number "${{ needs.plan.outputs.build_number }}"
-
-      - name: Open the packaged tinyasr library
-        run: python3 tool/release/smoke_tinyasr.py "build/macos/Build/Products/Release/codewalk.app/Contents/Frameworks/tinyasr.framework/tinyasr"
-
-      - name: Package macOS artifact
-        run: |
-          app_dir="build/macos/Build/Products/Release/codewalk.app"
-          test -x "$app_dir/Contents/MacOS/codewalk"
-          file "$app_dir/Contents/MacOS/codewalk" | grep -q 'arm64'
-          plutil -p "$app_dir/Contents/Info.plist"
-          tar -czf "codewalk-macos-arm64.tar.gz" -C build/macos/Build/Products/Release codewalk.app
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: codewalk-macos-arm64
-          path: codewalk-macos-arm64.tar.gz
-          if-no-files-found: error
-          retention-days: 2
+  # GitHub may never assign a macos-15 runner (v2.121.0's first run): the job
+  # then ends as cancelled while the workflow goes on, so another image builds.
+  build-macos-fallback:
+    needs: [plan, build-macos]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-macos.result != 'success' }}
+    uses: ./.github/workflows/build-macos.yml
+    with:
+      runner: macos-26
+      version: ${{ needs.plan.outputs.version }}
+      build_number: ${{ needs.plan.outputs.build_number }}
 
   build-android:
     needs: plan
@@ -417,7 +365,14 @@ jobs:
           retention-days: 2
 
   verify:
-    needs: [plan, build-linux, build-windows, build-macos, build-android]
+    needs: [plan, build-linux, build-windows, build-macos, build-macos-fallback, build-android]
+    # Every platform built, macOS by exactly one of its two jobs: the fallback
+    # runs only when the first did not succeed.
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
+      && needs.build-android.result == 'success'
+      && (needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -460,7 +415,8 @@ jobs:
 
   publish:
     needs: [plan, verify]
-    if: needs.plan.outputs.publish == 'true'
+    # A skipped fallback would skip this job too without a status function.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.plan.outputs.publish == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

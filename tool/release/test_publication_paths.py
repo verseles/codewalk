@@ -31,12 +31,49 @@ def triggers(text: str) -> str:
     return re.search(r"^on:\n(.*?)(?=^\S)", text, re.M | re.S).group(1).rstrip() + "\n"
 
 
+MACOS_CALL = ("    uses: ./.github/workflows/build-macos.yml\n    with:\n      runner: {}\n"
+              "      version: ${{{{ needs.plan.outputs.version }}}}\n"
+              "      build_number: ${{{{ needs.plan.outputs.build_number }}}}\n")
+# A job that got no runner ends as cancelled while the workflow goes on, so
+# only cancelled() (the whole workflow) may keep the fallback from starting.
+FALLBACK_IF = ("    if: ${{ !cancelled() && needs.plan.result == 'success'"
+               " && needs.build-macos.result != 'success' }}\n")
+VERIFY_IF = ("    if: >-\n      ${{ !cancelled() && needs.plan.result == 'success'\n"
+             "      && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'\n"
+             "      && needs.build-android.result == 'success'\n"
+             "      && (needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success') }}\n")
+PUBLISH_IF = ("    if: ${{ !cancelled() && needs.verify.result == 'success'"
+              " && needs.plan.outputs.publish == 'true' }}\n")
+
+
+def flutter_builds(text: str) -> list[str]:
+    return re.findall(r"flutter build [^\n]*(?:\n\s+--[^\n]*)*", text)
+
+
+def check_macos_build(text: str) -> None:
+    """The build both macOS jobs of the release call."""
+    check_read_only("build-macos.yml", text)
+    assert re.fullmatch(r"  workflow_call:\n    inputs:\n(      .*\n)*", triggers(text)), "only the release calls it"
+    pinned = re.search(r"^env:\n(  FLUTTER_VERSION:.*?  FLUTTER_REVISION:[^\n]*\n)", read("release.yml"), re.M | re.S)
+    assert pinned.group(1) in text, "the macOS build uses the SDK of the release"
+    job = jobs(text)["build"]
+    assert "    runs-on: ${{ inputs.runner }}\n" in job, "the caller picks the image"
+    assert 'FLUTTER_SWIFT_PACKAGE_MANAGER: "false"' in job, "build-macos disables SPM for speech_to_text"
+    builds = flutter_builds(job)
+    assert len(builds) == 1 and builds[0].startswith(
+        "flutter build macos --release --target lib/main_v2.dart"), "one macOS release build"
+    assert '--build-number "${{ inputs.build_number }}"' in builds[0], "the planned build number"
+    assert text.count("actions/upload-artifact") == 1 and "          name: codewalk-macos-arm64\n" in job, \
+        "one artifact, under one name for both images"
+
+
 def check_release(text: str) -> None:
     on = triggers(text)
     assert re.fullmatch(r"  push:\n    tags:\n      - \"v\*\"\n  workflow_dispatch:\n(    .*\n)*", on), "release triggers"
     assert re.search(r"^permissions:\n  contents: read\n", text, re.M), "release default permissions"
     found = jobs(text)
-    expected_jobs = {"plan", "build-linux", "build-windows", "build-macos", "build-android", "verify", "publish"}
+    expected_jobs = {"plan", "build-linux", "build-windows", "build-macos", "build-macos-fallback",
+                     "build-android", "verify", "publish"}
     assert set(found) == expected_jobs, f"release jobs {sorted(found)}"
     plan = found["plan"]
     assert "tool/release/release_plan.py" in plan, "plan runs release_plan.py"
@@ -45,9 +82,13 @@ def check_release(text: str) -> None:
     assert "kind: ${{ steps.plan.outputs.kind }}" in plan, "plan exports kind"
     for job in ("build-linux", "build-windows", "build-macos", "build-android"):
         assert re.search(r"^    needs: plan$", found[job], re.M), f"{job} needs plan"
-    assert 'FLUTTER_SWIFT_PACKAGE_MANAGER: "false"' in found["build-macos"], "build-macos disables SPM for speech_to_text"
-    assert re.search(r"^    needs: \[plan, build-linux, build-windows, build-macos, build-android\]$",
-                     found["verify"], re.M), "verify needs all builds"
+    assert MACOS_CALL.format("macos-15") in found["build-macos"], "build-macos builds on macos-15 first"
+    fallback = found["build-macos-fallback"]
+    assert "    needs: [plan, build-macos]\n" + FALLBACK_IF + MACOS_CALL.format("macos-26") in fallback, \
+        "macos-26 builds only when macos-15 did not"
+    assert ("    needs: [plan, build-linux, build-windows, build-macos, build-macos-fallback, build-android]\n"
+            in found["verify"]), "verify needs all builds"
+    assert VERIFY_IF in found["verify"], "verify needs every platform, macOS from either job"
     assert "tool/release/verify_v2_artifacts.py" in found["verify"], "verify runs the verifier"
     assert '--kind "${{ needs.plan.outputs.kind }}"' in found["verify"], "verify passes release kind"
     linux = found["build-linux"]
@@ -58,7 +99,7 @@ def check_release(text: str) -> None:
                      linux), "the launch evidence is kept even when the launch fails"
     publish = found["publish"]
     assert re.search(r"^    needs: \[plan, verify\]$", publish, re.M), "publish needs plan and verify"
-    assert re.search(r"^    if: needs\.plan\.outputs\.publish == 'true'$", publish, re.M), "publish is gated"
+    assert PUBLISH_IF in publish, "publish is gated"
     steps = [publish.find(script) for script in
              ("require_tag_at_commit.sh", "require_new_release.sh", "create_v2_release.sh")]
     assert min(steps) >= 0 and steps == sorted(steps), "publish rechecks before creating"
@@ -66,11 +107,11 @@ def check_release(text: str) -> None:
     for name, job in found.items():
         write = "contents: write" in job
         assert write == (name == "publish"), f"only publish may write ({name})"
-    builds = re.findall(r"flutter build [^\n]*(?:\n\s+--[^\n]*)*", text)
-    assert len(builds) == 4, f"four builds expected, found {len(builds)}"
+    builds = flutter_builds(text)
+    assert len(builds) == 3, f"three builds expected, found {len(builds)}"
     for build in builds:
         assert "--target lib/main_v2.dart" in build, f"build without the v2 entry point: {build!r}"
-        assert re.match(r"flutter build (linux|windows|macos|apk) --release", build), f"unexpected build: {build!r}"
+        assert re.match(r"flutter build (linux|windows|apk) --release", build), f"unexpected build: {build!r}"
     for forbidden in ("softprops/", "prerelease: false", "make_latest: true", "--clobber",
                       "pages deploy", "wrangler", "make web", "make release", "make android", "make desktop"):
         assert forbidden not in text, f"release contains {forbidden!r}"
@@ -225,7 +266,15 @@ class PublicationPathTests(unittest.TestCase):
         check_release(text)
         for mutated in (
             text.replace("    needs: plan\n", "", 1),
-            text.replace("    if: needs.plan.outputs.publish == 'true'\n", ""),
+            text.replace(PUBLISH_IF, ""),
+            text.replace("!cancelled() && needs.verify.result == 'success' && ", "!cancelled() && "),
+            text.replace(FALLBACK_IF, ""),
+            text.replace(FALLBACK_IF, FALLBACK_IF.replace("!cancelled()", "always()")),
+            text.replace(FALLBACK_IF, FALLBACK_IF.replace("!cancelled() && ", "")),
+            text.replace("runner: macos-26", "runner: macos-15"),
+            text.replace(VERIFY_IF, ""),
+            text.replace("      && needs.build-android.result == 'success'\n", ""),
+            text.replace(" || needs.build-macos-fallback.result == 'success'", ""),
             text.replace(" --target lib/main_v2.dart", "", 1),
             text.replace("python3 tool/release/release_plan.py", "echo publish=true #", 1),
             text.replace("python3 tool/release/build_codes.py check", "true", 1),
@@ -234,13 +283,29 @@ class PublicationPathTests(unittest.TestCase):
                 "permissions:\n  contents: read\n", "permissions:\n  contents: write\n", 1),
             text.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n", 1),
             text.replace("bash tool/release/create_v2_release.sh", "uses: softprops/action-gh-release@v2 #"),
-            text.replace('FLUTTER_SWIFT_PACKAGE_MANAGER: "false"', 'FLUTTER_SWIFT_PACKAGE_MANAGER: "true"'),
             text.replace("  queue: max\n", "  cancel-in-progress: false\n"),
             text.replace("python3 tool/release/smoke_v2_linux_release.py", "true #", 1),
             text.replace("        if: always()\n", "", 1),
         ):
             with self.subTest():
+                self.assertNotEqual(mutated, text)
                 self.assert_rejected(check_release, mutated)
+
+    def test_both_macos_jobs_share_one_read_only_build(self):
+        text = read("build-macos.yml")
+        check_macos_build(text)
+        for mutated in (
+            text.replace("  workflow_call:\n", "  workflow_dispatch:\n  workflow_call:\n"),
+            text.replace("permissions:\n  contents: read\n", "permissions:\n  contents: write\n"),
+            text.replace('FLUTTER_VERSION: "3', 'FLUTTER_VERSION: "9'),
+            text.replace("runs-on: ${{ inputs.runner }}", "runs-on: macos-15"),
+            text.replace('FLUTTER_SWIFT_PACKAGE_MANAGER: "false"', 'FLUTTER_SWIFT_PACKAGE_MANAGER: "true"'),
+            text.replace(" --target lib/main_v2.dart", ""),
+            text.replace("name: codewalk-macos-arm64\n", "name: codewalk-macos-${{ inputs.runner }}\n"),
+        ):
+            with self.subTest():
+                self.assertNotEqual(mutated, text)
+                self.assert_rejected(check_macos_build, mutated)
 
     def test_the_web_deploys_only_the_newest_passing_commit_of_main(self):
         text = read("web-pages.yml")
@@ -303,7 +368,8 @@ class PublicationPathTests(unittest.TestCase):
                 self.assert_rejected(check_play, mutated)
 
     def test_every_other_workflow_is_read_only(self):
-        names = sorted(path.name for path in WORKFLOWS.glob("*.yml") if path.name not in ("release.yml", "web-pages.yml", "play-bundle.yml"))
+        names = sorted(path.name for path in WORKFLOWS.glob("*.yml") if path.name not in (
+            "release.yml", "web-pages.yml", "play-bundle.yml", "build-macos.yml"))
         self.assertEqual(names, ["ci.yml", "goldens.yml", "opencode-smoke.yml", "v2-deferred-web.yml",
                                  "v2-device-reliability.yml", "v2-owner-preview.yml"])
         for name in names:

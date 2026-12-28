@@ -53,6 +53,17 @@ if [ "$status" != completed ]; then
   exit 1
 fi
 
+# A macOS job that got no runner fails the whole run, even when the fallback
+# built in its place and the release was published.
+if [ "$conclusion" != success ] && [ "$workflow" = release.yml ]; then
+  published="$(gh run view "$run_id" --json jobs \
+    --jq '.jobs[] | select(.name == "publish") | .conclusion' 2>/dev/null)" || published=""
+  if [ "$published" = success ]; then
+    [ "$mode" = always ] && report "$workflow published $short, though one of its jobs did not succeed: $url. Nothing pending from you."
+    exit 0
+  fi
+fi
+
 case "$conclusion" in
   success)
     [ "$mode" = always ] && report "$workflow passed for $short. Nothing pending from you."

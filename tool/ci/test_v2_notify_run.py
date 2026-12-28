@@ -18,6 +18,7 @@ case "$*" in
     [ "$line" = error ] && exit 1
     echo "$line"
     ;;
+  *"--json jobs"*) echo "${FAKE_PUBLISH:-skipped}" ;;
   *url*) echo https://example.test/run/42 ;;
 esac
 """
@@ -85,6 +86,12 @@ class NotifyRunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ended as failure", report)
         self.assertIn("https://example.test/run/42", report)
+
+    def test_a_release_the_fallback_saved_is_reported_as_published(self):
+        code, report = self.run_watcher(["completed failure"], mode="always", FAKE_PUBLISH="success")
+        self.assertEqual(code, 0)
+        self.assertIn("release.yml published", report)
+        self.assertNotIn("ended as", report)
 
     def test_a_cancelled_run_stays_silent_when_only_failures_report(self):
         self.assertEqual(self.run_watcher(["completed cancelled"]), (0, ""))
