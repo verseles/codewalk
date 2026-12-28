@@ -52,9 +52,10 @@ abstract interface class AntigravityShell {
   Future<AntigravityProcess> start(String script, List<String> args);
 }
 
+/// Runs the scripts over a connection to the machine, SSH or this computer.
 final class SshAntigravityShell implements AntigravityShell {
   SshAntigravityShell(this.connection);
-  final SshConnection connection;
+  final HostConnection connection;
 
   @override
   Future<AntigravityShellResult> run(

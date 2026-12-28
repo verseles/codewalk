@@ -23,6 +23,11 @@ final class EndpointProfileStore implements EndpointProfileRepository {
   /// none opens one of them as OpenCode (#530).
   static const otherHarnessesCatalog = 'cw2.harnessProfiles';
 
+  /// The servers of this computer, of every harness. Builds before it cannot
+  /// read their address, which in a catalog they know would hide all of it
+  /// (#763).
+  static const localCatalog = 'cw2.localProfiles';
+
   /// The prefix of this store's records.
   final String catalog;
   final V2MetadataStore metadata;
@@ -277,6 +282,9 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     // An address older builds cannot read would hide every server there.
     if (catalog == openCodeCatalog) {
       EndpointProfile.validateLike(profile.endpoint);
+    }
+    if (profile.isLocal != (catalog == localCatalog)) {
+      throw const FormatException('Another catalog.');
     }
     await metadata.ensureSchema();
     await _finishCreation();

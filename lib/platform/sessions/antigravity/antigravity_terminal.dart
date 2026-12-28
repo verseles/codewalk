@@ -60,6 +60,14 @@ final class _SshPty implements AntigravityPty {
   }
 }
 
+/// Where a terminal of [server] opens; null on this computer, where nothing
+/// gives the app a terminal of its own.
+SshConnection? antigravityTerminalConnection(AntigravityServer server) =>
+    switch (server.connection) {
+      final SshConnection ssh => ssh,
+      _ => null,
+    };
+
 /// One PTY per project on one server. The shared terminal UI describes
 /// non-persistent terminals: this shell ends with its SSH connection.
 final class AntigravityTerminals {
@@ -69,7 +77,7 @@ final class AntigravityTerminals {
   }) : _open = open;
 
   AntigravityTerminals.forServer(AntigravityServer server)
-    : this(() => server.connection);
+    : this(() => antigravityTerminalConnection(server));
 
   final SshConnection? Function() _connection;
   final AntigravityPtyOpener _open;

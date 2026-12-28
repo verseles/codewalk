@@ -16,7 +16,9 @@ PushServer? createPushServer(
   EndpointCredential credential,
 ) =>
     (profile.harnessKind ?? 'opencode') != 'opencode' ||
-        profile.endpoint.scheme == 'ssh'
+        profile.endpoint.scheme == 'ssh' ||
+        // A phone reaches this computer by an address of its own.
+        profile.isLocal
     ? null
     : OpenCodePushServer(
         createEndpointTransport(

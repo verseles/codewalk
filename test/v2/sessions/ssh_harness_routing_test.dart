@@ -1,5 +1,7 @@
 import 'package:codewalk/platform/endpoints/ssh_harness.dart';
 import 'package:codewalk/platform/endpoints/ssh_prober_io.dart';
+import 'package:codewalk/platform/manage/server_manage.dart';
+import 'package:codewalk/platform/push/push_opencode.dart';
 import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
 import 'package:codewalk/platform/sessions/session_action_source.dart';
 import 'package:codewalk/platform/sessions/session_catalog_factory.dart';
@@ -42,6 +44,33 @@ void main() {
     expect(sshHarnessOf(null), SshHarness.codex);
     expect(sshHarnessOf(_unknown), isNull);
     expect(sshHarnessOf('opencode'), isNull);
+  });
+
+  test('this computer is a machine to run on, but for OpenCode, which it '
+      'speaks HTTP to', () {
+    EndpointProfile here(String? kind) => EndpointProfile(
+      id: 'profile_here',
+      label: 'Here',
+      endpoint: EndpointProfile.localEndpoint,
+      harnessKind: kind,
+    );
+    final manage = createServerManage();
+    for (final kind in ['codex', 'claude', 'antigravity', _unknown]) {
+      expect(runsOnHost(here(kind)), isTrue, reason: kind);
+    }
+    expect(runsOnHost(here('opencode')), isFalse);
+    expect(runsOnHost(here(null)), isFalse);
+    expect(runsOnHost(_profile), isTrue);
+
+    for (final kind in ['opencode', 'codex', 'claude', 'antigravity']) {
+      expect(providerQuotaSupported(here(kind)), isTrue, reason: kind);
+      // A phone cannot reach what has no address.
+      expect(createPushServer(here(kind), _credential), isNull, reason: kind);
+    }
+    expect(providerQuotaSupported(here(_unknown)), isFalse);
+    expect(manage.capabilities(here('claude'), version: '2.1.400'), isNotEmpty);
+    expect(manage.capabilities(here('codex'), version: '0.170.0'), isEmpty);
+    expect(manage.capabilities(here('opencode'), version: '2.6.7'), isNotEmpty);
   });
 
   test('an unknown SSH kind never falls into the Codex adapter', () async {

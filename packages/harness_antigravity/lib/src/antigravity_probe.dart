@@ -50,6 +50,7 @@ final class AntigravityProbe {
       stateRoot = _text(json['stateRoot']),
       killUserProcesses = _bool(json['killUserProcesses']),
       linger = _bool(json['linger']),
+      local = json['local'] == true,
       sshConnectionSet = json['sshConnectionSet'] == true,
       apiKeyEnv = List.unmodifiable(switch (json['apiKeyEnv']) {
         final List values => values.whereType<String>(),
@@ -71,6 +72,11 @@ final class AntigravityProbe {
 
   final String? os, arch, agyPath, version, home, stateRoot;
   final bool? killUserProcesses, linger;
+
+  /// Whether this is the computer the app is on. There `agy` signs in with the
+  /// desktop's keyring, as in the user's terminal, and a run leaves the app's
+  /// control group by itself.
+  final bool local;
   final bool sshConnectionSet;
   final List<String> apiKeyEnv;
   final Map<String, bool> helpers;
@@ -81,6 +87,7 @@ final class AntigravityProbe {
       antigravityVersionAtLeast(version, antigravityMinimumVersion);
 
   bool get canDetach {
+    if (local) return helpers['setsid'] == true || helpers['perl'] == true;
     final systemd = linger == true && helpers['systemd-run'] == true;
     if (killUserProcesses == true) return systemd;
     return helpers['setsid'] == true ||
@@ -91,7 +98,7 @@ final class AntigravityProbe {
   bool get canKeepRunning =>
       supportedSystem &&
       canDetach &&
-      sshConnectionSet &&
+      (local || sshConnectionSet) &&
       helpers['tail'] == true &&
       helpers['mkfifo'] == true &&
       helpers['timeout'] == true &&

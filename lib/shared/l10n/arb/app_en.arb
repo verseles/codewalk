@@ -7279,5 +7279,113 @@
   "diagnosticsUiStall": "UI stall",
   "@diagnosticsUiStall": {
     "description": "V2 finite diagnostics and archive UI"
+  },
+  "hostsThisComputer": "This computer",
+  "@hostsThisComputer": {
+    "description": "A harness on this computer (#763)"
+  },
+  "hostsMethodLocalHint": "Only on this computer.",
+  "@hostsMethodLocalHint": {
+    "description": "A harness on this computer (#763)"
+  },
+  "hostsMethodRemoteHint": "Also from your phone.",
+  "@hostsMethodRemoteHint": {
+    "description": "A harness on this computer (#763)"
+  },
+  "hostsLocalAdded": "{harness} on this computer is already in your servers.",
+  "@hostsLocalAdded": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalInstalled": "installed",
+  "@hostsLocalInstalled": {
+    "description": "A harness on this computer (#763)"
+  },
+  "hostsLocalMissing": "{harness} was not found on this computer.",
+  "@hostsLocalMissing": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalSignedOut": "{harness} is not signed in on this computer. Open it in a terminal, sign in, then check again.",
+  "@hostsLocalSignedOut": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalNoAnswer": "{harness} is running on this computer but did not answer.",
+  "@hostsLocalNoAnswer": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalStopped": "{harness} is not running. It starts when you open this server or check the connection.",
+  "@hostsLocalStopped": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalDisabled": "{harness}’s background service is turned off in its own settings, so CodeWalk does not start it.",
+  "@hostsLocalDisabled": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsLocalStartFailed": "{harness} could not start on this computer.",
+  "@hostsLocalStartFailed": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsInstallHarness": "To install {harness}, run:",
+  "@hostsInstallHarness": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsUpdateHarness": "Update {harness} to {version} or newer:",
+  "@hostsUpdateHarness": {
+    "description": "A harness on this computer (#763)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "hostsCheckAgain": "Check again",
+  "@hostsCheckAgain": {
+    "description": "A harness on this computer (#763)"
+  },
+  "statusStopped": "Not running",
+  "@statusStopped": {
+    "description": "A harness on this computer (#763)"
   }
 }

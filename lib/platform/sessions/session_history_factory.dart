@@ -13,7 +13,7 @@ SessionHistorySource createSessionHistorySource(
   EndpointCredential credential,
   SessionRef session, {
   AttachmentBlobRepository? blobs,
-}) => profile.endpoint.scheme == 'ssh'
+}) => runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeHistorySource(
               profile,

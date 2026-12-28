@@ -106,11 +106,16 @@ class WorkspaceController extends ChangeNotifier {
   Future<ServerSwitchResult> selectServer(String id) async {
     if (_disposed) return ServerSwitchResult.unavailable;
     if (_switching) return ServerSwitchResult.busy;
-    if (_catalog.selectedProfile?.id == id) return ServerSwitchResult.unchanged;
     final hosts = _catalog.hosts;
     final target = hosts.profiles
         .where((profile) => profile.id == id)
         .firstOrNull;
+    final already = _catalog.selectedProfile?.id == id;
+    final stoppedLocal =
+        target != null &&
+        target.isLocal &&
+        health?.view(target).status == EndpointHealthStatus.stopped;
+    if (already && !stoppedLocal) return ServerSwitchResult.unchanged;
     if (target == null || hosts.loading || hosts.storageError) {
       return ServerSwitchResult.unavailable;
     }
@@ -122,8 +127,53 @@ class WorkspaceController extends ChangeNotifier {
     _switchTiming.start(detail: DiagnosticDetail.cold);
     notifyListeners();
     try {
+      if (target.isLocal) {
+        final found = await _catalog.hosts.prepareOpen(target);
+        if (_disposed) return ServerSwitchResult.unavailable;
+        if (found != null && !found.canUse) {
+          if (_timingProfile == id) {
+            _timingProfile = null;
+            _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+          }
+          return ServerSwitchResult.unhealthy;
+        }
+      }
+      final current = _catalog.hosts.profiles
+          .where((profile) => profile.id == id)
+          .firstOrNull;
+      if (current == null ||
+          !current.sameBinding(target) ||
+          _catalog.hosts.loading ||
+          _catalog.hosts.storageError) {
+        if (_timingProfile == id) {
+          _timingProfile = null;
+          _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+        }
+        return ServerSwitchResult.unavailable;
+      }
+      if (already) {
+        unawaited(_catalog.refresh());
+        if (_timingProfile == id) {
+          _timingProfile = null;
+          _switchTiming.complete();
+        }
+        return ServerSwitchResult.selected;
+      }
       await _store.initialize();
       if (_disposed) return ServerSwitchResult.unavailable;
+      final afterInit = _catalog.hosts.profiles
+          .where((profile) => profile.id == id)
+          .firstOrNull;
+      if (afterInit == null ||
+          !afterInit.sameBinding(target) ||
+          _catalog.hosts.loading ||
+          _catalog.hosts.storageError) {
+        if (_timingProfile == id) {
+          _timingProfile = null;
+          _switchTiming.complete(outcome: DiagnosticOutcome.failure);
+        }
+        return ServerSwitchResult.unavailable;
+      }
       await _store.setActiveProfile(id);
       if (_disposed || _store.activeProfile != id) {
         if (_timingProfile == id) {

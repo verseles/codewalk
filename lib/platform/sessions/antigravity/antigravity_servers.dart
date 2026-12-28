@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
 
+import '../../endpoints/local_host_io.dart';
 import '../../storage/metadata_store.dart';
 import '../../storage/preferences_backend.dart';
 import 'antigravity_live_data.dart';
@@ -11,9 +12,9 @@ import 'antigravity_live_data.dart';
 enum AntigravityServerPhase { connecting, live, waiting, refused, closed }
 
 typedef AntigravityConnect =
-    Future<SshConnection> Function(Uri endpoint, SshAccess access);
+    Future<HostConnection> Function(Uri endpoint, SshAccess? access);
 
-/// One saved Antigravity server in use: its SSH connection, the shell over it
+/// One saved Antigravity server in use: its connection, the shell over it
 /// and the runs manager shared by every reader.
 final class AntigravityServer {
   AntigravityServer._(
@@ -33,7 +34,7 @@ final class AntigravityServer {
   factory AntigravityServer(
     EndpointProfile profile, {
     required AntigravityConnect connect,
-    required SshAccess access,
+    required SshAccess? access,
     List<int> backoff = const [1, 2, 4, 8, 15, 30],
     DateTime Function()? now,
     AntigravityShell? runShell,
@@ -55,11 +56,11 @@ final class AntigravityServer {
   /// A server whose connection was just proven by a probe.
   factory AntigravityServer.adopted(
     EndpointProfile profile, {
-    required SshConnection connection,
+    required HostConnection connection,
     required EndpointAssessment assessment,
     AntigravityProbe? probe,
     required AntigravityConnect connect,
-    required SshAccess access,
+    required SshAccess? access,
     List<int> backoff = const [1, 2, 4, 8, 15, 30],
     DateTime Function()? now,
     AntigravityShell? runShell,
@@ -82,7 +83,7 @@ final class AntigravityServer {
   final HarnessRef harness;
   final AntigravityLiveData data;
   final AntigravityConnect _connect;
-  final SshAccess _access;
+  final SshAccess? _access;
   final List<int> _backoff;
   final DateTime Function() _now;
   final AntigravityShell? _runShell;
@@ -94,7 +95,7 @@ final class AntigravityServer {
   AntigravityServerPhase _phase = AntigravityServerPhase.connecting;
   EndpointAssessment? _assessment;
   AntigravityProbe? _probe;
-  SshConnection? _connection;
+  HostConnection? _connection;
   Timer? _retry;
   DateTime? _retryAt;
   int _failures = 0;
@@ -115,12 +116,15 @@ final class AntigravityServer {
   DateTime? get retryAt => _retryAt;
   AntigravityRuns get runs => _runs;
 
+  /// Whether the app can open a terminal there: only SSH gives it one.
+  bool get hasTerminal => _access != null;
+
   /// The connection now, or null.
-  SshConnection? get connection =>
+  HostConnection? get connection =>
       _phase == AntigravityServerPhase.live ? _connection : null;
 
   /// The open connection, waiting for one being opened.
-  Future<SshConnection> ready({
+  Future<HostConnection> ready({
     Duration timeout = const Duration(seconds: 20),
   }) async {
     final live = connection;
@@ -187,7 +191,7 @@ final class AntigravityServer {
     _retry?.cancel();
     _retryAt = null;
     _setPhase(AntigravityServerPhase.connecting);
-    SshConnection? connection;
+    HostConnection? connection;
     EndpointAssessment found;
     AntigravityProbe? probe;
     try {
@@ -247,7 +251,7 @@ final class AntigravityServer {
   }
 
   void _adopt(
-    SshConnection connection,
+    HostConnection connection,
     EndpointAssessment assessment,
     AntigravityProbe? probe,
   ) {
@@ -285,7 +289,7 @@ final class AntigravityServer {
     }
   }
 
-  void _dropped(SshConnection connection, int generation) {
+  void _dropped(HostConnection connection, int generation) {
     if (_closed ||
         generation != _generation ||
         !identical(_connection, connection)) {
@@ -330,7 +334,7 @@ final class AntigravityServer {
   }
 }
 
-Future<void> _closeConnection(SshConnection? connection) async {
+Future<void> _closeConnection(HostConnection? connection) async {
   if (connection == null) return;
   try {
     await connection.close();
@@ -386,11 +390,13 @@ final class AntigravityServers {
   }) : _pool = pool ?? SshConnectionPool.shared,
        _connect =
            connect ??
-           ((endpoint, access) => (pool ?? SshConnectionPool.shared).connect(
-             host: endpoint.host,
-             port: endpoint.hasPort ? endpoint.port : 22,
-             login: access,
-           ));
+           ((endpoint, access) => access == null
+               ? openLocalHost()
+               : (pool ?? SshConnectionPool.shared).connect(
+                   host: endpoint.host,
+                   port: endpoint.hasPort ? endpoint.port : 22,
+                   login: access,
+                 ));
 
   /// The servers of the running app.
   static final shared = AntigravityServers(
@@ -421,7 +427,7 @@ final class AntigravityServers {
     EndpointProfile profile,
     EndpointCredential credential,
   ) {
-    final access = SshAccess.decode(credential.secret);
+    final access = SshAccess.forEndpoint(profile.endpoint, credential.secret);
     final digest = _digest(profile.endpoint, credential.secret);
     final key = _entryKey(profile.id, digest);
     final recovered = _recovered.remove(digest);
@@ -500,7 +506,7 @@ final class AntigravityServers {
   void recovered(
     Uri endpoint,
     String secret,
-    SshConnection connection,
+    HostConnection connection,
     EndpointAssessment assessment, {
     AntigravityProbe? probe,
   }) {
@@ -556,7 +562,7 @@ final class _Entry {
 
 final class _Recovered {
   _Recovered(this.connection, this.assessment, this.probe);
-  final SshConnection connection;
+  final HostConnection connection;
   final EndpointAssessment assessment;
   final AntigravityProbe? probe;
   Timer? timer;

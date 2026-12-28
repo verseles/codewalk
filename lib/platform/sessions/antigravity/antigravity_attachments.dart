@@ -63,7 +63,7 @@ final class AntigravityAttachments
   static final _digest = RegExp(r'^[0-9a-f]{64}$');
   static final _control = RegExp(r'[\x00-\x1f\x7f]');
   static const stateHomeScript =
-      r'''printf '%s' "${XDG_STATE_HOME:-${HOME:?}/.local/state}"''';
+      r'''printf '%s' "${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-${HOME:?}/.local/state}}"''';
   static const _tooLarge = AntigravityPromptRefused('attachmentTooLarge');
   static const _missing = AntigravityPromptRefused('attachmentMissing');
   static const _uploadFailed = AntigravityPromptRefused('uploadFailed');
@@ -97,7 +97,7 @@ final class AntigravityAttachments
     }
     return (
       stateHome: stateHome,
-      files: SftpAntigravityWorkspace(await connection.sftp()),
+      files: await antigravityWorkspaceOver(connection),
     );
   }
 

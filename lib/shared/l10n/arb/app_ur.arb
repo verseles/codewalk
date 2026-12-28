@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "سیشن بدلیں",
   "diagnosticsProjectSwitch": "پروجیکٹ بدلیں",
   "diagnosticsAppResume": "ایپ بحال کریں",
-  "diagnosticsUiStall": "UI تعطل"
+  "diagnosticsUiStall": "UI تعطل",
+  "hostsThisComputer": "یہ کمپیوٹر",
+  "hostsMethodLocalHint": "صرف اس کمپیوٹر پر۔",
+  "hostsMethodRemoteHint": "آپ کے فون سے بھی۔",
+  "hostsLocalAdded": "اس کمپیوٹر کا {harness} پہلے سے آپ کے سرورز میں ہے۔",
+  "hostsLocalInstalled": "انسٹال ہے",
+  "hostsLocalMissing": "اس کمپیوٹر پر {harness} نہیں ملا۔",
+  "hostsLocalSignedOut": "اس کمپیوٹر پر {harness} میں سائن ان نہیں ہے۔ اسے ٹرمینل میں کھولیں، سائن ان کریں، پھر دوبارہ جانچیں۔",
+  "hostsLocalNoAnswer": "{harness} اس کمپیوٹر پر چل رہا ہے، لیکن اس نے جواب نہیں دیا۔",
+  "hostsLocalStopped": "{harness} نہیں چل رہا۔ یہ سرور کھولنے یا کنکشن جانچنے پر شروع ہوتا ہے۔",
+  "hostsLocalDisabled": "{harness} کی پس منظر سروس اس کی اپنی ترتیبات میں بند ہے، اس لیے CodeWalk اسے شروع نہیں کرتا۔",
+  "hostsLocalStartFailed": "اس کمپیوٹر پر {harness} شروع نہیں ہو سکا۔",
+  "hostsInstallHarness": "{harness} انسٹال کرنے کے لیے چلائیں:",
+  "hostsUpdateHarness": "{harness} کو {version} یا نئے ورژن پر اپ ڈیٹ کریں:",
+  "hostsCheckAgain": "دوبارہ جانچیں",
+  "statusStopped": "بند ہے"
 }

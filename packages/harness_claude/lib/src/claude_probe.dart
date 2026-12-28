@@ -15,6 +15,7 @@ final class ClaudeProbe {
     this.linger,
     this.stateRoot,
     this.configRoot,
+    this.local,
   );
 
   factory ClaudeProbe.fromJson(ClaudeJson json) => ClaudeProbe._(
@@ -32,6 +33,7 @@ final class ClaudeProbe {
     _bool(json['linger']),
     nonempty(json['stateRoot']) ?? '',
     nonempty(json['configRoot']) ?? '',
+    json['local'] == true,
   );
 
   final String? os;
@@ -51,14 +53,19 @@ final class ClaudeProbe {
   /// `$CLAUDE_CONFIG_DIR` or `$HOME/.claude`.
   final String configRoot;
 
+  /// Whether this is the computer the app is on, where a run leaves the app's
+  /// control group by itself and needs no lingering.
+  final bool local;
+
   bool get hasSetsid => helpers['setsid'] == true;
   bool get hasPerl => helpers['perl'] == true;
   bool get hasSystemdRun => helpers['systemd-run'] == true;
   bool get hasTail => helpers['tail'] == true;
   bool get hasMkfifo => helpers['mkfifo'] == true;
 
-  /// Whether a run can outlive the SSH channel on this machine.
+  /// Whether a run can outlive the SSH channel, or the app, on this machine.
   bool get canDetach {
+    if (local) return hasSetsid || hasPerl;
     if (killUserProcesses == true) return linger == true && hasSystemdRun;
     if (killUserProcesses == null) {
       return hasSetsid || hasPerl || (linger == true && hasSystemdRun);

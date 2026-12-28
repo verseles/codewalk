@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'byte_channel.dart';
+import 'host_connection.dart';
 import 'ssh_observer.dart';
 import 'ssh_transport.dart';
 
@@ -72,35 +73,43 @@ final class SshRunResult {
 }
 
 /// A remote command or shell. Read both streams and close stdin to send EOF.
-final class SshProcess {
+final class SshProcess implements HostProcess {
   SshProcess._(this._session) : stdin = SshStdin._(_session.stdin);
 
   final SSHSession _session;
+  @override
   final SshStdin stdin;
 
+  @override
   Stream<List<int>> get stdout => _session.stdout;
+  @override
   Stream<List<int>> get stderr => _session.stderr;
+  @override
   Future<int?> get exitCode => _session.waitForExit();
 
+  @override
   void kill() => _session.kill(SSHSignal.KILL);
+  @override
   void close() => _session.close();
   void resize(int width, int height) => _session.resizeTerminal(width, height);
 }
 
 /// A remote process's writable input. Closing it sends EOF.
-final class SshStdin {
+final class SshStdin implements HostStdin {
   SshStdin._(this._sink);
 
   final StreamSink<Uint8List> _sink;
 
+  @override
   void add(List<int> bytes) => _sink.add(_bytes(bytes));
+  @override
   Future<void> close() async {
     await _sink.close();
   }
 }
 
 /// An authenticated SSH connection multiplexing commands, shells and channels.
-abstract interface class SshConnection {
+abstract interface class SshConnection implements HostConnection {
   static Future<SshConnection> connect({
     required String host,
     required int port,
@@ -144,20 +153,8 @@ abstract interface class SshConnection {
     );
   }
 
-  Future<void> get done;
-  Future<void> close();
-
-  /// Collects both output streams and exit status. When [stdin] is supplied,
-  /// sends those bytes and EOF; an empty list sends just EOF.
-  /// Throws [TimeoutException] if the optional command deadline expires.
-  Future<SshRunResult> run(
-    String command, {
-    List<int>? stdin,
-    Duration? timeout,
-  });
-
+  @override
   Future<SshProcess> start(String command);
-  Future<ByteChannel> forwardLocalUnix(String path);
   Future<SftpClient> sftp();
 
   /// Starts an interactive shell or runs [command] with a pseudo-terminal.

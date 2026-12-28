@@ -4,6 +4,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../endpoints/local_host_io.dart';
+
 /// One saved Codex server in use: its connection and the threads followed on
 /// it, shared by the list, the conversations and every other reader.
 final class CodexServer {
@@ -201,7 +203,13 @@ final class CodexLease {
   }
 }
 
-typedef CodexConnect = CodexLink Function(Uri endpoint, SshAccess access);
+/// Codex on this computer, whose daemon starts if it does not run.
+Future<CodexSsh> openLocalCodex() async => CodexSsh.fromConnection(
+  await openLocalHost(),
+  startCommand: CodexSsh.localDaemonStart,
+);
+
+typedef CodexConnect = CodexLink Function(Uri endpoint, SshAccess? access);
 
 final class CodexServers {
   CodexServers({
@@ -212,23 +220,25 @@ final class CodexServers {
   }) : _pool = pool ?? SshConnectionPool.shared,
        _connect =
            connect ??
-           ((endpoint, access) => CodexLink.ssh(
-             endpoint,
-             access,
-             clientVersion: '2',
-             open:
-                 ({
-                   required host,
-                   required port,
-                   required login,
-                   required timeout,
-                 }) => (pool ?? SshConnectionPool.shared).connect(
-                   host: host,
-                   port: port,
-                   login: login,
-                   timeout: timeout,
-                 ),
-           ));
+           ((endpoint, access) => access == null
+               ? CodexLink.over(openLocalCodex, clientVersion: '2')
+               : CodexLink.ssh(
+                   endpoint,
+                   access,
+                   clientVersion: '2',
+                   open:
+                       ({
+                         required host,
+                         required port,
+                         required login,
+                         required timeout,
+                       }) => (pool ?? SshConnectionPool.shared).connect(
+                         host: host,
+                         port: port,
+                         login: login,
+                         timeout: timeout,
+                       ),
+                 ));
 
   /// The servers of the running app.
   static final shared = CodexServers();
@@ -250,7 +260,7 @@ final class CodexServers {
 
   /// Throws a [FormatException] when the saved sign-in cannot be read.
   CodexLease acquire(EndpointProfile profile, EndpointCredential credential) {
-    final access = SshAccess.decode(credential.secret);
+    final access = SshAccess.forEndpoint(profile.endpoint, credential.secret);
     final digest = _digest(profile.endpoint, credential.secret);
     final key = _entryKey(profile.id, digest);
     var entry = _entries[key];

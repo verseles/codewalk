@@ -5994,4 +5994,67 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get diagnosticsUiStall => 'تعثر الواجهة';
+
+  @override
+  String get hostsThisComputer => 'هذا الحاسوب';
+
+  @override
+  String get hostsMethodLocalHint => 'على هذا الحاسوب فقط.';
+
+  @override
+  String get hostsMethodRemoteHint => 'ومن هاتفك أيضًا.';
+
+  @override
+  String hostsLocalAdded(String harness) {
+    return '$harness على هذا الحاسوب موجود بالفعل ضمن خوادمك.';
+  }
+
+  @override
+  String get hostsLocalInstalled => 'مثبّت';
+
+  @override
+  String hostsLocalMissing(String harness) {
+    return 'لم يُعثر على $harness في هذا الحاسوب.';
+  }
+
+  @override
+  String hostsLocalSignedOut(String harness) {
+    return '$harness غير مسجّل الدخول على هذا الحاسوب. افتحه في الطرفية وسجّل الدخول ثم تحقّق مجددًا.';
+  }
+
+  @override
+  String hostsLocalNoAnswer(String harness) {
+    return '$harness يعمل على هذا الحاسوب لكنه لم يستجب.';
+  }
+
+  @override
+  String hostsLocalStopped(String harness) {
+    return '$harness لا يعمل. يبدأ عندما تفتح هذا الخادم أو تتحقق من الاتصال.';
+  }
+
+  @override
+  String hostsLocalDisabled(String harness) {
+    return 'خدمة $harness في الخلفية معطّلة في إعداداتها الخاصة، لذلك لا يشغّلها CodeWalk.';
+  }
+
+  @override
+  String hostsLocalStartFailed(String harness) {
+    return 'تعذّر تشغيل $harness على هذا الحاسوب.';
+  }
+
+  @override
+  String hostsInstallHarness(String harness) {
+    return 'لتثبيت $harness، شغّل:';
+  }
+
+  @override
+  String hostsUpdateHarness(String harness, String version) {
+    return 'حدّث $harness إلى $version أو أحدث:';
+  }
+
+  @override
+  String get hostsCheckAgain => 'تحقّق مجددًا';
+
+  @override
+  String get statusStopped => 'متوقف';
 }

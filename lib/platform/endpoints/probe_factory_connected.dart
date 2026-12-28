@@ -3,7 +3,11 @@ import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/diagnostics/diagnostics_controller.dart';
+import 'connect_options.dart';
 import 'endpoint_transport.dart';
+import 'local_prober_stub.dart'
+    if (dart.library.io) 'local_prober_io.dart'
+    as local;
 import 'ssh_prober_stub.dart' if (dart.library.io) 'ssh_prober_io.dart' as ssh;
 
 /// [blockedByBrowser] is replaceable so tests can stand in for a secure page.
@@ -12,6 +16,15 @@ EndpointProber createEndpointProber({
   bool fresh = false,
   DiagnosticsController? diagnostics,
 }) => _Prober(blockedByBrowser, fresh: fresh, diagnostics: diagnostics);
+
+/// Starts a local harness's background service when the user explicitly opens
+/// its server. Never called during restore, background health or history reads.
+Future<EndpointAssessment?> prepareLocalEndpoint(
+  EndpointProfile profile,
+) async {
+  if (!profile.isLocal || !runsHarnessesHere()) return null;
+  return local.prepareLocalEndpoint(profile);
+}
 
 final class _Prober implements EndpointProber {
   _Prober(this.blockedByBrowser, {required this.fresh, this.diagnostics});
@@ -24,7 +37,24 @@ final class _Prober implements EndpointProber {
     String secret, {
     Duration? connectionTimeout,
     String? harnessKind,
-  }) => endpoint.scheme == 'ssh'
+  }) => endpoint == EndpointProfile.localEndpoint && !runsHarnessesHere()
+      ? const _Settled(
+          EndpointAssessment(
+            EndpointStatus.unsupportedPlatform,
+            detail: EndpointDetail.unsupportedSystem,
+          ),
+        )
+      : endpoint == EndpointProfile.localEndpoint
+      ? local
+                .createLocalProber(fresh: fresh)
+                ?.start(
+                  endpoint,
+                  secret,
+                  connectionTimeout: connectionTimeout,
+                  harnessKind: harnessKind,
+                ) ??
+            const _Settled(EndpointAssessment(EndpointStatus.sshUnsupported))
+      : endpoint.scheme == 'ssh'
       // A browser opens no SSH connection.
       ? ssh
                 .createSshProber(fresh: fresh, diagnostics: diagnostics)
@@ -69,8 +99,9 @@ final class _ProbeTask implements EndpointProbeTask {
   late final Future<EndpointAssessment> result;
   Future<EndpointAssessment> _detect() async {
     try {
-      return await OpenCodeEndpointProbe(_transport)
-          .detect(cancellation: _cancellation);
+      return await OpenCodeEndpointProbe(
+        _transport,
+      ).detect(cancellation: _cancellation);
     } finally {
       _transport.close();
     }

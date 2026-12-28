@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:codewalk_core/codewalk_core.dart' show EndpointProfile;
 import 'package:crypto/crypto.dart';
 
 import 'storage_support.dart';
@@ -21,6 +22,7 @@ final class EndpointCredentialScope {
 
   static Uri _canonicalOrigin(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
+    if (uri == EndpointProfile.localEndpoint) return uri;
     if (!{'http', 'https', 'ssh'}.contains(scheme) ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||

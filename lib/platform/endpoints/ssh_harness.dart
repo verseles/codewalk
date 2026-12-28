@@ -1,4 +1,7 @@
-/// The harnesses this build reaches over SSH (ADR-072, ADR-073, ADR-074). Routers
+import 'package:codewalk_core/codewalk_core.dart';
+
+/// The harnesses this build reaches over SSH (ADR-072, ADR-073, ADR-074), and
+/// the same way on this computer, without SSH (#763). Routers
 /// switch over it exhaustively, so a new one cannot fall into another's
 /// adapter unnoticed.
 enum SshHarness { codex, claude, antigravity }
@@ -13,3 +16,10 @@ SshHarness? sshHarnessOf(String? kind) => switch (kind) {
   'codex' || null => SshHarness.codex,
   _ => null,
 };
+
+/// Whether [profile] is a harness the app runs on the machine itself, over SSH
+/// or on this computer, rather than a server it speaks HTTP to: OpenCode on
+/// this computer is still one of those.
+bool runsOnHost(EndpointProfile profile) =>
+    profile.endpoint.scheme == 'ssh' ||
+    (profile.isLocal && (profile.harnessKind ?? 'opencode') != 'opencode');

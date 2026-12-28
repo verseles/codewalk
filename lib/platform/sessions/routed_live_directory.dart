@@ -6,9 +6,9 @@ import '../../shared/sessions/session_live_source.dart';
 import '../endpoints/ssh_harness.dart';
 
 /// Sends each server to the directory that speaks to it: Claude Code
-/// servers reached over SSH to [claude], Antigravity servers to
-/// [antigravity], Codex servers to [ssh], and every server not reached over
-/// SSH to [web].
+/// servers to [claude], Antigravity servers to
+/// [antigravity], Codex servers to [ssh], and every server spoken to over
+/// HTTP to [web].
 final class RoutedLiveDirectory
     implements
         SessionLiveDirectory,
@@ -29,8 +29,7 @@ final class RoutedLiveDirectory
   /// An SSH server of a harness this build does not know reaches none.
   static const SessionLiveDirectory _unknown = NoSshDirectory();
 
-  SessionLiveDirectory _of(EndpointProfile profile) =>
-      profile.endpoint.scheme != 'ssh'
+  SessionLiveDirectory _of(EndpointProfile profile) => !runsOnHost(profile)
       ? web
       : switch (sshHarnessOf(profile.harnessKind)) {
           SshHarness.claude => claude,

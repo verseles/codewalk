@@ -14,6 +14,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/modal_primary_action_shortcuts.dart';
 import '../sessions/sessions_controller.dart';
 import 'add_server_panel.dart';
+import 'endpoint_address.dart';
 import 'endpoint_health_controller.dart';
 import 'endpoint_health_view.dart';
 import 'endpoint_status_view.dart';
@@ -109,7 +110,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     // Neither means anything to a server reached another way.
     final methods = hosts.harnesses?.resolveProfile(profile)?.methods;
     bool takes(HarnessConnectMethod method) =>
-        methods == null || methods.contains(method);
+        !profile.isLocal && (methods == null || methods.contains(method));
     return PopupMenuButton<_ServerAction>(
       key: ValueKey('endpoint-actions-${profile.id}'),
       tooltip: l.chatAppBarMoreActions,
@@ -287,6 +288,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
       l,
       view,
       harnessName: hosts.harnessDisplayNameOf(profile),
+      local: profile.isLocal,
     );
     final quiet = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final expiry = credential?.kind == EndpointAuthKind.paired
@@ -296,8 +298,9 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     // Why Check connection is held, and what an upgrade needs, stay visible
     // beside the reason they explain.
     final notes = [
-      if ((view.assessment ?? saved)?.status == EndpointStatus.belowMinimum)
-        l.hostsUpgradeInstructions,
+      if (view.status == EndpointHealthStatus.stopped)
+        l.hostsLocalStopped(hosts.harnessDisplayNameOf(profile)),
+      ?(view.assessment ?? saved)?.message,
       if (saved?.retryDeferred == true)
         l.serversWaitNoEnd
       else if (retryAt != null && retryAt.isAfter(now))
@@ -311,7 +314,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
           key: ValueKey('server-default-${profile.id}'),
           style: quiet,
         ),
-      if (!hosts.loading && !unreadable)
+      if (!hosts.loading && !unreadable && !profile.isLocal)
         switch (credential?.kind) {
           EndpointAuthKind.password => Text(l.onboardingPassword, style: quiet),
           EndpointAuthKind.paired => Text(l.pairingPaired, style: quiet),
@@ -393,9 +396,11 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 4),
                       SelectableText(
-                        profile.endpoint.toString(),
+                        endpointAddress(l, profile),
                         maxLines: 1,
-                        textDirection: TextDirection.ltr,
+                        textDirection: profile.isLocal
+                            ? null
+                            : TextDirection.ltr,
                         style: quiet,
                       ),
                       if (metadata.isNotEmpty) ...[
@@ -419,6 +424,10 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                         ),
                       ],
                       for (final note in notes) Text(note, style: quiet),
+                      HarnessHelp(
+                        status: (view.assessment ?? saved)?.status,
+                        option: hosts.harnesses?.resolveProfile(profile),
+                      ),
                       if (hosts.isChecking(profile)) ...[
                         const SizedBox(height: 8),
                         AppIndeterminateBar(
@@ -444,7 +453,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     final health = context.watch<EndpointHealthController?>();
     final catalog = context.watch<SessionsController?>();
     final workspace = context.watch<WorkspaceController?>();
-    final profiles = filterSavedServers(hosts.profiles, _search.text);
+    final profiles = filterSavedServers(l, hosts.profiles, _search.text);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
@@ -740,6 +749,9 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                   EndpointStatusView(
                     assessment: assessment,
                     harnessName: widget.hosts.harnessDisplayNameOf(
+                      widget.repair,
+                    ),
+                    option: widget.hosts.harnesses?.resolveProfile(
                       widget.repair,
                     ),
                   ),

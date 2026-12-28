@@ -7,7 +7,7 @@ import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_worktrees.dart';
-import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import 'opencode_command_lane.dart';
 import 'session_snapshot_store.dart';
 
@@ -30,14 +30,11 @@ final class _NativeSource
     this._snapshots,
   ) : _profile = profile,
       harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
-    _headers = basicEndpointHeaders(
+    _secret = (() => credential.secret);
+    _transport = createOpenCodeTransport(
       endpoint: profile.endpoint,
-      username: 'opencode',
-      secret: () => credential.secret,
-    );
-    _transport = createEndpointTransport(
-      endpoint: profile.endpoint,
-      headers: _headers,
+      secret: _secret,
+      starts: false,
     );
     _reader = OpenCodeSessionReader(_transport, harness: harness);
     _locations = OpenCodeLocationReader(_transport, harness: harness);
@@ -65,15 +62,15 @@ final class _NativeSource
     ),
   };
 
-  late final EndpointHeaders _headers;
+  late final String Function() _secret;
   late final EndpointHttpTransport _transport;
   late final _worktrees = OpenCodeWorktreeClient(_transport);
 
   /// For what the server answers only when done; the client bounds each.
   OpenCodeWorktreeClient get _slowWorktrees => OpenCodeWorktreeClient(
-    _slowTransport ??= createEndpointTransport(
+    _slowTransport ??= createOpenCodeTransport(
       endpoint: _profile.endpoint,
-      headers: _headers,
+      secret: _secret,
       headerTimeout: const Duration(minutes: 20, seconds: 5),
     ),
   );

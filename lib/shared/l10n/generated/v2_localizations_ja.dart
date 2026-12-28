@@ -5782,4 +5782,67 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get diagnosticsUiStall => 'UI停滞';
+
+  @override
+  String get hostsThisComputer => 'このコンピューター';
+
+  @override
+  String get hostsMethodLocalHint => 'このコンピューターでのみ使えます。';
+
+  @override
+  String get hostsMethodRemoteHint => 'スマートフォンからも使えます。';
+
+  @override
+  String hostsLocalAdded(String harness) {
+    return 'このコンピューターの $harness はすでにサーバー一覧にあります。';
+  }
+
+  @override
+  String get hostsLocalInstalled => 'インストール済み';
+
+  @override
+  String hostsLocalMissing(String harness) {
+    return 'このコンピューターに $harness が見つかりませんでした。';
+  }
+
+  @override
+  String hostsLocalSignedOut(String harness) {
+    return 'このコンピューターでは $harness にサインインしていません。ターミナルで開いてサインインし、もう一度確認してください。';
+  }
+
+  @override
+  String hostsLocalNoAnswer(String harness) {
+    return '$harness はこのコンピューターで動作していますが、応答しませんでした。';
+  }
+
+  @override
+  String hostsLocalStopped(String harness) {
+    return '$harness は動作していません。このサーバーを開くか接続を確認すると起動します。';
+  }
+
+  @override
+  String hostsLocalDisabled(String harness) {
+    return '$harness のバックグラウンドサービスは $harness の設定でオフになっているため、CodeWalk は起動しません。';
+  }
+
+  @override
+  String hostsLocalStartFailed(String harness) {
+    return 'このコンピューターで $harness を起動できませんでした。';
+  }
+
+  @override
+  String hostsInstallHarness(String harness) {
+    return '$harness をインストールするには、次を実行してください：';
+  }
+
+  @override
+  String hostsUpdateHarness(String harness, String version) {
+    return '$harness を $version 以降に更新してください：';
+  }
+
+  @override
+  String get hostsCheckAgain => 'もう一度確認';
+
+  @override
+  String get statusStopped => '停止中';
 }

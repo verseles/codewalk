@@ -49,10 +49,19 @@ final class CodexLink {
     SshAccess access, {
     required String clientVersion,
     SshConnectionOpener? open,
+  }) => CodexLink.over(
+    () => connectCodexSsh(endpoint, access, open: open),
+    clientVersion: clientVersion,
+  );
+
+  /// The link over whatever [connect] gives, SSH or this computer.
+  factory CodexLink.over(
+    Future<CodexSsh> Function() connect, {
+    required String clientVersion,
   }) => CodexLink(
     clientVersion: clientVersion,
     dial: () async {
-      final ssh = await connectCodexSsh(endpoint, access, open: open);
+      final ssh = await connect();
       try {
         return (
           channel: await ssh.open(),

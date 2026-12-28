@@ -12,6 +12,8 @@ enum HarnessAvailability {
 
 /// The ways a harness lets a server be added.
 enum HarnessConnectMethod {
+  /// On the computer the app runs on, with no address or sign-in.
+  local,
   pairingLink,
   manualPassword,
 
@@ -29,6 +31,9 @@ final class HarnessOption {
     required this.availability,
     this.methods = const {},
     this.pairingCommand,
+    this.minimumVersion,
+    this.installCommand,
+    this.updateCommand,
   });
 
   /// The key stored in [EndpointProfile.harnessKind].
@@ -42,6 +47,14 @@ final class HarnessOption {
   /// What the user runs on the server to get a pairing link and its QR code;
   /// null when there is no such command to name.
   final String? pairingCommand;
+
+  /// The oldest version this build works with.
+  final String? minimumVersion;
+
+  /// What the vendor documents to install it in a terminal of the machine it
+  /// runs on, and to update it; null when there is no such command to name.
+  final String? installCommand;
+  final String? updateCommand;
 
   bool get selectable =>
       availability == HarnessAvailability.available && methods.isNotEmpty;

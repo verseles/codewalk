@@ -8,3 +8,6 @@ EndpointProber createEndpointProber({
   DiagnosticsController? diagnostics,
 }) =>
     implementation.createEndpointProber(fresh: fresh, diagnostics: diagnostics);
+
+Future<EndpointAssessment?> prepareLocalEndpoint(EndpointProfile profile) =>
+    implementation.prepareLocalEndpoint(profile);

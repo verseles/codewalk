@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "Sitzung wechseln",
   "diagnosticsProjectSwitch": "Projekt wechseln",
   "diagnosticsAppResume": "App fortsetzen",
-  "diagnosticsUiStall": "UI-Hänger"
+  "diagnosticsUiStall": "UI-Hänger",
+  "hostsThisComputer": "Dieser Computer",
+  "hostsMethodLocalHint": "Nur auf diesem Computer.",
+  "hostsMethodRemoteHint": "Auch vom Smartphone aus.",
+  "hostsLocalAdded": "{harness} auf diesem Computer ist bereits unter deinen Servern.",
+  "hostsLocalInstalled": "installiert",
+  "hostsLocalMissing": "{harness} wurde auf diesem Computer nicht gefunden.",
+  "hostsLocalSignedOut": "{harness} ist auf diesem Computer nicht angemeldet. Öffne es in einem Terminal, melde dich an und prüfe erneut.",
+  "hostsLocalNoAnswer": "{harness} läuft auf diesem Computer, hat aber nicht geantwortet.",
+  "hostsLocalStopped": "{harness} läuft nicht. Es startet, wenn du diesen Server öffnest oder die Verbindung prüfst.",
+  "hostsLocalDisabled": "Der Hintergrunddienst von {harness} ist in dessen eigenen Einstellungen ausgeschaltet, daher startet CodeWalk ihn nicht.",
+  "hostsLocalStartFailed": "{harness} konnte auf diesem Computer nicht gestartet werden.",
+  "hostsInstallHarness": "So installierst du {harness}:",
+  "hostsUpdateHarness": "Aktualisiere {harness} auf {version} oder neuer:",
+  "hostsCheckAgain": "Erneut prüfen",
+  "statusStopped": "Gestoppt"
 }

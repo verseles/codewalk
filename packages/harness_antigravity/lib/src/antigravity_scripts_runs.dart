@@ -3,7 +3,7 @@ import 'antigravity_scripts.dart';
 
 const antigravityShState = r'''set -eu
 umask 077
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/antigravity"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/antigravity"
 case "$root" in /*) ;; *) exit 64 ;; esac
 [ ! -L "$root" ] || exit 64
 valid() {
@@ -168,6 +168,9 @@ const antigravityShDetach =
     antigravityShPolicy +
     r'''
 detach() {
+  # On this computer the scope takes the place of a unit.
+  scope=${CODEWALK_SCOPE:-}
+  [ -z "${CODEWALK_LOCAL:-}" ] || killup=false
   if [ "$killup" = true ] || {
     [ "$killup" = null ] && [ "$linger" = true ] && command -v systemd-run >/dev/null;
   }; then
@@ -186,9 +189,9 @@ detach() {
     done
     systemd-run --user --collect --quiet --expand-environment=no "$@" </dev/null >/dev/null
   elif command -v setsid >/dev/null; then
-    setsid nohup "$@" </dev/null >/dev/null 2>&1 &
+    $scope setsid nohup "$@" </dev/null >/dev/null 2>&1 &
   elif command -v perl >/dev/null; then
-    perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- "$@" </dev/null >/dev/null 2>&1 &
+    $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- "$@" </dev/null >/dev/null 2>&1 &
   else
     exit 1
   fi
@@ -461,6 +464,7 @@ case "${10}" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "${10}" ;; esac
 if [ "${11}" = skip ]; then set -- "$1" --dangerously-skip-permissions; else set -- "$1"; fi
 agy=$1
 shift
+unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE
 exec "$agy" acp "$@" <&3 >>"$rd/out.jsonl" 2>>"$rd/err.log"
 AGY_RUN
 )

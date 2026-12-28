@@ -7,6 +7,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/manage/server_manage.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import '../endpoints/ssh_harness.dart';
 import '../sessions/claude/claude_entry.dart';
 
@@ -37,12 +38,12 @@ final class _ServerManage implements ServerManage {
 
   static bool _claude(EndpointProfile profile) =>
       !kIsWeb &&
-      profile.endpoint.scheme == 'ssh' &&
+      runsOnHost(profile) &&
       sshHarnessOf(profile.harnessKind) == SshHarness.claude;
 
   /// OpenCode, also in the profiles saved before a harness was chosen.
   static bool _known(EndpointProfile profile) =>
-      profile.endpoint.scheme != 'ssh' &&
+      !runsOnHost(profile) &&
       (profile.harnessKind == null || profile.harnessKind == 'opencode');
 
   @override
@@ -77,14 +78,20 @@ final class _ServerManage implements ServerManage {
   }) =>
       (_claude(profile) ? claudeManageSource(profile, credential) : null) ??
       _OpenCodeManageSource(
-        _transport(
-          profile.endpoint,
-          basicEndpointHeaders(
-            endpoint: profile.endpoint,
-            username: 'opencode',
-            secret: () => credential.secret,
-          ),
-        ),
+        profile.isLocal
+            ? createOpenCodeTransport(
+                endpoint: profile.endpoint,
+                secret: () => credential.secret,
+                headerTimeout: _headerTimeout,
+              )
+            : _transport(
+                profile.endpoint,
+                basicEndpointHeaders(
+                  endpoint: profile.endpoint,
+                  username: 'opencode',
+                  secret: () => credential.secret,
+                ),
+              ),
         harness: HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
         version: version,
         capabilities: capabilities(profile, version: version),

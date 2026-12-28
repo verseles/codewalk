@@ -851,7 +851,7 @@ fi
         },
       });
       final connection = _FakeSsh(probe: probe);
-      SshConnection? adopted;
+      HostConnection? adopted;
       final connected = await AntigravityEndpointProber(
         connector: (uri, access) async => connection,
         adopt: (connection, assessment, probe) => adopted = connection,
@@ -860,7 +860,7 @@ fi
       expect(adopted, same(connection));
       expect(connection.closed, isFalse);
       final refused = _FakeSsh(probe: probe, signedOut: true);
-      SshConnection? refusedAdopt;
+      HostConnection? refusedAdopt;
       final signedOut = await AntigravityEndpointProber(
         connector: (uri, access) async => refused,
         adopt: (connection, assessment, probe) => refusedAdopt = connection,

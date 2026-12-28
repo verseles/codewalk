@@ -917,6 +917,18 @@ exit 0
     expect(unknown(linger: false, systemd: true).canDetach, isFalse);
   });
 
+  test('on this computer a run needs no lingering to go on (#763)', () {
+    ClaudeProbe local(Map<String, bool> helpers) => ClaudeProbe.fromJson({
+      'helpers': helpers,
+      'killUserProcesses': true,
+      'linger': false,
+      'local': true,
+    });
+    expect(local({'setsid': true}).canDetach, isTrue);
+    expect(local({'perl': true}).canDetach, isTrue);
+    expect(local({'systemd-run': true}).canDetach, isFalse);
+  });
+
   test('the watchdog defaults to a 60 second interval', () {
     expect(
       claudeLaunchScript,

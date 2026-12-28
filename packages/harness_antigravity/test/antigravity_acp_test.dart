@@ -102,4 +102,26 @@ void main() {
       expect(probe(v).canKeepRunning, isTrue);
     }
   });
+
+  test('on this computer it needs neither SSH nor lingering (#763)', () {
+    AntigravityProbe probe({String os = 'Linux', bool local = true}) =>
+        AntigravityProbe.fromJson({
+          'os': os,
+          'version': '1.6.1',
+          'killUserProcesses': true,
+          'linger': false,
+          'sshConnectionSet': false,
+          'local': local,
+          'helpers': {
+            'setsid': true,
+            'mkfifo': true,
+            'tail': true,
+            'timeout': true,
+            'flock': true,
+          },
+        });
+    expect(probe().canKeepRunning, isTrue);
+    expect(probe(local: false).canKeepRunning, isFalse);
+    expect(probe(os: 'Darwin').canKeepRunning, isFalse);
+  });
 }

@@ -145,28 +145,29 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
                           : null;
                     },
                   ),
-                  TextFormField(
-                    key: const ValueKey('edit-endpoint-url'),
-                    controller: _url,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.url,
-                    textDirection: TextDirection.ltr,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      labelText: l.onboardingServerUrl,
+                  if (!widget.profile.isLocal)
+                    TextFormField(
+                      key: const ValueKey('edit-endpoint-url'),
+                      controller: _url,
+                      enabled: !_busy,
+                      keyboardType: TextInputType.url,
+                      textDirection: TextDirection.ltr,
+                      autocorrect: false,
+                      decoration: InputDecoration(
+                        labelText: l.onboardingServerUrl,
+                      ),
+                      validator: (value) {
+                        try {
+                          EndpointProfile.validateLike(
+                            Uri.parse((value ?? '').trim()),
+                            _expected.endpoint,
+                          );
+                          return null;
+                        } on FormatException {
+                          return l.onboardingInvalidUrl;
+                        }
+                      },
                     ),
-                    validator: (value) {
-                      try {
-                        EndpointProfile.validateLike(
-                          Uri.parse((value ?? '').trim()),
-                          _expected.endpoint,
-                        );
-                        return null;
-                      } on FormatException {
-                        return l.onboardingInvalidUrl;
-                      }
-                    },
-                  ),
                   if (_busy) const AppIndeterminateBar(),
                   if (_failed) ...[
                     Text(l.hostsEditChanged),
@@ -180,10 +181,11 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
                     const SizedBox(height: 12),
                     Text(l.hostsEditSavedProfile),
                     Text('${l.onboardingLabel}: ${_expected.label}'),
-                    SelectableText(
-                      _expected.endpoint.toString(),
-                      textDirection: TextDirection.ltr,
-                    ),
+                    if (!_expected.isLocal)
+                      SelectableText(
+                        _expected.endpoint.toString(),
+                        textDirection: TextDirection.ltr,
+                      ),
                   ],
                 ],
               ),

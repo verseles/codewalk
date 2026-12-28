@@ -303,8 +303,7 @@ void main() {
     (
       'an upgrade',
       const EndpointAssessment(EndpointStatus.belowMinimum, version: '2.0.10'),
-      'Run opencode upgrade on your server. Minimum: 2.0.20. '
-          'CodeWalk does not install or change your server.',
+      'Update OpenCode to 2.0.20 or newer:',
     ),
     (
       'a requested delay',
@@ -1071,4 +1070,55 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('a server of this computer shows no address, password or '
+      'pairing (#763)', (tester) async {
+    final profile = EndpointProfile(
+      id: 'local_open',
+      label: 'Mine',
+      endpoint: EndpointProfile.localEndpoint,
+      harnessKind: 'opencode',
+    );
+    final repo = MemoryProfiles()
+      ..profiles.add(profile)
+      ..secrets[profile.id] = 'local';
+    final graph = createAppDependencies(
+      initialLink: Uri(path: '/hosts'),
+      profileRepository: repo,
+      endpointProber: FakeProber()
+        ..assessment = const EndpointAssessment(
+          EndpointStatus.compatible,
+          version: '2.6.7',
+        ),
+    );
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('saved-server-local_open'));
+    expect(
+      find.descendant(of: card, matching: find.text('This computer')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('local://'), findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.text('Password')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('endpoint-actions-local_open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pair again'), findsNothing);
+    expect(find.text('Password'), findsNothing);
+    expect(find.text('Check connection'), findsOneWidget);
+    await tester.tap(find.text('Edit').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('edit-endpoint-url')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('edit-endpoint-label')),
+      'Renamed',
+    );
+    await tester.tap(find.byKey(const ValueKey('edit-endpoint-save')));
+    await tester.pumpAndSettle();
+    expect(repo.profiles.single.label, 'Renamed');
+    expect(repo.profiles.single.isLocal, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

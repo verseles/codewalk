@@ -27,7 +27,7 @@ const claudeLaunchModes = {'default', 'acceptEdits', 'plan', 'auto'};
 
 /// What the server probe reports before a connection is accepted.
 const claudeProbeScript = r'''set -u
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 os=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m 2>/dev/null)
@@ -149,6 +149,7 @@ printf '"auth":{"loggedIn":%s,"authMethod":%s,"apiProvider":%s},' "$logged" "$au
 printf '"helpers":{"setsid":%s,"perl":%s,"systemd-run":%s,"tail":%s,"mkfifo":%s},' "$(has setsid)" "$(has perl)" "$(has systemd-run)" "$(has tail)" "$(has mkfifo)"
 printf '"killUserProcesses":%s,' "$killup"
 printf '"linger":%s,' "$linger"
+[ -z "${CODEWALK_LOCAL-}" ] || printf '"local":true,'
 printf '"stateRoot":"%s",' "$(json_escape "$root")"
 printf '"configRoot":"%s"' "$(json_escape "$config")"
 printf '}\n'
@@ -184,7 +185,7 @@ agent=$8
 project=$9
 skip=${10-}
 at=${11-}
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
@@ -479,7 +480,7 @@ fi
 
 export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true
 export CLAUDE_CODE_ENABLE_TODO_TOOLS=1
-runner='mask=$1; shift; p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; case "$mask" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "$mask" ;; esac; exec "$@" <&3 >>"$out" 2>>"$err"'
+runner='mask=$1; shift; p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; case "$mask" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "$mask" ;; esac; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; exec "$@" <&3 >>"$out" 2>>"$err"'
 pidfile="$rdir/.pid"
 
 detach=
@@ -497,6 +498,9 @@ if command -v busctl >/dev/null 2>&1; then
   k=$(printf '%s\n' "$out" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
   case "$k" in true) killup=yes ;; false) killup=no ;; esac
 fi
+# On this computer the scope takes the place of a unit.
+scope=${CODEWALK_SCOPE-}
+[ -z "${CODEWALK_LOCAL-}" ] || killup=no
 if [ "$killup" = yes ]; then
   if [ "$linger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
     detach=systemd
@@ -557,12 +561,12 @@ if [ "$detach" = systemd ]; then
   launch_with_systemd "$@"
 elif [ "$detach" = setsid ]; then
   if command -v nohup >/dev/null 2>&1; then
-    setsid nohup sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    $scope setsid nohup sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
   else
-    setsid sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    $scope setsid sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
   fi
 else
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+  $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
 fi
 
 i=0
@@ -621,9 +625,9 @@ done'
 if [ "$detach" = systemd ]; then
   systemd-run --user --collect --quiet --expand-environment=no --unit="codewalk-claude-watch-$run" sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 || true
 elif command -v setsid >/dev/null 2>&1; then
-  setsid sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
+  $scope setsid sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
+  $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
 else
   nohup sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
 fi
@@ -644,7 +648,7 @@ offset=$3
 case "$offset" in
   ''|*[!0-9]*) exit 64 ;;
 esac
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -687,7 +691,7 @@ if [ "$#" -lt 1 ]; then
   exit 64
 fi
 rdir=$1
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -777,7 +781,7 @@ if [ "$#" -lt 2 ]; then
 fi
 rdir=$1
 session=$2
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -854,7 +858,7 @@ printf '{"stopped":true,"pid":%s,"signal":"TERM"}\n' "$pid"
 
 /// Lists every run directory with its meta and liveness.
 const claudeRunsScript = r'''set -u
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 meta_get() {
   [ -f "$1" ] || return 0
   sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n 1 | tr -d '\r'
@@ -923,7 +927,7 @@ printf ']}\n'
 
 /// Deletes dead run directories with no entry modified in the last 7 days.
 const claudePruneScript = r'''set -u
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -1012,6 +1016,7 @@ case "$claude" in
   *) exit 64 ;;
 esac
 [ -x "$claude" ] || { echo 'claude is not executable' >&2; exit 127; }
+unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE
 exec "$claude" agents --json --all
 ''';
 

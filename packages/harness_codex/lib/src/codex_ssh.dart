@@ -25,12 +25,20 @@ enum CodexSshFailure {
 }
 
 final class CodexSshException implements Exception {
-  const CodexSshException(this.failure, {this.hostKey, this.fingerprint});
+  const CodexSshException(
+    this.failure, {
+    this.hostKey,
+    this.fingerprint,
+    this.message,
+  });
   final CodexSshFailure failure;
   final SshHostKey? hostKey;
 
   /// `SHA256:…`, as `ssh` shows it.
   final String? fingerprint;
+
+  /// The end of what Codex said, without credentials.
+  final String? message;
   @override
   String toString() => 'CodexSshException(${failure.name})';
 }
@@ -43,14 +51,14 @@ typedef SshConnectionOpener =
       required Duration timeout,
     });
 
-/// One SSH connection to the machine Codex runs on; each [open] is one
-/// channel to the daemon the terminal uses too.
+/// One connection to the machine Codex runs on, over SSH or on this computer;
+/// each [open] is one channel to the daemon the terminal uses too.
 final class CodexSsh {
   CodexSsh._(this._connection, this._start, this._timeout);
 
-  /// Wraps an already-authenticated (possibly pooled) [SshConnection].
+  /// Wraps an already-authenticated (possibly pooled) connection.
   factory CodexSsh.fromConnection(
-    SshConnection connection, {
+    HostConnection connection, {
     String startCommand = daemonStart,
     Duration timeout = const Duration(seconds: 15),
   }) => CodexSsh._(connection, startCommand, timeout);
@@ -80,7 +88,7 @@ final class CodexSsh {
     }
   }
 
-  final SshConnection _connection;
+  final HostConnection _connection;
   final String _start;
   final Duration _timeout;
   String? _socketPath;
@@ -90,6 +98,21 @@ final class CodexSsh {
   /// that shell is, and adds the places Codex installs itself to.
   static const daemonStart =
       r'''"$SHELL" -lc 'exec /bin/sh -c "PATH=\"\$PATH:\$HOME/.local/bin:\$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin\"; exec codex app-server daemon start"' ''';
+
+  /// The same on this computer, whose connection already has the environment
+  /// of the login shell. The daemon outlives the app, so it leaves the app's
+  /// control group, and knows nothing of what CodeWalk tells its scripts.
+  static const localDaemonStart =
+      _localCodex + r'exec $scope codex app-server daemon start';
+
+  /// Tells of a running daemon like [localDaemonStart], and starts none.
+  static const localDaemonStatus =
+      '${_localCodex}exec codex app-server daemon version';
+
+  static const _localCodex =
+      r'PATH="$PATH:$HOME/.local/bin:$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin"; '
+      r'scope=${CODEWALK_SCOPE-}; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; '
+      'command -v codex >/dev/null 2>&1 || exit 127; ';
 
   Future<void> get done => _connection.done;
 
@@ -146,6 +169,9 @@ final class CodexSsh {
       result.exitCode == 127
           ? CodexSshFailure.codexNotFound
           : CodexSshFailure.daemonFailed,
+      message: result.exitCode == 127
+          ? null
+          : harnessMessage(utf8.decode(result.stderr, allowMalformed: true)),
     );
   }
 }
@@ -164,6 +190,23 @@ CodexSshException _codexFailure(SshException error) => CodexSshException(
   hostKey: error.hostKey,
   fingerprint: error.fingerprint,
 );
+
+/// The version of the running app-server in the answer of
+/// `codex app-server daemon version`; null when none runs.
+String? codexRunningVersion(String output) {
+  final start = output.indexOf('{');
+  final end = output.lastIndexOf('}');
+  if (start < 0 || end < start) return null;
+  try {
+    return switch (jsonDecode(output.substring(start, end + 1))) {
+      {'appServerVersion': final String version} when version.isNotEmpty =>
+        version,
+      _ => null,
+    };
+  } on FormatException {
+    return null;
+  }
+}
 
 /// The socket in the answer of `codex app-server daemon start`, which a login
 /// shell may precede with a greeting.

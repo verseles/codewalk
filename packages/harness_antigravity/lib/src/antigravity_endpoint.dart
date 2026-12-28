@@ -8,10 +8,10 @@ import 'antigravity_runs.dart';
 import 'antigravity_shell.dart';
 
 typedef AntigravitySshConnector =
-    Future<SshConnection> Function(Uri endpoint, SshAccess access);
+    Future<HostConnection> Function(Uri endpoint, SshAccess? access);
 typedef AntigravityProbeAdopt =
     void Function(
-      SshConnection connection,
+      HostConnection connection,
       EndpointAssessment assessment,
       AntigravityProbe probe,
     );
@@ -128,7 +128,7 @@ final class AntigravityEndpointProber implements EndpointProber {
         connector ??
             (uri, access) => connectAntigravitySsh(
               uri,
-              access,
+              access!,
               timeout: connectionTimeout ?? const Duration(seconds: 15),
             ),
         adopt,
@@ -140,7 +140,7 @@ final class AntigravityEndpointProber implements EndpointProber {
 
 final class _Probe implements EndpointProbeTask {
   final _result = Completer<EndpointAssessment>();
-  SshConnection? _ssh;
+  HostConnection? _ssh;
   @override
   Future<EndpointAssessment> get result => _result.future;
   void _finish(EndpointAssessment assessment) {
@@ -162,9 +162,9 @@ final class _Probe implements EndpointProbeTask {
     AntigravitySshConnector connect,
     AntigravityProbeAdopt? adopt,
   ) async {
-    final SshAccess access;
+    final SshAccess? access;
     try {
-      access = SshAccess.decode(secret);
+      access = SshAccess.forEndpoint(endpoint, secret);
     } on FormatException {
       _finish(const EndpointAssessment(EndpointStatus.credentialUnusable));
       return;

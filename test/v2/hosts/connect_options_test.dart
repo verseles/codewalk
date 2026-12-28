@@ -1,6 +1,13 @@
 import 'package:codewalk/platform/endpoints/connect_options.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_antigravity/harness_antigravity.dart';
+import 'package:harness_claude/harness_claude.dart';
+import 'package:harness_codex/harness_codex.dart';
+import 'package:harness_opencode/harness_opencode.dart';
+
+const _onLinux = {'opencode', 'codex', 'claude', 'antigravity'};
 
 void main() {
   test('Claude Code is available outside a browser and offers SSH', () {
@@ -11,6 +18,64 @@ void main() {
     expect(option.methods, {HarnessConnectMethod.ssh});
     expect(option.selectable, isTrue);
     expect(options.defaultKind, 'opencode');
+  });
+
+  test('this computer comes with a harness and a system that run there '
+      '(#763)', () {
+    Set<String> local(TargetPlatform platform, {bool browser = false}) => {
+      for (final option in createConnectOptions(
+        browser: browser,
+        platform: platform,
+      ).options)
+        if (option.methods.contains(HarnessConnectMethod.local)) option.kind,
+    };
+    expect(local(TargetPlatform.linux), _onLinux);
+    for (final platform in [
+      // Until its app leaves the sandbox (#249).
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    ]) {
+      expect(local(platform), isEmpty, reason: platform.name);
+    }
+    expect(local(TargetPlatform.linux, browser: true), isEmpty);
+    // The remote ways stay beside it.
+    for (final option in createConnectOptions(
+      browser: false,
+      platform: TargetPlatform.linux,
+    ).options) {
+      expect(
+        option.methods.difference({HarnessConnectMethod.local}),
+        createConnectOptions(
+          browser: false,
+          platform: TargetPlatform.windows,
+        ).resolve(option.kind)!.methods,
+        reason: option.kind,
+      );
+    }
+  });
+
+  test('each names its own commands and the minimum its adapter checks', () {
+    final options = createConnectOptions(browser: false);
+    expect(
+      {for (final o in options.options) o.kind: o.minimumVersion},
+      {
+        'opencode': '${OpenCodeCompatibility.minimum}',
+        'codex': '$codexMinimumVersion',
+        'claude': claudeMinimumVersion,
+        'antigravity': antigravityMinimumVersion,
+      },
+    );
+    for (final option in options.options) {
+      expect(option.installCommand, startsWith('curl -fsSL https://'));
+      expect(option.updateCommand, isNotNull);
+      if (option.kind == 'opencode') continue;
+      expect(
+        '${option.installCommand} ${option.updateCommand}',
+        isNot(contains('opencode')),
+      );
+    }
   });
 
   test('only a harness that pairs names a pairing command', () {

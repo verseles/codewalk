@@ -10,7 +10,7 @@ import 'codex_ssh.dart';
 final codexMinimumVersion = Version(0, 166, 0);
 
 typedef CodexSshConnector =
-    Future<CodexSsh> Function(Uri endpoint, SshAccess access);
+    Future<CodexSsh> Function(Uri endpoint, SshAccess? access);
 
 Future<CodexSsh> connectCodexSsh(
   Uri endpoint,
@@ -44,7 +44,7 @@ final class CodexEndpointProber implements EndpointProber {
     connector ??
         (endpoint, access) => connectCodexSsh(
           endpoint,
-          access,
+          access!,
           timeout: connectionTimeout ?? const Duration(seconds: 15),
         ),
   );
@@ -88,7 +88,10 @@ final class _Probe implements EndpointProbeTask {
 
   Future<EndpointAssessment> _run() async {
     try {
-      final ssh = _ssh = await _connect(_endpoint, SshAccess.decode(_secret));
+      final ssh = _ssh = await _connect(
+        _endpoint,
+        SshAccess.forEndpoint(_endpoint, _secret),
+      );
       if (_result.isCompleted) {
         return const EndpointAssessment(EndpointStatus.cancelled);
       }
@@ -135,16 +138,20 @@ EndpointAssessment codexSshAssessment(CodexSshException error) {
     ),
     _ => null,
   };
-  return EndpointAssessment(switch (error.failure) {
-    CodexSshFailure.unreachable ||
-    CodexSshFailure.disconnected => EndpointStatus.unreachable,
-    CodexSshFailure.unknownHostKey => EndpointStatus.identityUnconfirmed,
-    CodexSshFailure.changedHostKey => EndpointStatus.identityChanged,
-    CodexSshFailure.invalidPrivateKey ||
-    CodexSshFailure.passphraseNeeded => EndpointStatus.credentialUnusable,
-    CodexSshFailure.refusedLogin => EndpointStatus.authenticationRequired,
-    CodexSshFailure.codexNotFound => EndpointStatus.harnessMissing,
-    CodexSshFailure.daemonFailed => EndpointStatus.serviceFailed,
-    CodexSshFailure.socketRefused => EndpointStatus.serviceUnavailable,
-  }, identity: identity);
+  return EndpointAssessment(
+    switch (error.failure) {
+      CodexSshFailure.unreachable ||
+      CodexSshFailure.disconnected => EndpointStatus.unreachable,
+      CodexSshFailure.unknownHostKey => EndpointStatus.identityUnconfirmed,
+      CodexSshFailure.changedHostKey => EndpointStatus.identityChanged,
+      CodexSshFailure.invalidPrivateKey ||
+      CodexSshFailure.passphraseNeeded => EndpointStatus.credentialUnusable,
+      CodexSshFailure.refusedLogin => EndpointStatus.authenticationRequired,
+      CodexSshFailure.codexNotFound => EndpointStatus.harnessMissing,
+      CodexSshFailure.daemonFailed => EndpointStatus.serviceFailed,
+      CodexSshFailure.socketRefused => EndpointStatus.serviceUnavailable,
+    },
+    identity: identity,
+    message: error.message,
+  );
 }

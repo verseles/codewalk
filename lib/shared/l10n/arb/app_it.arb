@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "Cambia sessione",
   "diagnosticsProjectSwitch": "Cambia progetto",
   "diagnosticsAppResume": "Riprendi app",
-  "diagnosticsUiStall": "Blocco UI"
+  "diagnosticsUiStall": "Blocco UI",
+  "hostsThisComputer": "Questo computer",
+  "hostsMethodLocalHint": "Solo su questo computer.",
+  "hostsMethodRemoteHint": "Anche dal telefono.",
+  "hostsLocalAdded": "{harness} su questo computer è già tra i tuoi server.",
+  "hostsLocalInstalled": "installato",
+  "hostsLocalMissing": "{harness} non è stato trovato su questo computer.",
+  "hostsLocalSignedOut": "{harness} non ha l’accesso attivo su questo computer. Aprilo in un terminale, accedi, poi controlla di nuovo.",
+  "hostsLocalNoAnswer": "{harness} è in esecuzione su questo computer, ma non ha risposto.",
+  "hostsLocalStopped": "{harness} non è in esecuzione. Si avvia quando apri questo server o controlli la connessione.",
+  "hostsLocalDisabled": "Il servizio in background di {harness} è disattivato nelle sue impostazioni, quindi CodeWalk non lo avvia.",
+  "hostsLocalStartFailed": "Impossibile avviare {harness} su questo computer.",
+  "hostsInstallHarness": "Per installare {harness}, esegui:",
+  "hostsUpdateHarness": "Aggiorna {harness} alla versione {version} o successiva:",
+  "hostsCheckAgain": "Controlla di nuovo",
+  "statusStopped": "Non in esecuzione"
 }

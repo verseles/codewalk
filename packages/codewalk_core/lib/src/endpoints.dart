@@ -34,13 +34,20 @@ enum EndpointStatus {
   harnessSignedOut,
 }
 
-/// Why a server's platform cannot be used, when the status alone cannot say.
+/// Why a server cannot be used, when the status alone cannot say.
 enum EndpointDetail {
   /// The server's operating system is not one the harness runs on.
   unsupportedSystem,
 
   /// The server would end the harness's processes when the user disconnects.
   cannotKeepRunning,
+
+  /// The harness's service is installed and not running. Opening the server
+  /// starts it; a passive check does not.
+  notStarted,
+
+  /// The user turned the harness's service off in its own settings.
+  serviceDisabled,
 }
 
 /// What a server proves to be, for the user to confirm once.
@@ -62,6 +69,7 @@ final class EndpointAssessment {
     this.retryDeferred = false,
     this.identity,
     this.detail,
+    this.message,
     this.fromHarness = false,
   });
   final EndpointStatus status;
@@ -74,8 +82,13 @@ final class EndpointAssessment {
   /// [EndpointStatus.identityChanged].
   final EndpointIdentity? identity;
 
-  /// More of why [status] is [EndpointStatus.unsupportedPlatform].
+  /// More of why the server cannot be used: with
+  /// [EndpointStatus.unsupportedPlatform] or [EndpointStatus.serviceUnavailable].
   final EndpointDetail? detail;
+
+  /// What the harness's own program said when it could not start, short and
+  /// without credentials.
+  final String? message;
   final String? version;
   final DateTime? retryAt;
   final bool retryDeferred;
@@ -124,18 +137,36 @@ final class EndpointProfile {
       endpoint == other.endpoint &&
       bindingRevision == other.bindingRevision;
 
+  /// This computer, reached without a network. The one address of its kind:
+  /// what tells its servers apart is their harness.
+  static final localEndpoint = Uri.parse('local://computer/');
+
+  /// Whether the harness runs on the computer the app is on.
+  bool get isLocal => endpoint.scheme == localEndpoint.scheme;
+
   /// [validateEndpoint] for an address of the same transport as [saved], or a
   /// web address without one: what a server speaks never changes, and older
   /// builds read every OpenCode server they find as a web address.
   static Uri validateLike(Uri uri, [Uri? saved]) {
     final valid = validateEndpoint(uri);
-    if ((valid.scheme == 'ssh') != (saved?.scheme == 'ssh')) {
+    if (_transport(valid) != _transport(saved)) {
       throw const FormatException('Another transport.');
     }
     return valid;
   }
 
+  static String _transport(Uri? uri) => switch (uri?.scheme) {
+    final scheme? when scheme == 'ssh' || scheme == 'local' => scheme,
+    _ => 'web',
+  };
+
   static Uri validateEndpoint(Uri uri) {
+    if (uri.scheme == localEndpoint.scheme) {
+      if (uri != localEndpoint && '$uri/' != '$localEndpoint') {
+        throw const FormatException('Invalid endpoint.');
+      }
+      return localEndpoint;
+    }
     final ssh = uri.scheme == 'ssh';
     if (ssh && !uri.hasPort) uri = uri.replace(port: 22);
     if (!(ssh || {'http', 'https'}.contains(uri.scheme)) ||

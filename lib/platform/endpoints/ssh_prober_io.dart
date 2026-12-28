@@ -67,7 +67,7 @@ final class _SshProber implements EndpointProber {
           connector: (uri, access) => CodexSsh.connect(
             host: uri.host,
             port: uri.hasPort ? uri.port : 22,
-            login: access,
+            login: access!,
             timeout: connectionTimeout ?? const Duration(seconds: 15),
             open:
                 ({
@@ -117,21 +117,21 @@ final class _SshProber implements EndpointProber {
       if (known != null) return _Known(known);
     }
     final watch = _startWatch(diagnostics);
-    SshConnection? connection;
+    HostConnection? connection;
     AntigravityProbe? details;
     final probe = AntigravityEndpointProber(
       connector: (uri, access) => fresh
           ? SshConnection.connect(
               host: uri.host,
               port: uri.hasPort ? uri.port : 22,
-              login: access,
+              login: access!,
               timeout: connectionTimeout ?? const Duration(seconds: 15),
               observer: SshConnectionPool.shared.observer,
             )
           : SshConnectionPool.shared.connect(
               host: uri.host,
               port: uri.hasPort ? uri.port : 22,
-              login: access,
+              login: access!,
               timeout: connectionTimeout ?? const Duration(seconds: 15),
               probe: true,
             ),
@@ -164,21 +164,21 @@ final class _SshProber implements EndpointProber {
       if (known != null) return _Known(known);
     }
     final watch = _startWatch(diagnostics);
-    SshConnection? connection;
+    HostConnection? connection;
     ClaudeProbe? details;
     final probe = ClaudeEndpointProber(
       connector: (uri, access) => fresh
           ? SshConnection.connect(
               host: uri.host,
               port: uri.hasPort ? uri.port : 22,
-              login: access,
+              login: access!,
               timeout: connectionTimeout ?? const Duration(seconds: 15),
               observer: SshConnectionPool.shared.observer,
             )
           : SshConnectionPool.shared.connect(
               host: uri.host,
               port: uri.hasPort ? uri.port : 22,
-              login: access,
+              login: access!,
               timeout: connectionTimeout ?? const Duration(seconds: 15),
               probe: true,
             ),
@@ -270,7 +270,7 @@ final class _CheckClaude implements EndpointProbeTask {
     required bool fresh,
     DiagnosticsController? diagnostics,
     Stopwatch? watch,
-    required SshConnection? Function() connection,
+    required HostConnection? Function() connection,
     required ClaudeProbe? Function() details,
   }) {
     result = _probe.result.then((found) {
@@ -306,7 +306,7 @@ final class _CheckAntigravity implements EndpointProbeTask {
     required bool fresh,
     DiagnosticsController? diagnostics,
     Stopwatch? watch,
-    required SshConnection? Function() connection,
+    required HostConnection? Function() connection,
     required AntigravityProbe? Function() details,
   }) {
     result = _probe.result.then((found) {

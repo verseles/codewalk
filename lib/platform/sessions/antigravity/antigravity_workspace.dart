@@ -60,4 +60,7 @@ AntigravityTerminals antigravityTerminalsFor(
   AntigravityPtyOpener? open,
 }) => open == null
     ? AntigravityTerminals.forServer(server)
-    : AntigravityTerminals(() => server.connection, open: open);
+    : AntigravityTerminals(
+        () => antigravityTerminalConnection(server),
+        open: open,
+      );

@@ -11,7 +11,7 @@ if [ "$#" -lt 2 ]; then
 fi
 rdir=$1
 bytes=$2
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -48,7 +48,7 @@ if [ "$#" -lt 2 ]; then
 fi
 rdir=$1
 needle=$2
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in
@@ -83,7 +83,7 @@ if [ "$#" -lt 2 ]; then
 fi
 rdir=$1
 minutes=$2
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
   case "$1" in

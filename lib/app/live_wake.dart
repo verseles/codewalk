@@ -57,7 +57,9 @@ final class LiveRecovery {
           _sawOffline = false;
           retry(host: profile.id);
         }
-      case EndpointHealthStatus.checking || EndpointHealthStatus.delayed:
+      case EndpointHealthStatus.checking ||
+          EndpointHealthStatus.delayed ||
+          EndpointHealthStatus.stopped:
         break;
     }
   }

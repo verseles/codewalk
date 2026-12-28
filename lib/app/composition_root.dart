@@ -35,6 +35,7 @@ import '../features/voice/voice_mode_controller.dart';
 import '../platform/agent/agent_rules_store.dart';
 import '../platform/connectivity/network_changes.dart';
 import '../platform/endpoints/connect_options.dart';
+import '../platform/endpoints/local_detect.dart';
 import '../platform/endpoints/pairing_factory.dart';
 import '../platform/endpoints/probe_factory.dart';
 import '../platform/manage/server_manage.dart';
@@ -203,6 +204,7 @@ AppDependencies createAppDependencies({
       Future.wait([
         metadata.read('${EndpointProfileStore.openCodeCatalog}.index'),
         metadata.read('${EndpointProfileStore.otherHarnessesCatalog}.index'),
+        metadata.read('${EndpointProfileStore.localCatalog}.index'),
         metadata.read(UpdateCheckController.channelKey),
       ]).then(
         (values) => values.any((value) => value != null),
@@ -246,6 +248,7 @@ AppDependencies createAppDependencies({
       diagnostics: locator<DiagnosticsController>(),
     ),
   );
+  final harnesses = createConnectOptions();
   locator.registerSingleton(
     HostsController(
       repository:
@@ -258,7 +261,19 @@ AppDependencies createAppDependencies({
       verificationProber: verificationProber,
       diagnostics: locator<DiagnosticsController>(),
       now: sessionClock,
-      harnesses: createConnectOptions(),
+      harnesses: harnesses,
+      localHarnesses:
+          harnesses.options.any(
+            (option) => option.methods.contains(HarnessConnectMethod.local),
+          )
+          ? detectLocalHarnesses
+          : null,
+      openLocal:
+          harnesses.options.any(
+            (option) => option.methods.contains(HarnessConnectMethod.local),
+          )
+          ? prepareLocalEndpoint
+          : null,
     ),
   );
   locator.registerSingleton(

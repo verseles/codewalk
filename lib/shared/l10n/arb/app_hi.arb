@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "सत्र बदलें",
   "diagnosticsProjectSwitch": "प्रोजेक्ट बदलें",
   "diagnosticsAppResume": "ऐप फिर चालू",
-  "diagnosticsUiStall": "UI रुकावट"
+  "diagnosticsUiStall": "UI रुकावट",
+  "hostsThisComputer": "यह कंप्यूटर",
+  "hostsMethodLocalHint": "सिर्फ़ इस कंप्यूटर पर।",
+  "hostsMethodRemoteHint": "आपके फ़ोन से भी।",
+  "hostsLocalAdded": "इस कंप्यूटर का {harness} पहले से आपके सर्वरों में है।",
+  "hostsLocalInstalled": "इंस्टॉल है",
+  "hostsLocalMissing": "इस कंप्यूटर पर {harness} नहीं मिला।",
+  "hostsLocalSignedOut": "इस कंप्यूटर पर {harness} में साइन इन नहीं है। इसे टर्मिनल में खोलें, साइन इन करें, फिर दोबारा जाँचें।",
+  "hostsLocalNoAnswer": "{harness} इस कंप्यूटर पर चल रहा है, लेकिन उसने जवाब नहीं दिया।",
+  "hostsLocalStopped": "{harness} नहीं चल रहा है। यह सर्वर खोलने या कनेक्शन जाँचने पर यह शुरू होता है।",
+  "hostsLocalDisabled": "{harness} की बैकग्राउंड सेवा उसकी अपनी सेटिंग में बंद है, इसलिए CodeWalk उसे शुरू नहीं करता।",
+  "hostsLocalStartFailed": "इस कंप्यूटर पर {harness} शुरू नहीं हो सका।",
+  "hostsInstallHarness": "{harness} इंस्टॉल करने के लिए चलाएँ:",
+  "hostsUpdateHarness": "{harness} को {version} या उससे नए संस्करण पर अपडेट करें:",
+  "hostsCheckAgain": "दोबारा जाँचें",
+  "statusStopped": "चालू नहीं"
 }

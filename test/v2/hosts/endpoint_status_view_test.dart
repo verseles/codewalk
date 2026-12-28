@@ -5,6 +5,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _show(
@@ -141,5 +142,136 @@ void main() {
       endpointHealthReason(l, view, harnessName: 'Codex'),
       l.sshUnsupportedServer('Codex'),
     );
+  });
+
+  group('on this computer (#763)', () {
+    const lamp = HarnessOption(
+      kind: 'lamp',
+      displayName: 'Lamp',
+      availability: HarnessAvailability.available,
+      minimumVersion: '1.2.3',
+      installCommand: 'curl https://lamp.example/install | sh',
+      updateCommand: 'lamp update',
+    );
+
+    Future<void> show(
+      WidgetTester tester,
+      EndpointAssessment assessment, {
+      HarnessOption? option = lamp,
+      bool local = true,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: EndpointStatusView(
+            assessment: assessment,
+            harnessName: 'Lamp',
+            option: option,
+            local: local,
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('a missing or old one names its own command, to copy', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      for (final local in [true, false]) {
+        for (final (status, text, command) in [
+          (
+            EndpointStatus.harnessMissing,
+            'To install Lamp, run:',
+            lamp.installCommand!,
+          ),
+          (
+            EndpointStatus.belowMinimum,
+            'Update Lamp to 1.2.3 or newer:',
+            lamp.updateCommand!,
+          ),
+        ]) {
+          await show(tester, EndpointAssessment(status), local: local);
+          expect(find.text(text), findsOneWidget);
+          expect(find.text(command), findsOneWidget);
+          expect(find.textContaining('opencode'), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('harness-command-copy')));
+          expect(copied.removeLast(), command);
+        }
+      }
+      // One without a command to name says only what happened.
+      await show(
+        tester,
+        const EndpointAssessment(EndpointStatus.harnessMissing),
+        option: null,
+      );
+      expect(find.text('Lamp was not found on this computer.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('harness-command')), findsNothing);
+      expect(find.textContaining('opencode'), findsNothing);
+    });
+
+    testWidgets('a service that cannot start shows what it said', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        const EndpointAssessment(
+          EndpointStatus.serviceFailed,
+          message: 'port 1 is taken',
+        ),
+      );
+      expect(
+        find.text('Lamp could not start on this computer.'),
+        findsOneWidget,
+      );
+      expect(find.text('port 1 is taken'), findsOneWidget);
+    });
+
+    test('no failure speaks of an address, a network or a server', () async {
+      final l = await V2Localizations.delegate.load(const Locale('en'));
+      for (final (status, detail) in [
+        (EndpointStatus.unreachable, null),
+        (EndpointStatus.harnessMissing, null),
+        (EndpointStatus.harnessSignedOut, null),
+        (EndpointStatus.serviceFailed, null),
+        (EndpointStatus.serviceUnavailable, null),
+        (EndpointStatus.serviceUnavailable, EndpointDetail.serviceDisabled),
+      ]) {
+        final text = endpointHealthReason(
+          l,
+          EndpointHealthView(
+            assessment: EndpointAssessment(status, detail: detail),
+          ),
+          pageOrigin: () => null,
+          harnessName: 'Lamp',
+          local: true,
+        );
+        expect(text, contains('Lamp'), reason: '$status $detail');
+        expect(text, isNot(matches('URL|VPN|server')), reason: '$status');
+      }
+    });
+
+    test('one that is only stopped is no failure', () async {
+      final l = await V2Localizations.delegate.load(const Locale('en'));
+      const view = EndpointHealthView(
+        assessment: EndpointAssessment(
+          EndpointStatus.serviceUnavailable,
+          detail: EndpointDetail.notStarted,
+        ),
+      );
+      expect(view.status, EndpointHealthStatus.stopped);
+      expect(healthStatusText(l, view.status), 'Not running');
+      expect(endpointHealthReason(l, view, local: true), isNull);
+    });
   });
 }

@@ -151,7 +151,7 @@ is_uuid() {
 is_uuid "$source" || exit 64
 is_uuid "$target" || exit 64
 [ "$source" != "$target" ] || exit 64
-state="${XDG_STATE_HOME:-$HOME/.local/state}"
+state="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}"
 case "$state" in /*) ;; *) exit 64 ;; esac
 [ -e "$state" ] || [ -L "$state" ] || exit 0
 state=$(cd "$state" 2>/dev/null && pwd -P) || exit 64
@@ -222,7 +222,7 @@ is_uuid() {
     grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 is_uuid "$target" || exit 64
-state="${XDG_STATE_HOME:-$HOME/.local/state}"
+state="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}"
 case "$state" in /*) ;; *) exit 64 ;; esac
 [ -e "$state" ] || [ -L "$state" ] || exit 4
 state=$(cd "$state" 2>/dev/null && pwd -P) || exit 64

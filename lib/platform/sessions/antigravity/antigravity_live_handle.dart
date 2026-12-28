@@ -333,12 +333,13 @@ final class AntigravityLiveHandle
   }
 
   @override
-  Map<String, Capability> get terminalCapabilities =>
-      _closed ? const {} : AntigravityTerminals.capabilities(available: true);
+  Map<String, Capability> get terminalCapabilities => _closed
+      ? const {}
+      : AntigravityTerminals.capabilities(available: _slot.server.hasTerminal);
 
   @override
   SessionTerminalPort? terminalFor(String root) {
-    if (_closed || !_inProject(root)) return null;
+    if (_closed || !_slot.server.hasTerminal || !_inProject(root)) return null;
     final known = _terminal;
     if (known != null && known.$1 == root) return known.$2;
     final port = _slot.terminals.port(root, () => _inProject(root));

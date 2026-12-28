@@ -8,6 +8,7 @@ import 'package:codewalk/features/hosts/server_switcher.dart';
 import 'package:codewalk/features/sessions/sessions_controller.dart';
 import 'package:codewalk/platform/sessions/workspace_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -84,16 +85,26 @@ final class _Rig {
 
 void main() {
   test('server search matches label, URL and ID without reordering', () {
+    final l = lookupV2Localizations(const Locale('en'));
     final a = profile('a');
     final b = EndpointProfile(
       id: 'profile_beta',
       label: 'Other',
       endpoint: Uri.parse('https://beta.example.test/proxy/'),
     );
-    expect(filterSavedServers([a, b], 'SERVER A'), [a]);
-    expect(filterSavedServers([a, b], 'beta.example'), [b]);
-    expect(filterSavedServers([a, b], 'PROFILE_BETA'), [b]);
-    expect(filterSavedServers([a, b], ''), [a, b]);
+    expect(filterSavedServers(l, [a, b], 'SERVER A'), [a]);
+    expect(filterSavedServers(l, [a, b], 'beta.example'), [b]);
+    expect(filterSavedServers(l, [a, b], 'PROFILE_BETA'), [b]);
+    expect(filterSavedServers(l, [a, b], ''), [a, b]);
+    // As it is shown, not as it is saved.
+    final here = EndpointProfile(
+      id: 'profile_here',
+      label: 'Codex',
+      endpoint: EndpointProfile.localEndpoint,
+      harnessKind: 'codex',
+    );
+    expect(filterSavedServers(l, [a, here], 'this comp'), [here]);
+    expect(filterSavedServers(l, [a, here], 'local://'), isEmpty);
   });
 
   testWidgets(

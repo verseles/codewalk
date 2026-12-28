@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:codewalk_ssh/local.dart';
 
+import 'claude_local_files.dart';
 import 'claude_servers.dart';
 
 enum ClaudeFileFailure { missing, connection, incompatible }
@@ -53,7 +55,14 @@ typedef ClaudeFilesOpener =
 
 Future<ClaudeRemoteFiles> openClaudeSftpFiles(ClaudeServer server) async {
   final connection = await server.ready();
-  return SftpClaudeFiles.open(connection);
+  return switch (connection) {
+    final SshConnection ssh => SftpClaudeFiles.open(ssh),
+    final LocalHostConnection local => LocalClaudeFiles(local.environment.home),
+    _ => throw const ClaudeFileException(
+      ClaudeFileFailure.incompatible,
+      'no files on this connection',
+    ),
+  };
 }
 
 /// The SFTP implementation over `codewalk_ssh`.

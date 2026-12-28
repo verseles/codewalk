@@ -11,7 +11,7 @@ SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
   EndpointCredential credential, {
   SessionSnapshotStore? snapshots,
-}) => profile.endpoint.scheme == 'ssh'
+}) => runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeCatalogSource(profile, credential),
             SshHarness.antigravity => antigravityCatalogSource(

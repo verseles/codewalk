@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
+import 'antigravity_local_files.dart';
 import 'antigravity_servers.dart';
 
 enum AntigravityWorkspaceFileKind { file, directory, link, other }
@@ -45,7 +46,14 @@ final class AntigravityWorkspaceSftpException implements Exception {
 
 Future<AntigravityWorkspaceSftp> openAntigravityWorkspaceSftp(
   AntigravityServer server,
-) async => SftpAntigravityWorkspace(await (await server.ready()).sftp());
+) async => antigravityWorkspaceOver(await server.ready());
+
+/// The files of the machine [connection] reaches.
+Future<AntigravityWorkspaceSftp> antigravityWorkspaceOver(
+  HostConnection connection,
+) async => connection is SshConnection
+    ? SftpAntigravityWorkspace(await connection.sftp())
+    : const LocalAntigravityWorkspace();
 
 final class SftpAntigravityWorkspace implements AntigravityWorkspaceSftp {
   SftpAntigravityWorkspace(this._sftp);

@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "Переключение сессии",
   "diagnosticsProjectSwitch": "Переключение проекта",
   "diagnosticsAppResume": "Возобновление app",
-  "diagnosticsUiStall": "Зависание UI"
+  "diagnosticsUiStall": "Зависание UI",
+  "hostsThisComputer": "Этот компьютер",
+  "hostsMethodLocalHint": "Только на этом компьютере.",
+  "hostsMethodRemoteHint": "Также с телефона.",
+  "hostsLocalAdded": "{harness} на этом компьютере уже есть среди ваших серверов.",
+  "hostsLocalInstalled": "установлен",
+  "hostsLocalMissing": "{harness} не найден на этом компьютере.",
+  "hostsLocalSignedOut": "Для {harness} не выполнен вход на этом компьютере. Откройте его в терминале, войдите и проверьте снова.",
+  "hostsLocalNoAnswer": "{harness} работает на этом компьютере, но не ответил.",
+  "hostsLocalStopped": "{harness} не запущен. Он запустится, когда вы откроете этот сервер или проверите подключение.",
+  "hostsLocalDisabled": "Фоновая служба {harness} отключена в её собственных настройках, поэтому CodeWalk её не запускает.",
+  "hostsLocalStartFailed": "Не удалось запустить {harness} на этом компьютере.",
+  "hostsInstallHarness": "Чтобы установить {harness}, выполните:",
+  "hostsUpdateHarness": "Обновите {harness} до версии {version} или новее:",
+  "hostsCheckAgain": "Проверить снова",
+  "statusStopped": "Не запущен"
 }

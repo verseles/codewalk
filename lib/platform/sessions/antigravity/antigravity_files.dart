@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:codewalk_ssh/local.dart';
 
+import 'antigravity_local_files.dart';
 import 'antigravity_servers.dart';
 
 enum AntigravityFileFailure { missing, connection, incompatible }
@@ -55,7 +57,16 @@ Future<AntigravityRemoteFiles> openAntigravitySftpFiles(
   AntigravityServer server,
 ) async {
   final connection = await server.ready();
-  return SftpAntigravityFiles.open(connection);
+  return switch (connection) {
+    final SshConnection ssh => SftpAntigravityFiles.open(ssh),
+    final LocalHostConnection local => LocalAntigravityFiles(
+      local.environment.home,
+    ),
+    _ => throw const AntigravityFileException(
+      AntigravityFileFailure.incompatible,
+      'no files on this connection',
+    ),
+  };
 }
 
 /// The SFTP implementation over `codewalk_ssh`.

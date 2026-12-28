@@ -6162,4 +6162,67 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get diagnosticsUiStall => 'UI-Hänger';
+
+  @override
+  String get hostsThisComputer => 'Dieser Computer';
+
+  @override
+  String get hostsMethodLocalHint => 'Nur auf diesem Computer.';
+
+  @override
+  String get hostsMethodRemoteHint => 'Auch vom Smartphone aus.';
+
+  @override
+  String hostsLocalAdded(String harness) {
+    return '$harness auf diesem Computer ist bereits unter deinen Servern.';
+  }
+
+  @override
+  String get hostsLocalInstalled => 'installiert';
+
+  @override
+  String hostsLocalMissing(String harness) {
+    return '$harness wurde auf diesem Computer nicht gefunden.';
+  }
+
+  @override
+  String hostsLocalSignedOut(String harness) {
+    return '$harness ist auf diesem Computer nicht angemeldet. Öffne es in einem Terminal, melde dich an und prüfe erneut.';
+  }
+
+  @override
+  String hostsLocalNoAnswer(String harness) {
+    return '$harness läuft auf diesem Computer, hat aber nicht geantwortet.';
+  }
+
+  @override
+  String hostsLocalStopped(String harness) {
+    return '$harness läuft nicht. Es startet, wenn du diesen Server öffnest oder die Verbindung prüfst.';
+  }
+
+  @override
+  String hostsLocalDisabled(String harness) {
+    return 'Der Hintergrunddienst von $harness ist in dessen eigenen Einstellungen ausgeschaltet, daher startet CodeWalk ihn nicht.';
+  }
+
+  @override
+  String hostsLocalStartFailed(String harness) {
+    return '$harness konnte auf diesem Computer nicht gestartet werden.';
+  }
+
+  @override
+  String hostsInstallHarness(String harness) {
+    return 'So installierst du $harness:';
+  }
+
+  @override
+  String hostsUpdateHarness(String harness, String version) {
+    return 'Aktualisiere $harness auf $version oder neuer:';
+  }
+
+  @override
+  String get hostsCheckAgain => 'Erneut prüfen';
+
+  @override
+  String get statusStopped => 'Gestoppt';
 }

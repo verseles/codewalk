@@ -58,11 +58,11 @@ abstract interface class ClaudeShell {
   Future<ClaudeProcess> start(String script, List<String> args);
 }
 
-/// Runs the scripts on a remote server through an SSH connection.
+/// Runs the scripts over a connection to the machine, SSH or this computer.
 final class SshClaudeShell implements ClaudeShell {
   SshClaudeShell(this.connection);
 
-  final SshConnection connection;
+  final HostConnection connection;
 
   @override
   Future<ClaudeShellResult> run(
@@ -93,7 +93,7 @@ final class SshClaudeShell implements ClaudeShell {
 final class _SshClaudeProcess implements ClaudeProcess {
   _SshClaudeProcess(this._process) : stdin = _SshClaudeStdin(_process.stdin);
 
-  final SshProcess _process;
+  final HostProcess _process;
 
   @override
   final ClaudeStdin stdin;
@@ -114,7 +114,7 @@ final class _SshClaudeProcess implements ClaudeProcess {
 final class _SshClaudeStdin implements ClaudeStdin {
   _SshClaudeStdin(this._stdin);
 
-  final SshStdin _stdin;
+  final HostStdin _stdin;
   @override
   void add(List<int> bytes) => _stdin.add(bytes);
   @override

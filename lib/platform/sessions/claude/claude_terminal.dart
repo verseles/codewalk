@@ -61,6 +61,14 @@ final class _SshPty implements ClaudePty {
   }
 }
 
+/// Where a terminal of [server] opens; null on this computer, where nothing
+/// gives the app a terminal of its own.
+SshConnection? claudeTerminalConnection(ClaudeServer server) =>
+    switch (server.connection) {
+      final SshConnection ssh => ssh,
+      _ => null,
+    };
+
 /// One PTY per project on one server. The shared terminal UI describes
 /// non-persistent terminals: this shell ends with its SSH connection.
 final class ClaudeTerminals {
@@ -68,7 +76,7 @@ final class ClaudeTerminals {
     : _open = open;
 
   ClaudeTerminals.forServer(ClaudeServer server)
-    : this(() => server.connection);
+    : this(() => claudeTerminalConnection(server));
 
   final SshConnection? Function() _connection;
   final ClaudePtyOpener _open;

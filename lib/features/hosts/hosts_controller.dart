@@ -18,6 +18,8 @@ class HostsController extends ChangeNotifier {
     DateTime Function()? now,
     DiagnosticsController? diagnostics,
     this.harnesses,
+    this.localHarnesses,
+    this.openLocal,
   }) : _createId = createId ?? _id,
        _now = now ?? DateTime.now,
        _diagnostics = diagnostics;
@@ -28,6 +30,31 @@ class HostsController extends ChangeNotifier {
   /// Optional fresh-dial prober for manual Add/Edit/Renew verification so a
   /// warm pooled connection never hides a rejected password or changed key.
   final EndpointProber? verificationProber;
+
+  /// Finds which harnesses are installed on this computer; null where none can
+  /// run on it.
+  final Future<Set<String>> Function()? localHarnesses;
+
+  /// Optional hook that starts a local harness's background service when the
+  /// user explicitly opens the server (never during restore or health checks).
+  final Future<EndpointAssessment?> Function(EndpointProfile profile)?
+  openLocal;
+
+  Future<EndpointAssessment?> prepareOpen(EndpointProfile profile) async {
+    if (_disposed || !profile.isLocal) return null;
+    final open = openLocal;
+    if (open == null) return null;
+    try {
+      final found = await open(profile);
+      if (found != null && !_disposed && isCurrentProfile(profile)) {
+        _assessments[profile.id] = found;
+        _notify();
+      }
+      return found;
+    } on Object {
+      return null;
+    }
+  }
 
   /// The harnesses the add flow offers. Without it new profiles are saved
   /// without a harness kind.
@@ -320,7 +347,8 @@ class HostsController extends ChangeNotifier {
         );
         return const EndpointAssessment(EndpointStatus.authenticationRequired);
       }
-      final activeProber = verifyForSave
+      final activeProber =
+          verifyForSave || validated == EndpointProfile.localEndpoint
           ? (verificationProber ?? prober)
           : prober;
       final task = _task = activeProber.start(
@@ -631,6 +659,22 @@ class HostsController extends ChangeNotifier {
       }
     }
   }
+
+  /// What answers a check the user asked for. On this computer it may start
+  /// the harness's service, which no other check does.
+  EndpointProber askedProber(EndpointProfile profile) =>
+      profile.isLocal ? verificationProber ?? prober : prober;
+
+  /// The saved server of this computer that speaks [kind]; there is only one
+  /// of each.
+  EndpointProfile? localServer(String? kind) => _profiles
+      .where(
+        (profile) =>
+            profile.isLocal &&
+            harnesses?.resolveProfile(profile)?.kind ==
+                harnesses?.resolve(kind)?.kind,
+      )
+      .firstOrNull;
 
   bool canCheck(EndpointProfile profile) {
     final assessment = _assessments[profile.id];

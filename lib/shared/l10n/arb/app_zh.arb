@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "切换会话",
   "diagnosticsProjectSwitch": "切换项目",
   "diagnosticsAppResume": "恢复应用",
-  "diagnosticsUiStall": "界面卡顿"
+  "diagnosticsUiStall": "界面卡顿",
+  "hostsThisComputer": "此计算机",
+  "hostsMethodLocalHint": "仅在此计算机上使用。",
+  "hostsMethodRemoteHint": "也可从手机使用。",
+  "hostsLocalAdded": "此计算机上的 {harness} 已在你的服务器中。",
+  "hostsLocalInstalled": "已安装",
+  "hostsLocalMissing": "未在此计算机上找到 {harness}。",
+  "hostsLocalSignedOut": "此计算机上的 {harness} 未登录。请在终端中打开并登录，然后重新检查。",
+  "hostsLocalNoAnswer": "{harness} 正在此计算机上运行，但没有响应。",
+  "hostsLocalStopped": "{harness} 未在运行。打开此服务器或检查连接时会启动它。",
+  "hostsLocalDisabled": "{harness} 的后台服务已在其自身设置中关闭，因此 CodeWalk 不会启动它。",
+  "hostsLocalStartFailed": "无法在此计算机上启动 {harness}。",
+  "hostsInstallHarness": "要安装 {harness}，请运行：",
+  "hostsUpdateHarness": "请将 {harness} 更新到 {version} 或更高版本：",
+  "hostsCheckAgain": "重新检查",
+  "statusStopped": "未运行"
 }

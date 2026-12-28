@@ -69,7 +69,7 @@ final class AntigravityCatalogSource
   late final AntigravityLease? _lease;
   AntigravitySessions? _sessionsInstance;
   ({
-    SshConnection connection,
+    HostConnection connection,
     String version,
     Future<AntigravityModels?> result,
     DateTime? retryAt,
@@ -680,7 +680,7 @@ final class AntigravityCatalogSource
 
   Future<AntigravityModels?> _discoverModels(
     AntigravityServer server,
-    SshConnection connection,
+    HostConnection connection,
     String version,
     String path,
   ) {

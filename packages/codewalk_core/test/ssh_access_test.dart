@@ -55,4 +55,40 @@ void main() {
       expect(() => check(bad), throwsFormatException, reason: bad);
     }
   });
+
+  test('this computer has one address and no sign-in (#763)', () {
+    final here = EndpointProfile.localEndpoint;
+    Uri check(String text) => EndpointProfile.validateEndpoint(Uri.parse(text));
+    expect(check('local://computer/'), here);
+    expect(check('local://computer'), here);
+    for (final bad in [
+      'local://other/',
+      'local://computer:1/',
+      'local://me@computer/',
+      'local://computer/x',
+      'local://computer/?q',
+      'local:/',
+    ]) {
+      expect(() => check(bad), throwsFormatException, reason: bad);
+    }
+    // A saved server never changes the way it is reached.
+    final desk = Uri.parse('ssh://desk');
+    final web = Uri.parse('http://desk');
+    expect(EndpointProfile.validateLike(here, here), here);
+    for (final (uri, saved) in [
+      (here, null),
+      (here, web),
+      (here, desk),
+      (desk, here),
+      (web, here),
+    ]) {
+      expect(
+        () => EndpointProfile.validateLike(uri, saved),
+        throwsFormatException,
+        reason: '$uri $saved',
+      );
+    }
+    expect(SshAccess.forEndpoint(here, 'local'), isNull);
+    expect(() => SshAccess.forEndpoint(desk, 'local'), throwsFormatException);
+  });
 }

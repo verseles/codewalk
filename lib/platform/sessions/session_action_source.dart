@@ -16,7 +16,7 @@ SessionActionSource createSessionActionSource(
   SessionCreationPort? creation,
   L10nBridge? localizations,
 }) {
-  final source = profile.endpoint.scheme == 'ssh'
+  final source = runsOnHost(profile)
       ? switch (sshHarnessOf(profile.harnessKind)) {
               SshHarness.claude => claudeActionSource(
                 profile,

@@ -6038,4 +6038,67 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get diagnosticsUiStall => 'UI تعطل';
+
+  @override
+  String get hostsThisComputer => 'یہ کمپیوٹر';
+
+  @override
+  String get hostsMethodLocalHint => 'صرف اس کمپیوٹر پر۔';
+
+  @override
+  String get hostsMethodRemoteHint => 'آپ کے فون سے بھی۔';
+
+  @override
+  String hostsLocalAdded(String harness) {
+    return 'اس کمپیوٹر کا $harness پہلے سے آپ کے سرورز میں ہے۔';
+  }
+
+  @override
+  String get hostsLocalInstalled => 'انسٹال ہے';
+
+  @override
+  String hostsLocalMissing(String harness) {
+    return 'اس کمپیوٹر پر $harness نہیں ملا۔';
+  }
+
+  @override
+  String hostsLocalSignedOut(String harness) {
+    return 'اس کمپیوٹر پر $harness میں سائن ان نہیں ہے۔ اسے ٹرمینل میں کھولیں، سائن ان کریں، پھر دوبارہ جانچیں۔';
+  }
+
+  @override
+  String hostsLocalNoAnswer(String harness) {
+    return '$harness اس کمپیوٹر پر چل رہا ہے، لیکن اس نے جواب نہیں دیا۔';
+  }
+
+  @override
+  String hostsLocalStopped(String harness) {
+    return '$harness نہیں چل رہا۔ یہ سرور کھولنے یا کنکشن جانچنے پر شروع ہوتا ہے۔';
+  }
+
+  @override
+  String hostsLocalDisabled(String harness) {
+    return '$harness کی پس منظر سروس اس کی اپنی ترتیبات میں بند ہے، اس لیے CodeWalk اسے شروع نہیں کرتا۔';
+  }
+
+  @override
+  String hostsLocalStartFailed(String harness) {
+    return 'اس کمپیوٹر پر $harness شروع نہیں ہو سکا۔';
+  }
+
+  @override
+  String hostsInstallHarness(String harness) {
+    return '$harness انسٹال کرنے کے لیے چلائیں:';
+  }
+
+  @override
+  String hostsUpdateHarness(String harness, String version) {
+    return '$harness کو $version یا نئے ورژن پر اپ ڈیٹ کریں:';
+  }
+
+  @override
+  String get hostsCheckAgain => 'دوبارہ جانچیں';
+
+  @override
+  String get statusStopped => 'بند ہے';
 }

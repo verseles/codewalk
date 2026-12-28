@@ -14,6 +14,7 @@ export 'package:dartssh2/dartssh2.dart'
         SftpStatusError;
 
 export 'src/byte_channel.dart';
+export 'src/host_connection.dart';
 export 'src/project_icons.dart';
 export 'src/shell_command.dart';
 export 'src/ssh_connection.dart'

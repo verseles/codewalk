@@ -69,6 +69,7 @@ from terminal_catalog import NEW_KEYS as TERMINAL_NEW_KEYS
 from session_goal_catalog import NEW_KEYS as GOAL_NEW_KEYS
 from approval_choices_catalog import NEW_KEYS as APPROVAL_CHOICES_NEW_KEYS
 from ssh_access_catalog import NEW_KEYS as SSH_ACCESS_NEW_KEYS
+from local_computer_catalog import NEW_KEYS as LOCAL_COMPUTER_NEW_KEYS
 from session_quick_replies_catalog import NEW_KEYS as QUICK_REPLIES_NEW_KEYS
 from session_prompt_list_catalog import NEW_KEYS as PROMPT_LIST_NEW_KEYS
 from session_move_catalog import NEW_KEYS as MOVE_NEW_KEYS
@@ -256,6 +257,7 @@ KEYS |= set(WORKTREE_NEW_KEYS)
 KEYS |= set(AGENT_INSTRUCTIONS_NEW_KEYS)
 KEYS |= set(GOAL_NEW_KEYS)
 KEYS |= set(SSH_ACCESS_NEW_KEYS)
+KEYS |= set(LOCAL_COMPUTER_NEW_KEYS)
 KEYS |= set(APPROVAL_CHOICES_NEW_KEYS)
 KEYS |= set(CLAUDE_WIRING_NEW_KEYS)
 KEYS |= set(ATTENTION_NEW_KEYS)

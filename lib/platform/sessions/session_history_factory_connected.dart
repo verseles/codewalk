@@ -4,7 +4,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_live_source.dart';
-import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import '../storage/attachment_blob_store.dart';
 import 'opencode_attachment_lane.dart';
 
@@ -29,13 +29,10 @@ final class _NativeHistory
         SessionHistoryFailure.incompatibleResponse,
       );
     }
-    _transport = createEndpointTransport(
+    _transport = createOpenCodeTransport(
       endpoint: profile.endpoint,
-      headers: basicEndpointHeaders(
-        endpoint: profile.endpoint,
-        username: 'opencode',
-        secret: () => credential.secret,
-      ),
+      secret: () => credential.secret,
+      starts: false,
     );
     _attachments = OpenCodeAttachmentLane(
       transport: _transport,

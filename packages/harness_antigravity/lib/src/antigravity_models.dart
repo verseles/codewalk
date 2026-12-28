@@ -26,9 +26,11 @@ final class AntigravityModels {
     AntigravityShell shell,
     String agyPath,
   ) async {
-    final result = await shell.run(r'exec "$1" models', [
-      agyPath,
-    ], timeout: const Duration(seconds: 15));
+    final result = await shell.run(
+      r'unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; exec "$1" models',
+      [agyPath],
+      timeout: const Duration(seconds: 15),
+    );
     final exitCode = result.exitCode;
     if (exitCode == null) {
       throw const AntigravityRunException('models', null);

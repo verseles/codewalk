@@ -29,6 +29,11 @@ final class SshAccess {
   final String? identity;
 
   /// Reads [encode]'s text; a [FormatException] never quotes it.
+  /// The sign-in saved in [secret] for [endpoint]; null for this computer,
+  /// which has none.
+  static SshAccess? forEndpoint(Uri endpoint, String secret) =>
+      endpoint.scheme == 'local' ? null : SshAccess.decode(secret);
+
   factory SshAccess.decode(String secret) {
     Object? data;
     try {

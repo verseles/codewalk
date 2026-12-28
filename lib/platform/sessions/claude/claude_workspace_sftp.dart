@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
+import 'claude_local_files.dart';
 import 'claude_servers.dart';
 
 enum ClaudeWorkspaceFileKind { file, directory, link, other }
@@ -42,7 +43,14 @@ final class ClaudeWorkspaceSftpException implements Exception {
 
 Future<ClaudeWorkspaceSftp> openClaudeWorkspaceSftp(
   ClaudeServer server,
-) async => SftpClaudeWorkspace(await (await server.ready()).sftp());
+) async => claudeWorkspaceOver(await server.ready());
+
+/// The files of the machine [connection] reaches.
+Future<ClaudeWorkspaceSftp> claudeWorkspaceOver(
+  HostConnection connection,
+) async => connection is SshConnection
+    ? SftpClaudeWorkspace(await connection.sftp())
+    : const LocalClaudeWorkspace();
 
 final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
   SftpClaudeWorkspace(this._sftp);

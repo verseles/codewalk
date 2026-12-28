@@ -19,6 +19,7 @@ String healthStatusText(V2Localizations l, EndpointHealthStatus status) =>
       EndpointHealthStatus.checking => l.statusChecking,
       EndpointHealthStatus.online => l.statusOnline,
       EndpointHealthStatus.delayed => l.statusDelayed,
+      EndpointHealthStatus.stopped => l.statusStopped,
       EndpointHealthStatus.offline => l.statusOffline,
     };
 
@@ -29,6 +30,7 @@ String? endpointHealthReason(
   EndpointHealthView view, {
   String? Function() pageOrigin = browserPageOrigin,
   String harnessName = unknownHarnessName,
+  bool local = false,
 }) => switch (view.credentialFailure) {
   EndpointCredentialFailure.missing => l.healthCredentialMissing,
   EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
@@ -45,6 +47,7 @@ String? endpointHealthReason(
         status,
         detail: view.assessment?.detail,
         harnessName: harnessName,
+        local: local,
       ),
     },
     _ => null,
@@ -57,6 +60,7 @@ Color healthStatusColor(BuildContext context, EndpointHealthStatus status) {
     EndpointHealthStatus.checking => tokens.statusChecking,
     EndpointHealthStatus.online => tokens.statusOnline,
     EndpointHealthStatus.delayed => tokens.statusDelayed,
+    EndpointHealthStatus.stopped => tokens.statusChecking,
     EndpointHealthStatus.offline => tokens.statusOffline,
   };
 }
@@ -117,7 +121,12 @@ class EndpointHealthRecovery extends StatelessWidget {
     final harnessName =
         context.read<HostsController?>()?.harnessDisplayNameOf(profile) ??
         unknownHarnessName;
-    final reason = endpointHealthReason(l, view, harnessName: harnessName);
+    final reason = endpointHealthReason(
+      l,
+      view,
+      harnessName: harnessName,
+      local: profile.isLocal,
+    );
     if (reason == null) return const SizedBox.shrink();
     final pairing = context.read<PairingController?>();
     return Semantics(
@@ -146,6 +155,7 @@ class EndpointHealthRecovery extends StatelessWidget {
                 child: Text(l.settingsServersTitle),
               ),
               if (pairing != null &&
+                  !profile.isLocal &&
                   (view.credentialFailure != null ||
                       view.assessment?.status ==
                           EndpointStatus.authenticationRequired))

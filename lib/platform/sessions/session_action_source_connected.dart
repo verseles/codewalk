@@ -5,7 +5,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_title.dart';
-import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import 'opencode_session_titles.dart';
 
 SessionActionSource createSessionActionSource(
@@ -31,14 +31,9 @@ final class _NativeSource implements SessionActionSource, SessionMoveSource {
   ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _endpoint = profile.endpoint;
     _secret = credential.secret;
-    _headers = basicEndpointHeaders(
+    _transport = createOpenCodeTransport(
       endpoint: profile.endpoint,
-      username: 'opencode',
-      secret: () => credential.secret,
-    );
-    _transport = createEndpointTransport(
-      endpoint: profile.endpoint,
-      headers: _headers,
+      secret: () => _secret,
     );
     _reader = OpenCodeSessionReader(_transport, harness: harness);
   }
@@ -47,7 +42,6 @@ final class _NativeSource implements SessionActionSource, SessionMoveSource {
   final HarnessRef harness;
   late final Uri _endpoint;
   late final String _secret;
-  late final EndpointHeaders _headers;
   late final EndpointHttpTransport _transport;
 
   /// For the one request the server answers only after its model did, longer
@@ -60,9 +54,9 @@ final class _NativeSource implements SessionActionSource, SessionMoveSource {
     generator: () => _closed
         ? null
         : _client(
-            _slowTransport ??= createEndpointTransport(
+            _slowTransport ??= createOpenCodeTransport(
               endpoint: _endpoint,
-              headers: _headers,
+              secret: () => _secret,
               headerTimeout: openCodeTitleDeadline + const Duration(seconds: 5),
             ),
           ),

@@ -786,7 +786,7 @@ final class ClaudeCatalogSource
   /// The model the server's own settings name, null inside when they name
   /// none; null when they cannot be read in time.
   static Future<({String? model})?> _savedModel(
-    SshConnection connection,
+    HostConnection connection,
     String directory,
   ) async {
     try {

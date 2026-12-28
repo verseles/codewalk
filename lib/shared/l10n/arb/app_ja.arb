@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "セッション切替",
   "diagnosticsProjectSwitch": "プロジェクト切替",
   "diagnosticsAppResume": "アプリ復帰",
-  "diagnosticsUiStall": "UI停滞"
+  "diagnosticsUiStall": "UI停滞",
+  "hostsThisComputer": "このコンピューター",
+  "hostsMethodLocalHint": "このコンピューターでのみ使えます。",
+  "hostsMethodRemoteHint": "スマートフォンからも使えます。",
+  "hostsLocalAdded": "このコンピューターの {harness} はすでにサーバー一覧にあります。",
+  "hostsLocalInstalled": "インストール済み",
+  "hostsLocalMissing": "このコンピューターに {harness} が見つかりませんでした。",
+  "hostsLocalSignedOut": "このコンピューターでは {harness} にサインインしていません。ターミナルで開いてサインインし、もう一度確認してください。",
+  "hostsLocalNoAnswer": "{harness} はこのコンピューターで動作していますが、応答しませんでした。",
+  "hostsLocalStopped": "{harness} は動作していません。このサーバーを開くか接続を確認すると起動します。",
+  "hostsLocalDisabled": "{harness} のバックグラウンドサービスは {harness} の設定でオフになっているため、CodeWalk は起動しません。",
+  "hostsLocalStartFailed": "このコンピューターで {harness} を起動できませんでした。",
+  "hostsInstallHarness": "{harness} をインストールするには、次を実行してください：",
+  "hostsUpdateHarness": "{harness} を {version} 以降に更新してください：",
+  "hostsCheckAgain": "もう一度確認",
+  "statusStopped": "停止中"
 }

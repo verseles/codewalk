@@ -16,7 +16,7 @@ import 'claude_runs.dart';
 const claudeRunWorkScript = r'''set -u
 bytes=${1:-}
 case "$bytes" in ''|*[!0-9]*) exit 64 ;; esac
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 meta_get() {
   sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n 1 | tr -d '\r'
 }

@@ -17,7 +17,7 @@ abstract interface class ClaudeUnderTest {
   ClaudeShell get shell;
 
   /// Opens a transport to the same machine.
-  Future<SshConnection> connect(Uri endpoint, SshAccess access);
+  Future<SshConnection> connect(Uri endpoint, SshAccess? access);
 
   /// Commands the scripts asked the transport to run.
   List<String> get commands;
@@ -79,7 +79,7 @@ final class FakeClaudeTarget implements ClaudeUnderTest {
   List<int> get runPids => _pidsAt('${_harness.state.path}/codewalk/claude');
 
   @override
-  Future<SshConnection> connect(Uri endpoint, SshAccess access) async =>
+  Future<SshConnection> connect(Uri endpoint, SshAccess? access) async =>
       _RecordingConnection(shell, _commands);
 
   @override
@@ -334,7 +334,7 @@ final class LiveClaudeTarget implements ClaudeUnderTest {
   @override
   List<int> get runPids => _pidsAt('${_root.path}/state/codewalk/claude');
   @override
-  Future<SshConnection> connect(Uri endpoint, SshAccess access) async =>
+  Future<SshConnection> connect(Uri endpoint, SshAccess? access) async =>
       _RecordingConnection(shell, _commands);
   @override
   void setAgents(List<Map<String, Object?>> agents) =>

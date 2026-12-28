@@ -64,8 +64,9 @@ ssh=false
 [ -z "${SSH_CONNECTION:-}" ] || ssh=true
 printf '{"os":%s,"arch":%s,"home":%s,"stateRoot":%s,"agy":%s,"version":%s,' \
   "$(quote "$(uname -s)")" "$(quote "$(uname -m)")" "$(quote "$HOME")" \
-  "$(quote "${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/antigravity")" \
+  "$(quote "${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/antigravity")" \
   "$(quote "$agy")" "$(quote "$version")"
+[ -z "${CODEWALK_LOCAL:-}" ] || printf '"local":true,'
 printf '"killUserProcesses":%s,"linger":%s,"sshConnectionSet":%s,"helpers":{' "$killup" "$linger" "$ssh"
 for name in setsid perl systemd-run tail timeout flock; do printf '"%s":%s,' "$name" "$(has "$name")"; done
 printf '"mkfifo":%s},"apiKeyEnv":[' "$(has mkfifo)"

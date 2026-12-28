@@ -14,6 +14,19 @@ String redactCredentialText(String text) {
   return result;
 }
 
+/// The end of what a harness's program said when it failed, for people to read:
+/// without credentials, terminal codes or more than a few lines. Null when it
+/// said nothing.
+String? harnessMessage(String output) {
+  final plain = output
+      .replaceAll(RegExp('\x1b\\[[0-9;?]*[ -/]*[@-~]'), '')
+      .replaceAll(RegExp(r'[\x00-\x08\x0b-\x1f\x7f]'), '')
+      .trimRight();
+  final from = plain.length > 600 ? plain.length - 600 : 0;
+  final text = redactCredentialSlice(plain, from, plain.length).trim();
+  return text.isEmpty ? null : text;
+}
+
 /// Redacts [full] with full surrounding context and returns the portion
 /// corresponding to UTF-16 code-unit range `[sliceStart, sliceEnd)`.
 ///

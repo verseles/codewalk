@@ -19,6 +19,7 @@ case "$2" in /*) ;; *) exit 66 ;; esac
 cd "$2" || exit 66
 set -- -p --input-format stream-json --output-format stream-json --verbose
 set -- "$@" --no-session-persistence --settings '{"disableAllHooks":true}'
+unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE
 exec "$claude" "$@"
 ''';
 

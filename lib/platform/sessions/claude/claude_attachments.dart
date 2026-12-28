@@ -56,7 +56,7 @@ final class ClaudeAttachments
   static final _digest = RegExp(r'^[0-9a-f]{64}$');
   static final _control = RegExp(r'[\x00-\x1f\x7f]');
   static const stateHomeScript =
-      r'''printf '%s' "${XDG_STATE_HOME:-${HOME:?}/.local/state}"''';
+      r'''printf '%s' "${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-${HOME:?}/.local/state}}"''';
   static const _tooLarge = ClaudePromptRefused('attachmentTooLarge');
   static const _missing = ClaudePromptRefused('attachmentMissing');
   static const _uploadFailed = ClaudePromptRefused('uploadFailed');
@@ -86,10 +86,7 @@ final class ClaudeAttachments
         claudeCleanAbsolute(stateHome) == null) {
       throw _uploadFailed;
     }
-    return (
-      stateHome: stateHome,
-      files: SftpClaudeWorkspace(await connection.sftp()),
-    );
+    return (stateHome: stateHome, files: await claudeWorkspaceOver(connection));
   }
 
   Future<ClaudePreparedPrompt> encode(

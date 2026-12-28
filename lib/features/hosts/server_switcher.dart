@@ -7,15 +7,19 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/workspace_controller.dart';
+import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../sessions/sessions_controller.dart';
+import 'endpoint_address.dart';
 import 'endpoint_health_controller.dart';
 import 'endpoint_health_view.dart';
+import 'endpoint_status_view.dart';
 import 'hosts_controller.dart';
 
 List<EndpointProfile> filterSavedServers(
+  V2Localizations l,
   List<EndpointProfile> profiles,
   String query,
 ) {
@@ -25,7 +29,7 @@ List<EndpointProfile> filterSavedServers(
         (profile) =>
             needle.isEmpty ||
             profile.label.toLowerCase().contains(needle) ||
-            profile.endpoint.toString().toLowerCase().contains(needle) ||
+            endpointAddress(l, profile).toLowerCase().contains(needle) ||
             profile.id.toLowerCase().contains(needle),
       )
       .toList();
@@ -42,11 +46,37 @@ Future<bool> selectWorkspaceServer(
   final hosts = context.read<HostsController?>();
   final l = context.v2L10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final already = catalog.selectedProfile?.id == profile.id;
+  final healthStatus = health?.view(profile).status;
+  final offline = healthStatus == EndpointHealthStatus.offline;
+  final stoppedLocal =
+      profile.isLocal && healthStatus == EndpointHealthStatus.stopped;
+  var failedOpen = false;
+  if (workspace == null &&
+      (!already || stoppedLocal) &&
+      !offline &&
+      !catalog.loading &&
+      profile.isLocal &&
+      hosts != null) {
+    final found = await hosts.prepareOpen(profile);
+    if (!context.mounted) return false;
+    failedOpen = found != null && !found.canUse;
+    if (already && !failedOpen) {
+      final stillThere = hosts.profiles.any(
+        (saved) => saved.id == profile.id && saved.sameBinding(profile),
+      );
+      if (stillThere && catalog.selectedProfile?.id == profile.id) {
+        await catalog.refresh();
+        return true;
+      }
+      return false;
+    }
+  }
   final result = workspace != null
       ? await workspace.selectServer(profile.id)
-      : catalog.selectedProfile?.id == profile.id
+      : already && !failedOpen
       ? ServerSwitchResult.unchanged
-      : health?.view(profile).status == EndpointHealthStatus.offline
+      : offline || failedOpen
       ? ServerSwitchResult.unhealthy
       : catalog.loading
       ? ServerSwitchResult.busy
@@ -56,15 +86,34 @@ Future<bool> selectWorkspaceServer(
     return true;
   }
   if (result != ServerSwitchResult.busy) {
-    final reason = result == ServerSwitchResult.unhealthy && health != null
-        ? endpointHealthReason(
+    final assessment = hosts?.assessments[profile.id];
+    final harnessName =
+        hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName;
+    final failedLocal =
+        profile.isLocal && assessment != null && !assessment.canUse;
+    final statusReason = failedLocal
+        ? endpointStatusText(
+            l,
+            assessment.status,
+            detail: assessment.detail,
+            harnessName: harnessName,
+            local: true,
+          )
+        : health == null
+        ? null
+        : endpointHealthReason(
             l,
             health.view(profile),
-            harnessName:
-                hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName,
-          )
+            harnessName: harnessName,
+            local: profile.isLocal,
+          );
+    final reason = result == ServerSwitchResult.unhealthy
+        ? [
+            statusReason,
+            if (failedLocal) assessment.message,
+          ].nonNulls.join('\n')
         : l.hostsProfileStorageError;
-    showAppSnackBar(messenger, reason ?? l.hostsTransportHelp);
+    showAppSnackBar(messenger, reason.isEmpty ? l.hostsTransportHelp : reason);
   }
   return false;
 }
@@ -224,6 +273,7 @@ class _ServerPickerState extends State<_ServerPicker> {
     builder: (context, _) {
       final l = context.v2L10n;
       final profiles = filterSavedServers(
+        l,
         widget.catalog.hosts.profiles,
         _search.text,
       );
@@ -274,8 +324,10 @@ class _ServerPickerState extends State<_ServerPicker> {
                                   ],
                                 ),
                                 subtitle: Text(
-                                  profile.endpoint.toString(),
-                                  textDirection: TextDirection.ltr,
+                                  endpointAddress(l, profile),
+                                  textDirection: profile.isLocal
+                                      ? null
+                                      : TextDirection.ltr,
                                 ),
                                 onTap: () async {
                                   if (await selectWorkspaceServer(

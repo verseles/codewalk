@@ -33,8 +33,9 @@ Future<void> showAddServer(
 }
 
 /// The harness, then a pairing link or QR, or a manual URL and password
-/// (#504, #506). Opens on the pairing link; a server already saved (Pair
-/// again, Renew) only pairs. It never shows the server version.
+/// (#504, #506). Opens on this computer where a harness runs on it (#763),
+/// else on the pairing link, as it does for a link that arrives; a server
+/// already saved (Pair again, Renew) only pairs. It never shows the server version.
 class AddServerPanel extends StatefulWidget {
   const AddServerPanel({super.key, required this.onDone, this.linkRevision});
 
@@ -51,6 +52,7 @@ class AddServerPanel extends StatefulWidget {
 
 class _AddServerPanelState extends State<AddServerPanel> {
   final _form = GlobalKey<FormState>();
+  final _harnessField = GlobalKey<FormFieldState<String>>();
   final _link = TextEditingController();
   final _label = TextEditingController();
   final _url = TextEditingController();
@@ -80,14 +82,76 @@ class _AddServerPanelState extends State<AddServerPanel> {
   // Saved while another screen covered this one; close once it is back.
   bool _pendingDone = false;
   Timer? _retryTimer;
+  Set<String> _installed = const {};
+  bool _hadCandidate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_detect());
+  }
+
+  /// Marks the harnesses found on this computer. A hint that nothing waits for.
+  Future<void> _detect() async {
+    final found = await context.read<HostsController>().localHarnesses?.call();
+    if (mounted && found != null) setState(() => _installed = found);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _hosts = context.read<HostsController>();
-    _pairing = context.read<PairingController>();
+    final pairing = context.read<PairingController>();
+    if (!identical(_pairing, pairing)) {
+      _pairing?.removeListener(_onPairingChanged);
+      _pairing = pairing..addListener(_onPairingChanged);
+    }
     _navigation = context.read<AppNavigationController?>();
+    final hasCandidate = pairing.candidate != null;
+    if (_ownedRevision == null && hasCandidate && pairing.target == null) {
+      // Opened by a link, not to choose a way.
+      _showLink(_hosts!);
+    }
+    _hadCandidate = hasCandidate;
     _ownedRevision ??= _navigation?.pairingRevision;
+  }
+
+  void _onPairingChanged() {
+    final pairing = _pairing;
+    final hosts = _hosts;
+    final hasCandidate = pairing?.candidate != null;
+    final arrived = hasCandidate && !_hadCandidate;
+    _hadCandidate = hasCandidate;
+    if (!arrived || !mounted || hosts == null || pairing?.target != null) {
+      return;
+    }
+    if (_method != HarnessConnectMethod.pairingLink ||
+        !_methods(hosts).contains(HarnessConnectMethod.pairingLink)) {
+      setState(() {
+        _drop();
+        _showLink(hosts);
+        _pendingDone = false;
+      });
+    }
+  }
+
+  void _showLink(HostsController hosts) {
+    final options = hosts.harnesses;
+    if (options != null &&
+        !_methods(hosts).contains(HarnessConnectMethod.pairingLink)) {
+      final linkOption = options.options
+          .where(
+            (option) =>
+                option.selectable &&
+                option.methods.contains(HarnessConnectMethod.pairingLink),
+          )
+          .firstOrNull;
+      if (linkOption != null) {
+        _kind = linkOption.kind;
+        _harnessField.currentState?.didChange(linkOption.kind);
+      }
+    }
+    _method = HarnessConnectMethod.pairingLink;
   }
 
   @override
@@ -97,7 +161,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
       // This screen now owns the newer link, even mid-attempt.
       _ownedRevision = _navigation?.pairingRevision;
       _drop();
-      _method = null;
+      if (_hosts case final hosts?) {
+        _showLink(hosts);
+      } else {
+        _method = HarnessConnectMethod.pairingLink;
+      }
       // A save that ended under another page no longer closes this one.
       _pendingDone = false;
     }
@@ -118,6 +186,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final methods = _methods(hosts);
     final chosen = _method;
     if (chosen != null && methods.contains(chosen)) return chosen;
+    if (methods.contains(HarnessConnectMethod.local)) {
+      return HarnessConnectMethod.local;
+    }
     return methods.contains(HarnessConnectMethod.pairingLink)
         ? HarnessConnectMethod.pairingLink
         : methods.first;
@@ -196,12 +267,22 @@ class _AddServerPanelState extends State<AddServerPanel> {
   bool get _overSsh =>
       _currentMethod(_hosts!, _pairing!) == HarnessConnectMethod.ssh;
 
+  bool get _local =>
+      _currentMethod(_hosts!, _pairing!) == HarnessConnectMethod.local;
+
   /// Nothing of a server over SSH is kept before its identity was confirmed.
   bool get _unconfirmed => _overSsh && !_ssh.confirmed;
 
   /// What the form holds now, as it is checked and saved. Only after it was
   /// validated.
-  (Uri, EndpointCredential) get _typed => _overSsh
+  (Uri, EndpointCredential) get _typed => _local
+      ? (
+          EndpointProfile.localEndpoint,
+          // Every saved server has a sign-in; here there is nothing to sign
+          // in to, and nothing of this is ever sent.
+          EndpointCredential(kind: EndpointAuthKind.password, secret: 'local'),
+        )
+      : _overSsh
       ? (_ssh.endpoint, _ssh.credential)
       : (
           Uri.parse(_url.text.trim()),
@@ -237,7 +318,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
     try {
       return await hosts.addCredential(
         endpoint,
-        _label.text,
+        _label.text.trim().isEmpty && endpoint == EndpointProfile.localEndpoint
+            ? hosts.harnessDisplayName(_kind)
+            : _label.text,
         credential,
         assessment,
         harnessKind: _kind,
@@ -362,6 +445,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
       _hosts?.forgetVerification(generation);
     }
     // A newer pairing link owns the controller now; leave it to its page.
+    _pairing?.removeListener(_onPairingChanged);
     if (_navigation?.pairingRevision == _ownedRevision) _pairing?.close();
     _secret.clear();
     _ssh.dispose();
@@ -394,31 +478,38 @@ class _AddServerPanelState extends State<AddServerPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!repairing && options != null) ...[
-            DropdownButtonFormField<String>(
+            KeyedSubtree(
               key: const ValueKey('add-harness'),
-              isExpanded: true,
-              initialValue: _kind ?? options.defaultKind,
-              decoration: InputDecoration(labelText: l.serversHarness),
-              items: [
-                for (final option in options.options)
-                  DropdownMenuItem(
-                    value: option.kind,
-                    enabled: option.selectable,
-                    child: Text(switch (option.availability) {
-                      HarnessAvailability.available => option.displayName,
-                      HarnessAvailability.comingSoon =>
-                        '${option.displayName} · ${l.serversComingSoon}',
-                      HarnessAvailability.notInBrowser =>
-                        '${option.displayName} · ${l.serversNotInBrowser}',
-                    }, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: locked
-                  ? null
-                  : (kind) => setState(() {
-                      _kind = kind;
-                      _drop();
-                    }),
+              child: DropdownButtonFormField<String>(
+                key: _harnessField,
+                isExpanded: true,
+                initialValue: _kind ?? options.defaultKind,
+                decoration: InputDecoration(labelText: l.serversHarness),
+                items: [
+                  for (final option in options.options)
+                    DropdownMenuItem(
+                      value: option.kind,
+                      enabled: option.selectable,
+                      child: Text(switch (option.availability) {
+                        HarnessAvailability.available =>
+                          option.methods.contains(HarnessConnectMethod.local) &&
+                                  _installed.contains(option.kind)
+                              ? '${option.displayName} · ${l.hostsLocalInstalled}'
+                              : option.displayName,
+                        HarnessAvailability.comingSoon =>
+                          '${option.displayName} · ${l.serversComingSoon}',
+                        HarnessAvailability.notInBrowser =>
+                          '${option.displayName} · ${l.serversNotInBrowser}',
+                      }, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: locked
+                    ? null
+                    : (kind) => setState(() {
+                        _kind = kind;
+                        _drop();
+                      }),
+              ),
             ),
             const SizedBox(height: 16),
           ],
@@ -427,6 +518,15 @@ class _AddServerPanelState extends State<AddServerPanel> {
               key: const ValueKey('add-method'),
               showSelectedIcon: false,
               segments: [
+                if (methods.contains(HarnessConnectMethod.local))
+                  ButtonSegment(
+                    value: HarnessConnectMethod.local,
+                    icon: const Icon(Symbols.computer),
+                    label: Text(
+                      l.hostsThisComputer,
+                      key: const ValueKey('add-method-local'),
+                    ),
+                  ),
                 if (methods.contains(HarnessConnectMethod.pairingLink))
                   ButtonSegment(
                     value: HarnessConnectMethod.pairingLink,
@@ -445,12 +545,31 @@ class _AddServerPanelState extends State<AddServerPanel> {
                       key: const ValueKey('add-method-manual'),
                     ),
                   ),
+                if (methods.contains(HarnessConnectMethod.ssh))
+                  const ButtonSegment(
+                    value: HarnessConnectMethod.ssh,
+                    icon: Icon(Symbols.terminal),
+                    label: Text('SSH', key: ValueKey('add-method-ssh')),
+                  ),
               ],
               selected: {method},
               onSelectionChanged: locked
                   ? null
-                  : (selection) => setState(() => _method = selection.single),
+                  : (selection) => setState(() {
+                      _method = selection.single;
+                      // What was found of one way says nothing of another.
+                      if (methods.contains(HarnessConnectMethod.local)) _drop();
+                    }),
             ),
+            if (methods.contains(HarnessConnectMethod.local)) ...[
+              const SizedBox(height: 8),
+              Text(
+                method == HarnessConnectMethod.local
+                    ? l.hostsMethodLocalHint
+                    : l.hostsMethodRemoteHint,
+                key: const ValueKey('add-method-hint'),
+              ),
+            ],
             const SizedBox(height: 16),
           ],
           if (method == HarnessConnectMethod.pairingLink)
@@ -551,6 +670,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
                       _kind ?? hosts.harnesses?.defaultKind,
                     )
                   : hosts.harnessDisplayNameOf(profile),
+              option: option,
             ),
           if (receipt.credential?.expiresAt case final expiry?)
             Text('${l.pairingExpires}: ${expiry.toLocal()}'),
@@ -623,6 +743,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
   Widget _manualForm(BuildContext context, HostsController hosts) {
     final l = context.v2L10n;
     final overSsh = _overSsh;
+    final local = _local;
+    final kind = _kind ?? hosts.harnesses?.defaultKind;
+    final option = hosts.harnesses?.resolve(kind);
+    // While it is being saved, the one it became is not another.
+    final taken = local && !_saving && hosts.localServer(kind) != null;
     final savedAccess = overSsh
         ? _savedAccess(hosts)
         : const <SavedSshAccess>[];
@@ -644,7 +769,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
     // A failure, or the Retry-After that still holds Save after one.
     final shown = failure ?? (fenced ? _fence : null);
     return ModalPrimaryActionShortcuts(
-      enabled: !_saving && !fenced,
+      enabled: !_saving && !fenced && !taken,
       onPrimaryAction: () => _saveManual(hosts),
       child: Form(
         key: _form,
@@ -652,7 +777,12 @@ class _AddServerPanelState extends State<AddServerPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!overSsh)
+            if (taken)
+              Text(
+                l.hostsLocalAdded(hosts.harnessDisplayName(kind)),
+                key: const ValueKey('local-added'),
+              ),
+            if (!overSsh && !local)
               TextFormField(
                 key: const ValueKey('endpoint-url'),
                 controller: _url,
@@ -693,7 +823,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
                 enabled: !_saving,
                 onChanged: _invalidate,
               )
-            else
+            else if (!local)
               TextFormField(
                 key: const ValueKey('endpoint-secret'),
                 controller: _secret,
@@ -736,9 +866,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
               EndpointStatusView(
                 assessment: shown,
                 showVersion: false,
-                harnessName: hosts.harnessDisplayName(
-                  _kind ?? hosts.harnesses?.defaultKind,
-                ),
+                harnessName: hosts.harnessDisplayName(kind),
+                option: option,
+                local: local,
               ),
               // A server that asked to wait over a day is not checked
               // again automatically, so it gets no such promise.
@@ -755,10 +885,14 @@ class _AddServerPanelState extends State<AddServerPanel> {
                 if (failure?.status != EndpointStatus.identityUnconfirmed)
                   FilledButton(
                     key: const ValueKey('save-endpoint'),
-                    onPressed: _saving || fenced
+                    onPressed: _saving || fenced || taken
                         ? null
                         : () => _saveManual(hosts),
-                    child: Text(l.commonSave),
+                    child: Text(
+                      local && failure != null
+                          ? l.hostsCheckAgain
+                          : l.commonSave,
+                    ),
                   ),
                 if (saveAnyway)
                   OutlinedButton(

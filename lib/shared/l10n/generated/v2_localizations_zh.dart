@@ -5691,4 +5691,67 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get diagnosticsUiStall => '界面卡顿';
+
+  @override
+  String get hostsThisComputer => '此计算机';
+
+  @override
+  String get hostsMethodLocalHint => '仅在此计算机上使用。';
+
+  @override
+  String get hostsMethodRemoteHint => '也可从手机使用。';
+
+  @override
+  String hostsLocalAdded(String harness) {
+    return '此计算机上的 $harness 已在你的服务器中。';
+  }
+
+  @override
+  String get hostsLocalInstalled => '已安装';
+
+  @override
+  String hostsLocalMissing(String harness) {
+    return '未在此计算机上找到 $harness。';
+  }
+
+  @override
+  String hostsLocalSignedOut(String harness) {
+    return '此计算机上的 $harness 未登录。请在终端中打开并登录，然后重新检查。';
+  }
+
+  @override
+  String hostsLocalNoAnswer(String harness) {
+    return '$harness 正在此计算机上运行，但没有响应。';
+  }
+
+  @override
+  String hostsLocalStopped(String harness) {
+    return '$harness 未在运行。打开此服务器或检查连接时会启动它。';
+  }
+
+  @override
+  String hostsLocalDisabled(String harness) {
+    return '$harness 的后台服务已在其自身设置中关闭，因此 CodeWalk 不会启动它。';
+  }
+
+  @override
+  String hostsLocalStartFailed(String harness) {
+    return '无法在此计算机上启动 $harness。';
+  }
+
+  @override
+  String hostsInstallHarness(String harness) {
+    return '要安装 $harness，请运行：';
+  }
+
+  @override
+  String hostsUpdateHarness(String harness, String version) {
+    return '请将 $harness 更新到 $version 或更高版本：';
+  }
+
+  @override
+  String get hostsCheckAgain => '重新检查';
+
+  @override
+  String get statusStopped => '未运行';
 }

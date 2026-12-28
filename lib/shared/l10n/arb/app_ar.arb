@@ -3967,5 +3967,20 @@
   "diagnosticsSessionSwitch": "تبديل الجلسة",
   "diagnosticsProjectSwitch": "تبديل المشروع",
   "diagnosticsAppResume": "استئناف التطبيق",
-  "diagnosticsUiStall": "تعثر الواجهة"
+  "diagnosticsUiStall": "تعثر الواجهة",
+  "hostsThisComputer": "هذا الحاسوب",
+  "hostsMethodLocalHint": "على هذا الحاسوب فقط.",
+  "hostsMethodRemoteHint": "ومن هاتفك أيضًا.",
+  "hostsLocalAdded": "{harness} على هذا الحاسوب موجود بالفعل ضمن خوادمك.",
+  "hostsLocalInstalled": "مثبّت",
+  "hostsLocalMissing": "لم يُعثر على {harness} في هذا الحاسوب.",
+  "hostsLocalSignedOut": "{harness} غير مسجّل الدخول على هذا الحاسوب. افتحه في الطرفية وسجّل الدخول ثم تحقّق مجددًا.",
+  "hostsLocalNoAnswer": "{harness} يعمل على هذا الحاسوب لكنه لم يستجب.",
+  "hostsLocalStopped": "{harness} لا يعمل. يبدأ عندما تفتح هذا الخادم أو تتحقق من الاتصال.",
+  "hostsLocalDisabled": "خدمة {harness} في الخلفية معطّلة في إعداداتها الخاصة، لذلك لا يشغّلها CodeWalk.",
+  "hostsLocalStartFailed": "تعذّر تشغيل {harness} على هذا الحاسوب.",
+  "hostsInstallHarness": "لتثبيت {harness}، شغّل:",
+  "hostsUpdateHarness": "حدّث {harness} إلى {version} أو أحدث:",
+  "hostsCheckAgain": "تحقّق مجددًا",
+  "statusStopped": "متوقف"
 }

@@ -6,7 +6,7 @@ claude=$1
 session=$2
 operation=$3
 entry=$4
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 case "$claude" in /*) ;; *) exit 64 ;; esac
 case "$config" in /*) ;; *) exit 64 ;; esac

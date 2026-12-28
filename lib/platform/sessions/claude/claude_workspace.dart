@@ -56,4 +56,4 @@ ClaudeTerminals claudeTerminalsFor(
   ClaudePtyOpener? open,
 }) => open == null
     ? ClaudeTerminals.forServer(server)
-    : ClaudeTerminals(() => server.connection, open: open);
+    : ClaudeTerminals(() => claudeTerminalConnection(server), open: open);

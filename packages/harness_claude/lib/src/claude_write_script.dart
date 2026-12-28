@@ -17,7 +17,7 @@ rdir=$1
 len=$2
 kind=$3
 rid=$4
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 
 is_uuid() {
   [ "${#1}" -eq 36 ] || return 1
@@ -304,6 +304,8 @@ if command -v busctl >/dev/null 2>&1; then
   wk=$(printf '%s\n' "$wout" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
   case "$wk" in true) wkillup=yes ;; false) wkillup=no ;; esac
 fi
+scope=${CODEWALK_SCOPE-}
+[ -z "${CODEWALK_LOCAL-}" ] || wkillup=no
 if [ "$wkillup" = yes ]; then
   if [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
     if ! systemd-run --help 2>&1 | grep -q -- '--expand-environment'; then
@@ -319,9 +321,9 @@ elif [ "$wkillup" = unknown ] && [ "$wlinger" = yes ] && command -v systemd-run 
   fi
   systemd-run --user --collect --quiet --expand-environment=no --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v setsid >/dev/null 2>&1; then
-  setsid sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
+  $scope setsid sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
+  $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 else
   nohup sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 fi

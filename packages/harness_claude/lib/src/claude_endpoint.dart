@@ -9,7 +9,7 @@ import 'claude_scripts.dart';
 import 'claude_shell.dart';
 
 typedef ClaudeSshConnector =
-    Future<SshConnection> Function(Uri endpoint, SshAccess access);
+    Future<HostConnection> Function(Uri endpoint, SshAccess? access);
 
 Future<SshConnection> connectClaudeSsh(
   Uri endpoint,
@@ -25,7 +25,7 @@ Future<SshConnection> connectClaudeSsh(
 /// A compatible probe connection handed to the pool instead of closed.
 typedef ClaudeProbeAdopt =
     void Function(
-      SshConnection connection,
+      HostConnection connection,
       EndpointAssessment assessment,
       ClaudeProbe probe,
     );
@@ -49,7 +49,7 @@ Future<ClaudeProbe> runClaudeProbe(ClaudeShell shell) async {
   return ClaudeProbe.fromJson(Map<String, Object?>.from(decoded));
 }
 
-/// Checks that a Claude Code the app can use answers at an SSH address.
+/// Checks that a Claude Code the app can use answers at an address.
 final class ClaudeEndpointProber implements EndpointProber {
   ClaudeEndpointProber({this.connector, this.shell, this.adopt});
 
@@ -77,7 +77,7 @@ final class ClaudeEndpointProber implements EndpointProber {
           ? connector ??
                 (endpoint, access) => connectClaudeSsh(
                   endpoint,
-                  access,
+                  access!,
                   timeout: connectionTimeout ?? const Duration(seconds: 15),
                 )
           : null,
@@ -107,7 +107,7 @@ final class _Probe implements EndpointProbeTask {
   final ClaudeSshConnector? _connect;
   final ClaudeProbeAdopt? _adopt;
   final _result = Completer<EndpointAssessment>();
-  SshConnection? _ssh;
+  HostConnection? _ssh;
 
   @override
   Future<EndpointAssessment> get result => _result.future;
@@ -128,15 +128,15 @@ final class _Probe implements EndpointProbeTask {
   }
 
   Future<EndpointAssessment> _run() async {
-    final SshAccess access;
+    final SshAccess? access;
     try {
-      access = SshAccess.decode(_secret);
+      access = SshAccess.forEndpoint(_endpoint, _secret);
     } on FormatException {
       return const EndpointAssessment(EndpointStatus.credentialUnusable);
     }
     try {
       final ClaudeShell shell;
-      SshConnection? ssh;
+      HostConnection? ssh;
       if (_localShell case final local?) {
         shell = local;
       } else {

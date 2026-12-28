@@ -1,8 +1,8 @@
 {
-  "artifact_seq": 31,
+  "artifact_seq": 36,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 174,
       "created_at": "2026-12-27T03:55:33Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-744-rules-invite-20261227T034247Z-4283/w001-run/index.json",
@@ -12,13 +12,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0001.md",
       "purpose": "Plan the rules invite",
       "rerun_when": "requirements of #744 change",
+      "retired": true,
       "sha256": "0deb87801d36a8d96e6d032f1e01ff9edd8e07bf758a760d796fdbb22062c8cc",
       "stage": "S4",
       "supersedes": null,
       "title": "#744 plans r1"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 222,
       "created_at": "2026-12-27T09:26:50Z",
       "evidence": "Coolify Flutter 3.50.1: targeted analyzer clean; 6 tests green; /home/ubuntu/cw/logs/ds746-focus.log. Only unrelated formatter churn removed after test.",
@@ -28,13 +29,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0002.md",
       "purpose": "Close three recognition gaps",
       "rerun_when": "Matcher, tests, or release base changes",
+      "retired": true,
       "sha256": "6bb202b566da2100f76b0bef9df5c8efa287530904dc3441ac17b6371f03c120",
       "stage": "S4",
       "supersedes": null,
       "title": "#746 DeepSeek matcher review fixes"
     },
     "A0003": {
-      "active": true,
+      "active": false,
       "bytes": 96,
       "created_at": "2026-12-27T09:32:31Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-746-deepseek-any-provider-20261227T090710Z-9bef/w002-continue/index.json",
@@ -44,13 +46,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0003.md",
       "purpose": "Verify DeepSeek recognition fixes",
       "rerun_when": "Material change or validated defect in reviewed matcher",
+      "retired": true,
       "sha256": "5dd4eb84080199b3b839fff9b1731e984f68533be0423b187e09313682cf2ca0",
       "stage": "S4",
       "supersedes": null,
       "title": "#746 review round 2 delivered"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 66,
       "created_at": "2026-12-27T09:42:36Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w006-continue/index.json",
@@ -60,13 +63,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0004.md",
       "purpose": "Verify seven Codex/Antigravity corrections",
       "rerun_when": "Additional validated critical defect or material boundary change.",
+      "retired": true,
       "sha256": "095a3dd9e0e6152939f571cc867aa893ce36cd17ed9d1ffd0837151473388e4d",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 review round 5 delivered"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 330,
       "created_at": "2026-12-27T10:05:58Z",
       "evidence": "Coolify: five rollback checks failed as expected; 255 targeted, 821 related (3 skips), Codex 71 and Antigravity 137 passed with one live skip per package. Format/analyzer/architecture/l10n clean. Attachment-specific test and full CI pending.",
@@ -76,13 +80,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0005.md",
       "purpose": "Resolve five accepted r5 findings",
       "rerun_when": "Boundary or release base changes; verify take-back with attachments",
+      "retired": true,
       "sha256": "a271a460fbb9cd02fa196c5d45ac1115ad270942e13949b3f5c7a8b9539ab0d5",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 final fail-closed and draft recovery fixes"
     },
     "A0006": {
-      "active": true,
+      "active": false,
       "bytes": 116,
       "created_at": "2026-12-27T17:29:51Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w007-continue/index.json",
@@ -92,13 +97,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0006.md",
       "purpose": "Verify five final corrections",
       "rerun_when": "Validated critical defect or boundary change",
+      "retired": true,
       "sha256": "99c027314a7cf046fdaf04cbfef8acd23c0192058b8f1a8cb2e5bb03b139ad68",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 review round 6 delivered"
     },
     "A0007": {
-      "active": true,
+      "active": false,
       "bytes": 83,
       "created_at": "2026-12-27T17:32:21Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w008-continue/index.json",
@@ -108,13 +114,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0007.md",
       "purpose": "Recover unfenced review YAML",
       "rerun_when": "Recovered delivery malformed",
+      "retired": true,
       "sha256": "25b0c1b6dcd9f66602f783f9ec3dbc9bf05a89f084599df5025c55730a75493d",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 r6 Haiku delivery recovery"
     },
     "A0008": {
-      "active": true,
+      "active": false,
       "bytes": 274,
       "created_at": "2026-12-27T18:18:37Z",
       "evidence": "Coolify Flutter 3.50.1: eight negative controls fail as expected; 3450 session and agent-rules tests, 71 Codex, 137 Antigravity pass with reported live skips. Format/analyze/architecture/l10n clean. No real servers or full CI. session_live_controller.dart is at 1500 lines.",
@@ -124,13 +131,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0008.md",
       "purpose": "Resolve five draft durability/overflow/disposal findings",
       "rerun_when": "Boundary or release base changes",
+      "retired": true,
       "sha256": "0827b3aedf47f00658ff781d8dcb83afea7cae11ebcf8c8db12797ca661283d8",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 durable draft handoff fixes"
     },
     "A0009": {
-      "active": true,
+      "active": false,
       "bytes": 57,
       "created_at": "2026-12-27T18:33:27Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w009-continue/index.json",
@@ -140,13 +148,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0009.md",
       "purpose": "Verify durable draft handoff",
       "rerun_when": "Additional validated critical or changed fix boundary",
+      "retired": true,
       "sha256": "86ebaf3630d5e1abe113f2ab1a91603f23d8bcc42b13f01ae80f37d6e4d60177",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 review round 7 delivered"
     },
     "A0010": {
-      "active": true,
+      "active": false,
       "bytes": 116,
       "created_at": "2026-12-27T19:55:29Z",
       "evidence": "https://github.com/verseles/codewalk/actions/runs/52157670615",
@@ -156,13 +165,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0010.md",
       "purpose": "Gate v2.113.0 candidate on check/746",
       "rerun_when": "Exact candidate changes",
+      "retired": true,
       "sha256": "c22461b798b41a57ad307e382b18bd18d83a87674bc76bc65192d76684c3849c",
       "stage": "S4",
       "supersedes": null,
       "title": "#746 exact release candidate CI passed"
     },
     "A0011": {
-      "active": true,
+      "active": false,
       "bytes": 229,
       "created_at": "2026-12-27T19:56:59Z",
       "evidence": "Remote refs verified by releaser; exact candidate green in GitHub Actions run 52157670615.",
@@ -172,13 +182,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0011.md",
       "purpose": "Cut reviewed #746 minor release from exact green candidate",
       "rerun_when": "Do not move the published tag; retry failed release jobs on that tag if needed.",
+      "retired": true,
       "sha256": "df28138776cc85487dbbccadd9c2aca837cfa0669cf819f5bc07c1fe5e0a34a4",
       "stage": "S4",
       "supersedes": null,
       "title": "v2.113.0 tag pushed"
     },
     "A0012": {
-      "active": true,
+      "active": false,
       "bytes": 127,
       "created_at": "2026-12-27T19:59:04Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-durable-prompt-recovery-20261227T195825Z-9752/w001-run/index.json",
@@ -188,13 +199,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0012.md",
       "purpose": "Evaluate recovery redesign alternatives independently",
       "rerun_when": "Shared handshake failure is fixed or an eligible planning transport becomes available.",
+      "retired": true,
       "sha256": "a82498790e36552548d1eb0fedf15fa6a62e5998a20cda515cfad3dc81290853",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 planning batch handshake failure"
     },
     "A0013": {
-      "active": true,
+      "active": false,
       "bytes": 144,
       "created_at": "2026-12-27T20:20:36Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-durable-prompt-recovery-20261227T195948Z-1afe/w001-run/index.json",
@@ -204,13 +216,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0013.md",
       "purpose": "Independent plans for durable per-entry recovery",
       "rerun_when": "Failed helpers become available and a material conflict remains",
+      "retired": true,
       "sha256": "b496f2ede8301dc6f2d5d1e7460c0a02dcd713784732dbcfdd6c30f1349733ee",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 recovery plans, corrected batch"
     },
     "A0014": {
-      "active": true,
+      "active": false,
       "bytes": 95,
       "created_at": "2026-12-27T20:38:14Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-745-yolo-default-20261227T060628Z-19574/w010-continue/index.json",
@@ -220,13 +233,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0014.md",
       "purpose": "Final focused review of the simplified recovery",
       "rerun_when": "Boundary changes",
+      "retired": true,
       "sha256": "3a3c783b1cfca74c953ec57792e070a0fd75342090c4d48378505c8abfc6d5e7",
       "stage": "S4",
       "supersedes": null,
       "title": "#745 review r8 delivered"
     },
     "A0015": {
-      "active": true,
+      "active": false,
       "bytes": 91,
       "created_at": "2026-12-27T20:56:09Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-747-project-links-20261227T204424Z-6207/*/001.md",
@@ -236,13 +250,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0015.md",
       "purpose": "Review titled project links",
       "rerun_when": "Material change",
+      "retired": true,
       "sha256": "c46e59347946673b5d914ffc7a99887b7ffa589b8d430fc6c2c9713977c88316",
       "stage": "S4",
       "supersedes": null,
       "title": "#747 review r1 delivered"
     },
     "A0016": {
-      "active": true,
+      "active": false,
       "bytes": 75,
       "created_at": "2026-12-27T22:47:24Z",
       "evidence": "sessão ses_d465042d0ffePU1JTbXGqDjFJK; cota volta em 2026-12-28 03:00 UTC",
@@ -252,13 +267,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0016.md",
       "purpose": "Criação de issues",
       "rerun_when": "Usar agente disponível; verificar duplicatas antes de criar.",
+      "retired": true,
       "sha256": "9eddfb06ec90bbe3ebdf5a926d274de52b5ce202df49740d7e016a362ab8c4f9",
       "stage": "S4",
       "supersedes": null,
       "title": "Primeira tentativa de criar quatro issues"
     },
     "A0017": {
-      "active": true,
+      "active": false,
       "bytes": 84,
       "created_at": "2026-12-27T22:47:44Z",
       "evidence": "sessão ses_d464fe4d6ffezkhBpc2aowOhz3",
@@ -268,13 +284,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0017.md",
       "purpose": "Criação de issues",
       "rerun_when": "Já há duas respostas de indisponibilidade.",
+      "retired": true,
       "sha256": "c1dfe04443cffa9b71d0199d575d7e02f69dac8d38b7278e3d98968d79ba79dc",
       "stage": "S4",
       "supersedes": null,
       "title": "Segunda tentativa de criar quatro issues"
     },
     "A0018": {
-      "active": true,
+      "active": false,
       "bytes": 196,
       "created_at": "2026-12-28T02:12:13Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-748-link-favicons-20261228T020845Z-c4e9/w001-run/index.json",
@@ -284,13 +301,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0018.md",
       "purpose": "#748 r1 independent code review batch (4 helpers)",
       "rerun_when": "Shared handshake cause is resolved or manual fallback is used.",
+      "retired": true,
       "sha256": "b104d1a4630ec2a868fc7f18030be07c9639c4691c383ff31c71c0ad0a3a51a8",
       "stage": "S4",
       "supersedes": null,
       "title": "#748 r1 review batch handshake timeout"
     },
     "A0019": {
-      "active": true,
+      "active": false,
       "bytes": 118,
       "created_at": "2026-12-28T03:39:50Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-750-os-media-controls-20261228T033633Z-84ed/w001-run",
@@ -300,13 +318,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0019.md",
       "purpose": "Independent plans for OS media controls",
       "rerun_when": "Shared cause fixed",
+      "retired": true,
       "sha256": "71c3814074740b6627e7e45c4dc55c727e4fe750e3d2ca78fcb21ba64f9d6f62",
       "stage": "S4",
       "supersedes": null,
       "title": "#750 OS controls planning batch: handshake timeout"
     },
     "A0020": {
-      "active": true,
+      "active": false,
       "bytes": 103,
       "created_at": "2026-12-28T03:57:49Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-750-os-media-controls-20261228T034543Z-4cb0/<helper>/001.md",
@@ -316,13 +335,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0020.md",
       "purpose": "OS media controls plans",
       "rerun_when": "Material conflict remains",
+      "retired": true,
       "sha256": "c4581631ea2d93f1913d13995dcd9353b93930963dd5bea38b29f1a9cf1592d8",
       "stage": "S4",
       "supersedes": null,
       "title": "#750 slice 2 plans delivered (4/4)"
     },
     "A0021": {
-      "active": true,
+      "active": false,
       "bytes": 37,
       "created_at": "2026-12-28T04:13:46Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-117-pinned-media-notices-20261228T035804Z-ea8b/<helper>/001.md",
@@ -332,13 +352,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0021.md",
       "purpose": "Review #753 + #750 slice 1",
       "rerun_when": "Material change",
+      "retired": true,
       "sha256": "16d19438e762288ee40357dace79513cb07dea9ae449788379befdf6fbafbd2d",
       "stage": "S4",
       "supersedes": null,
       "title": "v2.117.0 batch review r1 delivered (4/4)"
     },
     "A0022": {
-      "active": true,
+      "active": false,
       "bytes": 287,
       "created_at": "2026-12-28T06:38:56Z",
       "evidence": "w001-run index.json; all task_rc=0, hs_attempts=1, task_attempts=1",
@@ -348,13 +369,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0022.md",
       "purpose": "Independent plans for Android mediaPlayback foreground service (#756)",
       "rerun_when": "Material conflict requires focused critique or a deliverable is invalid.",
+      "retired": true,
       "sha256": "1f8b52df4e8db560b7f914c1100045d65c7d28f6127e1e23f2fa4530297acb16",
       "stage": "S4",
       "supersedes": null,
       "title": "#756 Android mediaPlayback FGS plans delivered (4/4)"
     },
     "A0023": {
-      "active": true,
+      "active": false,
       "bytes": 291,
       "created_at": "2026-12-28T06:55:52Z",
       "evidence": "w001-run index.json; 1 ok, 3 task_rc=1",
@@ -364,13 +386,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0023.md",
       "purpose": "Independent code review of #756 (815d39090)",
       "rerun_when": "Retry fails or after fixes.",
+      "retired": true,
       "sha256": "9068ef8211e76d51db44240d160c810bed77367f601a893c2c393a1f61738901",
       "stage": "S4",
       "supersedes": null,
       "title": "#756 r1 review batch partial (1/4 ok, 3 failed)"
     },
     "A0024": {
-      "active": true,
+      "active": false,
       "bytes": 494,
       "created_at": "2026-12-28T06:59:01Z",
       "evidence": "subagent facd79b7-b7d4-4a40-97d2-8dc1b4e034aa",
@@ -380,13 +403,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0024.md",
       "purpose": "Same-model quota stand-in review of #756 (815d39090)",
       "rerun_when": "After applying r1 fixes.",
+      "retired": true,
       "sha256": "e645dd49a0759054afa0ce435b568392077c62fed137219058c2696c30009596",
       "stage": "S4",
       "supersedes": null,
       "title": "#756 r1 Gemini-helium-xhigh stand-in review delivered"
     },
     "A0025": {
-      "active": true,
+      "active": false,
       "bytes": 212,
       "created_at": "2026-12-28T07:10:37Z",
       "evidence": "w002-continue index.json; subagent facd79b7 r2 reply",
@@ -396,13 +420,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0025.md",
       "purpose": "Round 2 focused re-review of #756 (98d88120a)",
       "rerun_when": "Only if a validated critical finding emerges.",
+      "retired": true,
       "sha256": "5ec58a4158e3c22b685de9813e48329fabac9567902e802d61b6be72d9f8ae31",
       "stage": "S4",
       "supersedes": null,
       "title": "#756 r2 re-review delivered (GPT + Gemini stand-in)"
     },
     "A0026": {
-      "active": true,
+      "active": false,
       "bytes": 281,
       "created_at": "2026-12-28T08:34:37Z",
       "evidence": "codewalk-batch120-757-758-759-20261228T082131Z-073e w001-run exit 0 (12m43s)",
@@ -412,13 +437,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0026.md",
       "purpose": "Independent code review of batch120 (#758, #757, #759) 1ac622cb0..01a7234a1",
       "rerun_when": "Material code change after fixes.",
+      "retired": true,
       "sha256": "b2836c6d99c8612c0783d780a95c1afccc21f57a92dab331911c586ab444b722",
       "stage": "S4",
       "supersedes": null,
       "title": "batch120 r1 independent review delivered (4/4)"
     },
     "A0027": {
-      "active": true,
+      "active": false,
       "bytes": 269,
       "created_at": "2026-12-28T08:42:32Z",
       "evidence": "codewalk-batch120-757-758-759-20261228T082131Z-073e w002-continue exit 0 (6m22s)",
@@ -428,13 +454,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0027.md",
       "purpose": "4/4 r2 re-review of batch120 (#758, #757, #759) 01a7234a1..b3956c256",
       "rerun_when": "Only if a validated critical finding remains after r2.",
+      "retired": true,
       "sha256": "beb0b0e4420ced27c08a0e7214ad5510aebd13da8d199226080bdd17b6b3aaf4",
       "stage": "S4",
       "supersedes": null,
       "title": "batch120 r2 re-review delivered (4/4)"
     },
     "A0028": {
-      "active": true,
+      "active": false,
       "bytes": 275,
       "created_at": "2026-12-28T11:51:34Z",
       "evidence": "codewalk-760-ssh-pool-and-metrics-20261228T114033Z-d128 w001-run exit 0 (10m37s)",
@@ -444,13 +471,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0028.md",
       "purpose": "4/4 independent planning batch for #760 (shared SSH pool + ADR-042 diagnostics)",
       "rerun_when": "Material conflict requires focused critique or a deliverable is invalid.",
+      "retired": true,
       "sha256": "a5f55581edb699653ebdbdc6cd891aea7a2b437bab7b5ec25850ed461b0c0537",
       "stage": "S4",
       "supersedes": null,
       "title": "#760 A+C independent plans delivered (4/4)"
     },
     "A0029": {
-      "active": true,
+      "active": false,
       "bytes": 339,
       "created_at": "2026-12-28T12:15:33Z",
       "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w001-run exit 0 (12m28s)",
@@ -460,13 +488,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0029.md",
       "purpose": "Independent code review r1 of #760 (07dd9f41d)",
       "rerun_when": "After applying r1 fixes.",
+      "retired": true,
       "sha256": "42aee5cae4d49a05be2250d1835b5a9ff289611dd480b22634dbb13bfd910d58",
       "stage": "S4",
       "supersedes": null,
       "title": "#760 r1 independent review delivered (3/4 ok, Gemini handshake-failed)"
     },
     "A0030": {
-      "active": true,
+      "active": false,
       "bytes": 237,
       "created_at": "2026-12-28T12:32:38Z",
       "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w002-continue exit 0 (11m1s)",
@@ -476,13 +505,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0030.md",
       "purpose": "Independent code review r2 (re-review) of #760 r1 fixes (47a43098c)",
       "rerun_when": "Only if a validated critical finding emerges (round cap after r2).",
+      "retired": true,
       "sha256": "41fb992be51115996d35eb1a3f9d70efc5d12e125cfeb06de6c33c7cb6c814c5",
       "stage": "S4",
       "supersedes": null,
       "title": "#760 r2 re-review delivered (3/3 ok)"
     },
     "A0031": {
-      "active": true,
+      "active": false,
       "bytes": 237,
       "created_at": "2026-12-28T12:44:09Z",
       "evidence": "codewalk-760-ssh-pool-and-metrics-rev-20261228T120230Z-d7a4 w003-continue exit 0 (8m43s)",
@@ -492,10 +522,91 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0031.md",
       "purpose": "Final independent code review r3 of #760 r2 fixes (ef10bebfa)",
       "rerun_when": "Only if a validated critical finding emerges.",
+      "retired": true,
       "sha256": "652126f7c1fefdfa6ff1a340a47a45495d29adbde69abbda6104553aec61a649",
       "stage": "S4",
       "supersedes": null,
       "title": "#760 final r3 re-review delivered (3/3 ok)"
+    },
+    "A0032": {
+      "active": true,
+      "bytes": 169,
+      "created_at": "2026-12-28T16:08:20Z",
+      "evidence": "~/cw/plans/763-local/index.json",
+      "id": "A0032",
+      "impact": "Read and synthesize into ~/cw/plans/763-local.md",
+      "origin": "planner wave",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0032.md",
+      "purpose": "#763 planning wave",
+      "rerun_when": "Material conflict needs critique",
+      "sha256": "c8b5e662dc2054cc37deb812534d11338789d0dda6f0beb58dba02ffab784cb0",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "#763 plans delivered (3/4)"
+    },
+    "A0033": {
+      "active": true,
+      "bytes": 190,
+      "created_at": "2026-12-28T20:29:49Z",
+      "evidence": "~/cw/plans/761-omp/index.json, ids-r1.json",
+      "id": "A0033",
+      "impact": "Synthesize into ~/cw/plans/761-omp.md together with ~/cw/plans/761-omp/findings.md; dissent exchange for each overridden -F helper; then cwrecord plans 761-omp 1",
+      "origin": "planner wave",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0033.md",
+      "purpose": "#761 planning wave",
+      "rerun_when": "Material conflict needs critique",
+      "sha256": "ecf455d4b132d4caf7c39a241156110b3cea666bade91654a767419ec6285cca",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "#761 OMP plans delivered (4/4)"
+    },
+    "A0034": {
+      "active": true,
+      "bytes": 1188,
+      "created_at": "2026-12-28T22:34:52Z",
+      "evidence": "~/cw/reviews/763/r1/*.md; verified against ~/cw/local763 at c384282b5",
+      "id": "A0034",
+      "impact": "GPT-F dissent exchange running for local_environment.dart:140; fixes follow before r2 re-review.",
+      "origin": "helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high-F, helperGemini-helium-xhigh-F, helperCC-haiku-5.5-max",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0034.md",
+      "purpose": "Independent code review r1 of #763 (f1d1b1947..c384282b5)",
+      "rerun_when": "After applying r1 fixes for r2 re-review.",
+      "sha256": "a89689742367ef0dca4a5ad99856c1acd653b75c412f1cbdc85cb22bf8944960",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "#763 r1 review reports and ledger (3/4 delivered, haiku quota)"
+    },
+    "A0035": {
+      "active": true,
+      "bytes": 279,
+      "created_at": "2026-12-28T22:42:45Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-review-763-20261228T210759Z-5785/w003-continue/index.json",
+      "id": "A0035",
+      "impact": "Inspect failure logs for sonnet-F and Gemini-F, read GPT-F r2 report, verify findings, check if dissent or r3 needed.",
+      "origin": "helperGPT-6.2-sol-high-F, helperCC-sonnet-5.6-low-F, helperGemini-helium-xhigh-F",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0035.md",
+      "purpose": "Independent code review r2 (re-review) of #763 fixes (f1d1b1947..3dbd2e575)",
+      "rerun_when": "Only if validated critical finding or fix requires r3.",
+      "sha256": "572e9922160da3e2e0d3b078cc678b4ae224bd88095982ed81b9180a2a6b15c4",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "#763 r2 re-review delivered (1/3 ok: GPT-F; sonnet-F & Gemini-F failed)"
+    },
+    "A0036": {
+      "active": true,
+      "bytes": 239,
+      "created_at": "2026-12-28T22:47:43Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-review-763-20261228T210759Z-5785/w004-continue/index.json",
+      "id": "A0036",
+      "impact": "Read GPT-F r3 report; apply any accepted polish (only validated critical can open r4 under round cap).",
+      "origin": "helperGPT-6.2-sol-high-F, helperCC-sonnet-5.6-low-F, helperGemini-helium-xhigh-F",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0036.md",
+      "purpose": "Final independent code review r3 (round cap) of #763 r2 fixes (f1d1b1947..7a0b7e946)",
+      "rerun_when": "Only if validated critical finding emerges.",
+      "sha256": "700dd2f82e31cc1ec1e9f7410b5c73aee7bef508421a2b15978dd46127cdb6ea",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "#763 final r3 re-review delivered (1/3 ok: GPT-F; sonnet-F & Gemini-F failed)"
     }
   },
   "checklist": [
@@ -534,9 +645,9 @@
       ],
       "id": "S4",
       "label": "#739 Revisar, CI, ensaio e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#739 released and closed; later units through #760 (v2.121.0) shipped under this stage",
+      "status": "done",
+      "validation": "gh: #738 and #739 CLOSED"
     },
     {
       "depends": [
@@ -544,6 +655,46 @@
       ],
       "id": "S5",
       "label": "Relatório final e lista de testes",
+      "outcome": "Owner redirected to a new ordered batch before a separate final checklist for #739",
+      "status": "done",
+      "validation": "Both Issues closed; owner tested the drag on real Linux"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "#763 Neste computador: planejar, implementar, revisar e lançar",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "#765 Instalar os agentes: planejar, implementar, revisar e lançar",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "#766 Assistente de abertura: planejar, implementar, revisar e lançar",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT4",
+      "label": "#761 OMP: planejar, implementar, revisar e lançar",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT5",
+      "label": "#762 e #764 Anéis de cache e cota: planejar, implementar, revisar e lançar",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -556,19 +707,19 @@
         "evidence": null,
         "id": "C1",
         "text": "#738 released and closed",
-        "waived": false
+        "waived": true
       },
       {
         "evidence": null,
         "id": "C2",
         "text": "#739 released and closed",
-        "waived": false
+        "waived": true
       },
       {
         "evidence": null,
         "id": "C3",
         "text": "Final report with the device checklist",
-        "waived": false
+        "waived": true
       }
     ],
     "constraints": [
@@ -1440,10 +1591,198 @@
     {
       "at": "2026-12-28T12:44:28Z",
       "text": "Judged #760 final r3 (rvw_20261228T120230Z_349791e3, 3/3 ok, 0 criticals; round cap reached, no r4 runs). Accepted 5 surgical fixes: completer.future.ignore() on _openOverflow (+ failing dialer test); non-timeout error re-loops burst waiter while keeping TimeoutException bounded; separate overflow registration from initiating lease close when waiters exist; retired existing/_dialPrimary throws disconnected + joined overflow verify satisfies idle check; backgroundExpired flag for probe-only entries spanning resume. Plus check SessionLiveView.failure if exposed. Closing helper batch."
+    },
+    {
+      "at": "2026-12-28T13:21:03Z",
+      "text": "Released v2.121.0 (f1d1b1947, tag v2.121.0, code commit 869406ec3, CI 52297856315 green) for #760 Tracks A+C (ADR-088). No watch-release per D147. #760 stays open pending owner real-device App Logs JSONL to decide Option B. Follow-ups noted on #760: SftpClient close hook/counting, DiagnosticDetail l10n, dartssh2 internal pre-exec check. Next queue decision awaits owner (#752 F-Droid stays untouched)."
+    },
+    {
+      "at": "2026-12-28T13:48:31Z",
+      "text": "Session handoff (2026-12-28T13:48Z): #760 Tracks A+C (ADR-088) shipped at 869406ec3, CI 52297856315 green, v2.121.0 tagged f1d1b1947 (owner checkout synced via cwowner, worktree ~/cw/ssh760 deleted, both helper batches closed). Play bundle 52303662929 green; Web Pages 52303538011 green. Release 52303663065 failed transiently on Linux x64 tinyasr HTTP download and was rerun (--failed) at 13:48Z: queued Build Linux (x64), Build Linux (arm64), Build macOS (arm64); reusing plan, Windows x64, build-android. OpenCode Smoke 52303663157 green on Linux/Windows, macos-15 cancelled. CI 52303661856 running on f1d1b1947. #760 stays open (#issuecomment-8151630515) for owner real-device App Logs JSONL & Option B decision. #752 F-Droid untouched. neo offline since 07:35Z; use coolify (/tmp/opencode, Flutter 3.50.1). No watch-release (D147)."
+    },
+    {
+      "at": "2026-12-28T13:54:38Z",
+      "text": "Pending items snapshot (2026-12-28T13:54Z, excl. #760/#752): (1) Confirm Release v2.121.0 rerun 52303663065, OpenCode Smoke 52303663157 (macos-15 cancelled), CI 52303661856 (on f1d1b1947), and neo offline since 07:35Z. (2) Owner manual action: Play Console mediaPlayback declaration + 30-60s video for #756 (draft in #756 comment). (3) #760 unfiled follow-ups: SftpClient close hook/count, DiagnosticDetail l10n, dartssh2 pre-exec check. (4) Open GitHub issues #750-#759 are all closed; newest open backlog: #742 (Android keyboard images), #643 (Antigravity SSH), #602 (Roadmap UX 2), #601 (DeX physical keyboard), #596 (server KV spike), plus 23 older (#434-#574)."
+    },
+    {
+      "at": "2026-12-28T14:03:54Z",
+      "text": "Owner asked (2026-12-28) for a rule in AGENTS.md, Harness diversity: a feature common to more than one harness gets one shared abstraction instead of parallel copies. Written in the owner's checkout, uncommitted."
+    },
+    {
+      "at": "2026-12-28T14:39:58Z",
+      "text": "OMP feasibility (#761) tested 2026-12-28 with omp 19.8.15 arm64 in a no-network container and a fake model: detached ACP turn and pending approval survive client absence; invalid line kills omp acp but not rpc; ACP load drops pre-compaction history; two headless ACP processes share one file with no lease because no daemon runs, while a TUI owner's lease forces a sibling session; /collab works end to end over the repo's local relay. RPC covers rewind, goals, subagents, full entries. Recommend RPC for conversations plus ACP session/list. Untested: real SSH, real credentials, PDF, subagents in practice."
+    },
+    {
+      "at": "2026-12-28T15:02:24Z",
+      "text": "2026-12-28: #761 (OMP) corrected with tests and research: RPC for conversations, ACP only for session/list, after #763. #763 created (This computer on desktop for all harnesses, Linux first recommended). #762 design approved by owner. AGENTS.md: official OpenCode client path packages/app replaced by packages/desktop (404 confirmed), owner approved; uncommitted."
+    },
+    {
+      "at": "2026-12-28T15:02:45Z",
+      "text": "Owner directive 2026-12-28 for #763 and every harness: the user freely chooses the connection form; local comes first for people who work only on the PC. Commented on #763."
+    },
+    {
+      "at": "2026-12-28T15:16:42Z",
+      "text": "#764 created 2026-12-28 (quota rings, one per enabled service, unpinned). Owner chose ONE ring filled by the most used window; two rings discarded. Best built together with #762 (shared ring component)."
+    },
+    {
+      "at": "2026-12-28T15:17:20Z",
+      "text": "Owner directive 2026-12-28 for app-bar pins (#764, #762): the app sets only the initial default (rings unpinned); the user decides what to pin. Open: behavior at the four-pin limit, since today a fifth pin silently drops the oldest."
+    },
+    {
+      "at": "2026-12-28T15:17:59Z",
+      "text": "Owner decided 2026-12-28 (#764): no limit on app-bar pins; those that do not fit the width go to the menu in the user's order, stay pinned and return when there is room; pinning never removes another. Applies to all bar actions, #762 included."
+    },
+    {
+      "at": "2026-12-28T15:20:35Z",
+      "text": "#764: owner approved the remaining recommendations 2026-12-28 and wants every quota on by default (read as: every service whose login is found starts on; stored choices win; on is not pinned)."
+    },
+    {
+      "at": "2026-12-28T15:24:28Z",
+      "text": "Owner set the order 2026-12-28 as '2-3-1' over my list: #763 (This computer) first, then #761 (OMP), then #762 + #764 (cache and quota rings) together."
+    },
+    {
+      "at": "2026-12-28T15:25:02Z",
+      "text": "#763 owner decision 2026-12-28: Allow all is on by default for This computer too, with NO warning."
+    },
+    {
+      "at": "2026-12-28T15:26:35Z",
+      "text": "#763 owner decision 2026-12-28: missing agent -> #763 only guides (command to copy, check again); manual or programmatic install is a SEPARATE issue, being created. Recommended position: right after #763 Linux slices, before #761."
+    },
+    {
+      "at": "2026-12-28T15:39:44Z",
+      "text": "Owner approved 2026-12-28: new first-run wizard issue replaces outdated #447; close #447 pointing to it and swap its ROADMAP.md line. #765 created (install agents). Order: #763 Linux, #765, wizard, #761, #762+#764."
+    },
+    {
+      "at": "2026-12-28T15:43:19Z",
+      "text": "#766 (first-run wizard) created 2026-12-28 and replaces #447, closed as not planned with a pointer; ROADMAP.md line swap delegated. Stale #447 references remain in agent_rules_controller.dart:86, ADR.md:5111, v2-plan.md 1629/17 and #446: fix them when delivering #766."
+    },
+    {
+      "at": "2026-12-28T15:45:32Z",
+      "text": "#763 platform priority set by owner 2026-12-28: Linux and macOS first, Windows later. macOS sandbox decision (#249) is now needed up front, with data migration for existing users."
+    },
+    {
+      "at": "2026-12-28T15:46:00Z",
+      "text": "Owner decided 2026-12-28: remove the macOS App Sandbox (#763, #249), with migration of existing users' data; do NOT start implementing #763 yet."
+    },
+    {
+      "at": "2026-12-28T15:53:05Z",
+      "text": "Completed milestone preserved at 2026-12-28T15:52:55Z by agent: delivered=#738 and #739 released and closed, plus the units queued after them through #760 (v2.121.0 tagged) | validation=gh shows #738 and #739 CLOSED; main CI 52303661856 green on f1d1b1947 | residual_risk=v2.121.0 never published: only its macOS job was cancelled. #739 has no separate owner device checklist."
+    },
+    {
+      "at": "2026-12-28T15:53:05Z",
+      "text": "Continuation request: use o neo para gastes e teste pesados, caso falhe, use o cool, evitar sobrecarregar o mercury que é onde está você (orquestrador)\n\n1.#763 (Opção \"Neste computador\")2.#765 (instalar os agentes)3.#766 (assistente de abertura)4.#761 (OMP)5.#762 e #764 (cache e anéis de cota), juntas\n\nflow direto com release de um minor por item, não observar o release, no próximo release apenas observar se houve erro do anterior e corrigir para o novo release, não tentar repetir o release que falhou. | reason: Same standing delivery line of CodeWalk units; these Issues were shaped in this same task"
+    },
+    {
+      "at": "2026-12-28T15:53:52Z",
+      "text": "Batch rules (owner 2026-12-28): heavy tests/gates on neo, then coolify, never mercury; flow through all five items; one minor per item; do not watch releases, only check the previous one at the next release, fix its cause there, never retry it. v2.121.0 unpublished: macos-15 runner never acquired. ART-PLANNER-LEDGER #763: ROLE 'INDEPENDENT PLANNING HELPER', WORK ITEM codewalk-plan-763-local, dir ~/cw/plansrc at f1d1b1947, job key in ~/cw/plans/763-local/key, roster helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high-F, helperGemini-helium-xhigh-F."
+    },
+    {
+      "at": "2026-12-28T16:09:48Z",
+      "text": "#763 plan synthesized in ~/cw/plans/763-local.md (base: sonnet-F plan). GPT-F dissent: agreed on seam, runner, migration; two objections resolved: state root derived as sshd does, Antigravity on macOS hidden and #763 not declared complete. Gemini-F handshake-failed. Lanes: ~/cw/mac249 (#249, sandbox, keychain spike, release fallback) and ~/cw/local763 (#763 seam and harnesses), both from f1d1b1947, each with one senior."
+    },
+    {
+      "at": "2026-12-28T16:43:06Z",
+      "text": "Paused 2026-12-28 to spare claude-agent quota (~3% left, renews 19:00 UTC). Seniors told to commit WIP and write ~/cw/plans/763-local/pause-mac249.md and pause-local763.md. Sessions: mac249 ses_d42958535ffeipnTHiTMAOtD6W, local763 ses_d42955fa8ffeCUJ9zKqKBECfhd. Keychain spike (run 52339530100) undecided; mac249 also holds an unplanned watcher-script fix to check."
+    },
+    {
+      "at": "2026-12-28T16:44:54Z",
+      "text": "Both #763 lanes paused and committed. local763: C2 done (72dfd9429), C3+C4 wip (3b6ecaed4, 4 failing tests), C5-C7 not started. neo powered off abruptly ~16:22 UTC 2026-12-28 during a lane test run (last reading 77 C, cause unknown): no heavy work there until the owner answers; use coolify. Decision 4 amended: strip inherited SSH_* except SSH_AUTH_SOCK."
+    },
+    {
+      "at": "2026-12-28T19:02:31Z",
+      "text": "Resumed 2026-12-28 19:02 UTC after the quota renewed. neo excluded from all work: global memory g_19f668f6 says the owner is moving it to Windows 11 with a full wipe; coolify only. Both seniors resumed in their sessions with the SSH_AUTH_SOCK amendment. Spike run3 evidence (Intel runner) saved in ~/cw/logs/mac249-spike/run3 for the mac249 senior to judge."
+    },
+    {
+      "at": "2026-12-28T20:13:03Z",
+      "text": "Owner 2026-12-28 20:15 UTC: release #763 for Linux first (v2.122.0); macOS (lane mac249: sandbox removal, migration, enabling This computer) goes in the next version. local763 senior told to hide the option on macOS and cherry-pick the release fallback (e3e1a3e97, a73555c37). local763 full suite, packages, guard and l10n green at a50763c0e; detachment and downgrade proofs done."
+    },
+    {
+      "at": "2026-12-28T20:13:40Z",
+      "text": "Owner 2026-12-28 20:20 UTC is in a hurry to reach OMP but wants it done properly: #761 starts in parallel now on top of the local763 head. Lane ~/cw/omp761 (senior records fixtures, findings in ~/cw/plans/761-omp/findings.md). ART-PLANNER-LEDGER #761: ROLE 'INDEPENDENT PLANNING HELPER', WORK ITEM codewalk-plan-761-omp, dir ~/cw/plansrc, job key in ~/cw/plans/761-omp/key, all enabled helpers. Release risk: verify still needs a macOS build, and build-macos.yml never ran to completion."
+    },
+    {
+      "at": "2026-12-28T20:16:08Z",
+      "text": "OpenCode server restarted ~20:15 UTC 2026-12-28. The first #761 planning wave died in the handshake and was relaunched with a new key (~/cw/plans/761-omp/key); the prepared capture still applies. local763 resumed by itself (Linux-only commit 163601a6d and both release cherry-picks in place, checks rerunning); omp761 and mac249 seniors told to carry on. Recommended order, not yet confirmed: #763 Linux, #761, macOS, #765, #766, #762+#764."
+    },
+    {
+      "at": "2026-12-28T20:24:25Z",
+      "text": "Owner confirmed 2026-12-28 the order: #763 Linux, #761 OMP, #763+#249 macOS (earlier if ready), #765, #766, #762+#764. The checklist stages keep their old order; this decision wins."
+    },
+    {
+      "at": "2026-12-28T20:25:29Z",
+      "text": "neo pre-wipe check 2026-12-28 20:30 UTC: nothing of CodeWalk runs there. Its only work not on origin (8 local commits of 24/12, 1 modified and 2 untracked test files in ~/cwork/arvores) is saved in mercury ~/cw/neo-backup-20261228 (bundle verified; refs/neo-backup/* in ~/cw/main). MEGA is in sync except a few zero-byte items. neo stays excluded; coolify does the heavy work."
+    },
+    {
+      "at": "2026-12-28T20:29:56Z",
+      "text": "#761: read sonnet-F plan (r1): omp over SSH and local on Linux, rpc-ui plus ACP session/list, extract detached-run mechanics to codewalk_ssh and workspace files to lib/platform/sessions/host/, history from the session JSONL, HTML forms mapped to native cards with Dismiss for unmappable, yolo by default, min 19.8.15; commits C1 to C5. Good base candidate. GPT-F, Gemini-F and haiku plans still unread."
+    },
+    {
+      "at": "2026-12-28T20:30:03Z",
+      "text": "#761: GPT-F decisions read. Agrees with sonnet-F on rpc-ui, ACP session/list, JSONL history, shared detached code in codewalk_ssh, min 19.8.15. Differs: (1) terminal originals never resumed in place, only copied by --fork into a private CodeWalk session dir; (2) refuses versions above the certified one; (3) policy-forced approvals stay manual under yolo; (4) much smaller first release (no model picker, steering, files, images, usage). My lean: sonnet-F scope and version tolerance; take (3) seriously; decide (1) with the lease findings. Overriding GPT-F needs one dissent exchange."
+    },
+    {
+      "at": "2026-12-28T20:30:09Z",
+      "text": "#761: Gemini-F decisions read; it agrees with sonnet-F on nearly everything (shared detached runs in codewalk_ssh, JSONL history, own lock plus lease probe, newer versions allowed with a notice, yolo default, subagents/queue/rewind/goals/quota deferred). Differs only in a hand-written HTML form tokenizer instead of package:html. 3 of 4 plans read; base stays sonnet-F."
+    },
+    {
+      "at": "2026-12-28T20:30:14Z",
+      "text": "#761: all 4 plans read. Base is sonnet-F. Haiku differs: history by RPC get_entries, forms and steer cancelled in R1. Chosen lean: sonnet-F scope with native forms and JSONL history; newer omp versions allowed with a note; policy-forced approvals under yolo stay manual (GPT-F); terminal-original resume (in place vs copy) decided by the lease findings."
+    },
+    {
+      "at": "2026-12-28T20:38:45Z",
+      "text": "#761 fixtures done: lane omp761 commits d09cb6a20, 228246ad9; conclusions in ~/cw/plans/761-omp/findings.md. Design effects: read JSONL, never RPC, to open; opening moves a second opener to a sibling; pending dialogs only in our journal; live Allow all through an own --config file; validate forms ourselves; Stop = abort_and_restore_queue; done = session_settled; refuse PDFs visibly. mac249 on its last upgrade check, run 52380455667."
+    },
+    {
+      "at": "2026-12-28T20:39:38Z",
+      "text": "#761 synthesis: base sonnet-F plan. In-place resume of terminal sessions with double admission (own lock, lease free, start, get_state id equal, CLI lease then held; else stop, keep draft, offer --fork copy). Newer versions connect with a neutral line. Allow all answers forced tool approvals once. Live Allow all through own --config. Stop = abort_and_restore_queue. package:html parser. PDFs refused visibly. Dissent wave to GPT-F, sonnet-F, Gemini-F running (~/cw/plans/761-omp/dissent.json)."
+    },
+    {
+      "at": "2026-12-28T20:40:51Z",
+      "text": "#761 plan Ready: ~/cw/plans/761-omp.md. ART-PLANNER-ASSESSMENT: dissent done. GPT-F agreed on version policy and scope; kept objections on in-place resume (resolved: recordings show a daemon killed later keeps ownership; opening only appends an activation entry; no-daemon refused before the prompt) and forced approvals (resolved: BEHAVIOR already answers them once under Allow all for Claude and agy). sonnet-F changed two points: no copy offer when the daemon is unavailable, bounded retry; replace the idle run when turning Allow all off. Gemini-F agreed on package:html. No blocker."
+    },
+    {
+      "at": "2026-12-28T21:07:39Z",
+      "text": "mac249 implemented (HEAD of ~/cw/mac249): sandbox removed, copy migration, secrets through /usr/bin/security (no prompt between builds; cost: any same-user program can read them while the keychain is unlocked; avoiding it needs a Developer ID). v2.120.0 on macOS could never write the keychain (-34018), so there are no secrets to lose. Real upgrade from v2.120.0 passed on macOS 15 and 26 Intel. Unproven: arm64 build-macos.yml run, real Mac with SIP on. Run a release.yml dry run before the Linux tag. omp761 senior implementing C1 to C5."
+    },
+    {
+      "at": "2026-12-28T21:07:54Z",
+      "text": "#763 Linux review round 1 dispatched: f1d1b1947..c384282b5 (lane local763), all 4 helpers, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-review-763, dir ~/cw/rev-763, job key in ~/cw/reviews/763/key, reports in ~/cw/reviews/763/r1. Expected: YAML reports. Round notes: ~/cw/reviews/notes-763.md."
+    },
+    {
+      "at": "2026-12-28T21:11:35Z",
+      "text": "local763 final report in (HEAD c384282b5). Native check did NOT complete (time limit, 3248 passed, no failure): rerun whole in the gate with a larger limit. 4 analyzer issues in untouched files. Linux preview smoke not run: CI proves it. ADR must record: HostConnection seam and SSH-only pool, local:// own catalog for downgrade, login env plus ssh-agent, sshd-like state root, systemd scope with setsid fallback, OpenCode password in memory and loopback only and start-only-on-request, Allow all default local, no local terminal for Claude/agy, Linux first; amends ADR-072/073/074. Asked the owner: macOS secrets through /usr/bin/security (A, recommended) or direct keychain (B)."
+    },
+    {
+      "at": "2026-12-28T21:41:08Z",
+      "text": "Owner switching sessions. Written /home/ubuntu/cw/plans/HANDOVER-20261228-2142.md with all paths; previous checkpoint holds full state."
+    },
+    {
+      "at": "2026-12-28T21:41:25Z",
+      "text": "Owner switched sessions; full state in ~/cw/plans/HANDOVER-20261228-2142.md (also artifacts op_763review1, op_omp761state). 763 Linux review r1 unjudged (3 reports, sessions open). mac249 done, owner A/B pending. OMP lane at edc6f335d, subagent hit 5h limit, resume C3 from pause-omp761.md after 00:00 UTC. Queue: 763 Linux, 761, 763+249 macOS, 765, 766, 762+764. Hosts: coolify only; neo wiped. Never retry v2.121.0."
+    },
+    {
+      "at": "2026-12-28T21:48:06Z",
+      "text": "CI check/763 run 52386521195 in progress after session switch; watcher restarted. Green so far: quality, v2_native_checks, v2_web_checks, test_shards 0-3, android native build. Pending: v2_foundations, v2_native_builds (linux). Logs go to ~/cw/logs/ci-763-r1."
+    },
+    {
+      "at": "2026-12-28T21:48:37Z",
+      "text": "Owner switched sessions again (2026-12-28 ~21:55 UTC). Everything is in ~/cw/plans/HANDOVER-20261228-2142.md and this checkpoint. CHANGE since 21:42: background shell watchers die on session switch (Shell.NotFoundError); CI check/763 run 52386521195 was still in_progress (green: quality, v2_native_checks, v2_web_checks, test_shards 0-3, android; pending v2_foundations, v2_native_builds linux). A DETACHED watcher /tmp/opencode/ci763-watch.sh (setsid nohup) now watches that run, saves jobs/logs to ~/cw/logs/ci-763-r1 and sends hey on failure; do not poll it. For any long wait across sessions use setsid nohup, never harness background shells. No new code changes. Review 763 r1 still unjudged; helper sessions open (key ~/cw/reviews/763/key). OMP lane ~/cw/omp761 at edc6f335d, subagent stopped at 5h limit, resume C3 from ~/cw/plans/761-omp/pause-omp761.md after 00:00 UTC 2026-12-29. mac249 owner A/B pending."
+    },
+    {
+      "at": "2026-12-28T22:35:20Z",
+      "text": "#763 r1 judgment final (dissent done): GPT-F agreed on local_environment.dart:140 (position=agree, change_decision=no, residual_objection=none; keep clean-env probe and document sshd-only override caveat in BEHAVIOR.md and ADR). Accepted all other findings: (1) local_opencode_io.dart force DIRECT proxy + loopback-only connectionFactory on HTTP/WS + test; (2) passive starts:false in catalog/history/slot + explicit open callback in selectWorkspaceServer/HostsController; (3) _verified only when canUse, pid/isOpenCode check before sending password, /proc pidStart revalidation before dialing new sockets; (4) reuse harnessMessage; (5) WS rebuild only when url/pid/pidStart changes; (6) local_connection.dart pending completers set; (7) add_server_panel.dart cold+incoming pairing link switches harness if needed and selects pairingLink; (8) unset CODEWALK_* in claude_mcp/claudeAgents/claudeSideQuestion/antigravity_models; (9) composition_root existingV2Installation includes localCatalog."
+    },
+    {
+      "at": "2026-12-28T22:43:48Z",
+      "text": "#763 r2 judgment: GPT-F delivered (1/3; sonnet-F and Gemini-F failed with 5h Claude/Gemini limit resetting 2026-12-29T00:00Z). Accepted all 6 GPT-F warnings (zero overrides, no dissent needed): (1) _PidState 3-state check failing closed on unknown; (2) atomic verifiedConnection() returning (registration, pidStart) together; (3) local_connection.run rechecks _closed.isCompleted after _spawn, draining pipes without killing started process; (4) loopbackOptions falls back across validated loopback addresses via ConnectionTask.fromSocket; (5) WorkspaceController.selectServer runs prepareOpen inside _switching guard; (6) prepareLocalEndpoint returns EndpointAssessment? so HostsController records it and server_switcher shows the redacted CLI message."
+    },
+    {
+      "at": "2026-12-28T22:48:00Z",
+      "text": "#763 r3 judgment final (round cap, 0 critical, no further round runs): GPT-F confirmed all 6 r2 fixes resolved; sonnet-F and Gemini-F failed (5h limit resetting 2026-12-29T00:00Z). Accepted all 3 final warnings: (1) recheck _sameProcess(pid, pidStart) after every socket connect and destroy on mismatch (unified dial loop); (2) revalidate target profile existence/binding after prepareOpen and _store.initialize before saving activeProfile; (3) allow explicit open of already-selected stopped local server to prepare and refresh while keeping restore passive."
     }
   ],
-  "generation": 299,
-  "next_action": "Apply r3 polish + failing overflow test, validate on coolify, commit, check CI, squash, push main, cut v2.121.0, comment #760.",
+  "generation": 362,
+  "next_action": "Squash local763 f1d1b1947..HEAD into two commits (#763 + #249) with .task-memory snapshot, verify tree unchanged, run full gate (make check TEST_JOBS=4 TEST_TIMEOUT=20m + make v2-native-check) on coolify and CI on check/763, push origin main, delete check/763, dry-run release 2.122.0, cut v2.122.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1499,7 +1838,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T13:20:45Z",
+  "updated_at": "2026-12-28T22:49:05Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

@@ -285,7 +285,7 @@ def smoke(archive_path, evidence):
             click(window, "Set up server")
             expect(window, ["Servers", "No servers found"], "02-hosts", clicking="Set up server")
             # One Add Server action opens the add screen (#506), a dialog at
-            # this width that opens on the pairing link. Its filled button can
+            # this width. Its filled button can
             # escape OCR, so it opens by keyboard order when OCR misses it.
             if locate(capture(window, snapshot), "Add Server") is not None:
                 click(window, "Add Server")
@@ -295,7 +295,11 @@ def smoke(archive_path, evidence):
                 run(["xdotool", "key", "--clearmodifiers", "Return"])
             # The list's "Add Server" stays visible under the dialog, so only
             # labels unique to the add screen prove it opened.
-            expect(window, ["Harness", "Pairing link", "Confirm and pair"], "03-pairing", clicking="Add Server")
+            # On Linux it opens on this computer (#763), with the remote ways
+            # beside it.
+            expect(window, ["Harness", "Pairing link", "Only on this computer"], "03-local", clicking="Add Server")
+            click(window, "Pairing link")
+            expect(window, ["Harness", "Confirm and pair"], "03-pairing", clicking="Pairing link")
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
             # A fresh release's What's new card tops the rail and pushes
             # Shortcuts below the window, so the page is awaited first and the

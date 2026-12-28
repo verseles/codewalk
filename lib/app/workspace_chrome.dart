@@ -756,6 +756,7 @@ class _WorkspaceWarningObserverState extends State<WorkspaceWarningObserver> {
         l,
         controller.health.view(profile),
         harnessName: hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName,
+        local: profile.isLocal,
       );
       if (reason == null) return;
       showAppSnackBar(

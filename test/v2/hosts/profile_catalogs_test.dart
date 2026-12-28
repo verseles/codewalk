@@ -124,6 +124,107 @@ void main() {
     );
   });
 
+  group('a server of this computer (#763)', () {
+    const local = EndpointProfileStore.localCatalog;
+    EndpointProfile here(String id, String kind) => EndpointProfile(
+      id: id,
+      label: id,
+      endpoint: EndpointProfile.localEndpoint,
+      harnessKind: kind,
+    );
+    final desk = EndpointProfile(
+      id: 'codex_0000',
+      label: 'Desk',
+      endpoint: Uri.parse('ssh://desk/'),
+      harnessKind: 'codex',
+    );
+
+    test('hides none from a build that cannot read it', () async {
+      final store = open();
+      await store.save(server('opencode_0', 'opencode'), 'one');
+      await store.save(desk, 'two');
+      final before = {...backend.values};
+      await store.save(here('local_open', 'opencode'), 'local');
+      await store.save(here('local_code', 'codex'), 'local');
+
+      // Every record that build reads is as it left it, and the new ones are
+      // where it never looks: it knows the two catalogs loaded below.
+      for (final MapEntry(:key, :value) in before.entries) {
+        expect(backend.values[key], value, reason: key);
+      }
+      expect(
+        backend.values.keys.where((key) => !before.containsKey(key)),
+        everyElement(startsWith('$local.')),
+      );
+      final older = [
+        olderBuild(),
+        EndpointProfileStore(
+          metadata: metadata(),
+          credentials: vault(metadata()),
+          catalog: _others,
+        ),
+      ];
+      expect(
+        [for (final store in older) ...(await store.load()).map((p) => p.id)],
+        ['opencode_0', 'codex_0000'],
+      );
+      await older.first.save(server('later_0000', 'opencode', port: 4), 'x');
+
+      expect((await open().load()).map((p) => p.id), [
+        'opencode_0',
+        'later_0000',
+        'codex_0000',
+        'local_open',
+        'local_code',
+      ]);
+    });
+
+    test('is renamed and removed there, and moves nowhere else', () async {
+      final store = open();
+      final saved = here('local_code', 'codex');
+      await store.save(saved, 'local');
+      final named = await store.updateProfile(
+        saved,
+        label: 'Mine',
+        endpoint: saved.endpoint,
+      );
+      expect((named.label, named.bindingRevision), ('Mine', 0));
+      expect(await store.readSecret(named), 'local');
+      await expectLater(
+        store.updateProfile(
+          named,
+          label: 'Mine',
+          endpoint: Uri.parse('ssh://desk'),
+        ),
+        throwsFormatException,
+      );
+      await store.remove(named);
+      expect(await store.load(), isEmpty);
+      expect(secrets.values, isEmpty);
+    });
+
+    test('unread ones hide no other server', () async {
+      final store = open();
+      await store.save(server('opencode_0', 'opencode'), 'one');
+      await store.save(desk, 'two');
+      await store.save(here('local_code', 'codex'), 'local');
+      backend.values['$local.index'] = 'not a catalog';
+      final some = open();
+      expect((await some.load()).map((p) => p.id), [
+        'opencode_0',
+        'codex_0000',
+      ]);
+      expect(some.partial, isTrue);
+      backend.values['$local.index'] = ['local_code'];
+      backend.values['$_others.index'] = 'not a catalog';
+      expect((await some.load()).map((p) => p.id), [
+        'opencode_0',
+        'local_code',
+      ]);
+      expect(some.partial, isTrue);
+    });
+  });
+
   test('an address older builds cannot read never enters their '
       'catalog', () async {
     final store = open();

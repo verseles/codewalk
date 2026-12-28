@@ -9,6 +9,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import '../storage/payload_store.dart';
 import 'opencode_attachment_lane.dart';
 import 'opencode_command_lane.dart';
@@ -229,6 +230,6 @@ final class OpenCodeSlotRuntimeLanes {
   /// no static headers are passed (browsers cannot send custom WS headers).
   static EndpointWebSocketTransport? createSocket({required Uri endpoint}) {
     if (endpointBlockedByBrowser(endpoint)) return null;
-    return createEndpointWebSocketTransport(endpoint: endpoint);
+    return createOpenCodeWebSocketTransport(endpoint);
   }
 }

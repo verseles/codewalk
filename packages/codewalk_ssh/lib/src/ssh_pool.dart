@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:dartssh2/dartssh2.dart' show SftpClient;
 
 import 'byte_channel.dart';
+import 'host_connection.dart';
 import 'ssh_connection.dart';
 import 'ssh_observer.dart';
 import 'ssh_pool_key.dart';
@@ -20,7 +21,7 @@ abstract interface class SharedSshLease implements SshConnection {
 }
 
 /// Whether two connections share the same underlying pooled transport.
-bool sameSshTransport(SshConnection a, SshConnection b) =>
+bool sameSshTransport(HostConnection a, HostConnection b) =>
     a is SharedSshLease &&
     b is SharedSshLease &&
     identical(a.transportToken, b.transportToken);

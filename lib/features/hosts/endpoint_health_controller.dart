@@ -7,7 +7,8 @@ import 'hosts_controller.dart';
 
 /// Checking is neutral: no answer yet. Delayed means the first check has been
 /// waiting for longer than [EndpointHealthController.delayedAfter] (#514).
-enum EndpointHealthStatus { checking, online, delayed, offline }
+/// Stopped is no failure: opening the server starts it (#763).
+enum EndpointHealthStatus { checking, online, delayed, stopped, offline }
 
 enum EndpointCredentialFailure { missing, unreadable, expired }
 
@@ -51,6 +52,8 @@ final class EndpointHealthView {
       EndpointStatus.compatible => EndpointHealthStatus.online,
       null || EndpointStatus.cancelled =>
         slow ? EndpointHealthStatus.delayed : EndpointHealthStatus.checking,
+      _ when assessment?.detail == EndpointDetail.notStarted =>
+        EndpointHealthStatus.stopped,
       _ => EndpointHealthStatus.offline,
     };
   }
@@ -168,7 +171,7 @@ final class EndpointHealthController extends ChangeNotifier {
   Future<void> refresh(EndpointProfile profile) async {
     final record = _records[profile.id];
     if (record == null || !canRefresh(profile)) return;
-    await _probe(record);
+    await _probe(record, asked: true);
   }
 
   /// Recheck saved endpoints after a network signal, without assuming that
@@ -309,10 +312,17 @@ final class EndpointHealthController extends ChangeNotifier {
   /// Checking a server over SSH signs in to the machine: rarely while
   /// nothing changed, and hardly ever when only the user can change it, so a
   /// password that was replaced is not tried until the machine locks it out.
+  ///
+  /// On this computer a check starts programs, though it signs in to nothing.
   static Duration? _recheckAfter(
     EndpointProfile profile,
     EndpointAssessment found,
-  ) => profile.endpoint.scheme != 'ssh'
+  ) => found.detail == EndpointDetail.notStarted
+      // Opened meanwhile, it runs.
+      ? null
+      : profile.isLocal
+      ? const Duration(minutes: 2)
+      : profile.endpoint.scheme != 'ssh'
       ? null
       : switch (found.status) {
           EndpointStatus.authenticationRequired ||
@@ -329,6 +339,7 @@ final class EndpointHealthController extends ChangeNotifier {
   Future<void> _probe(
     _HealthRecord record, {
     bool notify = true,
+    bool asked = false,
     Duration? connectionTimeout,
   }) async {
     final credential = record.credential;
@@ -338,7 +349,8 @@ final class EndpointHealthController extends ChangeNotifier {
     record.nextAt = now.add(interval);
     EndpointAssessment result;
     try {
-      final task = record.task = hosts.prober.start(
+      final prober = asked ? hosts.askedProber(record.profile) : hosts.prober;
+      final task = record.task = prober.start(
         record.profile.endpoint,
         credential.secret,
         connectionTimeout: connectionTimeout,

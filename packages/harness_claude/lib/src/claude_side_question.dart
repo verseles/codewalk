@@ -21,6 +21,7 @@ set -- -p --resume "$session" --fork-session --no-session-persistence
 set -- "$@" --strict-mcp-config --tools ''
 set -- "$@" --settings '{"disableAllHooks":true}' --output-format json
 [ -z "$model" ] || set -- "$@" --model "$model"
+unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE
 exec "$claude" "$@"
 ''';
 

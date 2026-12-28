@@ -2,6 +2,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
@@ -14,29 +16,53 @@ String endpointStatusText(
   EndpointStatus status, {
   EndpointDetail? detail,
   String harnessName = unknownHarnessName,
-}) => switch (status) {
-  EndpointStatus.compatible => l.onboardingReady,
-  EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
-  EndpointStatus.legacyServer => l.hostsLegacyExplanation,
-  EndpointStatus.authenticationRequired => l.hostsAuthRequired,
-  EndpointStatus.serviceStarting => l.onboardingStarting,
-  EndpointStatus.serviceStopping => l.onboardingStopping,
-  EndpointStatus.serviceFailed => l.onboardingFailed,
-  EndpointStatus.serviceUnavailable => l.onboardingNotAvailable,
-  EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
-  EndpointStatus.unreachable => l.hostsTransportHelp,
-  EndpointStatus.cancelled => l.commonCancel,
-  EndpointStatus.unsupportedPlatform => switch (detail) {
-    EndpointDetail.unsupportedSystem => l.sshUnsupportedServer(harnessName),
-    EndpointDetail.cannotKeepRunning => l.sshCannotDetach(harnessName),
-    null => l.hostsBrowserNeedsHttps,
+  bool local = false,
+}) =>
+    (local ? _localStatusText(l, status, detail, harnessName) : null) ??
+    switch (status) {
+      EndpointStatus.compatible => l.onboardingReady,
+      EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
+      EndpointStatus.legacyServer => l.hostsLegacyExplanation,
+      EndpointStatus.authenticationRequired => l.hostsAuthRequired,
+      EndpointStatus.serviceStarting => l.onboardingStarting,
+      EndpointStatus.serviceStopping => l.onboardingStopping,
+      EndpointStatus.serviceFailed => l.onboardingFailed,
+      EndpointStatus.serviceUnavailable => l.onboardingNotAvailable,
+      EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
+      EndpointStatus.unreachable => l.hostsTransportHelp,
+      EndpointStatus.cancelled => l.commonCancel,
+      EndpointStatus.unsupportedPlatform => switch (detail) {
+        EndpointDetail.unsupportedSystem => l.sshUnsupportedServer(harnessName),
+        EndpointDetail.cannotKeepRunning => l.sshCannotDetach(harnessName),
+        _ => l.hostsBrowserNeedsHttps,
+      },
+      EndpointStatus.sshUnsupported => l.sshNotInBrowser,
+      EndpointStatus.identityUnconfirmed => l.sshConfirmTitle,
+      EndpointStatus.identityChanged => l.sshChanged,
+      EndpointStatus.credentialUnusable => l.sshKeyUnusable,
+      EndpointStatus.harnessMissing => l.sshHarnessMissing,
+      EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
+    };
+
+/// What differs on this computer, which has no address, network or remote
+/// terminal to speak of.
+String? _localStatusText(
+  V2Localizations l,
+  EndpointStatus status,
+  EndpointDetail? detail,
+  String harnessName,
+) => switch (status) {
+  EndpointStatus.harnessMissing => l.hostsLocalMissing(harnessName),
+  EndpointStatus.harnessSignedOut => l.hostsLocalSignedOut(harnessName),
+  EndpointStatus.unreachable ||
+  EndpointStatus.unrecognized => l.hostsLocalNoAnswer(harnessName),
+  EndpointStatus.serviceFailed => l.hostsLocalStartFailed(harnessName),
+  EndpointStatus.serviceUnavailable => switch (detail) {
+    EndpointDetail.notStarted => l.hostsLocalStopped(harnessName),
+    EndpointDetail.serviceDisabled => l.hostsLocalDisabled(harnessName),
+    _ => l.hostsLocalNoAnswer(harnessName),
   },
-  EndpointStatus.sshUnsupported => l.sshNotInBrowser,
-  EndpointStatus.identityUnconfirmed => l.sshConfirmTitle,
-  EndpointStatus.identityChanged => l.sshChanged,
-  EndpointStatus.credentialUnusable => l.sshKeyUnusable,
-  EndpointStatus.harnessMissing => l.sshHarnessMissing,
-  EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
+  _ => null,
 };
 
 /// The origin a server must allow (CORS) for this page to reach it; null
@@ -55,8 +81,16 @@ class EndpointStatusView extends StatelessWidget {
     this.showVersion = true,
     this.pageOrigin = browserPageOrigin,
     this.harnessName = unknownHarnessName,
+    this.option,
+    this.local = false,
   });
   final EndpointAssessment assessment;
+
+  /// The harness that was asked, for how to install or update it.
+  final HarnessOption? option;
+
+  /// Whether it runs on this computer.
+  final bool local;
 
   /// The product name of the server's harness, shown in its messages.
   final String harnessName;
@@ -74,24 +108,28 @@ class EndpointStatusView extends StatelessWidget {
         : null;
     // A chip shows one line, so the browser's sentences wrap as selectable
     // text: the CORS command is meant to be copied.
-    final sentence = switch (assessment.status) {
-      EndpointStatus.unsupportedPlatform
-          when assessment.detail == EndpointDetail.unsupportedSystem =>
-        l.sshUnsupportedServer(harnessName),
-      EndpointStatus.unsupportedPlatform
-          when assessment.detail == EndpointDetail.cannotKeepRunning =>
-        l.sshCannotDetach(harnessName),
-      EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
-      EndpointStatus.sshUnsupported => l.sshNotInBrowser,
-      EndpointStatus.identityChanged => l.sshChanged,
-      EndpointStatus.credentialUnusable => l.sshKeyUnusable,
-      EndpointStatus.harnessMissing => l.sshHarnessMissing,
-      EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
-      EndpointStatus.unreachable when origin != null => l.hostsWebUnreachable(
-        origin,
-      ),
-      _ => null,
-    };
+    final here = local
+        ? _localStatusText(l, assessment.status, assessment.detail, harnessName)
+        : null;
+    final sentence =
+        here ??
+        switch (assessment.status) {
+          EndpointStatus.unsupportedPlatform
+              when assessment.detail == EndpointDetail.unsupportedSystem =>
+            l.sshUnsupportedServer(harnessName),
+          EndpointStatus.unsupportedPlatform
+              when assessment.detail == EndpointDetail.cannotKeepRunning =>
+            l.sshCannotDetach(harnessName),
+          EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
+          EndpointStatus.sshUnsupported => l.sshNotInBrowser,
+          EndpointStatus.identityChanged => l.sshChanged,
+          EndpointStatus.credentialUnusable => l.sshKeyUnusable,
+          EndpointStatus.harnessMissing => l.sshHarnessMissing,
+          EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
+          EndpointStatus.unreachable when origin != null =>
+            l.hostsWebUnreachable(origin),
+          _ => null,
+        };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
@@ -105,13 +143,78 @@ class EndpointStatusView extends StatelessWidget {
                 '${endpointStatusText(l, assessment.status, detail: assessment.detail, harnessName: harnessName)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
               ),
             ),
-          if (assessment.status == EndpointStatus.belowMinimum)
-            Text(l.hostsUpgradeInstructions),
+          if (assessment.message case final message?) ...[
+            const SizedBox(height: 8),
+            SelectableText(
+              message,
+              key: const ValueKey('endpoint-message'),
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+          ],
+          HarnessHelp(status: assessment.status, option: option),
           if (assessment.retryDeferred || assessment.retryAt != null) ...[
             Text(l.hostsRetryLater),
             if (assessment.retryAt != null)
               Text(assessment.retryAt!.toLocal().toString()),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// How to install a harness that was not found, or update one that is too old:
+/// the command its vendor documents, to copy. CodeWalk does not run it.
+class HarnessHelp extends StatelessWidget {
+  const HarnessHelp({required this.status, required this.option, super.key});
+  final EndpointStatus? status;
+  final HarnessOption? option;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.v2L10n;
+    final option = this.option;
+    final (text, command) = switch (status) {
+      EndpointStatus.harnessMissing when option != null => (
+        l.hostsInstallHarness(option.displayName),
+        option.installCommand,
+      ),
+      EndpointStatus.belowMinimum when option?.minimumVersion != null => (
+        l.hostsUpdateHarness(option!.displayName, option.minimumVersion!),
+        option.updateCommand,
+      ),
+      _ => ('', null),
+    };
+    if (command == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text),
+          Row(
+            children: [
+              Flexible(
+                child: SelectableText(
+                  command,
+                  key: const ValueKey('harness-command'),
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('harness-command-copy'),
+                tooltip: l.serversCopy,
+                icon: const Icon(Symbols.content_copy, size: 20),
+                onPressed: () =>
+                    Clipboard.setData(ClipboardData(text: command)),
+              ),
+            ],
+          ),
         ],
       ),
     );

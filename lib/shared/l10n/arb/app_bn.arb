@@ -3968,5 +3968,20 @@
   "diagnosticsSessionSwitch": "সেশন পরিবর্তন",
   "diagnosticsProjectSwitch": "প্রজেক্ট পরিবর্তন",
   "diagnosticsAppResume": "অ্যাপ পুনরায় চালু",
-  "diagnosticsUiStall": "UI স্থবিরতা"
+  "diagnosticsUiStall": "UI স্থবিরতা",
+  "hostsThisComputer": "এই কম্পিউটার",
+  "hostsMethodLocalHint": "শুধু এই কম্পিউটারে।",
+  "hostsMethodRemoteHint": "আপনার ফোন থেকেও।",
+  "hostsLocalAdded": "এই কম্পিউটারের {harness} আগে থেকেই আপনার সার্ভারগুলোতে আছে।",
+  "hostsLocalInstalled": "ইনস্টল করা আছে",
+  "hostsLocalMissing": "এই কম্পিউটারে {harness} পাওয়া যায়নি।",
+  "hostsLocalSignedOut": "এই কম্পিউটারে {harness}-এ সাইন ইন করা নেই। এটি টার্মিনালে খুলুন, সাইন ইন করুন, তারপর আবার যাচাই করুন।",
+  "hostsLocalNoAnswer": "{harness} এই কম্পিউটারে চলছে, কিন্তু সাড়া দেয়নি।",
+  "hostsLocalStopped": "{harness} চলছে না। এই সার্ভার খুললে বা সংযোগ যাচাই করলে এটি চালু হয়।",
+  "hostsLocalDisabled": "{harness}-এর ব্যাকগ্রাউন্ড পরিষেবা তার নিজের সেটিংসে বন্ধ আছে, তাই CodeWalk সেটি চালু করে না।",
+  "hostsLocalStartFailed": "এই কম্পিউটারে {harness} চালু করা যায়নি।",
+  "hostsInstallHarness": "{harness} ইনস্টল করতে চালান:",
+  "hostsUpdateHarness": "{harness} {version} বা তার নতুন সংস্করণে আপডেট করুন:",
+  "hostsCheckAgain": "আবার যাচাই করুন",
+  "statusStopped": "চলছে না"
 }

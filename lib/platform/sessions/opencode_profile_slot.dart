@@ -14,6 +14,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import '../storage/attachment_blob_store.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
@@ -51,13 +52,10 @@ final class OpenCodeProfileSlot {
     required this.unrestrictedOwnership,
     required this.commandIds,
     required this.isCurrentBinding,
-  }) : _transport = createEndpointTransport(
+  }) : _transport = createOpenCodeTransport(
          endpoint: profile.endpoint,
-         headers: basicEndpointHeaders(
-           endpoint: profile.endpoint,
-           username: 'opencode',
-           secret: () => credential.secret,
-         ),
+         secret: () => credential.secret,
+         starts: false,
        ) {
     _reader = OpenCodeSessionReader(
       _transport,

@@ -6,7 +6,8 @@ import 'endpoint_profile_store.dart';
 
 /// Every saved server, OpenCode's in the catalog all builds read and the
 /// others in one that older builds never look at (#530): they treat whatever
-/// they read as OpenCode.
+/// they read as OpenCode. Those of this computer have a third, for the same
+/// reason (#763).
 final class ProfileCatalogs
     implements EndpointProfileRepository, PartialProfileRepository {
   ProfileCatalogs({
@@ -20,17 +21,24 @@ final class ProfileCatalogs
          metadata: metadata,
          credentials: credentials,
          catalog: EndpointProfileStore.otherHarnessesCatalog,
+       ),
+       _local = EndpointProfileStore(
+         metadata: metadata,
+         credentials: credentials,
+         catalog: EndpointProfileStore.localCatalog,
        );
 
   final EndpointProfileStore _openCode;
   final EndpointProfileStore _others;
+  final EndpointProfileStore _local;
 
   /// Null is a server saved before the harness choice, which was OpenCode.
-  EndpointProfileStore _of(EndpointProfile profile) =>
-      switch (profile.harnessKind) {
-        null || 'opencode' => _openCode,
-        _ => _others,
-      };
+  EndpointProfileStore _of(EndpointProfile profile) => profile.isLocal
+      ? _local
+      : switch (profile.harnessKind) {
+          null || 'opencode' => _openCode,
+          _ => _others,
+        };
 
   @override
   bool get partial => _partial;
@@ -39,16 +47,18 @@ final class ProfileCatalogs
   @override
   Future<List<EndpointProfile>> load() async {
     final openCode = await _openCode.load();
-    final List<EndpointProfile> others;
-    try {
-      others = await _others.load();
-      _partial = false;
-    } on Object {
-      _partial = true;
-      // Its records are kept for the next launch, and the OpenCode servers
-      // do not depend on them.
-      return openCode;
+    var partial = false;
+    final others = <EndpointProfile>[];
+    for (final store in [_others, _local]) {
+      try {
+        others.addAll(await store.load());
+      } on Object {
+        // Its records are kept for the next launch, and the servers of the
+        // other catalogs do not depend on them.
+        partial = true;
+      }
     }
+    _partial = partial;
     return others.isEmpty
         ? openCode
         : List.unmodifiable([...openCode, ...others]);

@@ -4006,5 +4006,20 @@
   "diagnosticsSessionSwitch": "세션 전환",
   "diagnosticsProjectSwitch": "프로젝트 전환",
   "diagnosticsAppResume": "앱 복귀",
-  "diagnosticsUiStall": "UI 지연"
+  "diagnosticsUiStall": "UI 지연",
+  "hostsThisComputer": "이 컴퓨터",
+  "hostsMethodLocalHint": "이 컴퓨터에서만 사용합니다.",
+  "hostsMethodRemoteHint": "휴대전화에서도 사용합니다.",
+  "hostsLocalAdded": "이 컴퓨터의 {harness}가 이미 서버 목록에 있습니다.",
+  "hostsLocalInstalled": "설치됨",
+  "hostsLocalMissing": "이 컴퓨터에서 {harness}를 찾을 수 없습니다.",
+  "hostsLocalSignedOut": "이 컴퓨터에서 {harness}에 로그인되어 있지 않습니다. 터미널에서 열어 로그인한 뒤 다시 확인하세요.",
+  "hostsLocalNoAnswer": "{harness}가 이 컴퓨터에서 실행 중이지만 응답하지 않았습니다.",
+  "hostsLocalStopped": "{harness}가 실행 중이 아닙니다. 이 서버를 열거나 연결을 확인하면 시작됩니다.",
+  "hostsLocalDisabled": "{harness}의 백그라운드 서비스가 자체 설정에서 꺼져 있어 CodeWalk가 시작하지 않습니다.",
+  "hostsLocalStartFailed": "이 컴퓨터에서 {harness}를 시작할 수 없습니다.",
+  "hostsInstallHarness": "{harness}를 설치하려면 다음을 실행하세요:",
+  "hostsUpdateHarness": "{harness}를 {version} 이상으로 업데이트하세요:",
+  "hostsCheckAgain": "다시 확인",
+  "statusStopped": "실행 중 아님"
 }

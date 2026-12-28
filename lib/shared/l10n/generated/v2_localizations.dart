@@ -10410,6 +10410,96 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'UI stall'**
   String get diagnosticsUiStall;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get hostsThisComputer;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this computer.'**
+  String get hostsMethodLocalHint;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'Also from your phone.'**
+  String get hostsMethodRemoteHint;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} on this computer is already in your servers.'**
+  String hostsLocalAdded(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'installed'**
+  String get hostsLocalInstalled;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} was not found on this computer.'**
+  String hostsLocalMissing(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} is not signed in on this computer. Open it in a terminal, sign in, then check again.'**
+  String hostsLocalSignedOut(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} is running on this computer but did not answer.'**
+  String hostsLocalNoAnswer(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} is not running. It starts when you open this server or check the connection.'**
+  String hostsLocalStopped(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness}’s background service is turned off in its own settings, so CodeWalk does not start it.'**
+  String hostsLocalDisabled(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} could not start on this computer.'**
+  String hostsLocalStartFailed(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'To install {harness}, run:'**
+  String hostsInstallHarness(String harness);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'Update {harness} to {version} or newer:'**
+  String hostsUpdateHarness(String harness, String version);
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get hostsCheckAgain;
+
+  /// A harness on this computer (#763)
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get statusStopped;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

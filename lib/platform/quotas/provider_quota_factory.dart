@@ -8,6 +8,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/opencode_transport.dart';
 import '../endpoints/ssh_harness.dart';
 import '../sessions/antigravity/antigravity_entry.dart';
 import '../sessions/claude/claude_entry.dart';
@@ -21,12 +22,12 @@ bool _handsOutLogins(EndpointProfile profile) =>
     profile.harnessKind == null || profile.harnessKind == 'opencode';
 
 /// Whether [profile]'s server tells of quotas: OpenCode (also the profiles
-/// saved before a harness was chosen) by its provider logins, Codex and
-/// Claude Code over SSH by themselves.
+/// saved before a harness was chosen) by its provider logins, the
+/// harnesses that run on the machine by themselves.
 bool providerQuotaSupported(EndpointProfile profile) =>
     _handsOutLogins(profile) ||
     (!kIsWeb &&
-        profile.endpoint.scheme == 'ssh' &&
+        runsOnHost(profile) &&
         sshHarnessOf(profile.harnessKind) != null);
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
@@ -36,7 +37,7 @@ bool providerQuotaSupported(EndpointProfile profile) =>
 ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
-) => profile.endpoint.scheme == 'ssh'
+) => runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
         SshHarness.claude => claudeQuotaSource(profile, credential),
         SshHarness.antigravity => antigravityQuotaSource(profile, credential),
@@ -46,13 +47,9 @@ ProviderQuotaSource? createProviderQuotaSource(
     : !_handsOutLogins(profile)
     ? null
     : OpenCodeProviderQuotaSource(
-        createEndpointTransport(
+        createOpenCodeTransport(
           endpoint: profile.endpoint,
-          headers: basicEndpointHeaders(
-            endpoint: profile.endpoint,
-            username: 'opencode',
-            secret: () => credential.secret,
-          ),
+          secret: () => credential.secret,
         ),
       );
 
