@@ -1781,8 +1781,8 @@
       "text": "#763 r3 judgment final (round cap, 0 critical, no further round runs): GPT-F confirmed all 6 r2 fixes resolved; sonnet-F and Gemini-F failed (5h limit resetting 2026-12-29T00:00Z). Accepted all 3 final warnings: (1) recheck _sameProcess(pid, pidStart) after every socket connect and destroy on mismatch (unified dial loop); (2) revalidate target profile existence/binding after prepareOpen and _store.initialize before saving activeProfile; (3) allow explicit open of already-selected stopped local server to prepare and refresh while keeping restore passive."
     }
   ],
-  "generation": 362,
-  "next_action": "Squash local763 f1d1b1947..HEAD into two commits (#763 + #249) with .task-memory snapshot, verify tree unchanged, run full gate (make check TEST_JOBS=4 TEST_TIMEOUT=20m + make v2-native-check) on coolify and CI on check/763, push origin main, delete check/763, dry-run release 2.122.0, cut v2.122.0.",
+  "generation": 365,
+  "next_action": "Wait for release.yml dry run 52408190422 (v2.122.0) on 559f8043e; once green, commit and push release-notes/v2.122.0.md (from clean clone or local763), cut minor release v2.122.0 via cut_stable.py, start make watch-release, comment progress on #763 and #249, pull owner checkout, send completion hey, then check OMP C3 (reset 00:00 UTC) and pending owner macOS #249 A/B decision.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1838,7 +1838,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T22:49:05Z",
+  "updated_at": "2026-12-28T23:47:00Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1929,6 +1929,20 @@
       "check": "Full GitHub Actions CI on main (869406ec3)",
       "criterion": null,
       "evidence": "run 52297856315 CI_MAIN_GREEN=52297856315 across v2_native_checks, quality, v2_web_checks, v2_foundations, coverage, v2_native_builds (linux + android visual smoke).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T23:26:04Z",
+      "check": "Full GitHub Actions CI on check/763 (559f8043e) + coolify make check partial",
+      "criterion": null,
+      "evidence": "CI run 52402513275 SUCCESS: v2_native_checks, quality, v2_web_checks, v2_foundations, test_shards 0..3, v2_native_builds linux (visual smoke) and android. Coolify make check: analyze 4/4, all tool/ci & tool/release Python tests pass, 5635/5635 Flutter tests passed before 20m timeout.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T23:47:00Z",
+      "check": "release.yml dry run for v2.122.0 on main (559f8043e)",
+      "criterion": null,
+      "evidence": "run 52408190422 SUCCESS: plan, Linux x64/arm64, Android, Windows x64, macOS arm64 (macos-15), verify all green; fallback and publish skipped (dry run).",
       "outcome": "pass"
     }
   ]
