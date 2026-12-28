@@ -2,6 +2,32 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.122.0 - 2026-12-28
+
+> 📣 Run OpenCode, Codex, Claude Code and Antigravity directly on your Linux computer with no SSH setup, plus shared warm SSH connections and default-off App Logs timings (also delivering v2.121.0, which could not publish earlier).
+
+### This Computer (Linux)
+
+- **No SSH required on Linux:** add OpenCode, Codex, Claude Code or Antigravity as **This computer** directly from the Add Server screen. Installed harnesses are marked, each option states whether it stays on this computer or works from your phone too, and missing or outdated agents show the vendor's install or update command to copy.
+- **Persistent detached runs:** agents run with your login-shell environment (plus your SSH agent) and leave the app's control group where systemd allows it, so conversations continue after you close CodeWalk. Claude Code and Antigravity share CodeWalk's SSH state root (note: `sshd`-only overrides such as `SetEnv XDG_STATE_HOME` can split discovery and locks), keep Allow all enabled with no extra warning, and omit local terminals for now (OpenCode and Codex keep theirs).
+- **Hardened local OpenCode access:** CodeWalk reads OpenCode's official `service.json` registration, keeps its password in memory only, forces direct loopback-only connections bypassing HTTP proxies, checks the registered process before sending credentials, and verifies the process start token across socket dials. Background restore, history and reconnects never restart a stopped service; tapping the server (even when stopped and already selected) or running **Check connection** starts it and surfaces redacted startup errors.
+- **Downgrade-safe storage & pairing fix:** local entries live in a separate `cw2.localProfiles` catalog so older builds still load remote servers cleanly, and cold or incoming pairing links now switch away from harnesses without pairing links to open the link form.
+- **Scope note:** macOS support waits for sandbox removal (#249), and Windows support comes later.
+
+### Release Reliability
+
+- **macOS runner fallback (#249):** release builds now try `macos-15` first and fall back to `macos-26` only when the first attempt does not succeed (unless cancelled). Publication still requires verified artifacts for every platform.
+
+### SSH Performance & Reliability (from unpublished v2.121.0)
+
+- **Shared SSH connection pool (#760):** Codex, Claude Code and Antigravity share authenticated transports for identical confirmed credentials and host keys, keeping connections warm for 3 minutes in the foreground (capped at 20 seconds in the background) so switching sessions, projects or harnesses avoids repeated handshakes.
+- **Safer lifecycle and concurrency:** each harness owns and closes only its own channels, concurrent reconnects coalesce into one dial, pre-command channel-open refusals retry once on an overflow transport (up to 3 transports), idle/wake checks use a bounded 8-second ping, deleted or edited credentials revoke old transports on complete profile reconciliation, and manual Add/Edit/Renew checks always dial fresh.
+
+### Diagnostics (App Logs, from unpublished v2.121.0)
+
+- **Default-off SSH and switch timings:** enabling **Settings → App Logs** records content-free timings and counts for SSH key parsing, TCP connect, handshake/auth, pool reuse/overflow, channel opens (including refusal stage), exec duration, drops, server probes, session/project switches, app resumes and foreground UI stalls — with zero allocations when disabled and keep-newest 64 KiB clipboard export.
+- **Privacy unchanged:** no hosts, users, ports, commands, paths, credentials or conversation content are ever recorded; opaque per-run link numbers reset on clear or disable.
+
 ## v2.121.0 - 2026-12-28
 
 > 📣 Codex, Claude Code and Antigravity now share a warm SSH connection pool with bounded wake verification and fresh credential checks, plus default-off App Logs timing for SSH phases, channel refusals, switches and UI stalls.
