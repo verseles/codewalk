@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.121.0 - 2026-12-28
+
+> 📣 Codex, Claude Code and Antigravity now share a warm SSH connection pool with bounded wake verification and fresh credential checks, plus default-off App Logs timing for SSH phases, channel refusals, switches and UI stalls.
+
+### SSH Performance & Reliability
+
+- **Shared SSH connection pool:** Codex, Claude Code and Antigravity now share authenticated transports for identical confirmed credentials and host keys, keeping connections warm for 3 minutes in the foreground (capped at 20 seconds in the background) so switching sessions, projects or harnesses avoids repeated TCP and SSH handshakes.
+- **Safer lifecycle and concurrency:** each harness owns and closes only its own channels, concurrent reconnects coalesce into one dial, pre-command channel-open refusals retry once on an overflow transport (up to 3 transports), idle/wake checks use a bounded 8-second ping, deleted or edited credentials revoke old transports on complete profile reconciliation, and manual Add/Edit/Renew checks always dial fresh.
+
+### Diagnostics (App Logs)
+
+- **Default-off SSH and switch timings:** enabling **Settings → App Logs** now records content-free timings and counts for SSH key parsing, TCP connect, handshake/auth, pool reuse/overflow, channel opens (including refusal stage), exec duration, drops, server probes, session/project switches, app resumes and foreground UI stalls — with zero allocations when disabled and keep-newest 64 KiB clipboard export.
+- **Privacy unchanged:** no hosts, users, ports, commands, paths, credentials or conversation content are ever recorded; opaque per-run link numbers reset on clear or disable.
+
 ## v2.120.0 - 2026-12-28
 
 > 📣 The top bar now pins the prompt behind what you are reading, Gemini codename chips are shorter, and Codex, Claude Code and Antigravity match OpenCode during brief reconnects.

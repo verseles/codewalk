@@ -1442,7 +1442,7 @@
       "text": "Judged #760 final r3 (rvw_20261228T120230Z_349791e3, 3/3 ok, 0 criticals; round cap reached, no r4 runs). Accepted 5 surgical fixes: completer.future.ignore() on _openOverflow (+ failing dialer test); non-timeout error re-loops burst waiter while keeping TimeoutException bounded; separate overflow registration from initiating lease close when waiters exist; retired existing/_dialPrimary throws disconnected + joined overflow verify satisfies idle check; backgroundExpired flag for probe-only entries spanning resume. Plus check SessionLiveView.failure if exposed. Closing helper batch."
     }
   ],
-  "generation": 298,
+  "generation": 299,
   "next_action": "Apply r3 polish + failing overflow test, validate on coolify, commit, check CI, squash, push main, cut v2.121.0, comment #760.",
   "pending_operation": null,
   "queued_followups": [
@@ -1499,7 +1499,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T12:45:31Z",
+  "updated_at": "2026-12-28T13:20:45Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1583,6 +1583,13 @@
       "check": "Focused #760 r3-polish checks on coolify (Flutter 3.50.1)",
       "criterion": null,
       "evidence": "codewalk_ssh 33/33 pass (incl. failing overflow dial with no uncaught error); flutter analyze 3 targets 0 issues; all authored files <= 1,049L (sessions_controller 1,498L & session_live_controller 1,499L untouched).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T13:20:45Z",
+      "check": "Full GitHub Actions CI on main (869406ec3)",
+      "criterion": null,
+      "evidence": "run 52297856315 CI_MAIN_GREEN=52297856315 across v2_native_checks, quality, v2_web_checks, v2_foundations, coverage, v2_native_builds (linux + android visual smoke).",
       "outcome": "pass"
     }
   ]
