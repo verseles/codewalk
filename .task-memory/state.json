@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 15,
+  "artifact_seq": 17,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -240,6 +240,38 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#747 review r1 delivered"
+    },
+    "A0016": {
+      "active": true,
+      "bytes": 75,
+      "created_at": "2026-12-27T22:47:24Z",
+      "evidence": "sessão ses_d465042d0ffePU1JTbXGqDjFJK; cota volta em 2026-12-28 03:00 UTC",
+      "id": "A0016",
+      "impact": "Usar backup ou execução direta conforme regras de delegação.",
+      "origin": "pleno",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0016.md",
+      "purpose": "Criação de issues",
+      "rerun_when": "Usar agente disponível; verificar duplicatas antes de criar.",
+      "sha256": "9eddfb06ec90bbe3ebdf5a926d274de52b5ce202df49740d7e016a362ab8c4f9",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "Primeira tentativa de criar quatro issues"
+    },
+    "A0017": {
+      "active": true,
+      "bytes": 84,
+      "created_at": "2026-12-27T22:47:44Z",
+      "evidence": "sessão ses_d464fe4d6ffezkhBpc2aowOhz3",
+      "id": "A0017",
+      "impact": "Delegação indisponível neste runtime; seguir o contrato do skill diretamente.",
+      "origin": "pleno",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0017.md",
+      "purpose": "Criação de issues",
+      "rerun_when": "Já há duas respostas de indisponibilidade.",
+      "sha256": "c1dfe04443cffa9b71d0199d575d7e02f69dac8d38b7278e3d98968d79ba79dc",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "Segunda tentativa de criar quatro issues"
     }
   },
   "checklist": [
@@ -884,10 +916,46 @@
     {
       "at": "2026-12-27T21:15:49Z",
       "text": "#749 r1 judged: Opus approves with no findings, the other five failed; review closed. full749 rebased onto the final link747."
+    },
+    {
+      "at": "2026-12-27T21:16:35Z",
+      "text": "v2.114.0 landed (cwland rc=0), #745 closed, release watcher started; installers not checked yet."
+    },
+    {
+      "at": "2026-12-27T21:29:29Z",
+      "text": "#748: owner points to Google's favicon service (google.com/s2/favicons). Taken as the choice: automatic, via Google, Display switch to turn off, only the domain sent, never local/private hosts; verify redirect to gstatic, formats and Web CORS first. Told the owner it is undocumented and that Google learns the domains."
+    },
+    {
+      "at": "2026-12-27T21:29:37Z",
+      "text": "#748 probe: s2/favicons 301s to t2.gstatic.com/faviconV2, PNG 200, no CORS header (Web needs a fallback)."
+    },
+    {
+      "at": "2026-12-27T21:31:00Z",
+      "text": "#748 design in lane ~/cw/fav748 (on full749): request t2.gstatic.com/faviconV2 directly with https://host only (200 PNG, 404 for unknown), native apps only because Google sends no CORS (Web keeps plain links, toggle hidden there). LinkFavicons object (own cache, failed hosts) passed by ChatAppearance; public hosts only, no IP/.local/.ts.net/ports/credentials; 400 ms wait before asking so streaming text asks no partial host; not in formatted project files (they contact no host). Toggle showLinkFavicons in the Display sheet, on by default."
+    },
+    {
+      "at": "2026-12-27T22:46:49Z",
+      "text": "Pausa pedida pelo dono antes da troca de sessão. #745 e #746 encerradas (v2.114.0 e v2.113.0); #747 em ~/cw/link747, CI verde 52172757437 em 456ca2805; #749 em ~/cw/full749, rebase concluído, Opus aprovou e 520 testes passaram, goldens/CI pendentes; #748 em ~/cw/fav748, implementação pendente. Checklists e notas em ~/cw/plans; checklist Play Store fora do repo. Sem Flutter/Dart no mercury, sem usar neo até autorização, CI é gate final. Syncthing no mercury fica pausado; lembrar no relatório."
+    },
+    {
+      "at": "2026-12-27T22:47:20Z",
+      "text": "Criação das quatro issues em andamento no subagente pleno ses_d465042d0ffePU1JTbXGqDjFJK, operação TM op_b1d57b29a1ca. Escopos: player fixo de uma linha + controles do SO; check depois do nome do modelo; pesquisar opções de F-Droid e decidir com o dono; investigar mensagens do sistema no OpenCode oficial (Web como referência principal). Capturar números e links quando o subagente retornar. O restante da entrega segue pausado até o OK."
+    },
+    {
+      "at": "2026-12-27T22:47:40Z",
+      "text": "A primeira tentativa de criar as quatro issues falhou por cota (A0016). Nova tentativa em ses_d464fe4d6ffezkhBpc2aowOhz3, op_39ff14be0e68. Capturar links ao retorno; não descongelar a entrega anterior."
+    },
+    {
+      "at": "2026-12-27T22:49:24Z",
+      "text": "Criadas e confirmadas em https://github.com/verseles/codewalk/issues/: #750 Fixar mídia em reprodução no topo e expor controles do sistema (uma linha; Android, Windows, Web, macOS, Linux); #751 Exibir o check do modelo ativo logo após o nome; #752 Pesquisar e decidir como publicar o CodeWalk no F-Droid (decisão com o dono antes de publicar); #753 Investigar como o OpenCode Web interpreta mensagens do sistema (cliente oficial como referência). Execução direta após duas falhas de cota do pleno. Nenhuma implementação, pesquisa de release ou publicação do lote anterior foi iniciada neste turno."
+    },
+    {
+      "at": "2026-12-28T01:50:22Z",
+      "text": "Owner explicitly authorized resuming progressive release batch (2026-12-28). Live check: v2.114.0 has all 7 assets, CI/Release/Play bundle/Web Pages green (OpenCode Smoke macos-15 cancelled). link747 at 456ca2805 on v2.114.0 with green CI 52172757437; coolify SSH OK. Continuing with no neo, no Flutter/Dart on mercury, Syncthing paused."
     }
   ],
-  "generation": 177,
-  "next_action": "Read /tmp/opencode/land114.log: confirm tag v2.114.0, make watch-release in ~/cw/main, 5 installers. Then #747: rebase on main, check-2.115.0.md, CI check/747, cwland. #749: Goldens workflow on its branch, CI, v2.116.0. #748 waits for owner A or B.",
+  "generation": 192,
+  "next_action": "Land #747 (v2.115.0) via cwland, then rebase/goldens/CI/land #749 (v2.116.0), then implement/review/CI/land #748 (v2.117.0), then report Play Store status and #750-#753.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -913,6 +981,10 @@
     {
       "at": "2026-12-27T19:56:15Z",
       "request": "Implementar a #749 (Blocos de texto e código: botão de tela cheia para leitura confortável) em verseles/codewalk depois da #748. Pedido: adicionar à esquerda de Copiar/Quebrar linhas um botão de tela cheia para o bloco de texto ou código. Issue e comentários lidos; sem comentários neste momento. Reler antes de implementar/fechar. Mesmo processo: faixa em ~/cw, revisão, CI verde, minor própria e fechamento."
+    },
+    {
+      "at": "2026-12-27T22:56:17Z",
+      "request": "Após terminar o lote atual e os assets Play Store, entregar em ordem: #750 (Fixar mídia em reprodução no topo e expor controles do sistema), #751 (Exibir o check do modelo ativo logo após o nome), #752 (Pesquisar e decidir como publicar o CodeWalk no F-Droid), #753 (Investigar como o OpenCode Web interpreta mensagens do sistema). Repositório verseles/codewalk. Reler corpo e comentários antes de cada entrega. Uma faixa separada em ~/cw por issue; só senior edita código; revisão, CI verde no SHA, uma versão minor por entrega e fechar a issue após entrega. Perguntar só decisões de produto; #752 exige pesquisar opções e decidir com o dono antes de publicar. O aviso do vigia enfileira as quatro; não substitui o OK explícito de retomada da sessão pedido pelo dono. Sem neo até autorização, sem Flutter/Dart no mercury, Syncthing do mercury pausado."
     }
   ],
   "request": {
@@ -935,6 +1007,14 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-27T21:15:49Z",
-  "validations": []
+  "updated_at": "2026-12-28T01:50:22Z",
+  "validations": [
+    {
+      "at": "2026-12-27T22:56:21Z",
+      "check": "Leitura das quatro issues novas e comentários",
+      "criterion": null,
+      "evidence": "verseles/codewalk #750, #751, #752 e #753 abertas, corpos lidos, zero comentários nas quatro. gh issue view --comments falhou em projectCards; gh issue view --json number,title,state,url,body,comments funcionou.",
+      "outcome": "pass"
+    }
+  ]
 }
