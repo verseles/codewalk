@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.115.0 - 2026-12-28
+
+> 📣 Links with a title now open your project's files, right inside CodeWalk.
+
+### Conversation
+
+- **Titled links to files work:** tapping `[title](docs/file.md)` in a message or in a plan opens the file in the project's files, as the plain path already did. A line in the link, such as `src/app.ts:42`, opens at that spot.
+
 ## v2.114.0 - 2026-12-27
 
 > 📣 Codex and Antigravity now start with everything allowed, like Claude Code: your agent no longer stops to ask.
