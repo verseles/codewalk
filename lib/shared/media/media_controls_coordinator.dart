@@ -8,11 +8,14 @@ import 'last_sound.dart';
 import 'last_video.dart';
 import 'media_controls.dart';
 
-/// Shows the system what plays, and obeys its media controls (#750).
+enum _SourceKind { audio, video, reading }
+
+/// Shows the system what plays, and obeys its media controls (#750, #756).
 ///
-/// Controls appear once an audio or a video a card asked for plays, stay while
-/// it is paused, and go when it ends, stops, fails or yields the player. They
-/// act only on what is loaded: nothing is read, opened or started from them.
+/// Controls appear once an audio, read aloud (where supported), or video
+/// starts, stay while paused, and go when it ends, stops, fails or yields the
+/// player. They act only on what is loaded: nothing is read, opened or started
+/// from them except resuming the current item.
 final class MediaControlsCoordinator {
   MediaControlsCoordinator(
     this._port, {
@@ -21,20 +24,28 @@ final class MediaControlsCoordinator {
     required this.fallbackTitle,
     required this.stopLabel,
     required this.hideTitles,
-    required this.reading,
+    this.reader,
+    this.readingTitle,
+    this.readingStopLabel,
+    this.reading,
+    this.focusLostPermanent,
+    this.onBackgroundFailed,
     this.alsoFollow,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     sound?.addListener(_look);
     video?.addListener(_look);
+    reader?.addListener(_look);
     alsoFollow?.addListener(_look);
     _updates = sound?.updates.listen((_) => _look());
     _commands = _port.commands.listen(_obey);
+    _serviceEvents = _port.serviceEvents.listen(_serviceChanged);
+    _focusLossSub = focusLostPermanent?.listen((_) {
+      if (_source != null) _lostPermanentToken = _token;
+      _look();
+    });
     unawaited(
-      _port.start().catchError((Object _) => null).then((sdk) {
-        _sdk = sdk;
-        _look();
-      }),
+      _port.start().catchError((Object _) => null).then((_) => _look()),
     );
   }
 
@@ -49,8 +60,22 @@ final class MediaControlsCoordinator {
   /// Whether names stay out of what the system shows.
   final bool Function() hideTitles;
 
-  /// Whether a text is read aloud, which may be outside the audio player.
-  final bool Function() reading;
+  /// Optional read-aloud seam used on platforms with [MediaControlsPort.controlsReadAloud].
+  final ReadingControls? reader;
+  final String Function(bool preparing)? readingTitle;
+  final String Function()? readingStopLabel;
+
+  /// Legacy predicate used when [reader] is omitted in callers or tests.
+  final bool Function()? reading;
+
+  /// Stream that emits when Android reports permanent `AUDIOFOCUS_LOSS`.
+  final Stream<void>? focusLostPermanent;
+
+  /// Notifies read aloud when Android refuses or stops its foreground service.
+  final void Function()? onBackgroundFailed;
+
+  /// Optional cleanup invoked when this coordinator disposes.
+  void Function()? onDispose;
 
   /// What else changes the answers above.
   final Listenable? alsoFollow;
@@ -60,105 +85,278 @@ final class MediaControlsCoordinator {
   static const _every = Duration(seconds: 5);
   static const _drift = Duration(milliseconds: 1500);
 
-  /// Android's notification goes by itself in case the app was killed; one
-  /// that is paused is told again before.
+  /// Non-foreground paused notifications expire after 10 min on Android, so
+  /// they are refreshed before that when not held by the foreground service.
   static const _lease = Duration(minutes: 4);
-
-  /// Android plays no sound of an app out of sight without a service of a
-  /// kind this app has none of: from [_silent] on; from [_deaf] on it only
-  /// refuses to start one.
-  static const _silent = 37;
-  static const _deaf = 35;
 
   StreamSubscription<AudioPlaybackState>? _updates;
   StreamSubscription<MediaCommand>? _commands;
-  int? _sdk;
+  StreamSubscription<MediaServiceEvent>? _serviceEvents;
+  StreamSubscription<void>? _focusLossSub;
   bool _hidden = false;
   bool _disposed = false;
   int _token = 0;
 
+  /// Tracks Android foreground-service state for the current [_token].
+  int? _heldToken;
+  int? _refusedToken;
+  int? _lostPermanentToken;
+  int? _holdEndedToken;
+  bool _starting = false;
+
+  /// Whether the Android foreground service currently holds or is starting
+  /// for the active item (#756).
+  bool get holding => _heldToken == _token || _starting;
+
+  /// Whether read-aloud system controls run on this platform.
+  bool get controlsReadAloud => _port.controlsReadAloud;
+
   /// What the controls are for.
-  ({bool video, String id, String? title})? _source;
+  ({_SourceKind kind, String id, String? title})? _source;
   NowPlaying? _shown;
   DateTime _shownAt = DateTime(0);
   Future<void> _sending = Future.value();
   Timer? _again;
 
-  AudioPlaybackState? _stateOf(bool video) =>
-      video ? this.video?.current : sound?.current;
+  AudioPlaybackState? _stateOf(_SourceKind kind) => switch (kind) {
+    _SourceKind.video => video?.current,
+    _SourceKind.audio => sound?.current,
+    _SourceKind.reading => null,
+  };
 
   static bool _plays(AudioPlaybackState? state) =>
       state?.activeId != null && state!.status == AudioPlaybackStatus.playing;
 
-  ({bool video, String id, String? title})? _pick() {
+  bool get _readingActive {
+    final controls = reader;
+    if (controls != null) {
+      return controls.active != null && controls.phase != ReadingPhase.idle;
+    }
+    return reading?.call() ?? false;
+  }
+
+  ({_SourceKind kind, String id, String? title})? _pick() {
     final now = _source;
-    ({bool video, String id, String? title}) of(bool video, String id) {
-      final title = video ? this.video?.titleOf(id) : sound?.titleOf(id);
+    ({_SourceKind kind, String id, String? title}) of(
+      _SourceKind kind,
+      String id,
+    ) {
+      final title = switch (kind) {
+        _SourceKind.video => video?.titleOf(id),
+        _SourceKind.audio => sound?.titleOf(id),
+        _SourceKind.reading => null,
+      };
       return (
-        video: video,
+        kind: kind,
         id: id,
         // An audio goes on without its card, and keeps its name.
         title:
             title ??
-            (now != null && now.video == video && now.id == id
+            (now != null && now.kind == kind && now.id == id
                 ? now.title
                 : null),
       );
     }
 
+    if (_readingActive && _port.controlsReadAloud && reader?.active != null) {
+      return of(_SourceKind.reading, 'read-aloud:${reader!.active}');
+    }
     final heard = sound?.current;
     final moving = video?.current;
-    if (_plays(moving)) return of(true, moving!.activeId!);
+    if (_plays(moving)) return of(_SourceKind.video, moving!.activeId!);
+    if (_port.controlsReadAloud) {
+      if (sound?.loadingId case final loadingId? when sound!.asked(loadingId)) {
+        return of(_SourceKind.audio, loadingId);
+      }
+    }
     if (_plays(heard)) {
       final id = heard!.activeId!;
-      if (sound!.asked(id)) return of(false, id);
+      if (sound!.asked(id)) return of(_SourceKind.audio, id);
       if (!id.startsWith(CuePlayer.prefix)) return null;
     }
-    if (now == null) return null;
-    final state = _stateOf(now.video);
+    if (_port.controlsReadAloud &&
+        heard?.activeId != null &&
+        heard!.status == AudioPlaybackStatus.loading &&
+        sound!.asked(heard.activeId!)) {
+      return of(_SourceKind.audio, heard.activeId!);
+    }
+    if (now == null || now.kind == _SourceKind.reading) return null;
+    final state = _stateOf(now.kind);
     final stays =
         state != null &&
         state.isActive(now.id) &&
         !state.completed &&
         // It made way for a sound that is still being read.
-        !(now.video && video!.cut(now.id)) &&
+        !(now.kind == _SourceKind.video && video!.cut(now.id)) &&
         (state.status == AudioPlaybackStatus.paused ||
             state.status == AudioPlaybackStatus.loading);
-    return stays ? of(now.video, now.id) : null;
+    return stays ? of(now.kind, now.id) : null;
+  }
+
+  void _serviceChanged(MediaServiceEvent event) {
+    if (_disposed || event.token != _token) return;
+    switch (event.state) {
+      case MediaServiceState.foreground:
+        _starting = false;
+        _heldToken = event.token;
+        if (_refusedToken == event.token) _refusedToken = null;
+        _look();
+      case MediaServiceState.stopped:
+        _starting = false;
+        if (_heldToken == event.token) _heldToken = null;
+        if (event.reason == 'expired' || event.reason == 'dismissed') {
+          _holdEndedToken = event.token;
+        }
+        _look();
+      case MediaServiceState.failed:
+        _starting = false;
+        if (_heldToken == event.token) _heldToken = null;
+        _refusedToken = event.token;
+        final source = _source;
+        if (_hidden && source != null && source.kind != _SourceKind.video) {
+          if (source.kind == _SourceKind.reading) {
+            final phase = reader?.phase;
+            if (phase == ReadingPhase.playing ||
+                phase == ReadingPhase.preparing) {
+              unawaited(reader?.pause());
+            }
+            onBackgroundFailed?.call();
+          } else {
+            final state = sound?.current;
+            if (sound?.loadingId == source.id) {
+              unawaited(sound!.stop(id: source.id));
+            } else if (_plays(state) && state!.isActive(source.id)) {
+              sound!.pause(source.id);
+            }
+          }
+        }
+        _look();
+    }
   }
 
   void _look() {
     if (_disposed) return;
-    if (reading()) {
-      // What is paused has its controls back afterwards.
+    if (_readingActive && !_port.controlsReadAloud) {
+      // On platforms without read-aloud controls, clear until reading ends.
       if (_shown != null) _send(null);
       return;
     }
     final before = _source;
     final source = _source = _pick();
     if (source == null) {
+      _starting = false;
+      _heldToken = null;
+      _lostPermanentToken = null;
+      _holdEndedToken = null;
       if (_shown != null) _send(null);
       return;
     }
-    if (before?.id != source.id || before?.video != source.video) _token++;
-    final state = _stateOf(source.video)!;
-    final playing = _plays(state);
-    if (_hidden && playing && !source.video && (_sdk ?? 0) >= _silent) {
-      // It would go on unheard.
-      sound!.pause(source.id);
-      return;
+    if (before?.id != source.id || before?.kind != source.kind) {
+      _token++;
+      _starting = false;
+      _heldToken = null;
+      _lostPermanentToken = null;
+      _holdEndedToken = null;
+      if (_refusedToken != null && _refusedToken != _token) {
+        _refusedToken = null;
+      }
     }
+
+    final bool playing;
+    final bool preparing;
+    final bool holdForeground;
+    final Duration position;
+    final Duration duration;
+    final String title;
+    final String stop;
+
+    if (source.kind == _SourceKind.reading) {
+      final phase = reader!.phase;
+      playing = phase == ReadingPhase.playing;
+      preparing = phase == ReadingPhase.preparing;
+      final resumed =
+          (playing || preparing) &&
+          (_shown?.token != _token || (!_shown!.playing && !_shown!.preparing));
+      if (resumed) {
+        _lostPermanentToken = null;
+        _holdEndedToken = null;
+      }
+      final holdBlocked =
+          _lostPermanentToken == _token || _holdEndedToken == _token;
+      holdForeground =
+          _port.controlsReadAloud &&
+          (playing ||
+              preparing ||
+              (phase == ReadingPhase.paused && !holdBlocked));
+      position = Duration.zero;
+      duration = Duration.zero;
+      title = readingTitle?.call(preparing) ?? fallbackTitle(false);
+      stop = readingStopLabel?.call() ?? stopLabel();
+    } else {
+      final isVideo = source.kind == _SourceKind.video;
+      final state = _stateOf(source.kind);
+      final settled =
+          state != null &&
+          state.isActive(source.id) &&
+          (state.status == AudioPlaybackStatus.playing ||
+              state.status == AudioPlaybackStatus.paused);
+      final loadingCard = !isVideo && !settled && sound?.loadingId == source.id;
+      playing = !loadingCard && _plays(state);
+      preparing =
+          loadingCard ||
+          (state != null &&
+              state.isActive(source.id) &&
+              state.status == AudioPlaybackStatus.loading);
+      final resumed =
+          (playing || preparing) &&
+          (_shown?.token != _token || (!_shown!.playing && !_shown!.preparing));
+      if (resumed) {
+        _lostPermanentToken = null;
+        _holdEndedToken = null;
+      }
+      final holdBlocked =
+          _lostPermanentToken == _token || _holdEndedToken == _token;
+      final paused =
+          !playing &&
+          !preparing &&
+          state != null &&
+          state.isActive(source.id) &&
+          state.status == AudioPlaybackStatus.paused;
+      // Video never uses the Android foreground service.
+      holdForeground =
+          _port.controlsReadAloud &&
+          !isVideo &&
+          (playing || preparing || (paused && !holdBlocked));
+      position = loadingCard
+          ? Duration.zero
+          : (state?.position ?? Duration.zero);
+      duration = loadingCard
+          ? Duration.zero
+          : (state?.duration ?? Duration.zero);
+      title =
+          (hideTitles() ? null : mediaControlsTitle(source.title)) ??
+          fallbackTitle(isVideo);
+      stop = stopLabel();
+    }
+
+    final canPlay = !(_hidden && _refusedToken == _token);
+    if (holdForeground && _heldToken != _token && _refusedToken != _token) {
+      _starting = true;
+    } else if (!holdForeground) {
+      _starting = false;
+    }
+
     final next = NowPlaying(
       token: _token,
-      title:
-          (hideTitles() ? null : mediaControlsTitle(source.title)) ??
-          fallbackTitle(source.video),
-      stopLabel: stopLabel(),
-      video: source.video,
+      title: title,
+      stopLabel: stop,
+      video: source.kind == _SourceKind.video,
       playing: playing,
-      canPlay: !(_hidden && (_sdk ?? 0) >= _deaf),
-      position: state.position,
-      duration: state.duration,
+      preparing: preparing,
+      holdForeground: holdForeground,
+      canPlay: canPlay,
+      position: position,
+      duration: duration,
     );
     if (_worthTelling(next)) _send(next);
   }
@@ -170,11 +368,13 @@ final class MediaControlsCoordinator {
         last.title != next.title ||
         last.stopLabel != next.stopLabel ||
         last.playing != next.playing ||
+        last.preparing != next.preparing ||
+        last.holdForeground != next.holdForeground ||
         last.canPlay != next.canPlay ||
         last.duration != next.duration) {
       return true;
     }
-    // Nothing goes on while paused: any move is a seek.
+    // Nothing goes on while paused or preparing: any move is a seek.
     if (!next.playing) return next.position != last.position;
     final since = _clock().difference(_shownAt);
     final expected = last.position + since;
@@ -186,7 +386,9 @@ final class MediaControlsCoordinator {
     _shown = now;
     _shownAt = _clock();
     _again?.cancel();
-    _again = now == null || now.playing
+    // Foreground notifications never expire while held; ordinary paused
+    // notifications renew before Android's 10-minute timeout.
+    _again = now == null || now.playing || now.preparing || now.holdForeground
         ? null
         : Timer(_lease, () => _send(now));
     _sending = _sending.then((_) async {
@@ -203,34 +405,76 @@ final class MediaControlsCoordinator {
   void _obey(MediaCommand command) {
     final source = _source;
     if (_disposed || source == null || command.token != _token) return;
-    if (reading()) return;
-    final (:video, :id, title: _) = source;
-    final playing = _plays(_stateOf(video));
+    if (_readingActive && !_port.controlsReadAloud) return;
+    if (source.kind == _SourceKind.reading) {
+      final controls = reader;
+      if (controls == null) return;
+      final active =
+          controls.phase == ReadingPhase.playing ||
+          controls.phase == ReadingPhase.preparing;
+      final play = switch (command.action) {
+        MediaAction.play => true,
+        MediaAction.pause => false,
+        MediaAction.toggle => !active,
+        MediaAction.stop || MediaAction.seek => null,
+      };
+      if (play != null) {
+        if (play && (active || !(_shown?.canPlay ?? false))) return;
+        if (play) {
+          _lostPermanentToken = null;
+          _holdEndedToken = null;
+        }
+        unawaited(play ? controls.resume() : controls.pause());
+        return;
+      }
+      if (command.action == MediaAction.stop) {
+        unawaited(controls.stop());
+      }
+      // Seek is intentionally ignored for read aloud (#756).
+      return;
+    }
+
+    final isVideo = source.kind == _SourceKind.video;
+    final id = source.id;
+    final state = _stateOf(source.kind);
+    final loadingCard = !isVideo && sound?.loadingId == id;
+    final playing = !loadingCard && _plays(state);
     final play = switch (command.action) {
       MediaAction.play => true,
       MediaAction.pause => false,
-      MediaAction.toggle => !playing,
+      MediaAction.toggle => !playing && !loadingCard,
       MediaAction.stop || MediaAction.seek => null,
     };
     if (play != null) {
-      if (play && (playing || !(_shown?.canPlay ?? false))) return;
-      if (video) {
-        play ? this.video!.resume(id) : this.video!.pause(id);
+      if (play && (playing || loadingCard || !(_shown?.canPlay ?? false))) {
+        return;
+      }
+      if (loadingCard) {
+        unawaited(sound!.stop(id: id));
+        return;
+      }
+      if (play) {
+        _lostPermanentToken = null;
+        _holdEndedToken = null;
+      }
+      if (isVideo) {
+        play ? video!.resume(id) : video!.pause(id);
       } else {
         play ? sound!.resume(id) : sound!.pause(id);
       }
       return;
     }
     if (command.action == MediaAction.stop) {
-      unawaited(video ? this.video!.stop(id: id) : sound!.stop(id: id));
+      unawaited(isVideo ? video!.stop(id: id) : sound!.stop(id: id));
       return;
     }
-    final duration = _stateOf(video)!.duration;
+    if (loadingCard) return;
+    final duration = state?.duration ?? Duration.zero;
     var to = command.position;
     if (to == null || duration <= Duration.zero) return;
     if (to < Duration.zero) to = Duration.zero;
     if (to > duration) to = duration;
-    unawaited(video ? this.video!.seek(to) : sound!.seek(id, to));
+    unawaited(isVideo ? video!.seek(to) : sound!.seek(id, to));
   }
 
   void lifecycle(AppLifecycleState state) {
@@ -240,6 +484,7 @@ final class MediaControlsCoordinator {
         state != AppLifecycleState.inactive;
     if (hidden == _hidden) return;
     _hidden = hidden;
+    if (!hidden && _refusedToken != null) _refusedToken = null;
     _look();
   }
 
@@ -249,9 +494,14 @@ final class MediaControlsCoordinator {
     _again?.cancel();
     sound?.removeListener(_look);
     video?.removeListener(_look);
+    reader?.removeListener(_look);
     alsoFollow?.removeListener(_look);
     unawaited(_updates?.cancel());
     unawaited(_commands?.cancel());
+    unawaited(_serviceEvents?.cancel());
+    unawaited(_focusLossSub?.cancel());
+    onDispose?.call();
+    onDispose = null;
     unawaited(_sending.then((_) => _port.dispose()));
   }
 }

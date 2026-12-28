@@ -18,6 +18,7 @@ import 'read_aloud_controller_test.dart' show FakePlayer, FakeSynth;
 
 final class FakeFocus implements SpeechFocus {
   bool grants = true;
+  Future<bool>? nextTake;
   int taken = 0;
   int released = 0;
   final _changes = StreamController<SpeechFocusChange>.broadcast(sync: true);
@@ -28,9 +29,11 @@ final class FakeFocus implements SpeechFocus {
   Stream<SpeechFocusChange> get changes => _changes.stream;
 
   @override
-  Future<bool> take() async {
+  Future<bool> take() {
     taken++;
-    return grants;
+    final pending = nextTake;
+    nextTake = null;
+    return pending ?? Future.value(grants);
   }
 
   @override
@@ -286,6 +289,37 @@ void main() {
       expect(controller.phase, ReadAloudPhase.paused);
     });
 
+    test('permanent focus loss pauses without auto-resuming', () async {
+      final reading = controller.read('s|a', 'Hello');
+      await pumpEventQueue();
+      advance();
+      await reading;
+      focus.tell(SpeechFocusChange.lostPermanent);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.paused);
+      focus.tell(SpeechFocusChange.regained);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.paused);
+    });
+
+    test('device voice stops playing card audio before speaking', () async {
+      await controller.update(
+        controller.settings.copyWith(provider: SpeechProvider.system),
+      );
+      player.emit(
+        const AudioPlaybackState(
+          activeId: 'card-1',
+          status: AudioPlaybackStatus.playing,
+        ),
+      );
+      await pumpEventQueue();
+      final stopsBefore = player.stops;
+      unawaited(controller.read('s|a', 'Hello'));
+      await pumpEventQueue();
+      expect(player.stops, greaterThan(stopsBefore));
+      expect(voice.spoken, [('Hello', false)]);
+    });
+
     test('a pause of the user gives the sound back', () async {
       final reading = controller.read('s|a', 'Hello');
       await pumpEventQueue();
@@ -317,6 +351,27 @@ void main() {
       expect(await controller.resume(), SpeechFailure.busy);
       expect(controller.phase, ReadAloudPhase.paused);
       focus.grants = true;
+      expect(await controller.resume(), isNull);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.playing);
+    });
+
+    test('pause while resume awaits focus keeps reading paused', () async {
+      final reading = controller.read('s|a', 'Hello');
+      await pumpEventQueue();
+      advance();
+      await reading;
+      await controller.pause();
+      final reply = Completer<bool>();
+      focus.nextTake = reply.future;
+      final resuming = controller.resume();
+      await pumpEventQueue();
+      await controller.pause();
+      reply.complete(true);
+      expect(await resuming, isNull);
+      await pumpEventQueue();
+      expect(controller.phase, ReadAloudPhase.paused);
+      // A second resume must actually resume the loaded player, not stall.
       expect(await controller.resume(), isNull);
       await pumpEventQueue();
       expect(controller.phase, ReadAloudPhase.playing);
@@ -391,10 +446,14 @@ void main() {
     expect(calls, ['take', 'take', 'release']);
     final told = <SpeechFocusChange>[];
     bridge.changes.listen(told.add);
-    for (final method in ['lost', 'regained']) {
+    for (final call in [
+      const MethodCall('lost', {'transient': true}),
+      const MethodCall('lost', {'transient': false}),
+      const MethodCall('regained'),
+    ]) {
       await messenger.handlePlatformMessage(
         kSpeechFocusChannelName,
-        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        const StandardMethodCodec().encodeMethodCall(call),
         (_) {},
       );
     }

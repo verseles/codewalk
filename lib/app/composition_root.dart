@@ -104,6 +104,7 @@ import '../shared/media/incoming_files.dart';
 import '../shared/media/last_sound.dart';
 import '../shared/media/last_video.dart';
 import '../shared/media/location_fix_source.dart';
+import '../shared/media/media_controls.dart';
 import '../shared/media/media_controls_coordinator.dart';
 import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
@@ -124,6 +125,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
+import '../shared/voice/speech_focus.dart';
 import '../shared/voice/voice_dictionary.dart';
 import '../shared/voice/voice_dictionary_sync.dart';
 import '../shared/voice/voice_send_words.dart';
@@ -446,11 +448,19 @@ AppDependencies createAppDependencies({
       : null;
   final sessionDrafts =
       draftStore ?? SessionDraftStore(payloads: payloads, index: metadata);
-  final playback = audioPlayback ?? createAudioPlaybackPort();
+  final speechFocus = createSpeechFocus();
+  final rawPlaybackFocus = createPlaybackFocus();
+  final playbackFocusOwner = rawPlaybackFocus == null
+      ? null
+      : _SharedFocusOwner(rawPlaybackFocus);
+  final cardPlaybackFocus = playbackFocusOwner?.lease('card');
+  final readerPlaybackFocus = playbackFocusOwner?.lease('reader');
+  final playback =
+      audioPlayback ??
+      createAudioPlaybackPort(playbackFocus: cardPlaybackFocus);
   final videos = videoPlayback ?? createVideoPlaybackPort();
   final lastVideo = videos == null ? null : LastVideo.of(videos, playback);
   final preferences = locator<AppPreferencesController>();
-  final speechFocus = createSpeechFocus();
   late final ReadAloudController readAloud;
   late final VoiceModeController voiceMode;
   readAloud = ReadAloudController(
@@ -467,7 +477,7 @@ AppDependencies createAppDependencies({
         (preferences.locale ??
                 WidgetsBinding.instance.platformDispatcher.locale)
             .toLanguageTag(),
-    focus: () => voiceMode.active ? speechFocus : null,
+    focus: () => voiceMode.active ? speechFocus : readerPlaybackFocus,
   );
   voiceMode = VoiceModeController(
     metadata: metadata,
@@ -497,6 +507,21 @@ AppDependencies createAppDependencies({
   final controls = audioPlayback == null && videoPlayback == null
       ? createMediaControlsPort()
       : null;
+  final focusLossPermanent = StreamController<void>.broadcast();
+  final focusLossSubs = <StreamSubscription<SpeechFocusChange>>[
+    if (speechFocus != null)
+      speechFocus.changes.listen((change) {
+        if (change == SpeechFocusChange.lostPermanent) {
+          focusLossPermanent.add(null);
+        }
+      }),
+    if (rawPlaybackFocus != null)
+      rawPlaybackFocus.changes.listen((change) {
+        if (change == SpeechFocusChange.lostPermanent) {
+          focusLossPermanent.add(null);
+        }
+      }),
+  ];
   final mediaControls = controls == null
       ? null
       : MediaControlsCoordinator(
@@ -508,9 +533,29 @@ AppDependencies createAppDependencies({
               : l10nBridge.current.composerAttachAudio,
           stopLabel: () => l10nBridge.current.liveStop,
           hideTitles: () => preferences.attentionHideContent,
-          reading: () => readAloud.active != null,
+          reader: _ReadAloudControls(readAloud),
+          readingTitle: (preparing) => preparing
+              ? l10nBridge.current.readAloudPreparing
+              : l10nBridge.current.readAloudAction,
+          readingStopLabel: () => l10nBridge.current.readAloudStop,
+          focusLostPermanent: focusLossPermanent.stream,
+          onBackgroundFailed: readAloud.backgroundStartFailed,
           alsoFollow: Listenable.merge([readAloud, preferences]),
         );
+  readAloud.keptAlive = () => mediaControls?.holding ?? false;
+  if (mediaControls != null) {
+    mediaControls.onDispose = () {
+      for (final sub in focusLossSubs) {
+        unawaited(sub.cancel());
+      }
+      unawaited(focusLossPermanent.close());
+    };
+  } else {
+    for (final sub in focusLossSubs) {
+      unawaited(sub.cancel());
+    }
+    unawaited(focusLossPermanent.close());
+  }
   final voiceDictionary = VoiceDictionary(metadata: metadata);
   final dictionaryRemote = createVoiceDictionaryRemote();
   final mutes = SessionMuteStore(store: metadata);
@@ -815,4 +860,82 @@ Future<AppDependencies> loadAppDependencies({
   unawaited(dependencies.videoPlayback?.sweep());
   await fonts;
   return dependencies;
+}
+
+final class _ReadAloudControls implements ReadingControls {
+  _ReadAloudControls(this._controller);
+
+  final ReadAloudController _controller;
+
+  @override
+  void addListener(VoidCallback listener) => _controller.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _controller.removeListener(listener);
+
+  @override
+  String? get active => _controller.active;
+
+  @override
+  ReadingPhase get phase => switch (_controller.phase) {
+    ReadAloudPhase.idle => ReadingPhase.idle,
+    ReadAloudPhase.preparing => ReadingPhase.preparing,
+    ReadAloudPhase.playing => ReadingPhase.playing,
+    ReadAloudPhase.paused => ReadingPhase.paused,
+  };
+
+  @override
+  bool get yielded => _controller.yielded;
+
+  @override
+  Future<void> pause() => _controller.pause();
+
+  @override
+  Future<void> resume() => _controller.resume();
+
+  @override
+  Future<void> stop() => _controller.stop();
+}
+
+/// Ensures card audio completion or a cancelled card `take()` never releases
+/// the shared Android playback focus after read aloud has claimed it (#756).
+final class _SharedFocusOwner {
+  _SharedFocusOwner(this._delegate);
+
+  final SpeechFocus _delegate;
+  String? _owner;
+  int _seq = 0;
+
+  SpeechFocus lease(String owner) => _OwnedSpeechFocus(this, owner);
+
+  Future<bool> _take(String owner) async {
+    final seq = ++_seq;
+    _owner = owner;
+    final granted = await _delegate.take();
+    if (!granted && _seq == seq && _owner == owner) _owner = null;
+    return granted;
+  }
+
+  Future<void> _release(String owner) async {
+    if (_owner != owner) return;
+    _owner = null;
+    await _delegate.release();
+  }
+}
+
+final class _OwnedSpeechFocus implements SpeechFocus {
+  _OwnedSpeechFocus(this._parent, this._owner);
+
+  final _SharedFocusOwner _parent;
+  final String _owner;
+
+  @override
+  Stream<SpeechFocusChange> get changes => _parent._delegate.changes;
+
+  @override
+  Future<bool> take() => _parent._take(_owner);
+
+  @override
+  Future<void> release() => _parent._release(_owner);
 }

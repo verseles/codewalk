@@ -1,4 +1,30 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show Listenable;
+
+/// Where a message's reading stands, shared without importing features.
+enum ReadingPhase { idle, preparing, playing, paused }
+
+/// Minimal control seam for read aloud in [MediaControlsCoordinator] (#756).
+abstract interface class ReadingControls implements Listenable {
+  String? get active;
+  ReadingPhase get phase;
+  bool get yielded;
+  Future<void> pause();
+  Future<void> resume();
+  Future<void> stop();
+}
+
+/// Lifecycle state reported by Android's `mediaPlayback` foreground service.
+enum MediaServiceState { foreground, failed, stopped }
+
+/// One foreground-service transition reported by the platform bridge (#756).
+final class MediaServiceEvent {
+  const MediaServiceEvent(this.token, this.state, {this.reason});
+
+  final int token;
+  final MediaServiceState state;
+  final String? reason;
+}
 
 /// What the system's media controls may ask.
 enum MediaAction { play, pause, toggle, stop, seek }
@@ -26,6 +52,8 @@ final class NowPlaying {
     required this.canPlay,
     required this.position,
     required this.duration,
+    this.preparing = false,
+    this.holdForeground = false,
   });
 
   /// Another one for each audio or video, so a late press does not reach the
@@ -38,6 +66,13 @@ final class NowPlaying {
   final bool video;
   final bool playing;
 
+  /// Whether audio or speech is still loading/synthesizing before playing.
+  final bool preparing;
+
+  /// Whether Android should keep its `mediaPlayback` foreground service alive
+  /// during a bounded pause or transient focus interruption.
+  final bool holdForeground;
+
   /// Whether Play would be heard now.
   final bool canPlay;
   final Duration position;
@@ -45,13 +80,19 @@ final class NowPlaying {
   /// Zero while unknown; nothing is sought then.
   final Duration duration;
 
-  bool get canSeek => duration > Duration.zero;
+  bool get canSeek => duration > Duration.zero && !preparing;
 }
 
 /// The system's media controls: a lock screen, a notification, a media
 /// overlay or keys. None of its methods fails: without the system's help
 /// there are no controls, and what plays goes on.
 abstract interface class MediaControlsPort {
+  /// Whether this platform shows system controls for read aloud (#756).
+  bool get controlsReadAloud;
+
+  /// Foreground-service state events reported by Android; empty elsewhere.
+  Stream<MediaServiceEvent> get serviceEvents;
+
   /// Readies them; Android answers its SDK.
   Future<int?> start();
   Stream<MediaCommand> get commands;

@@ -59,6 +59,28 @@ class ReadAloudController extends ChangeNotifier {
   /// reading sounds.
   Future<void>? Function()? quieten;
 
+  /// Whether Android's foreground service keeps a preparing reading alive
+  /// while the app is out of sight (#756).
+  bool Function()? keptAlive;
+
+  /// Set when Android refuses the foreground service while hidden so `_begins`
+  /// fails fast instead of waiting 10 seconds (#756).
+  bool _backgroundFailed = false;
+  VoidCallback? _abortBegins;
+  int _resumeSeq = 0;
+  bool _resumingLoaded = false;
+
+  void backgroundStartFailed() {
+    _backgroundFailed = true;
+    _abortBegins?.call();
+  }
+
+  /// Whether the current reading yielded to a transient audio-focus loss.
+  bool get yielded => _yielded;
+
+  /// Whether a preparing reading may stay alive when the app hides (#756).
+  bool get survivesBackground => keptAlive?.call() ?? false;
+
   /// The app's language, as a BCP 47 tag, for default voices.
   final String Function() locale;
 
@@ -239,6 +261,9 @@ class ReadAloudController extends ChangeNotifier {
     _endHold();
     _yielded = false;
     final cancel = _cancel = SpeechCancel();
+    _backgroundFailed = false;
+    _resumingLoaded = false;
+    _resumeSeq++;
     final settings = _settings;
     final id = _playing = 'read-aloud:$key#$generation';
     final before = player?.current;
@@ -254,8 +279,18 @@ class ReadAloudController extends ChangeNotifier {
     _activeNative = settings.provider == SpeechProvider.system;
     bool current() =>
         generation == _generation && !cancel.cancelled && !_disposed;
-    // Asked before anything shows or leaves the device: a refused reading
-    // costs nothing, and waits for its caller to try again.
+    // Stop any playing card audio BEFORE requesting focus for device TTS so
+    // stopping the old player never abandons the newly acquired focus (#756).
+    final stopForeignBeforeFocus =
+        settings.provider == SpeechProvider.system && _foreign != null;
+    if (stopForeignBeforeFocus) {
+      final foreign = _foreign;
+      _foreign = null;
+      await player?.stop(id: foreign);
+      if (!current()) return null;
+    }
+    // Asked before showing preparing or starting the foreground service:
+    // a visible call-refused retry never flickers or churns the service.
     final sound = focus?.call();
     var refused = false;
     if (sound != null) {
@@ -273,6 +308,8 @@ class ReadAloudController extends ChangeNotifier {
       }
       return SpeechFailure.busy;
     }
+    // Announce preparing before synthesis, key reads, or TTS init so Android
+    // promotes the foreground service before any slow async work (#756).
     _set(ReadAloudPhase.preparing);
     String? cacheKey;
     try {
@@ -284,6 +321,12 @@ class ReadAloudController extends ChangeNotifier {
           throw const SpeechException(SpeechFailure.unavailable);
         }
         if (!await _released(current)) return null;
+        if (_foreign != null) {
+          final foreign = _foreign;
+          _foreign = null;
+          await player?.stop(id: foreign);
+          if (!current()) return null;
+        }
         _set(ReadAloudPhase.playing);
         await engine.speak(
           speech,
@@ -350,7 +393,9 @@ class ReadAloudController extends ChangeNotifier {
         _reset();
         return SpeechFailure.unavailable;
       }
-      if (sound != null && !await _begins(output, id) && current()) {
+      if ((sound != null || output.tracksHidden) &&
+          !await _begins(output, id) &&
+          current()) {
         // Android may report a player that makes no sound as playing.
         await output.stop(id: id);
         if (current()) _reset();
@@ -388,6 +433,13 @@ class ReadAloudController extends ChangeNotifier {
         }
         unawaited(_pause());
         _yielded = true;
+      case SpeechFocusChange.lostPermanent:
+        if (_phase != ReadAloudPhase.playing &&
+            _phase != ReadAloudPhase.preparing) {
+          return;
+        }
+        unawaited(_pause());
+        _yielded = false;
       case SpeechFocusChange.regained:
         if (_yielded && _phase == ReadAloudPhase.paused) unawaited(resume());
     }
@@ -419,16 +471,29 @@ class ReadAloudController extends ChangeNotifier {
         (state.status != AudioPlaybackStatus.playing &&
             state.status != AudioPlaybackStatus.loading);
     if (begun(output.current)) return true;
+    if (_backgroundFailed) return false;
     final done = Completer<bool>();
+    void abort() {
+      if (!done.isCompleted) done.complete(false);
+    }
+
+    _abortBegins = abort;
     final updates = output.updates.listen((state) {
       if (begun(state) && !done.isCompleted) done.complete(true);
     });
     final timer = Timer(_startWait, () {
-      // An app out of sight draws no frame, and the position comes with them.
+      if (_backgroundFailed) {
+        abort();
+        return;
+      }
+      // On frame-bound updaters an app out of sight draws no frame, so the
+      // position stops updating; Android uses TimerPositionUpdater instead.
       final seen = SchedulerBinding.instance.framesEnabled;
-      if (!done.isCompleted) done.complete(!seen);
+      final fallback = output.tracksHidden ? false : !seen;
+      if (!done.isCompleted) done.complete(fallback);
     });
     final result = await done.future;
+    if (identical(_abortBegins, abort)) _abortBegins = null;
     timer.cancel();
     unawaited(updates.cancel());
     return result;
@@ -469,7 +534,15 @@ class ReadAloudController extends ChangeNotifier {
 
   Future<void> _pause() async {
     _yielded = false;
+    _resumeSeq++;
     final key = _active;
+    if (_resumingLoaded) {
+      // Pausing a pending resume of already-loaded cloud audio must not
+      // create a synthesis _hold, or the next resume would clear it and stall.
+      _resumingLoaded = false;
+      _set(ReadAloudPhase.paused);
+      return;
+    }
     if (key != null && _phase == ReadAloudPhase.preparing) {
       _hold ??= Completer<void>();
       _set(ReadAloudPhase.paused);
@@ -499,6 +572,7 @@ class ReadAloudController extends ChangeNotifier {
       id: id,
       bytes: Uint8List(0),
       mimeType: 'audio/mpeg',
+      focusHeld: _held != null,
     );
   }
 
@@ -507,12 +581,19 @@ class ReadAloudController extends ChangeNotifier {
     if (key == null || _phase != ReadAloudPhase.paused) return null;
     _yielded = false;
     final generation = _generation;
-    if (_held case final sound? when _hold != null || !_activeNative) {
+    final seq = ++_resumeSeq;
+    final hadHold = _hold != null;
+    if (_held case final sound? when hadHold || !_activeNative) {
+      // Promote Android's foreground service before asking for audio focus.
+      _resumingLoaded = !hadHold && !_activeNative;
+      _set(ReadAloudPhase.preparing);
       final taken = await _take(sound);
-      if (generation != _generation || _phase != ReadAloudPhase.paused) {
-        return null;
+      if (seq == _resumeSeq) _resumingLoaded = false;
+      if (generation != _generation || seq != _resumeSeq) return null;
+      if (!taken) {
+        _set(ReadAloudPhase.paused);
+        return SpeechFailure.busy;
       }
-      if (!taken) return SpeechFailure.busy;
     }
     if (_hold != null) {
       _set(ReadAloudPhase.preparing);
@@ -667,6 +748,10 @@ class ReadAloudController extends ChangeNotifier {
     _endHold();
     _asking = false;
     _yielded = false;
+    _backgroundFailed = false;
+    _abortBegins = null;
+    _resumingLoaded = false;
+    _resumeSeq++;
     if (_held case final sound?) {
       _held = null;
       unawaited(_focusChanges?.cancel());

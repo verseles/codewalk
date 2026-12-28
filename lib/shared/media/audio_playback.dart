@@ -56,6 +56,9 @@ final class AudioPlaybackState {
 /// time; starting another stops the previous one cleanly.
 abstract interface class AudioPlaybackPort {
   bool get supported;
+
+  /// Whether position updates keep advancing when Flutter draws no frames.
+  bool get tracksHidden;
   AudioPlaybackState get current;
   Stream<AudioPlaybackState> get updates;
 

@@ -25,6 +25,12 @@ final class MprisMediaControls implements MediaControlsPort {
   static final busName = 'org.mpris.MediaPlayer2.codewalk.instance$pid';
 
   @override
+  bool get controlsReadAloud => false;
+
+  @override
+  Stream<MediaServiceEvent> get serviceEvents => const Stream.empty();
+
+  @override
   Stream<MediaCommand> get commands => _commands.stream;
 
   @override

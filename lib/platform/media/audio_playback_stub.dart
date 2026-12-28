@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import '../../shared/media/audio_playback.dart';
 
-AudioPlaybackPort createAudioPlaybackPort() =>
+AudioPlaybackPort createAudioPlaybackPort({Object? playbackFocus}) =>
     const _UnsupportedAudioPlayback();
 
 final class _UnsupportedAudioPlayback implements AudioPlaybackPort {
@@ -10,6 +10,9 @@ final class _UnsupportedAudioPlayback implements AudioPlaybackPort {
 
   @override
   bool get supported => false;
+
+  @override
+  bool get tracksHidden => false;
 
   @override
   AudioPlaybackState get current => const AudioPlaybackState();

@@ -83,7 +83,8 @@ This document contains active architectural decisions for the current implementa
 - ADR-083: A Google Play Bundle without the Self-Updater, from One Define
 - ADR-084: Files from Other Apps through Small Bridges in the Runners
 - ADR-085: An Invite that Sends, and a Standing Consent to Renew the Agent's Rules
-- ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service
+- ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service (amended by ADR-087)
+- ADR-087: A `mediaPlayback` Foreground Service for Audio and Read Aloud in Both Android Builds
 
 ---
 
@@ -5140,7 +5141,7 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
 
 ## ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service (2026-12-28)
 
-**Status**: Accepted (product owner request in #750; the agent chose to go without a foreground service, and adding one awaits the owner's word)
+**Status**: Accepted (product owner request in #750; decisions 5 and 7 amended by ADR-087 on 2026-12-28 for #756)
 
 **Related**: #750, #732 (audio), #736 (video); ADR-083 (the Play bundle), ADR-084 (small bridges in the runners). Files: `lib/shared/media/media_controls.dart`, `lib/shared/media/media_controls_coordinator.dart`, `lib/shared/media/last_sound.dart`, `lib/shared/media/last_video.dart`, `lib/platform/media/media_controls_*.dart`, `MediaControlsBridge.kt`, `windows/runner/media_controls.*`, `windows/runner/system_media_controls.*`, `macos/Runner/MainFlutterWindow.swift`.
 
@@ -5184,3 +5185,40 @@ The rules of `docs/agent-instructions.md` make replies display well, but only wh
 - ⚠️ Three native bridges to maintain. CI only compiles those of Android, Windows and macOS; none was tested on a device.
 - ⚠️ The controls cover only what the app itself plays: on Linux audio alone, in the browser video alone.
 - **Rollback:** return null from `createMediaControlsPort` for a platform; its controls alone go, and what plays is unchanged.
+
+## ADR-087: A `mediaPlayback` Foreground Service for Audio and Read Aloud in Both Android Builds (2026-12-28)
+
+**Status**: Accepted (owner chose option 1A / (b) from ADR-086 on 2026-12-28; Issue #756)
+
+**Related**: #756, #750, #732 (audio), #736 (video), #667 (voice/car mode); amends ADR-086 decisions 5 and 7; ADR-083 (Play bundle), ADR-084 (small runner bridges). Files: `android/app/src/main/AndroidManifest.xml`, `MediaPlaybackService.kt`, `MediaControlsBridge.kt`, `SpeechFocusBridge.kt`, `SpeechBridge.kt`, `MainActivity.kt`, `lib/shared/media/media_controls.dart`, `lib/shared/media/media_controls_coordinator.dart`, `lib/platform/media/media_controls_io.dart`, `lib/platform/media/audio_playback_io.dart`, `lib/features/voice/read_aloud_controller.dart`, `lib/features/sessions/session_voice_mode.dart`, `tool/release/verify_v2_artifacts.py`, `tool/release/verify_play_bundle.py`.
+
+### Context
+
+ADR-086 shipped system media controls without an Android foreground service. Android 17 silences background audio from any app without one (regardless of `targetSdkVersion`), and apps targeting Android 14+ require a declared `mediaPlayback` foreground service type and permission to play audio or speech while the screen is off or another app is visible. The owner selected option 1A: add a `mediaPlayback` foreground service in **both** Android builds (GitHub APK and Google Play AAB), covering card audio and read aloud (cloud/Edge audio and offline device `TextToSpeech`), while leaving video to close on hide as before.
+
+### Decision
+
+1. **One non-exported, unbound, same-process `MediaPlaybackService`** declared in `src/main/AndroidManifest.xml` (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, `android:exported="false"`, `android:foregroundServiceType="mediaPlayback"`, `android:stopWithTask="false"`), inherited identically by both Android builds. `onStartCommand` calls `startForeground()` synchronously before checking desired state (3-arg typed on API 29+, 2-arg on API 24–28; `START_NOT_STICKY`), and `requestStop` never calls `stopService()` while a start is pending, preventing `ForegroundServiceDidNotStartInTimeException`.
+2. **Tag-less single notification (`0xC0DF`)**: `MediaControlsBridge` drops the legacy `"cw-media"` tag (cancelling it once on start/clear for upgrades) so `Service.startForeground(ID, ...)` and `NotificationManager.notify(ID, ...)` update the same notification.
+3. **Reserve before async work**: the service starts while visible when card audio starts loading/playing or read aloud enters `preparing` (before synthesis, key read, or TTS init). For initial visible read-aloud requests, focus is requested first so call-refused 5-second retries never flicker UI or churn the service; on background `resume()`, the service promotes before requesting focus. Never started for video or voice-mode cues.
+4. **Bounded 10-minute paused hold (matches Media3 default)**: explicit user pause and transient audio-focus loss keep the foreground service alive for up to 10 minutes (`PAUSED_HOLD_MS = 600_000L`), then demote (`STOP_FOREGROUND_DETACH` on API 26+ with a swipeable 10-min paused notification; `STOP_FOREGROUND_REMOVE` on API 24–25 so no notification outlives a killed app). Permanent focus loss (`AUDIOFOCUS_LOSS`), Stop, completion, error, paused notification dismissal, and task removal (`onTaskRemoved`) demote/stop immediately.
+5. **Wake lock and noisy receiver**: a bounded partial wake lock (10 min preparing, 1 h playing) runs only while active; `ACTION_AUDIO_BECOMING_NOISY` (registered with `RECEIVER_NOT_EXPORTED` on API 33+) pauses on headphone unplug.
+6. **Unified app-owned Android audio focus**: `SpeechFocusBridge` becomes an instantiable class with two mutually exclusive channels (`v2-speech-focus` transient may-duck for car/voice mode; `v2-playback-focus` lasting `AUDIOFOCUS_GAIN` for card audio and ordinary read aloud), emitting `{"transient": true|false}` on loss. `audioplayers` uses `AndroidAudioFocus.none` on Android (cues stay exempt) and switches from `FramePositionUpdater` to `TimerPositionUpdater` (500 ms) so position ticks continue with the screen off.
+7. **Android-only read-aloud controls**: gated behind `MediaControlsPort.controlsReadAloud`. Actions are Pause/Resume (including Pause during preparing) and Stop, with no seek and always generic privacy-safe titles (`readAloudPreparing` / `readAloudAction`), regardless of `attentionHideContent`. Non-Android platforms keep ADR-086 decision 5 unchanged.
+8. **Confirmed service gating replaces `_deaf = 35` / `_silent = 37`**: native emits `serviceState` (`foreground | failed | stopped`, `token`, `reason`). Refusal pauses playback and sets `canPlay = false` only while hidden (continuing legally while visible) and clears on resume. A preparing car-mode auto-reading started while visible survives hiding while the service holds or is starting; new answers arriving while hidden still wait. Standard root-Back behavior (`popSystemNavigator`) is left unchanged.
+9. **Manifest verification**: both `verify_v2_artifacts.py` and `verify_play_bundle.py` assert all three permissions and the exact `.MediaPlaybackService` attributes (`exported="false"`, `stopWithTask="false"`, `foregroundServiceType` `mediaPlayback`/`0x2`).
+
+### Rationale
+
+- Small Kotlin bridges preserve ADR-084 / ADR-086 without adding `audio_service` or Media3.
+- Keeping a 10-minute paused hold follows Android Media3's documented default and avoids background FGS-start refusals on lock-screen/headset resume during ordinary pauses and long phone calls; permanent loss and dismissal still release immediately.
+- Timer-based position sampling fixes `FramePositionUpdater` stalling when Flutter draws no frames with the screen off.
+- Unified focus ownership fixes `audioplayers` hiding transient vs permanent loss and device TTS taking no focus outside car mode.
+
+### Consequences
+
+- ✅ Audio attachments and read aloud continue with the screen off or another app open across Android 7–17 in both builds, with generic privacy-safe controls for read aloud.
+- ✅ Same APK and Play AAB behavior, enforced by both release verifiers.
+- ⚠️ Requires a Google Play Console "Media playback" foreground service declaration and short demonstration video from the owner (note: `geolocator_android-5.2.1` also merges an unused `location` service into both builds).
+- ⚠️ Android 17 attribution of audio played by external `TextToSpeech` engine processes, real OEM resume behavior after 10 min, and `POST_NOTIFICATIONS` denial surfaces require real-device acceptance testing.
+- **Rollback:** stop requesting foreground promotion in `MediaControlsBridge` / set `controlsReadAloud = false`, remove the three permissions and `.MediaPlaybackService` together with their verifier assertions, and restore ADR-086's `_deaf`/`_silent` guards.

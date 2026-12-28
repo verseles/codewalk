@@ -25,6 +25,12 @@ final class WebMediaControls implements MediaControlsPort {
   int? _token;
 
   @override
+  bool get controlsReadAloud => false;
+
+  @override
+  Stream<MediaServiceEvent> get serviceEvents => const Stream.empty();
+
+  @override
   Stream<MediaCommand> get commands => _commands.stream;
 
   @override

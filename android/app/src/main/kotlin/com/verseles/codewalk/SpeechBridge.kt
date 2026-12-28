@@ -62,6 +62,14 @@ object SpeechBridge : MethodChannel.MethodCallHandler {
         appContext = null
     }
 
+    fun stopFromService() {
+        mainHandler.post {
+            session++
+            tts?.stop()
+            finishSpeak("stopped")
+        }
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "init" -> init(result)

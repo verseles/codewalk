@@ -61,8 +61,19 @@ class ArtifactFixture:
         self.version = version
         self.badging = (f"package: name='com.verseles.codewalk' versionCode='{CODE}' "
                         f"versionName='{version}' platformBuildVersionName='16'\n")
-        self.manifest = "".join(f'A: name="{name}"\n'
-                                for name in (*subject.UPDATER_PERMISSIONS, *subject.UPDATER_RECEIVERS))
+        self.manifest = (
+            "".join(f'A: name="{name}"\n'
+                    for name in (*subject.UPDATER_PERMISSIONS, *subject.UPDATER_RECEIVERS))
+            + "".join(f'  E: uses-permission (line=1)\n    A: android:name(0x01010003)="{name}"\n'
+                      for name in subject.MEDIA_FGS_PERMISSIONS)
+            + '  E: application (line=2)\n'
+            + '    E: service (line=3)\n'
+            + f'      A: android:name(0x01010003)="{subject.MEDIA_FGS_SERVICE}"\n'
+            + '      A: android:exported(0x01010010)=(type 0x12)0x0\n'
+            + '      A: android:stopWithTask(0x0101036a)=(type 0x12)0x0\n'
+            + '      A: android:foregroundServiceType(0x01010599)=(type 0x11)0x2\n'
+            + '  E: queries (line=4)\n'
+        )
         self.certs = SIGNER
 
     def apk(self, libs=None, dex=(UPDATER_DEX,)):
@@ -295,6 +306,52 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
             self.fixture.manifest = whole.replace(name, "other")
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "manifest lacks"):
                 self.verify()
+
+    def test_an_apk_without_valid_media_fgs_is_refused(self):
+        whole = self.fixture.manifest
+        for name in subject.MEDIA_FGS_PERMISSIONS:
+            self.fixture.manifest = whole.replace(name, "other")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "media playback permissions"):
+                self.verify()
+        self.fixture.manifest = whole.replace(subject.MEDIA_FGS_SERVICE, "other.Service")
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            self.verify()
+        self.fixture.manifest = whole.replace("exported(0x01010010)=(type 0x12)0x0", "exported(0x01010010)=(type 0x12)0xffffffff")
+        with self.assertRaisesRegex(ValueError, "exported=false"):
+            self.verify()
+        self.fixture.manifest = whole.replace("stopWithTask(0x0101036a)=(type 0x12)0x0", "stopWithTask(0x0101036a)=(type 0x12)0xffffffff")
+        with self.assertRaisesRegex(ValueError, "stopWithTask=false"):
+            self.verify()
+        self.fixture.manifest = whole.replace("foregroundServiceType(0x01010599)=(type 0x11)0x2", "foregroundServiceType(0x01010599)=(type 0x11)0x8")
+        with self.assertRaisesRegex(ValueError, "foregroundServiceType=mediaPlayback"):
+            self.verify()
+        self.fixture.manifest = whole.replace("foregroundServiceType(0x01010599)=(type 0x11)0x2", "foregroundServiceType(0x01010599)=(type 0x11)0x3")
+        with self.assertRaisesRegex(ValueError, "foregroundServiceType=mediaPlayback"):
+            self.verify()
+        self.fixture.manifest = whole.replace("foregroundServiceType(0x01010599)=(type 0x11)0x2", "foregroundServiceType(0x01010599)=(type 0x11)0xzz")
+        with self.assertRaisesRegex(ValueError, "foregroundServiceType=mediaPlayback"):
+            self.verify()
+        self.fixture.manifest = whole.replace(
+            '  E: uses-permission (line=1)\n    A: android:name(0x01010003)="android.permission.WAKE_LOCK"\n',
+            '  E: other (line=1)\n    A: android:name(0x01010003)="android.permission.WAKE_LOCK"\n',
+        )
+        with self.assertRaisesRegex(ValueError, "media playback permissions"):
+            self.verify()
+        # Child <meta-data> carrying the service name must not spoof the service element.
+        self.fixture.manifest = whole.replace(
+            f'      A: android:name(0x01010003)="{subject.MEDIA_FGS_SERVICE}"\n',
+            '      A: android:name(0x01010003)="other.Service"\n'
+            '      E: meta-data (line=5)\n'
+            f'        A: android:name(0x01010003)="{subject.MEDIA_FGS_SERVICE}"\n',
+        )
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            self.verify()
+        # Service as last child inside <application> must not bleed into sibling <queries>.
+        self.fixture.manifest = whole.replace(
+            '  E: queries (line=4)\n',
+            '  E: queries (line=4)\n    A: android:exported(0x01010010)=(type 0x12)0xffffffff\n',
+        )
+        self.verify()
 
     def test_an_apk_with_other_abis_is_refused(self):
         libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/x86_64/libapp.so": V2_AOT}

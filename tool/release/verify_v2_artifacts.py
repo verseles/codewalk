@@ -51,6 +51,11 @@ LEGACY_MARKER = b"package:codewalk/main.dart"
 UPDATER_PERMISSIONS = ("android.permission.REQUEST_INSTALL_PACKAGES",
                        "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION")
 UPDATER_RECEIVERS = ("com.verseles.codewalk.ApkInstallStatusReceiver", "com.verseles.codewalk.SelfUpdateReceiver")
+# What the Android mediaPlayback foreground service declares in both builds (#756).
+MEDIA_FGS_PERMISSIONS = ("android.permission.FOREGROUND_SERVICE",
+                         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+                         "android.permission.WAKE_LOCK")
+MEDIA_FGS_SERVICE = "com.verseles.codewalk.MediaPlaybackService"
 # Strings and platform names, since R8 may rename the app's own classes.
 UPDATER_DEX_MARKERS = (b"com.verseles.codewalk/v2-apk-install", b"cw2_apk_update", b"canRequestPackageInstalls",
                        b"Landroid/content/pm/PackageInstaller$SessionParams;",
@@ -198,6 +203,7 @@ def inspect_apk(path: Path, version: str, version_code: int, runner=subprocess.r
     undeclared = [name for name in (*UPDATER_PERMISSIONS, *UPDATER_RECEIVERS) if f'"{name}"' not in manifest]
     if undeclared:
         raise ValueError(f"APK manifest lacks the updater's {undeclared}")
+    require_media_fgs_xmltree(manifest)
     certificates = runner([str(Path(aapt2()).with_name("apksigner")), "verify", "--print-certs", str(path)],
                           check=True, text=True, capture_output=True).stdout
     signers = re.findall(r"^.*Signer.*certificate DN: (.*)$", certificates, re.M)
@@ -210,6 +216,84 @@ def inspect_apk(path: Path, version: str, version_code: int, runner=subprocess.r
         raise ValueError(f"APK signer {digests[0]} is not the production signer {PRODUCTION_SIGNER}")
     return {"abi": "arm64-v8a", "application_id": APPLICATION_ID, "version_name": version,
             "version_code": version_code, "signer_dn": signers[0], "signer_sha256": digests[0]}
+
+
+def _xmltree_blocks(manifest: str, tag: str) -> list[str]:
+    """Extracts `E: <tag>` subtrees from `aapt2 dump xmltree`, ending at any
+    sibling or ancestor element (indent <= element's own indent)."""
+    lines = manifest.splitlines()
+    blocks: list[str] = []
+    start_re = re.compile(rf"^(\s*)E: {re.escape(tag)}\b")
+    elem_re = re.compile(r"^(\s*)E: \S+")
+    index = 0
+    while index < len(lines):
+        match = start_re.match(lines[index])
+        if not match:
+            index += 1
+            continue
+        indent = len(match.group(1))
+        end = index + 1
+        while end < len(lines):
+            elem = elem_re.match(lines[end])
+            if elem and len(elem.group(1)) <= indent:
+                break
+            end += 1
+        blocks.append("\n".join(lines[index:end]))
+        index = end
+    return blocks
+
+
+def _direct_attrs(block: str) -> str:
+    """Returns only the attribute lines belonging directly to the root element
+    of an `aapt2 dump xmltree` block, stopping before the first child `E:`."""
+    lines = block.splitlines()
+    direct: list[str] = []
+    for line in lines[1:]:
+        if re.match(r"^\s*E:\s", line):
+            break
+        direct.append(line)
+    return "\n".join(direct)
+
+
+def require_media_fgs_xmltree(manifest: str) -> None:
+    """Checks `aapt2 dump xmltree` output for the mediaPlayback service (#756)."""
+    perm_names = set()
+    for block in _xmltree_blocks(manifest, "uses-permission"):
+        name_match = re.search(r'android:name(?:\([^)]*\))?="([^"]+)"', _direct_attrs(block))
+        if name_match:
+            perm_names.add(name_match.group(1))
+    missing = [name for name in MEDIA_FGS_PERMISSIONS if name not in perm_names]
+    if missing:
+        raise ValueError(f"APK manifest lacks media playback permissions {missing}")
+    matched = [
+        block for block in _xmltree_blocks(manifest, "service")
+        if re.search(
+            rf'android:name(?:\([^)]*\))?="(?:{re.escape(MEDIA_FGS_SERVICE)}|\.MediaPlaybackService)"',
+            _direct_attrs(block),
+        )
+    ]
+    if len(matched) != 1:
+        raise ValueError(f"APK manifest must declare {MEDIA_FGS_SERVICE} exactly once, found {len(matched)}")
+    attrs = _direct_attrs(matched[0])
+    if not re.search(r'android:exported\([^)]*\)=\(type 0x12\)(?:0x0|false)|android:exported="false"', attrs):
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:exported=false")
+    if not re.search(r'android:stopWithTask\([^)]*\)=\(type 0x12\)(?:0x0|false)|android:stopWithTask="false"', attrs):
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:stopWithTask=false")
+    fg_match = re.search(
+        r'android:foregroundServiceType\([^)]*\)=\(type 0x[0-9a-f]+\)(0x[0-9a-fA-F]+|\S+)|android:foregroundServiceType="([^"]+)"',
+        attrs,
+    )
+    valid_type = False
+    if fg_match:
+        if fg_match.group(1):
+            try:
+                valid_type = int(fg_match.group(1), 16) == 0x2
+            except ValueError:
+                valid_type = False
+        elif fg_match.group(2):
+            valid_type = fg_match.group(2) == "mediaPlayback"
+    if not valid_type:
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must declare foregroundServiceType=mediaPlayback")
 
 
 def inspect_linux(path: Path, target: str) -> dict:

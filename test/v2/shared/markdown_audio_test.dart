@@ -36,6 +36,8 @@ Finder _play(String src) => find.byKey(ValueKey('attachment-audio-play-$src'));
 class _Playback implements AudioPlaybackPort {
   @override
   bool supported = true;
+  @override
+  bool get tracksHidden => false;
   final _updates = StreamController<AudioPlaybackState>.broadcast();
   final played = <(String, String)>[];
 

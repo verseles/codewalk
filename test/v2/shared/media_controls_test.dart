@@ -42,20 +42,26 @@ final class _Sound extends FakeSound {
 }
 
 final class _Port implements MediaControlsPort {
-  _Port([this.sdk]);
+  _Port([this.sdk, this.controlsReadAloud = false]);
   final int? sdk;
+  @override
+  final bool controlsReadAloud;
   final told = <NowPlaying?>[];
   final presses = StreamController<MediaCommand>.broadcast(sync: true);
+  final events = StreamController<MediaServiceEvent>.broadcast(sync: true);
   Completer<void>? showing;
 
   NowPlaying? get now => told.lastOrNull;
   void press(MediaAction action, {int? token, Duration? at}) =>
       presses.add(MediaCommand(token ?? now?.token ?? 0, action, position: at));
+  void emitService(MediaServiceEvent event) => events.add(event);
 
   @override
   Future<int?> start() async => sdk;
   @override
   Stream<MediaCommand> get commands => presses.stream;
+  @override
+  Stream<MediaServiceEvent> get serviceEvents => events.stream;
   @override
   Future<void> show(NowPlaying now) async {
     await showing?.future;
@@ -68,6 +74,47 @@ final class _Port implements MediaControlsPort {
   Future<void> dispose() async => told.add(null);
 }
 
+final class _Reader extends ChangeNotifier implements ReadingControls {
+  @override
+  String? active;
+  @override
+  ReadingPhase phase = ReadingPhase.idle;
+  @override
+  bool yielded = false;
+  int pauses = 0;
+  int resumes = 0;
+  int stops = 0;
+
+  void setState(String? id, ReadingPhase next, {bool yielded = false}) {
+    active = id;
+    phase = next;
+    this.yielded = yielded;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses++;
+    phase = ReadingPhase.paused;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> resume() async {
+    resumes++;
+    phase = ReadingPhase.playing;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    active = null;
+    phase = ReadingPhase.idle;
+    notifyListeners();
+  }
+}
+
 void main() {
   final mp3 = (bytes: Uint8List(8), mimeType: 'audio/mpeg');
   late _Sound player;
@@ -78,14 +125,20 @@ void main() {
   late DateTime now;
   var hide = false;
   var reading = false;
+  late _Reader reader;
+  late StreamController<void> permanentLoss;
+  var backgroundFailedCalls = 0;
   final settings = ChangeNotifier();
 
-  MediaControlsCoordinator make({int? sdk}) {
+  MediaControlsCoordinator make({int? sdk, bool android = false}) {
     player = _Sound();
     sound = LastSound.of(player);
     videos = FakeVideos();
     video = LastVideo.of(videos, player);
-    port = _Port(sdk);
+    port = _Port(sdk, android);
+    reader = _Reader();
+    permanentLoss = StreamController<void>.broadcast(sync: true);
+    backgroundFailedCalls = 0;
     now = DateTime(2026);
     hide = reading = false;
     final made = MediaControlsCoordinator(
@@ -95,11 +148,20 @@ void main() {
       fallbackTitle: (video) => video ? 'Video' : 'Audio',
       stopLabel: () => 'Stop',
       hideTitles: () => hide,
+      reader: android ? reader : null,
+      readingTitle: (preparing) =>
+          preparing ? 'Preparing audio…' : 'Read aloud',
+      readingStopLabel: () => 'Stop reading',
       reading: () => reading,
+      focusLostPermanent: permanentLoss.stream,
+      onBackgroundFailed: () => backgroundFailedCalls++,
       alsoFollow: settings,
       clock: () => now,
     );
-    addTearDown(made.dispose);
+    addTearDown(() async {
+      made.dispose();
+      await permanentLoss.close();
+    });
     return made;
   }
 
@@ -418,37 +480,210 @@ void main() {
     expect(port.now!.title, 'Song');
   });
 
-  for (final (sdk, playable, plays) in [
-    (34, true, true),
-    (35, false, true),
-    (37, false, false),
-  ]) {
-    test('Android $sdk out of sight', () async {
-      final controls = make(sdk: sdk);
-      await play('a');
-      controls.lifecycle(AppLifecycleState.inactive);
-      await settle();
-      expect(port.now!.canPlay, isTrue, reason: 'the shade is over it');
-      controls.lifecycle(AppLifecycleState.paused);
-      await settle();
-      expect(
-        player.current.status,
-        plays ? AudioPlaybackStatus.playing : AudioPlaybackStatus.paused,
-      );
-      expect(port.now!.canPlay, playable);
-      if (plays) port.press(MediaAction.pause);
-      await settle();
-      port.press(MediaAction.play);
-      await settle();
-      expect(
-        player.current.status,
-        playable ? AudioPlaybackStatus.playing : AudioPlaybackStatus.paused,
-      );
-      controls.lifecycle(AppLifecycleState.resumed);
-      await settle();
-      expect(port.now!.canPlay, isTrue);
-    });
-  }
+  test('Android keeps card audio and read aloud alive out of sight', () async {
+    final controls = make(sdk: 37, android: true);
+    final read = Completer<AudioPlayerMedia?>();
+    sound.enter('a', title: 'Song');
+    unawaited(sound.toggle('a', () => read.future));
+    await settle();
+    expect(port.now!.preparing, isTrue, reason: 'reserve FGS before bytes');
+    expect(port.now!.holdForeground, isTrue);
+    expect(controls.holding, isTrue);
+    read.complete(mp3);
+    await settle();
+    port.emitService(
+      MediaServiceEvent(port.now!.token, MediaServiceState.foreground),
+    );
+    await settle();
+    controls.lifecycle(AppLifecycleState.paused);
+    await settle();
+    expect(player.current.status, AudioPlaybackStatus.playing);
+    expect(port.now!.canPlay, isTrue);
+
+    // Pause holds FGS until permanent focus loss arrives; latch survives updates.
+    port.press(MediaAction.pause);
+    await settle();
+    expect(port.now!.holdForeground, isTrue);
+    permanentLoss.add(null);
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+
+    // Expiry / dismissal stops hold even across subsequent paused updates.
+    port.press(MediaAction.play);
+    await settle();
+    port.press(MediaAction.pause);
+    await settle();
+    expect(port.now!.holdForeground, isTrue);
+    port.emitService(
+      MediaServiceEvent(
+        port.now!.token,
+        MediaServiceState.stopped,
+        reason: 'expired',
+      ),
+    );
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+    expect(controls.holding, isFalse);
+    player.emit(
+      const AudioPlaybackState(
+        activeId: 'a',
+        status: AudioPlaybackStatus.paused,
+        position: Duration(seconds: 12),
+        duration: Duration(minutes: 1),
+      ),
+    );
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+
+    // Permanent loss while still playing latches until the paused state arrives.
+    port.press(MediaAction.play);
+    await settle();
+    permanentLoss.add(null);
+    await settle();
+    player.emit(
+      const AudioPlaybackState(
+        activeId: 'a',
+        status: AudioPlaybackStatus.paused,
+        position: Duration(seconds: 15),
+        duration: Duration(minutes: 1),
+      ),
+    );
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+
+    // Resume clears permanent loss and re-requests foreground.
+    port.press(MediaAction.play);
+    await settle();
+    expect(port.now!.holdForeground, isTrue);
+    expect(port.now!.playing, isTrue);
+
+    // Refusal while hidden pauses playback and disables remote Play.
+    final refusedToken = port.now!.token;
+    port.emitService(
+      MediaServiceEvent(
+        refusedToken,
+        MediaServiceState.failed,
+        reason: 'notAllowed',
+      ),
+    );
+    await settle();
+    expect(player.current.status, AudioPlaybackStatus.paused);
+    expect(port.now!.canPlay, isFalse);
+    controls.lifecycle(AppLifecycleState.resumed);
+    await settle();
+    expect(port.now!.canPlay, isTrue);
+
+    // Leaving a pending card read notifies and clears controls.
+    sound.enter('b', title: 'Pending');
+    final pending = Completer<AudioPlayerMedia?>();
+    unawaited(sound.toggle('b', () => pending.future));
+    await settle();
+    expect(port.now!.preparing, isTrue);
+    sound.leave('b');
+    await settle();
+    pending.complete(mp3);
+    await settle();
+    expect(port.now, isNull);
+  });
+
+  test('in-app resume clears pause latch and stop cancels handing', () async {
+    make(sdk: 37, android: true);
+    await play('a', title: 'Song');
+    port.press(MediaAction.pause);
+    await settle();
+    port.emitService(
+      MediaServiceEvent(
+        port.now!.token,
+        MediaServiceState.stopped,
+        reason: 'expired',
+      ),
+    );
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+
+    // Resume directly through the in-app card toggle, then pause again.
+    unawaited(sound.toggle('a', () async => mp3));
+    await settle();
+    expect(port.now!.playing, isTrue);
+    unawaited(sound.toggle('a', () async => mp3));
+    await settle();
+    expect(port.now!.holdForeground, isTrue);
+
+    // Stop during post-load quieten() cancels the handoff before togglePlay.
+    final quiet = Completer<void>();
+    sound.quieten = () => quiet.future;
+    final playedBefore = player.played.length;
+    sound.enter('c', title: 'Queued');
+    unawaited(sound.toggle('c', () async => mp3));
+    await settle();
+    expect(sound.loadingId, 'c');
+    await sound.stop(id: 'c');
+    quiet.complete();
+    await settle();
+    expect(player.played, hasLength(playedBefore));
+    expect(sound.loadingId, isNull);
+  });
+
+  test('Android read aloud uses generic titles and ignores seek', () async {
+    final controls = make(sdk: 37, android: true);
+    hide = true;
+    reader.setState('msg-1', ReadingPhase.preparing);
+    await settle();
+    expect(port.now!.title, 'Preparing audio…');
+    expect(port.now!.stopLabel, 'Stop reading');
+    expect(port.now!.preparing, isTrue);
+    expect(port.now!.holdForeground, isTrue);
+    expect(port.now!.canSeek, isFalse);
+
+    reader.setState('msg-1', ReadingPhase.playing);
+    await settle();
+    expect(port.now!.title, 'Read aloud');
+    expect(port.now!.playing, isTrue);
+    port.press(MediaAction.seek, at: const Duration(seconds: 10));
+    port.press(MediaAction.pause);
+    await settle();
+    expect(reader.pauses, 1);
+    expect(port.now!.holdForeground, isTrue);
+
+    // Permanent loss releases hold immediately.
+    permanentLoss.add(null);
+    await settle();
+    expect(port.now!.holdForeground, isFalse);
+
+    // Switching straight from card audio to read aloud emits no clear().
+    final before = port.told.length;
+    reader.setState(null, ReadingPhase.idle);
+    await settle();
+    await play('a', title: 'Track');
+    final clearsBefore = port.told.where((e) => e == null).length;
+    reader.setState('msg-2', ReadingPhase.preparing);
+    await settle();
+    expect(port.told.where((e) => e == null).length, clearsBefore);
+    expect(port.told.length, greaterThan(before));
+
+    // Refusal while hidden notifies read aloud fast-fail.
+    controls.lifecycle(AppLifecycleState.paused);
+    await settle();
+    port.emitService(
+      MediaServiceEvent(
+        port.now!.token,
+        MediaServiceState.failed,
+        reason: 'security',
+      ),
+    );
+    await settle();
+    expect(backgroundFailedCalls, 1);
+    port.press(MediaAction.stop);
+    await settle();
+    expect(reader.stops, 1);
+  });
+
+  test('video never requests the Android foreground service', () async {
+    make(sdk: 37, android: true);
+    await playVideo('v1');
+    expect(port.now!.video, isTrue);
+    expect(port.now!.holdForeground, isFalse);
+  });
 
   test('titles are fit for a lock screen', () {
     expect(mediaControlsTitle(null), isNull);

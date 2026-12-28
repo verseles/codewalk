@@ -30,12 +30,18 @@ def elf(*alignments, machine=183, tail=b"", offset=0x4000, address=0x8000):
 AOT = elf(0x10000, 0x10000, tail=b"\0package:codewalk/main_v2.dart\0")
 
 
-def manifest(package=subject.APPLICATION_ID, name=VERSION, code=CODE, target=36, application="", extra="", inner=""):
+MEDIA_PERMS = "".join(f'<uses-permission android:name="{name}"/>' for name in subject.MEDIA_FGS_PERMISSIONS)
+MEDIA_SERVICE = (f'<service android:name="{subject.MEDIA_FGS_SERVICE}" android:exported="false" '
+                 'android:foregroundServiceType="mediaPlayback" android:stopWithTask="false"/>')
+
+
+def manifest(package=subject.APPLICATION_ID, name=VERSION, code=CODE, target=36, application="", extra="", inner="",
+             media_perms=MEDIA_PERMS, media_service=MEDIA_SERVICE):
     return (f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="{code}" '
             f'android:versionName="{name}" package="{package}">'
             f'<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="{target}"/>'
-            f'<uses-permission android:name="android.permission.INTERNET"/>{extra}'
-            f"<application {application}>{inner}</application></manifest>")
+            f'<uses-permission android:name="android.permission.INTERNET"/>{media_perms}{extra}'
+            f"<application {application}>{media_service}{inner}</application></manifest>")
 
 
 class VerifyPlayBundleTests(unittest.TestCase):
@@ -76,7 +82,24 @@ class VerifyPlayBundleTests(unittest.TestCase):
     def test_a_clean_bundle_passes(self):
         result = self.verify()
         self.assertEqual((result["version_code"], result["signer_sha256"]), (CODE, subject.PRODUCTION_SIGNER))
-        self.assertEqual(result["permissions"], ["android.permission.INTERNET"])
+        self.assertEqual(result["permissions"], sorted(("android.permission.INTERNET", *subject.MEDIA_FGS_PERMISSIONS)))
+
+    def test_missing_or_wrong_media_fgs_is_refused(self):
+        for name in subject.MEDIA_FGS_PERMISSIONS:
+            with self.subTest(missing=name):
+                self.manifest = manifest(media_perms=MEDIA_PERMS.replace(name, "android.permission.OTHER"))
+                self.assert_refused("media playback permissions")
+        for bad in (
+            "",
+            MEDIA_SERVICE.replace('android:exported="false"', 'android:exported="true"'),
+            MEDIA_SERVICE.replace('android:stopWithTask="false"', 'android:stopWithTask="true"'),
+            MEDIA_SERVICE.replace('mediaPlayback', 'location'),
+            MEDIA_SERVICE.replace('mediaPlayback', '0x3'),
+            MEDIA_SERVICE.replace('mediaPlayback', '0xzz'),
+        ):
+            with self.subTest(service=bad):
+                self.manifest = manifest(media_service=bad)
+                self.assert_refused("MediaPlaybackService")
 
     def test_the_identity_version_and_code_match_the_plan(self):
         for change in ({"package": "com.example.other"}, {"name": "2.105.0"}, {"code": CODE - 1}):

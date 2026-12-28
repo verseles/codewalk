@@ -75,6 +75,9 @@ final class FakePlayer implements AudioPlaybackPort {
   bool get supported => true;
 
   @override
+  bool get tracksHidden => false;
+
+  @override
   Stream<AudioPlaybackState> get updates => _updates.stream;
 
   void emit(AudioPlaybackState state) {

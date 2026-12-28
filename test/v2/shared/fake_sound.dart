@@ -6,6 +6,8 @@ import 'package:codewalk/shared/media/audio_playback.dart';
 class FakeSound implements AudioPlaybackPort {
   @override
   bool supported = true;
+  @override
+  bool tracksHidden = false;
   final _updates = StreamController<AudioPlaybackState>.broadcast();
   final played = <String>[];
   @override

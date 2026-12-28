@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 22,
+  "artifact_seq": 25,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -352,6 +352,54 @@
       "stage": "S4",
       "supersedes": null,
       "title": "#756 Android mediaPlayback FGS plans delivered (4/4)"
+    },
+    "A0023": {
+      "active": true,
+      "bytes": 291,
+      "created_at": "2026-12-28T06:55:52Z",
+      "evidence": "w001-run index.json; 1 ok, 3 task_rc=1",
+      "id": "A0023",
+      "impact": "Inspect the 3 task logs, collect identities for all 4 helpers, run step 4 Resume retry for the 3 failed helpers before judging.",
+      "origin": "helper_batch.py w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0023.md",
+      "purpose": "Independent code review of #756 (815d39090)",
+      "rerun_when": "Retry fails or after fixes.",
+      "sha256": "9068ef8211e76d51db44240d160c810bed77367f601a893c2c393a1f61738901",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#756 r1 review batch partial (1/4 ok, 3 failed)"
+    },
+    "A0024": {
+      "active": true,
+      "bytes": 494,
+      "created_at": "2026-12-28T06:59:01Z",
+      "evidence": "subagent facd79b7-b7d4-4a40-97d2-8dc1b4e034aa",
+      "id": "A0024",
+      "impact": "Read GPT-6.2-sol-high deliverable now, deduplicate and verify every finding, fix all accepted bugs in one commit, re-review (touches concurrency/lifecycle!).",
+      "origin": "native subagent facd79b7 (Gemini Helium XHigh)",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0024.md",
+      "purpose": "Same-model quota stand-in review of #756 (815d39090)",
+      "rerun_when": "After applying r1 fixes.",
+      "sha256": "e645dd49a0759054afa0ce435b568392077c62fed137219058c2696c30009596",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#756 r1 Gemini-helium-xhigh stand-in review delivered"
+    },
+    "A0025": {
+      "active": true,
+      "bytes": 212,
+      "created_at": "2026-12-28T07:10:37Z",
+      "evidence": "w002-continue index.json; subagent facd79b7 r2 reply",
+      "id": "A0025",
+      "impact": "Read GPT 002.md, deduplicate and apply accepted surgical fixes in one commit (no r3 unless critical), record r2 metrics, await make check (task-408).",
+      "origin": "helper_batch.py w002-continue + subagent facd79b7",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0025.md",
+      "purpose": "Round 2 focused re-review of #756 (98d88120a)",
+      "rerun_when": "Only if a validated critical finding emerges.",
+      "sha256": "5ec58a4158e3c22b685de9813e48329fabac9567902e802d61b6be72d9f8ae31",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "#756 r2 re-review delivered (GPT + Gemini stand-in)"
     }
   },
   "checklist": [
@@ -1200,10 +1248,42 @@
     {
       "at": "2026-12-28T06:41:04Z",
       "text": "ART-PLANNER-ASSESSMENT #756 (rvw_20261228T062739Z_f22fa8ce r1, 4/4 high-value, metrics recorded): Dissent w002 with helperCC-sonnet-5.6-low-F: (1) pause-fgs-hold DISAGREE/change_decision=yes — adopted bounded 10-min paused FGS hold (user pause & transient loss; immediate demote on permanent loss/stop/end/error/dismiss/task removal) backed by official Android Media3 default & MediaSession.Callback exemption risk; (2) pop-system-navigator AGREE/no — deferred override. Unique verified catches: TimerPositionUpdater/WAKE_LOCK/BECOMING_NOISY/unified focus (Sonnet-F), TAG dup bug + _foreign native TTS gap (Gemini), geolocator merged location FGS + FlutterExtension defaults (Haiku), pre-async admission + play-bundle dry run + §17 entry (GPT). Handoff saved: ~/cw/plans/756-android-media-fgs.md (job key kept open until verified)."
+    },
+    {
+      "at": "2026-12-28T06:46:07Z",
+      "text": "v2.118.0 RELEASED (tag 1ac622cb0, dry run 52236337916 green after macOS rerun, CI 52236331436 green, owner checkout fast-forwarded, #750 #754 #755 closed; no watch-release per D147). #756 implemented in ~/cw/mediafgs (branch lane-mediafgs): MediaPlaybackService.kt, MediaControlsBridge.kt (tag-less 0xC0DF, 10-min paused hold, immediate demote on permanent loss/stop/end/dismiss/task removal, serviceState events), SpeechFocusBridge.kt (dual channels v2-speech-focus / v2-playback-focus, transient flag), SpeechBridge.kt (stopFromService), MainActivity.kt, AndroidManifest.xml, TimerPositionUpdater + unified focus in audio_playback_io.dart, Android-only read-aloud controls & failure gating in coordinator, _foreign TTS fix & _begins update in read_aloud_controller.dart, SessionVoiceMode preparing keepAlive, verifiers (27/27 Python OK), ADR-087 + ADR-086 amendment, BEHAVIOR.md, v2-plan.md §17."
+    },
+    {
+      "at": "2026-12-28T06:51:04Z",
+      "text": "ART-REVIEWER-LEDGER #756 r1: boundary 1ac622cb0..815d39090ad80748c413ca2264b71b739d8e5a31 on lane-mediafgs (/home/ubuntu/cw/mediafgs), job key codewalk-756-android-media-fgs-rev-20261228T065047Z-eed2, review_id rvw_20261228T065047Z_fa202e05, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-756-android-media-fgs-rev, payload /tmp/opencode/rev756/payload.md, eligible roster (4, no DeepSeek): helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high, helperGemini-helium-xhigh. OPENCODE_BIN=~/.opencode/bin/opencode, OPENCODE_HELPER_STANDALONE=0, timeout 2690."
+    },
+    {
+      "at": "2026-12-28T06:59:32Z",
+      "text": "ART-REVIEW-JUDGMENT #756 r1 (GPT-6.2-sol-high + native Gemini-helium-xhigh stand-in; haiku/sonnet/relay hit Claude 5h quota until 08:20Z, failed in rvw_20261228T065047Z_fa202e05 r1): ACCEPT ALL 12: (1) line 1 fixed 3809a28d9; (2) shared playbackFocus; (3) focusHeld transfer + _toggle focusHeld + stop foreign before take; (4) loading-phase focus loss + _focusOp guard; (5) LastSound _handing + leave notify; (6) SpeechFocusBridge AUDIOFOCUS_LOSS checks requested; (7) pauseHoldDeadlineMs once + expired/dismissed reason + holdEndedToken + _lostPermanentToken latch; (8) onRemotePlay canPlay + cold wait + 5s ack watchdog; (9) ReadAloud _resumeSeq; (10) strict verifiers (blocks, <=indent, ==0x2, ValueError); (11) gate loading to controlsReadAloud; (12) ADR-087 focus-first note + _abortBegins."
+    },
+    {
+      "at": "2026-12-28T07:08:04Z",
+      "text": "ART-REVIEWER-LEDGER #756 r2: boundary 815d39090..98d88120a (full 1ac622cb0..98d88120a) on lane-mediafgs. Resuming helperGPT-6.2-sol-high (job key codewalk-756-android-media-fgs-rev-20261228T065047Z-eed2) and native Gemini-helium-xhigh stand-in facd79b7-b7d4-4a40-97d2-8dc1b4e034aa; haiku/sonnet/relay remain quota-blocked until 08:20 UTC. Running make check TEST_JOBS=6 on neo in parallel."
+    },
+    {
+      "at": "2026-12-28T07:11:02Z",
+      "text": "ART-REVIEW-JUDGMENT #756 r2 (GPT-6.2-sol-high + native Gemini-helium-xhigh stand-in; 0 criticals; metrics recorded rvw_20261228T065047Z_fa202e05 r2): ACCEPT ALL 8 deduplicated fixes: (1) video Play forwarded in onRemotePlay without FGS; (2) LastSound.stop() covers _handing; (3) _resumingLoaded avoids _hold on second resume + hadHold emits preparing; (4) _SharedFocusOwner wrapper prevents card completion releasing reader focus; (5) _takePlaybackFocus releases cancelled grant on obsolete _op; (6) regained clears _lostDuringLoad while loading; (7) coordinator clears latches on inactive->active transition + remotePlayTimeout restores holdEndedToken/reason & savedPauseDeadlineMs + AlarmManager.setAndAllowWhileIdle wakeup; (8) xmltree direct-attrs only on E: service."
+    },
+    {
+      "at": "2026-12-28T07:20:32Z",
+      "text": "OWNER OVERNIGHT AUTHORIZATION (2026-12-28T07:20Z): flow mode active while owner sleeps; authorized to execute autonomous issues and group releases. Plan: (1) Finish & release #756 alone as v2.119.0 (isolated Android native/Play dry-run boundary); (2) Group #758 (Gemini shortener), #757 (contextual pinned prompt), and #759 (multi-harness stale cooldown/grace) into v2.120.0 (Claude 5h quota resets 08:20 UTC for full reviews); (3) #760: read-only investigation comment only unless a safe obvious fix appears; (4) #752 stays pending untouched."
+    },
+    {
+      "at": "2026-12-28T07:36:11Z",
+      "text": "neo offline at 2026-12-28T07:35:05Z (port 22 Connection timed out at 07:35:20Z) during make check TEST_JOBS=6 on #756 (49cf7b86a); last temp 80 C at start (prior TEST_JOBS=8 peaked 98 C). Stopped all heavy work on neo until owner answers; validating #756 and v2.120.0 on GitHub Actions CI instead."
+    },
+    {
+      "at": "2026-12-28T07:41:17Z",
+      "text": "User asked to use coolify for light checks to avoid overloading mercury. Checked coolify read-only: aarch64, 4 cores, 17 GiB RAM free, 46 GiB disk free, Flutter 3.50.1 installed; never touch prod containers/infra. v2.118.0 Release run 52241814135 failed on macOS runner capacity and was rerun --failed. Posted #760 read-only SSH investigation comment (issuecomment-8143164911). Committed batch120 (#758, #757, #759) at b5407bf62 on lane-batch120."
     }
   ],
-  "generation": 246,
-  "next_action": "Create ~/cw/mediafgs (lane-mediafgs) and implement #756 per ~/cw/plans/756-android-media-fgs.md while task-35 (v2.118.0 macOS dry run 52236337916) completes; cut v2.118.0 as soon as task-35 is green.",
+  "generation": 261,
+  "next_action": "Run focused checks for batch120 on coolify (/tmp/opencode) and watch CI for #756 (52249237424) and check/batch120; run full reviewer batch for batch120 after Claude quota resets at 08:20 UTC.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1259,7 +1339,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T06:41:04Z",
+  "updated_at": "2026-12-28T07:55:41Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1273,6 +1353,13 @@
       "check": "CI batch116",
       "criterion": null,
       "evidence": "run 52211775418 success on adaaa0c63, checked 2026-12-28T03:28Z with GITHUB_TOKEN unset (env value invalid; gh stored login works); neo reachable, 66 C",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-28T07:55:41Z",
+      "check": "Focused batch120 analyze and tests on coolify",
+      "criterion": null,
+      "evidence": "b5407bf62 ran 244/247 pass on coolify (all #758 and #759 Codex/Claude/Antigravity pass); fixed #757 reveal alignment + test assertions in b61727928 and 2f68f6240; session_pinned_media_test pass (r2) and session_prompt_jump_test 16/16 pass (2f68f6240). Full CI running on check/batch120.",
       "outcome": "pass"
     }
   ]

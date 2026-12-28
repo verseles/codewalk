@@ -48,6 +48,9 @@ final class LastSound extends ChangeNotifier
   Object? _request;
   String? _id;
   bool _reading = false;
+  // Keeps the pending card visible to MediaControlsCoordinator across the gap
+  // between load completion and AudioPlaybackPort entering loading (#756).
+  String? _handing;
   AudioPlayerMedia? _media;
 
   /// Waits until what sounds outside this player is quiet, before a Play.
@@ -64,7 +67,17 @@ final class LastSound extends ChangeNotifier
   Stream<AudioPlaybackState> get updates => _playback.updates;
 
   @override
-  Future<void> stop({String? id}) => _playback.stop(id: id);
+  Future<void> stop({String? id}) async {
+    if ((_reading || _handing != null) && (id == null || id == _id)) {
+      _forget();
+      notifyListeners();
+    }
+    await _playback.stop(id: id);
+  }
+
+  /// The card audio currently being loaded before it reaches the player (#756).
+  String? get loadingId =>
+      (_reading || (_handing != null && _handing == _id)) ? _id : null;
 
   /// Whether a card asked for [id], and not a reading aloud or a cue.
   bool asked(String id) => _asked.contains(id);
@@ -145,13 +158,18 @@ final class LastSound extends ChangeNotifier
     }
     _cards.remove(id);
     _titles.remove(id);
-    if (_id == id) _forget();
+    if (_id == id) {
+      final hadPending = _reading || _handing == id;
+      _forget();
+      if (hadPending) scheduleMicrotask(notifyListeners);
+    }
   }
 
   void _forget() {
     _request = null;
     _id = null;
     _reading = false;
+    _handing = null;
     _media = null;
   }
 
@@ -200,7 +218,11 @@ final class LastSound extends ChangeNotifier
           now != before.activeId &&
           !now.startsWith(CuePlayer.prefix) &&
           !_asked.contains(now);
-      if (media == null || overtaken) _forget();
+      if (media == null || overtaken) {
+        _forget();
+      } else {
+        _handing = id;
+      }
       _media = overtaken ? null : media;
       notifyListeners();
       if (overtaken) return true;
@@ -208,15 +230,24 @@ final class LastSound extends ChangeNotifier
       // Playing already: handing it over again would pause it.
       if (now == id &&
           _playback.current.status == AudioPlaybackStatus.playing) {
+        _handing = null;
+        notifyListeners();
         return true;
       }
     }
-    if (quieten?.call() case final quiet?) {
-      await quiet;
-      // Another one was asked for while the last one went quiet.
+    try {
+      if (quieten?.call() case final quiet?) {
+        await quiet;
+      }
+      // Another one was asked for or stopped while the last one went quiet.
       if (!identical(_request, request)) return true;
+      await _hand(id);
+    } finally {
+      if (identical(_request, request) && _handing == id) {
+        _handing = null;
+        notifyListeners();
+      }
     }
-    await _hand(id);
     return true;
   }
 

@@ -11,13 +11,22 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The device's sound while a message is read in the car and voice mode
- * (#667): other audio lowers meanwhile, a call refuses it, and Dart learns
- * when another app takes it. One owner for both voices: the audio player
- * and the device's engine ask for none of their own then.
+ * The device's audio focus for CodeWalk's speech and card audio (#667, #756).
+ * Two instances share [active] so the app never holds two conflicting focus
+ * requests at once: car/voice mode uses transient may-duck focus, while
+ * ordinary playback and read aloud use lasting [AudioManager.AUDIOFOCUS_GAIN].
  */
-object SpeechFocusBridge : MethodChannel.MethodCallHandler {
-    const val CHANNEL_NAME = "com.verseles.codewalk/v2-speech-focus"
+class SpeechFocusBridge(private val lasting: Boolean) : MethodChannel.MethodCallHandler {
+    companion object {
+        const val SPEECH_CHANNEL_NAME = "com.verseles.codewalk/v2-speech-focus"
+        const val PLAYBACK_CHANNEL_NAME = "com.verseles.codewalk/v2-playback-focus"
+
+        private var active: SpeechFocusBridge? = null
+
+        fun releaseAll() {
+            active?.release()
+        }
+    }
 
     private var owner: Context? = null
     private var channel: MethodChannel? = null
@@ -61,33 +70,54 @@ object SpeechFocusBridge : MethodChannel.MethodCallHandler {
                 held = true
                 channel?.invokeMethod("regained", null)
             }
-            AudioManager.AUDIOFOCUS_LOSS,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> if (held) {
+            AudioManager.AUDIOFOCUS_LOSS -> if (requested) {
                 held = false
-                if (change == AudioManager.AUDIOFOCUS_LOSS) release()
-                channel?.invokeMethod("lost", null)
+                release()
+                channel?.invokeMethod("lost", mapOf("transient" to false))
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (held) {
+                held = false
+                channel?.invokeMethod("lost", mapOf("transient" to true))
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                // Lasting media focus ducks naturally on Android; only car/voice
+                // speech asked to pause under spoken directions.
+                if (!lasting && held) {
+                    held = false
+                    channel?.invokeMethod("lost", mapOf("transient" to true))
+                }
             }
         }
     }
 
-    // Built once, on API 26+. Speech pauses instead of being lowered under a
-    // spoken direction, which the system reports only when asked to.
+    // Built once, on API 26+. Car/voice speech pauses instead of being lowered
+    // under a spoken direction, which the system reports only when asked to.
     private val request: AudioFocusRequest? by lazy {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@lazy null
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        val gain = if (lasting) {
+            AudioManager.AUDIOFOCUS_GAIN
+        } else {
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        }
+        AudioFocusRequest.Builder(gain)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build(),
             )
-            .setWillPauseWhenDucked(true)
+            .apply {
+                if (!lasting) setWillPauseWhenDucked(true)
+            }
             .setOnAudioFocusChangeListener(listener, Handler(Looper.getMainLooper()))
             .build()
     }
 
     private fun take(): Boolean {
+        val currentActive = active
+        if (currentActive != null && currentActive !== this) {
+            currentActive.release()
+        }
         if (held) return true
         val manager = audio ?: return false
         val current = request
@@ -98,16 +128,20 @@ object SpeechFocusBridge : MethodChannel.MethodCallHandler {
             manager.requestAudioFocus(
                 listener,
                 AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                if (lasting) AudioManager.AUDIOFOCUS_GAIN else AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
             )
         }
         held = answer == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (held) requested = true
+        if (held) {
+            requested = true
+            active = this
+        }
         return held
     }
 
     private fun release() {
         held = false
+        if (active === this) active = null
         if (!requested) return
         requested = false
         val manager = audio ?: return

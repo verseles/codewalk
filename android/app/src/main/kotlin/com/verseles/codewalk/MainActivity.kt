@@ -15,6 +15,8 @@ class MainActivity : FlutterActivity() {
     // deleting this override if it regresses.
     override fun getRenderMode(): RenderMode = RenderMode.texture
 
+    private val speechFocusBridge = SpeechFocusBridge(lasting = false)
+    private val playbackFocusBridge = SpeechFocusBridge(lasting = true)
     private var pairingChannel: MethodChannel? = null
     private val pendingPairing = ArrayDeque<Pair<Int, String>>()
     private var pairingSequence = 0
@@ -69,11 +71,18 @@ class MainActivity : FlutterActivity() {
                 SpeechBridge.CHANNEL_NAME,
             ),
         )
-        SpeechFocusBridge.attach(
+        speechFocusBridge.attach(
             this,
             MethodChannel(
                 flutterEngine.dartExecutor.binaryMessenger,
-                SpeechFocusBridge.CHANNEL_NAME,
+                SpeechFocusBridge.SPEECH_CHANNEL_NAME,
+            ),
+        )
+        playbackFocusBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                SpeechFocusBridge.PLAYBACK_CHANNEL_NAME,
             ),
         )
         VoiceModeBridge.attach(
@@ -148,14 +157,15 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        MediaControlsBridge.detach(this)
         AppUpdates.detach(this)
         SpeechBridge.detach(this)
-        SpeechFocusBridge.detach(this)
+        speechFocusBridge.detach(this)
+        playbackFocusBridge.detach(this)
         VoiceModeBridge.detach(this)
         DrivingBridge.detach(this)
         FileSaveBridge.detach(this)
         IncomingFilesBridge.detach(this)
-        MediaControlsBridge.detach(this)
         super.onDestroy()
     }
 

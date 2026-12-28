@@ -6,11 +6,20 @@ import 'package:flutter/services.dart';
 import '../../shared/voice/speech_focus.dart';
 
 const String kSpeechFocusChannelName = 'com.verseles.codewalk/v2-speech-focus';
+const String kPlaybackFocusChannelName =
+    'com.verseles.codewalk/v2-playback-focus';
 
 SpeechFocus? createSpeechFocus() =>
     Platform.isAndroid ? MethodChannelSpeechFocus() : null;
 
-/// Android's audio focus over [kSpeechFocusChannelName].
+SpeechFocus? createPlaybackFocus() => Platform.isAndroid
+    ? MethodChannelSpeechFocus(
+        channel: const MethodChannel(kPlaybackFocusChannelName),
+      )
+    : null;
+
+/// Android's audio focus over [kSpeechFocusChannelName] or
+/// [kPlaybackFocusChannelName].
 final class MethodChannelSpeechFocus implements SpeechFocus {
   MethodChannelSpeechFocus({
     MethodChannel channel = const MethodChannel(kSpeechFocusChannelName),
@@ -18,7 +27,13 @@ final class MethodChannelSpeechFocus implements SpeechFocus {
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'lost':
-          _changes.add(SpeechFocusChange.lost);
+          final args = call.arguments;
+          final transient = args is Map ? args['transient'] != false : true;
+          _changes.add(
+            transient
+                ? SpeechFocusChange.lost
+                : SpeechFocusChange.lostPermanent,
+          );
         case 'regained':
           _changes.add(SpeechFocusChange.regained);
       }

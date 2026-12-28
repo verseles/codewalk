@@ -50,6 +50,8 @@ void main() {
         'stopLabel': 'Stop',
         'video': false,
         'playing': true,
+        'preparing': false,
+        'holdForeground': false,
         'canPlay': true,
         'positionMs': 5000,
         'durationMs': 60000,
@@ -82,6 +84,34 @@ void main() {
       expect(await port.start(), isNull);
       await port.show(_now());
       await port.clear();
+      await port.dispose();
+    });
+
+    test('reports Android serviceState events', () async {
+      messenger.setMockMethodCallHandler(channel, (_) async => 36);
+      final port = ChannelMediaControls(controlsReadAloud: true);
+      expect(port.controlsReadAloud, isTrue);
+      await port.start();
+      final events = <MediaServiceEvent>[];
+      port.serviceEvents.listen(events.add);
+      for (final args in [
+        {'token': 1, 'state': 'foreground'},
+        {'token': 1, 'state': 'failed', 'reason': 'notAllowed'},
+        {'token': 1, 'state': 'stopped'},
+        {'token': 1, 'state': 'unknown'},
+      ]) {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(MethodCall('serviceState', args)),
+          (_) {},
+        );
+      }
+      await pumpEventQueue();
+      expect(events.map((e) => (e.token, e.state, e.reason)), [
+        (1, MediaServiceState.foreground, null),
+        (1, MediaServiceState.failed, 'notAllowed'),
+        (1, MediaServiceState.stopped, null),
+      ]);
       await port.dispose();
     });
   });

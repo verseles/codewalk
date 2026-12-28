@@ -1,7 +1,10 @@
 /// What another app's sound does to the one held.
 enum SpeechFocusChange {
-  /// Another sound took over: a call, a direction, music that started.
+  /// Another sound took over for a moment: a direction or a brief call.
   lost,
+
+  /// Another app took the sound for good; do not resume automatically.
+  lostPermanent,
 
   /// The sound that interrupted ended, and this one may go on.
   regained,

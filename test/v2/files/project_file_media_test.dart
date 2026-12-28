@@ -45,6 +45,8 @@ class _Player implements AudioPlaybackPort {
   _Player({this.supported = true});
   @override
   final bool supported;
+  @override
+  bool get tracksHidden => false;
   final _updates = StreamController<AudioPlaybackState>.broadcast();
   final played = <(String, String)>[];
   final stopped = <String?>[];

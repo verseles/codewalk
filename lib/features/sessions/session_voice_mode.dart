@@ -462,11 +462,13 @@ class _SessionVoiceModeState extends State<SessionVoiceMode>
   /// A reading not heard yet waits for the app to be seen again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final reader = _reader;
     if (!_foreground &&
         _reading &&
-        _reader?.phaseOf(_mine ?? '') == ReadAloudPhase.preparing) {
+        reader?.phaseOf(_mine ?? '') == ReadAloudPhase.preparing &&
+        !(reader?.survivesBackground ?? false)) {
       _dropped = true;
-      unawaited(_reader?.stop());
+      unawaited(reader?.stop());
     }
     _check();
   }

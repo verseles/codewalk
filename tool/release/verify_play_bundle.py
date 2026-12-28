@@ -23,9 +23,9 @@ import xml.etree.ElementTree as ElementTree
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verify_v2_artifacts import (APPLICATION_ID, ELF_MACHINE, PRODUCTION_SIGNER, UPDATER_AOT_MARKERS,  # noqa: E402
-                                 UPDATER_DEX_MARKERS, UPDATER_PERMISSIONS, UPDATER_RECEIVERS, _is_elf,
-                                 require_tinyasr, require_v2_aot, sha256_bytes)
+from verify_v2_artifacts import (APPLICATION_ID, ELF_MACHINE, MEDIA_FGS_PERMISSIONS, MEDIA_FGS_SERVICE,  # noqa: E402
+                                 PRODUCTION_SIGNER, UPDATER_AOT_MARKERS, UPDATER_DEX_MARKERS, UPDATER_PERMISSIONS,
+                                 UPDATER_RECEIVERS, _is_elf, require_tinyasr, require_v2_aot, sha256_bytes)
 
 LIBRARIES = "base/lib/arm64-v8a/"
 PAGE_SIZE = 16 * 1024
@@ -87,8 +87,35 @@ def inspect_manifest(text: str, version: str, version_code: int) -> list[str]:
     left = [name for name in FORBIDDEN_NAMES if name in names]
     if left:
         raise ValueError(f"bundle manifest still declares {left}")
-    return sorted(element.get(f"{ANDROID}name", "") for element in root
-                  if element.tag.startswith("uses-permission"))
+    permissions = sorted(element.get(f"{ANDROID}name", "") for element in root
+                         if element.tag.startswith("uses-permission"))
+    missing = [name for name in MEDIA_FGS_PERMISSIONS if name not in permissions]
+    if missing:
+        raise ValueError(f"bundle manifest lacks media playback permissions {missing}")
+    services = [
+        element for element in application.findall("service")
+        if element.get(f"{ANDROID}name") in (MEDIA_FGS_SERVICE, ".MediaPlaybackService")
+    ]
+    if len(services) != 1:
+        raise ValueError(f"bundle manifest must declare {MEDIA_FGS_SERVICE} exactly once, found {len(services)}")
+    service = services[0]
+    if service.get(f"{ANDROID}exported") != "false":
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:exported=false")
+    if service.get(f"{ANDROID}stopWithTask") != "false":
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must set android:stopWithTask=false")
+    fg_type = service.get(f"{ANDROID}foregroundServiceType", "")
+    if fg_type == "mediaPlayback":
+        is_media = True
+    elif fg_type.startswith("0x"):
+        try:
+            is_media = int(fg_type, 16) == 0x2
+        except ValueError:
+            is_media = False
+    else:
+        is_media = False
+    if not is_media:
+        raise ValueError(f"{MEDIA_FGS_SERVICE} must declare foregroundServiceType=mediaPlayback")
+    return permissions
 
 
 def inspect_signature(bundle: Path, signer: str, runner) -> None:

@@ -137,6 +137,8 @@ final class _FakeAudioPlayback implements AudioPlaybackPort {
   _FakeAudioPlayback();
   @override
   bool get supported => true;
+  @override
+  bool get tracksHidden => false;
   final _controller = StreamController<AudioPlaybackState>.broadcast();
   AudioPlaybackState _state = const AudioPlaybackState();
   final seekHistory = <Duration>[];
