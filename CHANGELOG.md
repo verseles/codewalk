@@ -2,6 +2,23 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.124.0 - 2026-12-29
+
+> 📣 Oh My Pi (OMP) joins CodeWalk: browse saved sessions without claiming write leases, launch detached Linux or SSH RPC runs with strict approval guards, validate forms on-device, and catch unsupported attachments before sending.
+
+### Oh My Pi (OMP) Harness (#761, ADR-091)
+
+- **New `packages/harness_omp` adapter:** full support for Oh My Pi (`19.8.15+`) on Linux (**This computer**) and over SSH on Android and desktop (browsers cannot open SSH; macOS/Windows stay SSH-only until verified). Listing, projects and history scan saved JSONL session files directly without starting `omp` or taking its write lease.
+- **Detached RPC runs & ownership checks:** sending launches a detached `omp --mode rpc-ui` process with a private `--config` approval overlay, confirms the session id and daemon lease before marking the run ready (`$rd/ready`), enforces a 50 s startup dead-man deadline, and keeps sessions read-only when another process holds the lease or `omp` moves the run to a sibling id.
+- **Hardened approval & concurrency guards:** disabling **Allow all** tightens the live run's `approval.yml` atomically outside both the Dart queue and the FIFO writer lock (with single-flight tracking and 2 s retry on transient failures) and refuses sends into runs with prior `yolo` exposure. Enabling **Allow all** saves `yolo` for the next run and replaces an idle `always-ask` run only after a size-fenced, settled journal check — never relaxing an in-flight protected turn. A client's local policy always overrides the shared host preference synchronously at send, launch and retry time.
+- **Outbox, Stop & selection fidelity:** command-id fate tracking settles refused and `abort_and_restore_queue`-returned prompts without ambiguous text matching (recovering up to 5 newest ended runs chronologically without inventing returned fates on hard exit). Urgent **Stop** bypasses the session queue targeting the captured run; queued replies recheck authorization, `runId` and request identity; `set_model`/`set_thinking_level` wait for correlated client-nonce replies; and chunked `rpc_chunk` model discovery and cursor checks verify chunk-0 headers with incremental byte-suffix polling and exact written byte tracking.
+- **Shared host & SSH mechanics:** extracted detached-run shell/log mechanics into `packages/codewalk_ssh` and shared scripted-harness helpers into `lib/platform/sessions/host/` (`HostAttachmentRejector`, `HostPromptFate`). Quotas, rename and delete are omitted for OMP.
+
+### On-Device Form Validation & Attachment Feedback
+
+- **Form rules (`brokenFormRule` + bounded `isSafeFormPattern`):** `ask` form cards validate `required` (including whitespace-only), `minimum`, `maximum`, `minLength`, `maxLength`, `pattern` and `format` before submit. Patterns outside a strict bounded subset (nested/adjacent repetitions, lookarounds, backreferences, uninterpreted escapes, >4 variable quantifiers or >4 alternations) fall back safely to Dismiss-only.
+- **Unsupported attachments:** PDFs and undecodable images are refused on-device before sending to OMP (avoiding silent `[image omitted: undecodable ...]` placeholders), with localized composer feedback across all 14 languages.
+
 ## v2.123.0 - 2026-12-29
 
 > 📣 Run OpenCode, Codex and Claude Code directly on your Mac with no SSH setup: CodeWalk leaves the macOS App Sandbox with safe data migration and login-keychain secrets, plus unpublished v2.121.0 and v2.122.0 Linux local-harness and SSH pool updates.
