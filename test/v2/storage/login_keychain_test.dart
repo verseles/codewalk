@@ -18,7 +18,8 @@ class FakeSecurity {
   final arguments = <String>[];
   final calls = <String>[];
 
-  /// The exit code of the next command that stores this account.
+  /// The exit code of the commands that store an account with this end. The
+  /// random name before it may contain the same characters (#768).
   final refusals = <String, int>{};
 
   /// The exit code of the next delete command that removes this account.
@@ -51,7 +52,7 @@ class FakeSecurity {
       final words = line.split(' ');
       final account = words[words.indexOf('-a') + 1];
       final code = refusals.entries
-          .where((entry) => account.contains(entry.key))
+          .where((entry) => account.endsWith(entry.key))
           .firstOrNull
           ?.value;
       if (code == null) items[account] = words[words.indexOf('-w') + 1];
