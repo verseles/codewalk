@@ -2,6 +2,28 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.123.0 - 2026-12-29
+
+> 📣 Run OpenCode, Codex and Claude Code directly on your Mac with no SSH setup: CodeWalk leaves the macOS App Sandbox with safe data migration and login-keychain secrets, plus unpublished v2.121.0 and v2.122.0 Linux local-harness and SSH pool updates.
+
+### macOS: Unsandboxed App, Migration & Login Keychain (#249)
+
+- **App Sandbox removed:** CodeWalk on macOS now runs outside the App Sandbox (distributed outside the Mac App Store), unblocking local CLI harnesses, Unix sockets and login-shell environments.
+- **Safe, copy-only container migration:** on startup before any storage opens, CodeWalk validates existing sandboxed container preferences, copies missing support files (settings, drafts, saved copies, downloaded models) via staging, and publishes either by an atomic directory rename or under a persisted rollback journal (with backup bytes for merged `cw2_blobs/pins.json`). Caches are skipped, only error domain/code are logged, and the original container is never modified or deleted.
+- **Failure recovery & retry:** if migration fails, a localized recovery screen holds the app (with nothing deleted) offering **Try again** or **Start without old data** (after confirmation, rolling back any partial merge). While waiting, missing Classic first-run defaults stay in memory across launches, explicit resets are recorded in `cw2.containerMigration.cleared`, and **Settings → Version and updates** lets you schedule a retry on the next start — merging validated profile catalog indexes (ID, label, URL, retired markers, `maxProfiles = 100`) and missing `cw2_blobs/pins.json` owners without overwriting newer entries or explicit resets. Unreadable `pins.json` fails closed so pinned attachments are never evicted.
+- **Login keychain via `/usr/bin/security`:** server credentials, push registrations and voice keys are stored in the resolved login keychain through macOS's `security` tool on stdin (never argv), avoiding per-update keychain password prompts on ad hoc builds. Multi-part secrets journal both generations in `.pending`, block overwrite/removal while stale cleanup fails, and stop immediately on timeout. Any same-user program can read unlocked items until Developer ID signing; dictation and keyed Read aloud fail closed (`unavailable` / `failed`) when secret storage refuses reads.
+- **Release validation:** the macOS release workflow now runs both `login_keychain_test.dart` (real keychain) and `xcodebuild` `RunnerTests` (`ContainerMigration`), and keeps the `macos-15` → `macos-26` runner fallback.
+
+### This Computer on macOS & Linux (#763)
+
+- **macOS joins Linux:** add OpenCode, Codex or Claude Code directly as **This computer** on macOS (Antigravity remains Linux-only because its scripts read `/proc`, and is blocked across probing, sessions, history, actions, live routing, quotas and management on macOS). Local OpenCode verifies `/bin/ps` under fixed `LC_ALL=C TZ=UTC` so login-shell and GUI environments always agree.
+- **From unpublished v2.122.0 (Linux):** add OpenCode, Codex, Claude Code or Antigravity locally on Linux with zero SSH setup, persistent detached runs (`systemd-run --user --scope` / `setsid`), hardened loopback-only OpenCode access bypassing proxies, passive reads with guarded explicit start, downgrade-safe `cw2.localProfiles` catalog, and pairing-link switching fix. Windows support comes later.
+
+### SSH Performance & Diagnostics (from unpublished v2.121.0)
+
+- **Shared SSH connection pool (#760):** Codex, Claude Code and Antigravity reuse warm authenticated transports (3 min foreground, 20 s background cap) with per-harness channel isolation, single-flight reconnects, bounded overflow retries, 8 s pings, and credential-change revocation on complete reconciliation.
+- **Default-off App Logs timings:** enabling **Settings → App Logs** captures content-free SSH, probe, switch, resume and UI-stall timings/counts (zero allocations when disabled, 64 KiB keep-newest export).
+
 ## v2.122.0 - 2026-12-28
 
 > 📣 Run OpenCode, Codex, Claude Code and Antigravity directly on your Linux computer with no SSH setup, plus shared warm SSH connections and default-off App Logs timings (also delivering v2.121.0, which could not publish earlier).
