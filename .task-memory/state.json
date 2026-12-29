@@ -1863,10 +1863,14 @@
     {
       "at": "2026-12-29T03:08:29Z",
       "text": "CI 52430848128 on check/249-final (cbc646451): v2_native_checks, android build, linux build (incl. visual smoke) PASSED; quality failed only on tool/release/test_publication_paths.py:63 (expected 1 flutter build macos line, now 1 debug config-only + 1 release). Fixed check_macos_build strictly; all 119/119 tool/release tests pass."
+    },
+    {
+      "at": "2026-12-29T03:09:40Z",
+      "text": "Pushed 0b150aeef to origin/main (deleted check/249 and check/249-final); ff-only owner checkout preserved owner edits + live .task-memory. Started release.yml dry run 52438700671 (2.123.0, incl. RunnerTests + login_keychain_test.dart) and main CI 52438629966, waiting in single background command task-802. Drafted /tmp/opencode/v2.123.0.md (251-char headline, consolidates unpublished v2.121.0 and v2.122.0)."
     }
   ],
-  "generation": 385,
-  "next_action": "Amend #249+#763 macOS commit with test_publication_paths.py fix, push to origin/main, delete check/249*, ff-only main checkout, trigger release.yml dry run (2.123.0) and wait in one background command.",
+  "generation": 387,
+  "next_action": "Wait for task-802 (DRY_ID 52438700671 + CI_ID 52438629966); if both pass, commit release-notes/v2.123.0.md from clean clone, cut v2.123.0, start make watch-release, update #249/#763 comments, evaluate helpers, retire #249 artifacts, resume #761 OMP C3.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1922,7 +1926,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T03:08:29Z",
+  "updated_at": "2026-12-29T03:47:59Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -2041,6 +2045,13 @@
       "check": "Focused #249 r3-fix checks on coolify (Flutter 3.50.1)",
       "criterion": null,
       "evidence": "dart format clean, flutter analyze 0 issues across 5 Dart files, 9 focused test files passed 107/107 (1 macOS-only skipped; mac249-020844-kw8o.log). No r4 runs (round cap, 0 criticals in r3).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T03:47:59Z",
+      "check": "Main CI (52438629966) + release.yml dry run v2.123.0 (52438700671) on 0b150aeef",
+      "criterion": null,
+      "evidence": "Main CI 52438629966 ALL GREEN (quality, v2_native_checks, v2_web_checks, coverage, v2_foundations, android/linux native builds). Dry run 52438700671 verify=SUCCESS: Linux x64/arm64, Windows x64, Android, and macos-26 fallback ALL SUCCESS (incl. login_keychain_test.dart real keychain and xcodebuild RunnerTests ContainerMigration); macos-15 cancelled with 0 steps (runner capacity).",
       "outcome": "pass"
     }
   ]
