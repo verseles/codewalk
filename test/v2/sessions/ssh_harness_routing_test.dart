@@ -12,6 +12,8 @@ import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_history_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 
 // A kind a newer build might save; this build reaches no adapter for it.
@@ -48,6 +50,8 @@ void main() {
 
   test('this computer is a machine to run on, but for OpenCode, which it '
       'speaks HTTP to', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     EndpointProfile here(String? kind) => EndpointProfile(
       id: 'profile_here',
       label: 'Here',

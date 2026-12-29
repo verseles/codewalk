@@ -464,6 +464,47 @@ void main() {
     expect(controller.active, isNull);
   });
 
+  test('a keyed service fails closed when key storage throws (#249)', () async {
+    final brokenKeys = _BrokenKeys();
+    final broken = ReadAloudController(
+      metadata: V2MetadataStore(backend: backend),
+      keys: brokenKeys,
+      synthesizer: (_) => synth,
+      locale: () => 'pt-BR',
+      player: player,
+    );
+    addTearDown(broken.dispose);
+    await broken.update(
+      broken.settings.copyWith(
+        provider: SpeechProvider.nim,
+        baseUrl: 'https://nim.example/v1',
+      ),
+    );
+    expect(await broken.read('s|a', 'Hello'), SpeechFailure.unavailable);
+    expect(synth.requests, isEmpty);
+    await expectLater(
+      broken.voices(),
+      throwsA(
+        isA<SpeechException>().having(
+          (e) => e.failure,
+          'failure',
+          SpeechFailure.unavailable,
+        ),
+      ),
+    );
+    await expectLater(
+      broken.models(),
+      throwsA(
+        isA<SpeechException>().having(
+          (e) => e.failure,
+          'failure',
+          SpeechFailure.unavailable,
+        ),
+      ),
+    );
+    expect(brokenKeys.reads, 3);
+  });
+
   test(
     'choices persist without keys; changing voice stops the reading',
     () async {

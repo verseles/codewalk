@@ -5263,7 +5263,7 @@ Codex, Claude Code, and Antigravity each dialed separate SSH connections keyed b
 
 ## ADR-089: Local "This computer" Host Seam and Hardened Local OpenCode Access (2026-12-28)
 
-**Status**: Accepted ✅  
+**Status**: Accepted ✅ (amended 2026-12-29 by ADR-090: macOS enabled in `_localSystems` for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only)  
 **Related**: #763 (Linux first; macOS pending #249 behind `_localSystems`, Windows later), #765 (in-app harness install out of scope), #761 (OMP reuses the same seam); amends ADR-072, ADR-073, and ADR-074 (local execution alongside SSH without changing harness protocols). Files: `packages/codewalk_ssh/lib/src/{host_connection,local_connection,local_environment,ssh_connection}.dart`, `packages/codewalk_ssh/lib/local.dart`, `packages/codewalk_core/lib/src/{endpoints,harness_options}.dart`, `lib/platform/profiles/{endpoint_profile_store,profile_catalogs}.dart`, `lib/platform/endpoints/{connect_options,local_detect*,local_host_io,local_opencode_io,local_opencode_stub,local_prober_io,local_prober_stub,opencode_transport,probe_factory*}.dart`, `lib/platform/sessions/{opencode_profile_slot,session_catalog_factory_connected,session_history_factory_connected}.dart`, `lib/features/hosts/{add_server_panel,hosts_controller,server_switcher}.dart`, `lib/app/{composition_root,workspace_controller}.dart`, `packages/harness_codex/lib/src/codex_ssh.dart`, `packages/harness_claude/lib/src/{claude_mcp,claude_scripts,claude_side_question}.dart`, `packages/harness_antigravity/lib/src/{antigravity_models,antigravity_scripts_runs}.dart`.
 
 ### Context
@@ -5293,6 +5293,41 @@ Users working on a desktop machine asked for a "This computer" connection option
 - ✅ Older builds continue loading remote servers unaffected by `cw2.localProfiles`.
 - ✅ Local OpenCode passwords never leave loopback or reach recycled/proxy endpoints.
 - ⚠️ `sshd`-only overrides (e.g., `SetEnv XDG_STATE_HOME`) can split run discovery and locks between local and SSH; avoid concurrent local and SSH writes to the same conversation in that setup.
-- ⚠️ Local terminal for Claude Code and Antigravity, macOS (#249), Windows, and in-app installation (#765) remain follow-ups.
+- ⚠️ Local terminal for Claude Code and Antigravity, Windows, and in-app installation (#765) remain follow-ups; macOS moved into `_localSystems` (except Antigravity) under ADR-090.
 - ⚠️ Real-device validation of desktop-session exit behavior remains outside automated CI.
 - **Rollback:** remove Linux from `_localSystems` in `connect_options.dart` and revert `local_opencode_io.dart`/catalog wiring; `cw2.localProfiles` stays isolated from remote catalogs.
+
+---
+
+## ADR-090: Unsandboxed macOS Distribution, Container Migration, and Login Keychain via `/usr/bin/security` (2026-12-29)
+
+**Status**: Accepted ✅  
+**Related**: #249 (macOS sandbox removal, migration, and runner fallback), #763 (enables macOS for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only); amends ADR-089 (removes the pending macOS sandbox block). Files: `macos/Runner/{DebugProfile,Release}.entitlements`, `macos/Runner/{ContainerMigration,MainFlutterWindow}.swift`, `macos/Runner.xcodeproj/project.pbxproj`, `macos/RunnerTests/RunnerTests.swift`, `lib/platform/storage/{login_keychain_io,login_keychain_stub,old_data_factory,secret_storage,credential_factory_io}.dart`, `lib/platform/push/push_secrets.dart`, `lib/platform/voice/speech_key_store_io.dart`, `lib/shared/storage/old_data.dart`, `lib/app/{old_data_gate,app_dependencies,app_preferences_controller,composition_root,v2_bootstrap}.dart`, `lib/main_v2.dart`, `lib/features/settings/{old_data_card,updates_settings_page}.dart`, `lib/platform/endpoints/{connect_options,local_opencode_io,probe_factory_connected}.dart`, `lib/shared/voice/local_stt.dart`, `lib/platform/voice/api_speech_dictation_io.dart`, `.github/workflows/{build-macos,release}.yml`, `tool/ci/notify_run.sh`.
+
+### Context
+
+Up to v2.122.0, CodeWalk's macOS release builds enabled the App Sandbox (`com.apple.security.app-sandbox = true`) while remaining ad hoc signed (`CODE_SIGN_IDENTITY = "-"`). Running local harnesses (#763) requires spawning processes, reading login environments, and opening Unix sockets outside the sandbox. Measurements on macOS 15 and 26 Intel runners showed two constraints: (1) ad hoc sandboxed builds were refused the data-protection keychain (`-34018`), so shipped builds never stored secrets; and (2) items created directly by an ad hoc build in the login keychain prompted for the keychain password on every app update even with an open access list.
+
+### Decision
+
+1. **Remove App Sandbox**: remove `com.apple.security.app-sandbox` (and sandbox-only entitlements) from `macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlements`. CodeWalk continues to ship outside the Mac App Store.
+2. **Staged, copy-not-move container migration**: `ContainerMigration.swift` runs on startup before any Dart storage opens. It recovers any interrupted commit journal first, parses and validates the container plist before staging, copies missing files from `Application Support/<bundle>` into a `.cw2-staging` folder, and publishes either by an atomic directory rename (when `support` does not exist) or a persisted commit journal with backup bytes that rolls back on error or Skip. The container is never modified or deleted, caches are skipped, only NSError domain and code are logged, and retries merge validated catalog indexes (`cw2.endpointProfiles.index`, `cw2.harnessProfiles.index`, `cw2.localProfiles.index`; full ID/label/URL contract, retired markers, `maxProfiles = 100`) and `cw2_blobs/pins.json` (preserving newer owners, failing on unreadable pins). While old data waits for retry, `AppPreferencesController.skipFirstRunDefaults` keeps missing Classic defaults in memory across launches and records explicit resets in `cw2.containerMigration.cleared` (honored then removed by migration). A failed migration holds the app at `OldDataGate` (localized Try again / Start without old data with confirmation); Settings > Version and updates keeps Retry reachable via `WaitingOldData.retryScheduled`.
+3. **Login keychain via `/usr/bin/security` (owner Option A, 2026-12-29)**: `LoginKeychain` stores server credentials, push registrations, and voice keys in the explicitly resolved login keychain (`security login-keychain`), passing values only on stdin (`-i`, never argv), with a 20 s subprocess timeout and cross-instance per-key serialization via `KeySerialExecutor`. Values above 3,000 base64 characters split into parts under a non-secret `$key.pending` pointer for crash recovery; `write` rolls back safely without masking the original exception, and `read` completes interrupted multipart removals before returning `null`. Speech dictation (`readApiKeyStrict`) refuses to upload audio without auth when keychain reads fail.
+4. **Enable macOS local harnesses (except Antigravity)**: add `TargetPlatform.macOS` to `_localSystems` in `connect_options.dart`, enforce per-harness `_localAllowed` in `probe_factory_connected.dart` so a saved Antigravity profile stays unsupported on macOS, and require a verified process start token on every platform (`ps -o state=,lstart= -p <pid>` on macOS, `/proc/<pid>/stat` on Linux; `null` always fails closed).
+5. **Release runner fallback**: keep reusable `build-macos.yml` (`macos-15` first, `macos-26` fallback) already shipped in v2.122.0 (`559f8043e`).
+
+### Rationale
+
+- Removing the sandbox unblocks local harnesses without inventing an external helper daemon while keeping existing `~/Library` layouts upgrade-safe.
+- Staging copies and parsing preferences before committing ensures failures and skips never leak half-migrated state, while catalog index merging avoids stranding old servers after retry.
+- Using `/usr/bin/security` avoids repeated keychain prompts across ad hoc updates at the explicitly accepted cost of same-user read access while the login keychain is unlocked.
+- Requiring non-null macOS process start tokens and per-harness runtime gating closes the exact PID-reuse and Antigravity gaps exposed by turning macOS on.
+
+### Consequences
+
+- ✅ macOS users can run OpenCode, Codex, and Claude Code locally without SSH and keep saved servers/settings across sandbox removal.
+- ✅ Updates no longer trigger per-secret keychain password prompts on ad hoc builds.
+- ✅ Migration failures fail closed with localized recovery and zero container mutation.
+- ⚠️ Any program running as the same user can read secrets stored via `/usr/bin/security` while the login keychain is unlocked; stricter isolation and notarization require a Developer ID signature.
+- ⚠️ Real-Mac validation with SIP enabled (container TCC prompt, microphone, location, file saving, `install.sh` update, and optional Desktop/Documents/Downloads usage descriptions) remains pending owner testing.
+- **Rollback:** restore sandbox entitlements and remove `TargetPlatform.macOS` from `_localSystems`; the container remains untouched for older builds, though data written after migration lives in unsandboxed locations (`Application Support/<bundle>`, unsandboxed `NSUserDefaults`, login keychain) and is not visible to older sandboxed builds without copying it back.

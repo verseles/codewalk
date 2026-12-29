@@ -331,17 +331,23 @@ final class LocalSttController extends ChangeNotifier {
       for (final (:id, :label, function: _, language: _) in nvidiaSttModels)
         (id: id, label: label),
     ],
-    _ => await _listModels?.call(api, await readApiKey()) ?? const [],
+    _ => await _listModels?.call(api, await readApiKeyStrict()) ?? const [],
   };
+
+  /// The key saved for [api]'s service at its address, or null when none is
+  /// saved; rethrows storage failures so requests never drop auth silently.
+  Future<String?> readApiKeyStrict() async {
+    final scope = api.keyScope;
+    if (scope == null) return null;
+    final key = await _keys.read(scope);
+    return key == null || key.isEmpty ? null : key;
+  }
 
   /// The key saved for [api]'s service at its address, or null; a storage
   /// that cannot be read counts as none.
   Future<String?> readApiKey() async {
-    final scope = api.keyScope;
-    if (scope == null) return null;
     try {
-      final key = await _keys.read(scope);
-      return key == null || key.isEmpty ? null : key;
+      return await readApiKeyStrict();
     } on Object {
       return null;
     }

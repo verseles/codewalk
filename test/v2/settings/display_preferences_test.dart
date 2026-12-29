@@ -35,6 +35,60 @@ void main() {
     ]);
   });
 
+  test('skipped first-run defaults stay in memory across launches and record '
+      'explicit resets (#249)', () async {
+    final backend = FakeMetadataBackend();
+    final first = controller(backend)..skipFirstRunDefaults = true;
+    addTearDown(first.dispose);
+    await first.initialize();
+    expect(first.useDynamicColor, isFalse);
+    expect(first.showSessionTabs, isFalse);
+    expect(backend.writes, ['cw2.schema']);
+
+    // Changing one unrelated setting still leaves Classic defaults on launch 2.
+    first.setThemeMode(ThemeMode.dark);
+    await first.flush();
+
+    final second = controller(backend)..skipFirstRunDefaults = true;
+    addTearDown(second.dispose);
+    await second.initialize();
+    expect(second.themeMode, ThemeMode.dark);
+    expect(second.useDynamicColor, isFalse);
+    expect(second.showSessionTabs, isFalse);
+    expect(second.customColorSeed, isNotNull);
+
+    // An explicit reset records the key so Retry does not undo it.
+    second.setLocale(const Locale('de'));
+    await second.flush();
+    second.setLocale(null);
+    await second.flush();
+    expect(backend.values[AppPreferencesController.clearedSettingsKey], [
+      'cw2.settings.locale',
+    ]);
+    second.setLocale(const Locale('pt'));
+    await second.flush();
+    expect(
+      backend.values.containsKey(AppPreferencesController.clearedSettingsKey),
+      isFalse,
+    );
+
+    // A failed cleared-marker write must stay dirty so retryPersistence writes it.
+    backend.failWrites.add(AppPreferencesController.clearedSettingsKey);
+    second.setLocale(null);
+    await second.flush();
+    expect(second.hasPersistenceError, isTrue);
+    expect(
+      backend.values.containsKey(AppPreferencesController.clearedSettingsKey),
+      isFalse,
+    );
+    backend.failWrites.clear();
+    await second.retryPersistence();
+    expect(second.hasPersistenceError, isFalse);
+    expect(backend.values[AppPreferencesController.clearedSettingsKey], [
+      'cw2.settings.locale',
+    ]);
+  });
+
   test('the display choices survive a reload', () async {
     final backend = FakeMetadataBackend();
     final first = controller(backend);

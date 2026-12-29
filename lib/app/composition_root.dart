@@ -125,6 +125,7 @@ import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_catalog_source.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/storage/old_data.dart';
 import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
@@ -854,6 +855,7 @@ Future<AppDependencies> loadAppDependencies({
   AttentionNoticePort? attentionNotices,
   PushDistributor? pushDistributor,
   ConversationFontLoader? conversationFonts,
+  WaitingOldData? waitingOldData,
 }) async {
   final dependencies = createAppDependencies(
     initialLink: initialLink,
@@ -865,6 +867,8 @@ Future<AppDependencies> loadAppDependencies({
     pushDistributor: pushDistributor,
     conversationFonts: conversationFonts,
   );
+  dependencies.waitingOldData = waitingOldData;
+  dependencies.preferences.skipFirstRunDefaults = waitingOldData != null;
   await dependencies.preferences.initialize();
   // Ready at the first frame, read while the rest loads; the Web would have
   // to download them, so it starts with the system's.

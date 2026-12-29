@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 36,
+  "artifact_seq": 39,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -529,7 +529,7 @@
       "title": "#760 final r3 re-review delivered (3/3 ok)"
     },
     "A0032": {
-      "active": true,
+      "active": false,
       "bytes": 169,
       "created_at": "2026-12-28T16:08:20Z",
       "evidence": "~/cw/plans/763-local/index.json",
@@ -539,6 +539,7 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0032.md",
       "purpose": "#763 planning wave",
       "rerun_when": "Material conflict needs critique",
+      "retired": true,
       "sha256": "c8b5e662dc2054cc37deb812534d11338789d0dda6f0beb58dba02ffab784cb0",
       "stage": "CONT1",
       "supersedes": null,
@@ -561,7 +562,7 @@
       "title": "#761 OMP plans delivered (4/4)"
     },
     "A0034": {
-      "active": true,
+      "active": false,
       "bytes": 1188,
       "created_at": "2026-12-28T22:34:52Z",
       "evidence": "~/cw/reviews/763/r1/*.md; verified against ~/cw/local763 at c384282b5",
@@ -571,13 +572,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0034.md",
       "purpose": "Independent code review r1 of #763 (f1d1b1947..c384282b5)",
       "rerun_when": "After applying r1 fixes for r2 re-review.",
+      "retired": true,
       "sha256": "a89689742367ef0dca4a5ad99856c1acd653b75c412f1cbdc85cb22bf8944960",
       "stage": "CONT1",
       "supersedes": null,
       "title": "#763 r1 review reports and ledger (3/4 delivered, haiku quota)"
     },
     "A0035": {
-      "active": true,
+      "active": false,
       "bytes": 279,
       "created_at": "2026-12-28T22:42:45Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-review-763-20261228T210759Z-5785/w003-continue/index.json",
@@ -587,13 +589,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0035.md",
       "purpose": "Independent code review r2 (re-review) of #763 fixes (f1d1b1947..3dbd2e575)",
       "rerun_when": "Only if validated critical finding or fix requires r3.",
+      "retired": true,
       "sha256": "572e9922160da3e2e0d3b078cc678b4ae224bd88095982ed81b9180a2a6b15c4",
       "stage": "CONT1",
       "supersedes": null,
       "title": "#763 r2 re-review delivered (1/3 ok: GPT-F; sonnet-F & Gemini-F failed)"
     },
     "A0036": {
-      "active": true,
+      "active": false,
       "bytes": 239,
       "created_at": "2026-12-28T22:47:43Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-review-763-20261228T210759Z-5785/w004-continue/index.json",
@@ -603,10 +606,59 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0036.md",
       "purpose": "Final independent code review r3 (round cap) of #763 r2 fixes (f1d1b1947..7a0b7e946)",
       "rerun_when": "Only if validated critical finding emerges.",
+      "retired": true,
       "sha256": "700dd2f82e31cc1ec1e9f7410b5c73aee7bef508421a2b15978dd46127cdb6ea",
       "stage": "CONT1",
       "supersedes": null,
       "title": "#763 final r3 re-review delivered (1/3 ok: GPT-F; sonnet-F & Gemini-F failed)"
+    },
+    "A0037": {
+      "active": true,
+      "bytes": 255,
+      "created_at": "2026-12-29T01:35:03Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-review-249-20261229T012214Z-ecb7/w001-run/index.json",
+      "id": "A0037",
+      "impact": "Read all 4 deliverables, verify findings against code, check if frontier dissent needed, fix, re-review if significant.",
+      "origin": "helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high-F, helperGemini-helium-xhigh-F",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0037.md",
+      "purpose": "Independent code review r1 of #249 + #763 macOS (a69eeac15..6865b341e)",
+      "rerun_when": "After applying accepted r1 fixes.",
+      "sha256": "fc0914b06f0ae088c27f7bb6a9b8eb4fcaaef0d2f7f81db28bdb63172cdd802b",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#249 + #763 macOS r1 independent review delivered (4/4 ok, DeepSeek skipped peak)"
+    },
+    "A0038": {
+      "active": true,
+      "bytes": 179,
+      "created_at": "2026-12-29T01:50:26Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-review-249-20261229T012214Z-ecb7/w002-continue/index.json",
+      "id": "A0038",
+      "impact": "Read all 4 r2 reports, verify findings, check if dissent or r3 needed.",
+      "origin": "helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high-F, helperGemini-helium-xhigh-F",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0038.md",
+      "purpose": "Independent code review r2 (re-review) of #249 + #763 macOS fixes (a69eeac15..9d797fb82)",
+      "rerun_when": "Only if validated findings require r3.",
+      "sha256": "3e50a1dc3c5e1bac6679b0e7d1169429289d5ce2fa225c3fcd2206170ece0d8a",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#249 + #763 macOS r2 re-review delivered (4/4 ok)"
+    },
+    "A0039": {
+      "active": true,
+      "bytes": 178,
+      "created_at": "2026-12-29T02:07:00Z",
+      "evidence": "cwreview exit=0; ~/cw/reviews/249/r3/ and ids-r3.json",
+      "id": "A0039",
+      "impact": "Read all 4 r3 reports, check for any validated critical (round cap), judge/dissent if needed, apply remaining accepted fixes, close helper sessions, validate CI + macOS RunnerTests/keychain.",
+      "origin": "helper_batch (mercury)",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0039.md",
+      "purpose": "Independent code review r3 (final re-review) of #249 + #763 macOS fixes (a69eeac15..209232ba5)",
+      "rerun_when": "Only if r3 uncovers a validated critical finding.",
+      "sha256": "10dd0bb1d9895087ca42851522abf1387d16a00580bd14a12cb891222218c921",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#249 + #763 macOS r3 final re-review delivered (4/4 ok)"
     }
   },
   "checklist": [
@@ -663,9 +715,9 @@
       "depends": [],
       "id": "CONT1",
       "label": "#763 Neste computador: planejar, implementar, revisar e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#763 Linux (#763 91e5c1d27, ADR-089) and #249 macOS fallback (559f8043e) reviewed (r1+r2+r3, GPT-F dissent agreed, round cap 0 criticals), pushed to main, dry-run green, and cut as v2.122.0 (a69eeac15, incl. unpublished v2.121.0/#760). make watch-release active. Issues #763 and #249 commented and kept open.",
+      "status": "done",
+      "validation": "CI 52402513275 SUCCESS (559f8043e, incl. Linux smoke); release.yml dry run 52408190422 SUCCESS; v2.122.0 tag pushed; watch-release started."
     },
     {
       "depends": [],
@@ -688,7 +740,7 @@
       "id": "CONT4",
       "label": "#761 OMP: planejar, implementar, revisar e lançar",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -1779,10 +1831,42 @@
     {
       "at": "2026-12-28T22:48:00Z",
       "text": "#763 r3 judgment final (round cap, 0 critical, no further round runs): GPT-F confirmed all 6 r2 fixes resolved; sonnet-F and Gemini-F failed (5h limit resetting 2026-12-29T00:00Z). Accepted all 3 final warnings: (1) recheck _sameProcess(pid, pidStart) after every socket connect and destroy on mismatch (unified dial loop); (2) revalidate target profile existence/binding after prepareOpen and _store.initialize before saving activeProfile; (3) allow explicit open of already-selected stopped local server to prepare and refresh while keeping restore passive."
+    },
+    {
+      "at": "2026-12-29T01:19:44Z",
+      "text": "Owner approved #249 Option A (2026-12-29T01:19Z): use /usr/bin/security for macOS secrets (no password prompt between builds; trade-off accepted: same-user programs can read unlocked keychain until Developer ID)."
+    },
+    {
+      "at": "2026-12-29T01:37:42Z",
+      "text": "#249+#763 macOS r1 judgment (4/4 ok, DeepSeek skipped peak, 0 overrides, no dissent): accepted all material findings (Info.plist folder strings deferred to real-Mac check). Fixed: macOS ps lstart token fail-closed; per-harness _localAllowed (Antigravity blocked on macOS); LoginKeychain explicit login-keychain, 20s timeout, cross-instance lock, .pending crash cleanup, headAttempted rollback, read() completes interrupted removal; ContainerMigration stages in .cw2-staging after plist parse + merges catalog indexes; skipFirstRunDefaults while waiting; readApiKeyStrict in dictation; plugin_adapters_test uses PluginSecretStorage; OldDataGate snackbar + WaitingOldData.retryScheduled; ADR-090, BEHAVIOR.md:1585, v2-plan.md."
+    },
+    {
+      "at": "2026-12-29T01:52:17Z",
+      "text": "#249+#763 macOS r2 judgment (4/4 ok, 0 overrides, no dissent): accepted 13 findings. (1) local_opencode_io pin LC_ALL=C TZ=UTC /bin/ps on host.run and Process.run (+ parser tests); (2) login_keychain_io journal new|old in .pending incl. parts->whole, _dropAll returns bool and keeps pendingKey on fail (+ assert findCalls); (3) app_preferences_controller keep missing Classic defaults in memory while skipFirstRunDefaults, record explicit clears so Retry keeps resets; (4) read_aloud_controller fail closed on key read error; (5) export isLocalHarnessAllowed and apply in session/quota/manage factories; (6) ContainerMigration rollback on commit fail, validate catalog IDs/records, merge cw2_blobs/pins.json (+ Swift tests); (7) build-macos.yml run RunnerTests + login_keychain_test.dart; (8) ADR-089 amendment + ADR-090 rollback note; (9) dictation strict-key test. Rejected haiku ps-cache (fail-closed safer)."
+    },
+    {
+      "at": "2026-12-29T01:57:34Z",
+      "text": "#249+#763 macOS r2 fixes committed as 209232ba5 and pushed to check/249. Starting final r3 re-review (round cap) on key codewalk-review-249-20261229T012214Z-ecb7 (boundary a69eeac15..209232ba5, dir ~/cw/rev-249, host mercury) resuming all 4 eligible helpers (haiku-5.5-max, sonnet-5.6-low-F, GPT-6.2-sol-high-F, Gemini-helium-xhigh-F; DeepSeek skipped peak 01-04 UTC)."
+    },
+    {
+      "at": "2026-12-29T02:07:30Z",
+      "text": "#249+#763 macOS r3 final judgment (round cap, 0 criticals, no r4, 4/4 ok, 0 overrides of -F): accepted warnings/suggestions: (1) login_keychain_io _cleanPending returns bool, write/remove/read(null) fail closed on unresolved stale cleanup, _dropAll stops on timeout (-1); (2) app_preferences_controller _recordCleared mutates _clearedKeys only after store write succeeds; (3) ContainerMigration persisted commit journal+backup for SIGKILL mid-merge & Skip rollback, full EndpointProfile label/url validation, fail on unreadable pins.json; (4) ADR-090 fix duplicated Status line + Decision 2 details; (5) restore prepareLocalEndpoint doc comment; (6) update BEHAVIOR.md (macOS storage, read-aloud, dictation). Rejected haiku ps-throttle suggestion (uncached fail-closed preferred)."
+    },
+    {
+      "at": "2026-12-29T02:10:09Z",
+      "text": "#249+#763 macOS r3 final fixes validated on coolify (107/107, 0 analyze issues), squashed cleanly onto a69eeac15 as cbc646451 (zero tree diff vs 1eba762e9), pushed to check/249-final (CI 52430848128 running), helper sessions closed (r3 metrics recorded: haiku/GPT-F/Gemini-F high-value, sonnet-F useful-common). Superseded run 52429214137 cancelled. v2.122.0 rerun 52411282788 failed again on BOTH macos-15 and macos-26 with steps=0 (hosted runner capacity); Linux x64/arm64, Windows x64, Android all green. Notified owner via hey."
+    },
+    {
+      "at": "2026-12-29T03:07:54Z",
+      "text": "Owner decided (2026-12-29T03:07Z): consolidate straight into v2.123.0 (do not retry failed v2.122.0 run 52411282788); fold v2.122.0 notes (and unpublished v2.121.0/#760 notes already inside it) into release-notes/v2.123.0.md."
+    },
+    {
+      "at": "2026-12-29T03:08:29Z",
+      "text": "CI 52430848128 on check/249-final (cbc646451): v2_native_checks, android build, linux build (incl. visual smoke) PASSED; quality failed only on tool/release/test_publication_paths.py:63 (expected 1 flutter build macos line, now 1 debug config-only + 1 release). Fixed check_macos_build strictly; all 119/119 tool/release tests pass."
     }
   ],
-  "generation": 365,
-  "next_action": "Wait for release.yml dry run 52408190422 (v2.122.0) on 559f8043e; once green, commit and push release-notes/v2.122.0.md (from clean clone or local763), cut minor release v2.122.0 via cut_stable.py, start make watch-release, comment progress on #763 and #249, pull owner checkout, send completion hey, then check OMP C3 (reset 00:00 UTC) and pending owner macOS #249 A/B decision.",
+  "generation": 385,
+  "next_action": "Amend #249+#763 macOS commit with test_publication_paths.py fix, push to origin/main, delete check/249*, ff-only main checkout, trigger release.yml dry run (2.123.0) and wait in one background command.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1838,7 +1922,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-28T23:47:00Z",
+  "updated_at": "2026-12-29T03:08:29Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -1943,6 +2027,20 @@
       "check": "release.yml dry run for v2.122.0 on main (559f8043e)",
       "criterion": null,
       "evidence": "run 52408190422 SUCCESS: plan, Linux x64/arm64, Android, Windows x64, macOS arm64 (macos-15), verify all green; fallback and publish skipped (dry run).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T01:57:12Z",
+      "check": "Focused #249 r2-fix checks on coolify (Flutter 3.50.1) + release script tests",
+      "criterion": null,
+      "evidence": "dart format clean (18 touched files); flutter analyze 0 issues; 16 focused test files passed (mac249-015513-nsGj.log 174 passed minus 2 test updates fixed in mac249-015640-ELWv.log 50/50 pass, 1 macOS-only skipped); test_release_scripts.py 18/18 OK; build-macos.yml YAML OK.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T02:09:23Z",
+      "check": "Focused #249 r3-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean, flutter analyze 0 issues across 5 Dart files, 9 focused test files passed 107/107 (1 macOS-only skipped; mac249-020844-kw8o.log). No r4 runs (round cap, 0 criticals in r3).",
       "outcome": "pass"
     }
   ]

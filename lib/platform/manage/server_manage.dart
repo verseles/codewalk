@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/manage/server_manage.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../endpoints/opencode_transport.dart';
 import '../endpoints/ssh_harness.dart';
@@ -38,11 +39,13 @@ final class _ServerManage implements ServerManage {
 
   static bool _claude(EndpointProfile profile) =>
       !kIsWeb &&
+      (!profile.isLocal || isLocalHarnessAllowed(profile.harnessKind)) &&
       runsOnHost(profile) &&
       sshHarnessOf(profile.harnessKind) == SshHarness.claude;
 
   /// OpenCode, also in the profiles saved before a harness was chosen.
   static bool _known(EndpointProfile profile) =>
+      (!profile.isLocal || isLocalHarnessAllowed(profile.harnessKind)) &&
       !runsOnHost(profile) &&
       (profile.harnessKind == null || profile.harnessKind == 'opencode');
 

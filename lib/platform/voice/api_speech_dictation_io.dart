@@ -32,7 +32,12 @@ final class ApiSpeechDictation extends RecordedSpeechDictation {
   Future<SttTakeStart> prepare() async {
     await controller.ready;
     final settings = controller.api;
-    final key = await controller.readApiKey();
+    final String? key;
+    try {
+      key = await controller.readApiKeyStrict();
+    } on Object {
+      throw const SttCaptureException(SpeechDictationEnd.failed);
+    }
     if (settings.uri == null || (key == null && settings.keyRequired)) {
       throw const SttCaptureException(SpeechDictationEnd.needsSetup);
     }

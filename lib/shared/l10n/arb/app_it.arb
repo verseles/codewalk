@@ -3983,5 +3983,13 @@
   "hostsInstallHarness": "Per installare {harness}, esegui:",
   "hostsUpdateHarness": "Aggiorna {harness} alla versione {version} o successiva:",
   "hostsCheckAgain": "Controlla di nuovo",
-  "statusStopped": "Non in esecuzione"
+  "statusStopped": "Non in esecuzione",
+  "oldDataFailedTitle": "Impossibile copiare i tuoi dati",
+  "oldDataFailedBody": "Questa versione conserva i dati in un nuovo posto e non è riuscita a copiare le impostazioni, le bozze e i modelli scaricati di quella precedente. Nulla è stato eliminato. Se macOS lo chiede, consenti a CodeWalk di accedere ai dati di altre app.",
+  "oldDataSkip": "Inizia senza i vecchi dati",
+  "oldDataSkipTitle": "Iniziare senza i vecchi dati?",
+  "oldDataSkipBody": "CodeWalk si aprirà come appena installato. I vecchi dati restano dove sono e puoi riprovare in Impostazioni > Versione e aggiornamenti.",
+  "oldDataWaitingTitle": "I dati della versione precedente non sono stati copiati",
+  "oldDataWaitingBody": "Sono ancora su questo Mac. Un nuovo tentativo li copia e mantiene ciò che hai cambiato nel frattempo.",
+  "oldDataReopen": "Esci da CodeWalk e riaprilo per copiare i dati."
 }

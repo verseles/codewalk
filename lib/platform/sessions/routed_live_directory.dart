@@ -3,6 +3,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/ssh_harness.dart';
 
 /// Sends each server to the directory that speaks to it: Claude Code
@@ -29,7 +30,10 @@ final class RoutedLiveDirectory
   /// An SSH server of a harness this build does not know reaches none.
   static const SessionLiveDirectory _unknown = NoSshDirectory();
 
-  SessionLiveDirectory _of(EndpointProfile profile) => !runsOnHost(profile)
+  SessionLiveDirectory _of(EndpointProfile profile) =>
+      profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)
+      ? _unknown
+      : !runsOnHost(profile)
       ? web
       : switch (sshHarnessOf(profile.harnessKind)) {
           SshHarness.claude => claude,

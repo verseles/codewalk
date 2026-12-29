@@ -6101,4 +6101,32 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get statusStopped => 'بند ہے';
+
+  @override
+  String get oldDataFailedTitle => 'آپ کا ڈیٹا کاپی نہیں ہو سکا';
+
+  @override
+  String get oldDataFailedBody =>
+      'یہ ورژن اپنا ڈیٹا نئی جگہ رکھتا ہے اور پچھلے ورژن کی ترتیبات، مسودے اور ڈاؤن لوڈ کیے گئے ماڈل کاپی نہیں کر سکا۔ کچھ بھی حذف نہیں ہوا۔ اگر macOS پوچھے تو CodeWalk کو دوسری ایپس کے ڈیٹا تک رسائی کی اجازت دیں۔';
+
+  @override
+  String get oldDataSkip => 'پرانے ڈیٹا کے بغیر شروع کریں';
+
+  @override
+  String get oldDataSkipTitle => 'پرانے ڈیٹا کے بغیر شروع کریں؟';
+
+  @override
+  String get oldDataSkipBody =>
+      'CodeWalk ایسے کھلے گا جیسے ابھی انسٹال ہوا ہو۔ پرانا ڈیٹا اپنی جگہ رہے گا اور آپ ترتیبات > ورژن اور اپ ڈیٹس میں دوبارہ کوشش کر سکتے ہیں۔';
+
+  @override
+  String get oldDataWaitingTitle => 'پچھلے ورژن کا ڈیٹا کاپی نہیں ہوا';
+
+  @override
+  String get oldDataWaitingBody =>
+      'وہ اب بھی اس Mac پر ہے۔ نئی کوشش اسے کاپی کرے گی اور اس کے بعد کی آپ کی تبدیلیاں برقرار رکھے گی۔';
+
+  @override
+  String get oldDataReopen =>
+      'ڈیٹا کاپی کرنے کے لیے CodeWalk بند کر کے دوبارہ کھولیں۔';
 }

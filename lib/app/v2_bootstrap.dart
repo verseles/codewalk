@@ -45,6 +45,7 @@ import '../shared/sessions/permission_mode.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/storage/old_data.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/appearance_theme_resolver.dart';
 import '../shared/theme/chat_appearance.dart';
@@ -212,6 +213,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
           value: dependencies.attention,
         ),
         ListenableProvider<PushController?>.value(value: dependencies.push),
+        Provider<WaitingOldData?>.value(value: dependencies.waitingOldData),
         Provider<SessionHistoryFactory?>.value(
           value: dependencies.historyFactory,
         ),

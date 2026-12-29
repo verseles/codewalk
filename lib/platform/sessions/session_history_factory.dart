@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_history_source.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
@@ -13,7 +14,11 @@ SessionHistorySource createSessionHistorySource(
   EndpointCredential credential,
   SessionRef session, {
   AttachmentBlobRepository? blobs,
-}) => runsOnHost(profile)
+}) => profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)
+    ? (throw const SessionHistoryException(
+        SessionHistoryFailure.unsupportedPlatform,
+      ))
+    : runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeHistorySource(
               profile,

@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
@@ -11,7 +12,11 @@ SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
   EndpointCredential credential, {
   SessionSnapshotStore? snapshots,
-}) => runsOnHost(profile)
+}) => profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)
+    ? (throw const SessionCatalogException(
+        SessionCatalogFailure.unsupportedPlatform,
+      ))
+    : runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeCatalogSource(profile, credential),
             SshHarness.antigravity => antigravityCatalogSource(

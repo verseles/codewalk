@@ -3983,5 +3983,13 @@
   "hostsInstallHarness": "要安装 {harness}，请运行：",
   "hostsUpdateHarness": "请将 {harness} 更新到 {version} 或更高版本：",
   "hostsCheckAgain": "重新检查",
-  "statusStopped": "未运行"
+  "statusStopped": "未运行",
+  "oldDataFailedTitle": "无法复制您的数据",
+  "oldDataFailedBody": "此版本将数据保存在新位置，但未能复制上一版本的设置、草稿和已下载的模型。没有删除任何内容。如果 macOS 询问，请允许 CodeWalk 访问其他 App 的数据。",
+  "oldDataSkip": "不使用旧数据启动",
+  "oldDataSkipTitle": "不使用旧数据启动？",
+  "oldDataSkipBody": "CodeWalk 将像刚安装一样打开。旧数据会留在原处，您可以在“设置 > 版本与更新”中重试。",
+  "oldDataWaitingTitle": "上一版本的数据尚未复制",
+  "oldDataWaitingBody": "数据仍在这台 Mac 上。重试会复制这些数据，并保留您之后所做的更改。",
+  "oldDataReopen": "退出并重新打开 CodeWalk 即可复制数据。"
 }

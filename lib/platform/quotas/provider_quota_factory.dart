@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/quotas/provider_quota_source.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../endpoints/opencode_transport.dart';
 import '../endpoints/ssh_harness.dart';
@@ -25,10 +26,11 @@ bool _handsOutLogins(EndpointProfile profile) =>
 /// saved before a harness was chosen) by its provider logins, the
 /// harnesses that run on the machine by themselves.
 bool providerQuotaSupported(EndpointProfile profile) =>
-    _handsOutLogins(profile) ||
-    (!kIsWeb &&
-        runsOnHost(profile) &&
-        sshHarnessOf(profile.harnessKind) != null);
+    !(profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)) &&
+    (_handsOutLogins(profile) ||
+        (!kIsWeb &&
+            runsOnHost(profile) &&
+            sshHarnessOf(profile.harnessKind) != null));
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each
@@ -37,7 +39,9 @@ bool providerQuotaSupported(EndpointProfile profile) =>
 ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
-) => runsOnHost(profile)
+) => profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)
+    ? null
+    : runsOnHost(profile)
     ? switch (sshHarnessOf(profile.harnessKind)) {
         SshHarness.claude => claudeQuotaSource(profile, credential),
         SshHarness.antigravity => antigravityQuotaSource(profile, credential),

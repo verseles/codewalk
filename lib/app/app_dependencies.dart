@@ -45,6 +45,7 @@ import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/storage/old_data.dart';
 import '../shared/theme/conversation_font_loader.dart';
 import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
@@ -293,6 +294,9 @@ class AppDependencies {
   final ApkUpdateController? apkUpdates;
   final LinuxUpdateController? linuxUpdates;
   NativePairingLinks? links;
+
+  /// Data of an older build the user started without (#249).
+  WaitingOldData? waitingOldData;
   bool _disposed = false;
 
   bool get isDisposed => _disposed;

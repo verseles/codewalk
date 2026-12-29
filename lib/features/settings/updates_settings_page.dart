@@ -17,6 +17,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import 'apk_update_controller.dart';
 import 'linux_update_controller.dart';
 import 'linux_update_panel.dart';
+import 'old_data_card.dart';
 import 'release_history_section.dart';
 import 'update_check_controller.dart';
 import 'update_failure_text.dart';
@@ -153,6 +154,7 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
       null => null,
     };
     final children = <Widget>[
+      const OldDataCard(),
       if (!widget.playBuild) ...[
         Text(l.updatesDescription),
         const SizedBox(height: 16),

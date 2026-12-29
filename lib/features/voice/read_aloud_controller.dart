@@ -518,8 +518,8 @@ class ReadAloudController extends ChangeNotifier {
         speechKeyScope(settings.provider, settings.baseUrl),
       );
     } on Object {
-      // Unreadable storage: as if no key were saved.
-      return null;
+      // Unreadable storage fails closed so text never leaves without auth.
+      throw const SpeechException(SpeechFailure.unavailable);
     }
   }
 

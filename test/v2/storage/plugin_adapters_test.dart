@@ -5,6 +5,7 @@ import 'package:codewalk/platform/storage/credential_factory_io.dart';
 import 'package:codewalk/platform/storage/endpoint_credentials.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/preferences_backend.dart';
+import 'package:codewalk/platform/storage/secret_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,7 +87,9 @@ void main() {
     () async {
       FlutterSecureStorage.setMockInitialValues({'legacy.auth': 'untouched'});
       addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
-      final backend = SecureEndpointCredentialBackend();
+      final backend = SecureEndpointCredentialBackend(
+        storage: const PluginSecretStorage(),
+      );
       final scope = EndpointCredentialScope(
         endpoint: Uri.parse('http://localhost:49374'),
         profileId: 'local',

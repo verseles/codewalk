@@ -1,31 +1,30 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
 import 'endpoint_credentials.dart';
 import 'metadata_store.dart';
+import 'secret_storage.dart';
 
 final class SecureEndpointCredentialBackend
     implements EndpointCredentialBackend {
-  SecureEndpointCredentialBackend({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage();
+  SecureEndpointCredentialBackend({SecretStorage? storage})
+    : _storage = storage ?? createSecretStorage();
 
-  final FlutterSecureStorage _storage;
+  final SecretStorage _storage;
 
   @override
   Future<String?> read(String key) {
     requireEndpointCredentialKey(key);
-    return _storage.read(key: key);
+    return _storage.read(key);
   }
 
   @override
   Future<void> write(String key, String value) {
     requireEndpointCredentialKey(key);
-    return _storage.write(key: key, value: value);
+    return _storage.write(key, value);
   }
 
   @override
   Future<void> remove(String key) {
     requireEndpointCredentialKey(key);
-    return _storage.delete(key: key);
+    return _storage.remove(key);
   }
 }
 

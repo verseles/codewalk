@@ -5,6 +5,7 @@ import MediaPlayer
 
 class MainFlutterWindow: NSWindow {
   private var mediaControls: MediaControls?
+  private var migration: ContainerMigrationChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -18,7 +19,9 @@ class MainFlutterWindow: NSWindow {
     self.initialFirstResponder = shown.subviews.first ?? shown
 
     RegisterGeneratedPlugins(registry: flutterViewController)
-    mediaControls = MediaControls(messenger: flutterViewController.engine.binaryMessenger)
+    let messenger = flutterViewController.engine.binaryMessenger
+    mediaControls = MediaControls(messenger: messenger)
+    migration = ContainerMigrationChannel(messenger: messenger)
 
     super.awakeFromNib()
   }
@@ -286,7 +289,7 @@ class IncomingFilesView: NSView {
     batch.urls = urls
     // A promise that could not be read is told of.
     batch.failed = receivers.count < onlyPromised.count
-    // The sandbox lets the app read them while this access lasts.
+    // A sandboxed app may have lent them: this access keeps them readable.
     batch.scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
     if !receivers.isEmpty { receive(receivers, id: id, batch) }
     if !batch.writing { finish(id, batch) }

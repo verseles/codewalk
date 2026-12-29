@@ -3982,5 +3982,13 @@
   "hostsInstallHarness": "لتثبيت {harness}، شغّل:",
   "hostsUpdateHarness": "حدّث {harness} إلى {version} أو أحدث:",
   "hostsCheckAgain": "تحقّق مجددًا",
-  "statusStopped": "متوقف"
+  "statusStopped": "متوقف",
+  "oldDataFailedTitle": "تعذّر نسخ بياناتك",
+  "oldDataFailedBody": "يحفظ هذا الإصدار بياناته في مكان جديد، ولم يتمكن من نسخ إعدادات الإصدار السابق ومسوداته ونماذجه المُنزّلة. لم يُحذف أي شيء. إذا سألك macOS، فاسمح لـ CodeWalk بالوصول إلى بيانات التطبيقات الأخرى.",
+  "oldDataSkip": "البدء دون البيانات القديمة",
+  "oldDataSkipTitle": "هل تريد البدء دون البيانات القديمة؟",
+  "oldDataSkipBody": "سيُفتح CodeWalk كأنه مثبّت حديثًا. تبقى البيانات القديمة في مكانها، ويمكنك المحاولة مرة أخرى من الإعدادات > الإصدار والتحديثات.",
+  "oldDataWaitingTitle": "لم تُنسخ بيانات الإصدار السابق",
+  "oldDataWaitingBody": "ما زالت على جهاز Mac هذا. تنسخها المحاولة الجديدة وتُبقي ما غيّرته منذ ذلك الحين.",
+  "oldDataReopen": "أغلق CodeWalk وافتحه مرة أخرى لنسخ البيانات."
 }

@@ -268,6 +268,36 @@ void main() {
       expect(recorder.opens, 0);
     });
 
+    test(
+      'a failing key store fails closed without recording or upload',
+      () async {
+        final broken = LocalSttController(
+          _NoModels(),
+          keys: _ThrowingKeys(),
+          metadata: V2MetadataStore(backend: FakeMetadataBackend()),
+          deviceLocales: () => const [],
+        );
+        await broken.choose(SttChoice.api);
+        final strict = ApiSpeechDictation(
+          broken,
+          recorder: recorder,
+          client: client,
+        );
+        ends.clear();
+        expect(
+          await strict.start(
+            onWords: (text, done) => words.add((text, done)),
+            onLevel: (_) {},
+            onEnd: ends.add,
+          ),
+          isFalse,
+        );
+        expect(ends, [SpeechDictationEnd.failed]);
+        expect(recorder.opens, 0);
+        expect(client.sent, isEmpty);
+      },
+    );
+
     test('a cancel drops the recording, or the request', () async {
       await start();
       await speak();
@@ -752,3 +782,12 @@ void main() {
 }
 
 final class _RealHttp extends HttpOverrides {}
+
+final class _ThrowingKeys implements SpeechKeyStore {
+  @override
+  Future<String?> read(String scope) => throw StateError('locked keychain');
+
+  @override
+  Future<void> write(String scope, String? key) =>
+      throw StateError('locked keychain');
+}

@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_title.dart';
+import '../endpoints/connect_options.dart';
 import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
@@ -16,7 +17,9 @@ SessionActionSource createSessionActionSource(
   SessionCreationPort? creation,
   L10nBridge? localizations,
 }) {
-  final source = runsOnHost(profile)
+  final source = profile.isLocal && !isLocalHarnessAllowed(profile.harnessKind)
+      ? _NoSshActions(profile)
+      : runsOnHost(profile)
       ? switch (sshHarnessOf(profile.harnessKind)) {
               SshHarness.claude => claudeActionSource(
                 profile,

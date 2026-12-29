@@ -30,9 +30,9 @@ void main() {
         if (option.methods.contains(HarnessConnectMethod.local)) option.kind,
     };
     expect(local(TargetPlatform.linux), _onLinux);
+    // Antigravity's scripts read /proc, so macOS excludes it.
+    expect(local(TargetPlatform.macOS), {'opencode', 'codex', 'claude'});
     for (final platform in [
-      // Until its app leaves the sandbox (#249).
-      TargetPlatform.macOS,
       TargetPlatform.windows,
       TargetPlatform.android,
       TargetPlatform.iOS,

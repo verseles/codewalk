@@ -563,4 +563,57 @@ void main() {
       socket.destroy();
     },
   );
+
+  test(
+    'loopback dial fails closed when start token is null or changes',
+    () async {
+      final server = await serve();
+      final nullOptions = LocalOpenCode.loopbackOptions(
+        pid: server.pid,
+        pidStart: null,
+      );
+      await expectLater(
+        nullOptions.connectionFactory!(
+          Uri.parse('http://127.0.0.1:${server.port}/api/info'),
+          null,
+          null,
+        ),
+        throwsA(isA<SocketException>()),
+      );
+      final changed = LocalOpenCode.loopbackOptions(
+        pid: server.pid,
+        pidStart: 't1',
+        readStart: (_) async => 't2',
+      );
+      await expectLater(
+        changed.connectionFactory!(
+          Uri.parse('http://127.0.0.1:${server.port}/api/info'),
+          null,
+          null,
+        ),
+        throwsA(isA<SocketException>()),
+      );
+    },
+  );
+
+  test(
+    'macOS ps start-token parser handles padding, zombies and fixed env',
+    () {
+      expect(LocalOpenCode.macPidStartEnv, {'LC_ALL': 'C', 'TZ': 'UTC'});
+      expect(
+        LocalOpenCode.parseMacPidStart('S    Mon Jan  5 12:34:56 2026\n'),
+        'Mon Jan  5 12:34:56 2026',
+      );
+      expect(
+        LocalOpenCode.parseMacPidStart('Z    Mon Jan  5 12:34:56 2026\n'),
+        isNull,
+      );
+      expect(
+        LocalOpenCode.parseMacPidStart('Z+   Mon Jan  5 12:34:56 2026\n'),
+        isNull,
+      );
+      expect(LocalOpenCode.parseMacPidStart(''), isNull);
+      expect(LocalOpenCode.parseMacPidStart('S'), isNull);
+    },
+  );
 }

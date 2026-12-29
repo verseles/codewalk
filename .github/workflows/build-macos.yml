@@ -64,6 +64,23 @@ jobs:
 
       # CocoaPods path: Flutter 3.47 enables SPM by default, while
       # speech_to_text 7.3.0 declares macOS 10.14 in its SPM manifest.
+      - name: Run macOS login keychain test
+        run: flutter test --no-pub test/v2/storage/login_keychain_test.dart
+
+      - name: Run macOS RunnerTests (ContainerMigration)
+        env:
+          FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: |
+          flutter build macos --debug --config-only --target lib/main_v2.dart
+          xcodebuild test \
+            -workspace macos/Runner.xcworkspace \
+            -scheme Runner \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:RunnerTests \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Build the v2 macOS release
         env:
           FLUTTER_SWIFT_PACKAGE_MANAGER: "false"

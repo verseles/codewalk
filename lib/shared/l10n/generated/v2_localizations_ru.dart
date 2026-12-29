@@ -6153,4 +6153,32 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get statusStopped => 'Не запущен';
+
+  @override
+  String get oldDataFailedTitle => 'Не удалось скопировать ваши данные';
+
+  @override
+  String get oldDataFailedBody =>
+      'Эта версия хранит данные в новом месте и не смогла скопировать настройки, черновики и загруженные модели предыдущей. Ничего не удалено. Если macOS спросит, разрешите CodeWalk доступ к данным других приложений.';
+
+  @override
+  String get oldDataSkip => 'Начать без старых данных';
+
+  @override
+  String get oldDataSkipTitle => 'Начать без старых данных?';
+
+  @override
+  String get oldDataSkipBody =>
+      'CodeWalk откроется как только что установленный. Старые данные останутся на месте, и вы сможете повторить попытку в разделе «Настройки > Версия и обновления».';
+
+  @override
+  String get oldDataWaitingTitle => 'Данные предыдущей версии не скопированы';
+
+  @override
+  String get oldDataWaitingBody =>
+      'Они по-прежнему на этом Mac. Новая попытка скопирует их и сохранит всё, что вы изменили с тех пор.';
+
+  @override
+  String get oldDataReopen =>
+      'Завершите CodeWalk и откройте его снова, чтобы скопировать данные.';
 }

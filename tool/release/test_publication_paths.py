@@ -60,9 +60,12 @@ def check_macos_build(text: str) -> None:
     assert "    runs-on: ${{ inputs.runner }}\n" in job, "the caller picks the image"
     assert 'FLUTTER_SWIFT_PACKAGE_MANAGER: "false"' in job, "build-macos disables SPM for speech_to_text"
     builds = flutter_builds(job)
-    assert len(builds) == 1 and builds[0].startswith(
+    release_builds = [b for b in builds if "--config-only" not in b]
+    assert len(release_builds) == 1 and release_builds[0].startswith(
         "flutter build macos --release --target lib/main_v2.dart"), "one macOS release build"
-    assert '--build-number "${{ inputs.build_number }}"' in builds[0], "the planned build number"
+    assert '--build-number "${{ inputs.build_number }}"' in release_builds[0], "the planned build number"
+    assert all(b.startswith("flutter build macos --debug --config-only --target lib/main_v2.dart")
+               for b in builds if "--config-only" in b), "only debug config-only may precede RunnerTests"
     assert text.count("actions/upload-artifact") == 1 and "          name: codewalk-macos-arm64\n" in job, \
         "one artifact, under one name for both images"
 

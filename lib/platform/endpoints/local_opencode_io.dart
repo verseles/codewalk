@@ -193,7 +193,7 @@ final class LocalOpenCode {
     if (known != null &&
         registration != null &&
         known.same(registration) &&
-        _sameProcess(registration.pid, knownStart)) {
+        await _sameProcess(registration.pid, knownStart)) {
       return (registration: known, pidStart: knownStart);
     }
     final found = await _find(host);
@@ -325,8 +325,8 @@ final class LocalOpenCode {
       _verifiedStart = null;
       return await _absent(host);
     }
-    final pidStart = _pidStart(registration.pid);
-    if (Platform.isLinux && pidStart == null) {
+    final pidStart = await _pidStart(registration.pid, host: host);
+    if (pidStart == null) {
       _verified = null;
       _verifiedStart = null;
       return _nothing(const EndpointAssessment(EndpointStatus.unreachable));
@@ -343,7 +343,7 @@ final class LocalOpenCode {
         if (server.pid == registration.pid &&
             (registration.version == null ||
                 registration.version == server.version) &&
-            _sameProcess(registration.pid, pidStart)) {
+            await _sameProcess(registration.pid, pidStart, host: host)) {
           if (found.canUse) {
             final known = _verified;
             final kept = known != null && known.same(registration)
@@ -441,38 +441,86 @@ final class LocalOpenCode {
     return _PidState.unknown;
   }
 
-  /// Linux `/proc/<pid>/stat` start time (field 22) while the process is not
-  /// a zombie; null when unavailable or gone.
-  static String? _pidStart(int pid) {
-    if (!Platform.isLinux || pid <= 1) return null;
+  /// Fixed locale and time zone so login-shell and GUI-app `ps lstart` tokens
+  /// always match on macOS (#249).
+  static const macPidStartEnv = {'LC_ALL': 'C', 'TZ': 'UTC'};
+
+  /// Parses `ps -o state=,lstart= -p <pid>` output into a start token, or null
+  /// when unavailable, malformed, or a zombie (`Z*`).
+  static String? parseMacPidStart(String output) {
+    final split = RegExp(r'^(\S+)\s+(.+)$').firstMatch(output.trim());
+    if (split == null || split.group(1)!.startsWith('Z')) return null;
+    return split.group(2)!.trim();
+  }
+
+  /// Process start identity while the process is not a zombie: Linux reads
+  /// `/proc/<pid>/stat` (field 22) without a subprocess; macOS reads
+  /// `/bin/ps -o state=,lstart= -p <pid>` under [macPidStartEnv]. Null when
+  /// unavailable, zombie or gone.
+  static Future<String?> _pidStart(int pid, {LocalHostConnection? host}) async {
+    if (pid <= 1) return null;
+    if (Platform.isLinux) {
+      try {
+        final stat = File('/proc/$pid/stat').readAsStringSync();
+        final close = stat.lastIndexOf(')');
+        if (close < 0 || close + 2 >= stat.length) return null;
+        final fields = stat.substring(close + 2).split(' ');
+        if (fields.length <= 19 || fields[0] == 'Z') return null;
+        return fields[19];
+      } on FileSystemException {
+        return null;
+      }
+    }
     try {
-      final stat = File('/proc/$pid/stat').readAsStringSync();
-      final close = stat.lastIndexOf(')');
-      if (close < 0 || close + 2 >= stat.length) return null;
-      final fields = stat.substring(close + 2).split(' ');
-      if (fields.length <= 19 || fields[0] == 'Z') return null;
-      return fields[19];
-    } on FileSystemException {
+      final String output;
+      if (host != null) {
+        final result = await host.run(
+          'LC_ALL=C TZ=UTC /bin/ps -o state=,lstart= -p $pid',
+          timeout: const Duration(seconds: 5),
+        );
+        if (result.exitCode != 0) return null;
+        output = utf8.decode(result.stdout, allowMalformed: true);
+      } else {
+        final result = await Process.run(
+          '/bin/ps',
+          ['-o', 'state=,lstart=', '-p', '$pid'],
+          environment: macPidStartEnv,
+          includeParentEnvironment: false,
+        ).timeout(const Duration(seconds: 5));
+        if (result.exitCode != 0) return null;
+        output = '${result.stdout}';
+      }
+      return parseMacPidStart(output);
+    } on Object {
       return null;
     }
   }
 
-  static bool _sameProcess(int pid, String? expectedStart) =>
-      expectedStart == null
-      ? !Platform.isLinux
-      : _pidStart(pid) == expectedStart;
+  static Future<bool> _sameProcess(
+    int pid,
+    String? expectedStart, {
+    LocalHostConnection? host,
+    Future<String?> Function(int pid)? readStart,
+  }) async {
+    if (expectedStart == null) return false;
+    final current = readStart != null
+        ? await readStart(pid)
+        : await _pidStart(pid, host: host);
+    return current != null && current == expectedStart;
+  }
 
   static IoNetworkOptions loopbackOptions({
     required int pid,
     required String? pidStart,
     Future<List<InternetAddress>> Function(String host)? lookup,
+    Future<String?> Function(int pid)? readStart,
   }) => IoNetworkOptions(
     findProxy: (_) => 'DIRECT',
     connectionFactory: (uri, proxyHost, proxyPort) async {
       if (proxyHost != null || proxyPort != null) {
         throw const SocketException('Proxy is forbidden for local OpenCode');
       }
-      if (!_sameProcess(pid, pidStart)) {
+      if (!await _sameProcess(pid, pidStart, readStart: readStart)) {
         throw const SocketException('Local OpenCode process changed');
       }
       if ((uri.scheme != 'http' && uri.scheme != 'ws') ||
@@ -503,7 +551,7 @@ final class LocalOpenCode {
         SocketException? last;
         for (final address in addresses) {
           if (cancelled) throw const SocketException('Connection cancelled');
-          if (!_sameProcess(pid, pidStart)) {
+          if (!await _sameProcess(pid, pidStart, readStart: readStart)) {
             throw const SocketException('Local OpenCode process changed');
           }
           final task = await Socket.startConnect(address, uri.port);
@@ -514,7 +562,7 @@ final class LocalOpenCode {
               socket.destroy();
               throw const SocketException('Connection cancelled');
             }
-            if (!_sameProcess(pid, pidStart)) {
+            if (!await _sameProcess(pid, pidStart, readStart: readStart)) {
               socket.destroy();
               throw const SocketException('Local OpenCode process changed');
             }

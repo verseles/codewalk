@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import 'app/composition_root.dart';
+import 'app/old_data_gate.dart';
 import 'app/push_background.dart';
 import 'app/v2_bootstrap.dart';
 import 'platform/notifications/attention_notices.dart';
 import 'platform/push/push_distributor.dart';
+import 'platform/storage/old_data_factory.dart';
 import 'platform/window/desktop_window.dart';
 import 'shared/theme/conversation_font_loader.dart';
 import 'shared/theme/conversation_fonts.dart';
@@ -25,6 +27,7 @@ Future<void> main([List<String> args = const []]) async {
       }
     }
   }
+  final waiting = await settleOldData(createOldDataPort());
   runApp(
     CodeWalkV2Bootstrap(
       dependencies: await loadAppDependencies(
@@ -35,6 +38,7 @@ Future<void> main([List<String> args = const []]) async {
         attentionNotices: platformAttentionNotices(),
         pushDistributor: platformPushDistributor(),
         conversationFonts: ConversationFontLoader(),
+        waitingOldData: waiting,
       ),
     ),
   );

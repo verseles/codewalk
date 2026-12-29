@@ -10500,6 +10500,54 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Not running'**
   String get statusStopped;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'Your data could not be copied'**
+  String get oldDataFailedTitle;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'This version keeps its data in a new place and could not copy the settings, drafts and downloaded models of the previous one. Nothing was deleted. If macOS asks, allow CodeWalk to access data from other apps.'**
+  String get oldDataFailedBody;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'Start without old data'**
+  String get oldDataSkip;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'Start without the old data?'**
+  String get oldDataSkipTitle;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk will open as if newly installed. The old data stays where it is, and you can try again in Settings > Version and updates.'**
+  String get oldDataSkipBody;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'Data from the previous version was not copied'**
+  String get oldDataWaitingTitle;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'It is still on this Mac. A new try copies it and keeps whatever you changed since.'**
+  String get oldDataWaitingBody;
+
+  /// Data of the sandboxed macOS builds
+  ///
+  /// In en, this message translates to:
+  /// **'Quit CodeWalk and open it again to copy the data.'**
+  String get oldDataReopen;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

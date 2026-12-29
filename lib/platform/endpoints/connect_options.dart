@@ -2,15 +2,29 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
-/// The systems whose app runs harnesses on its own computer (#763), by POSIX
-/// scripts and Unix sockets. macOS is ready for it and waits for the app to
-/// leave the sandbox (#249): adding it here turns it on.
-const _localSystems = {TargetPlatform.linux};
+/// The systems whose app runs harnesses on its own computer (#763, #249), by
+/// POSIX scripts and Unix sockets. Antigravity stays Linux-only because its
+/// scripts read `/proc`.
+const _localSystems = {TargetPlatform.linux, TargetPlatform.macOS};
 
 /// Whether this app runs harnesses on its own computer. Elsewhere none is
 /// offered, and a saved one is not even looked for.
 bool runsHarnessesHere({bool browser = kIsWeb, TargetPlatform? platform}) =>
     !browser && _localSystems.contains(platform ?? defaultTargetPlatform);
+
+/// Whether [harnessKind] may run locally on this system (#763, #249).
+bool isLocalHarnessAllowed(
+  String? harnessKind, {
+  bool browser = kIsWeb,
+  TargetPlatform? platform,
+}) {
+  if (!runsHarnessesHere(browser: browser, platform: platform)) return false;
+  final option = createConnectOptions(
+    browser: browser,
+    platform: platform,
+  ).resolve(harnessKind);
+  return option?.methods.contains(HarnessConnectMethod.local) ?? false;
+}
 
 /// The harnesses this build offers when adding a server (#504). Concrete
 /// harness keys live here, at the platform seam, never in features.

@@ -7387,5 +7387,37 @@
   "statusStopped": "Not running",
   "@statusStopped": {
     "description": "A harness on this computer (#763)"
+  },
+  "oldDataFailedTitle": "Your data could not be copied",
+  "@oldDataFailedTitle": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataFailedBody": "This version keeps its data in a new place and could not copy the settings, drafts and downloaded models of the previous one. Nothing was deleted. If macOS asks, allow CodeWalk to access data from other apps.",
+  "@oldDataFailedBody": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataSkip": "Start without old data",
+  "@oldDataSkip": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataSkipTitle": "Start without the old data?",
+  "@oldDataSkipTitle": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataSkipBody": "CodeWalk will open as if newly installed. The old data stays where it is, and you can try again in Settings > Version and updates.",
+  "@oldDataSkipBody": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataWaitingTitle": "Data from the previous version was not copied",
+  "@oldDataWaitingTitle": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataWaitingBody": "It is still on this Mac. A new try copies it and keeps whatever you changed since.",
+  "@oldDataWaitingBody": {
+    "description": "Data of the sandboxed macOS builds"
+  },
+  "oldDataReopen": "Quit CodeWalk and open it again to copy the data.",
+  "@oldDataReopen": {
+    "description": "Data of the sandboxed macOS builds"
   }
 }

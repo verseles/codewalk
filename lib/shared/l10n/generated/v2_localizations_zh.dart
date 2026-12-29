@@ -5754,4 +5754,30 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get statusStopped => '未运行';
+
+  @override
+  String get oldDataFailedTitle => '无法复制您的数据';
+
+  @override
+  String get oldDataFailedBody =>
+      '此版本将数据保存在新位置，但未能复制上一版本的设置、草稿和已下载的模型。没有删除任何内容。如果 macOS 询问，请允许 CodeWalk 访问其他 App 的数据。';
+
+  @override
+  String get oldDataSkip => '不使用旧数据启动';
+
+  @override
+  String get oldDataSkipTitle => '不使用旧数据启动？';
+
+  @override
+  String get oldDataSkipBody =>
+      'CodeWalk 将像刚安装一样打开。旧数据会留在原处，您可以在“设置 > 版本与更新”中重试。';
+
+  @override
+  String get oldDataWaitingTitle => '上一版本的数据尚未复制';
+
+  @override
+  String get oldDataWaitingBody => '数据仍在这台 Mac 上。重试会复制这些数据，并保留您之后所做的更改。';
+
+  @override
+  String get oldDataReopen => '退出并重新打开 CodeWalk 即可复制数据。';
 }

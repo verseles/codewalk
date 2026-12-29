@@ -5847,4 +5847,31 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get statusStopped => '실행 중 아님';
+
+  @override
+  String get oldDataFailedTitle => '데이터를 복사하지 못했습니다';
+
+  @override
+  String get oldDataFailedBody =>
+      '이 버전은 데이터를 새 위치에 저장하며, 이전 버전의 설정, 초안, 다운로드한 모델을 복사하지 못했습니다. 삭제된 것은 없습니다. macOS가 물으면 CodeWalk가 다른 앱의 데이터에 접근하도록 허용하세요.';
+
+  @override
+  String get oldDataSkip => '이전 데이터 없이 시작';
+
+  @override
+  String get oldDataSkipTitle => '이전 데이터 없이 시작할까요?';
+
+  @override
+  String get oldDataSkipBody =>
+      'CodeWalk가 새로 설치한 것처럼 열립니다. 이전 데이터는 그대로 남아 있으며 설정 > 버전 및 업데이트에서 다시 시도할 수 있습니다.';
+
+  @override
+  String get oldDataWaitingTitle => '이전 버전의 데이터가 복사되지 않았습니다';
+
+  @override
+  String get oldDataWaitingBody =>
+      '데이터는 아직 이 Mac에 있습니다. 다시 시도하면 복사되며 그 후 변경한 내용은 유지됩니다.';
+
+  @override
+  String get oldDataReopen => '데이터를 복사하려면 CodeWalk를 종료한 후 다시 여세요.';
 }

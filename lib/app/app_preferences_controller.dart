@@ -69,6 +69,16 @@ class AppPreferencesController extends ChangeNotifier {
   bool _useDynamicColor = true;
   bool _dynamicColorAvailable = false;
   bool _disposed = false;
+
+  /// Keeps first-run defaults in memory without persisting them over old
+  /// settings while macOS container data waits for a retry (#249).
+  bool skipFirstRunDefaults = false;
+
+  /// Records keys explicitly reset while old macOS data waits so Retry never
+  /// restores values the user intentionally cleared (#249).
+  static const clearedSettingsKey = 'cw2.containerMigration.cleared';
+  final Set<String> _clearedKeys = {};
+  Future<void> _clearedTail = Future.value();
   bool _loadFailed = false;
   bool _shortcutLoadFailed = false;
   static const appBarPinCap = 4;
@@ -798,19 +808,34 @@ class AppPreferencesController extends ChangeNotifier {
         );
       }
       // Nothing saved yet either: storage that only lost its marker is no
-      // new install.
+      // new install. While old macOS data waits, keep missing Classic defaults
+      // in memory across launches without persisting them over old settings.
       final newInstall =
           store.createdThisRun && values.values.every((value) => value == null);
+      if (skipFirstRunDefaults) {
+        final rawCleared = await store.read(clearedSettingsKey);
+        if (rawCleared is List<String>) {
+          _clearedKeys
+            ..clear()
+            ..addAll(rawCleared);
+        }
+      }
       // A new install starts on CodeWalk Classic, without the wallpaper's
       // colors (#553, #705), and, on a phone or tablet, without session tabs,
       // each saved so a later run keeps it;
       // an existing one keeps what it had.
       final firstRun = <Future<void>>[];
       void start(String key, void Function() apply) {
-        if (!newInstall || revisions[key] != null || _revisions[key] != null) {
+        final applies =
+            newInstall ||
+            (skipFirstRunDefaults &&
+                values[key] == null &&
+                !_clearedKeys.contains('cw2.settings.$key'));
+        if (!applies || revisions[key] != null || _revisions[key] != null) {
           return;
         }
         apply();
+        if (skipFirstRunDefaults) return;
         _revisions[key] = 0;
         // Written before the load ends, to narrow the moment a stop could
         // leave a marked storage without it; a write that fails is told
@@ -1119,15 +1144,48 @@ class AppPreferencesController extends ChangeNotifier {
     }
   }
 
+  Future<void> _recordCleared(String key, {required bool cleared}) {
+    final fullKey = 'cw2.settings.$key';
+    final store = _store;
+    if (store == null || !skipFirstRunDefaults) return Future<void>.value();
+    final next = _clearedTail.then((_) async {
+      final nextKeys = Set<String>.of(_clearedKeys);
+      final changed = cleared
+          ? nextKeys.add(fullKey)
+          : nextKeys.remove(fullKey);
+      if (!changed) return;
+      if (nextKeys.isEmpty) {
+        await store.remove(clearedSettingsKey);
+      } else {
+        await store.write(clearedSettingsKey, nextKeys.toList()..sort());
+      }
+      // Update memory only after the marker persists so retries still see it.
+      _clearedKeys
+        ..clear()
+        ..addAll(nextKeys);
+    });
+    _clearedTail = next.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return next;
+  }
+
   Future<bool> _persistShortcuts() async {
     await initialize();
     if (_shortcutLoadFailed) {
       throw const FormatException('Shortcut metadata could not be loaded');
     }
     final store = _store!;
-    return _shortcutOverrides.isEmpty
-        ? store.remove('cw2.settings.shortcuts')
-        : store.write('cw2.settings.shortcuts', jsonEncode(_shortcutOverrides));
+    if (_shortcutOverrides.isEmpty) {
+      await _recordCleared('shortcuts', cleared: true);
+      return store.remove('cw2.settings.shortcuts');
+    }
+    await _recordCleared('shortcuts', cleared: false);
+    return store.write(
+      'cw2.settings.shortcuts',
+      jsonEncode(_shortcutOverrides),
+    );
   }
 
   void _changed(String key) {
@@ -1147,8 +1205,14 @@ class AppPreferencesController extends ChangeNotifier {
     final operation = key == 'shortcuts'
         ? _persistShortcuts()
         : value == null
-        ? store.remove('cw2.settings.$key')
-        : store.write('cw2.settings.$key', value);
+        ? () async {
+            if (revision > 0) await _recordCleared(key, cleared: true);
+            return store.remove('cw2.settings.$key');
+          }()
+        : () async {
+            if (revision > 0) await _recordCleared(key, cleared: false);
+            return store.write('cw2.settings.$key', value);
+          }();
     late final Future<void> pending;
     pending = operation
         .then<void>(

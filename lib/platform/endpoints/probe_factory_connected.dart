@@ -22,7 +22,9 @@ EndpointProber createEndpointProber({
 Future<EndpointAssessment?> prepareLocalEndpoint(
   EndpointProfile profile,
 ) async {
-  if (!profile.isLocal || !runsHarnessesHere()) return null;
+  if (!profile.isLocal || !isLocalHarnessAllowed(profile.harnessKind)) {
+    return null;
+  }
   return local.prepareLocalEndpoint(profile);
 }
 
@@ -37,7 +39,9 @@ final class _Prober implements EndpointProber {
     String secret, {
     Duration? connectionTimeout,
     String? harnessKind,
-  }) => endpoint == EndpointProfile.localEndpoint && !runsHarnessesHere()
+  }) =>
+      endpoint == EndpointProfile.localEndpoint &&
+          !isLocalHarnessAllowed(harnessKind)
       ? const _Settled(
           EndpointAssessment(
             EndpointStatus.unsupportedPlatform,
