@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -47,14 +48,17 @@ void main() {
       // The engine, then the same one after it was freed and loaded again.
       for (var round = 0; round < 2; round++) {
         final words = <String>[];
+        final heard = Completer<void>();
         final take = engine.take(
           language: 'pt',
-          onWords: words.add,
+          onWords: (text) {
+            words.add(text);
+            if (!heard.isCompleted) heard.complete();
+          },
           onError: () {},
         );
-        final audio = File(
-          'test/fixtures/voice/fleurs_pt_br.wav',
-        ).readAsBytesSync();
+        final audio = File('test/fixtures/voice/fleurs_pt_br.wav')
+            .readAsBytesSync();
         for (var at = 44; at < audio.length; at += 3200) {
           take.add(
             Uint8List.sublistView(
@@ -67,6 +71,9 @@ void main() {
           );
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
+        // Words that come after the end are dropped, and a slow machine may
+        // still be loading the model when the audio runs out (#769).
+        await heard.future.timeout(const Duration(minutes: 2));
         expect(
           await take.finish(),
           'O resultado da análise do gráfico será disponibilizado no site '
