@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "Введите не менее {count} символов.",
   "liveFormMaxLength": "Введите не более {count} символов.",
   "liveFormInvalidFormat": "Введите значение в требуемом формате.",
-  "composerAttachUnsupported": "Этот файл или изображение здесь не поддерживается"
+  "composerAttachUnsupported": "Этот файл или изображение здесь не поддерживается",
+  "cacheUsageTitle": "Кэш",
+  "cacheUsageWholeConversation": "Весь разговор",
+  "cacheUsageUnavailable": "Кэш недоступен",
+  "cacheUsageHitLabel": "Кэш: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% кэш",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: использовано {percent}% (сверх лимита)",
+  "providerQuotaRingNoLimit": "{service}: нет процентного лимита",
+  "providerQuotaRingResetPassed": "{service}: {value} · время сброса прошло",
+  "providerQuotaRingPending": "{service}: чтение квот…"
 }

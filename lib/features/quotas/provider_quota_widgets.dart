@@ -29,6 +29,7 @@ class ProviderQuotaSection extends StatefulWidget {
     required this.profileId,
     this.keepFresh = false,
     this.onLeave,
+    this.services,
   });
 
   final String profileId;
@@ -38,6 +39,10 @@ class ProviderQuotaSection extends StatefulWidget {
 
   /// Reads again periodically while shown (wide popover and dialog).
   final bool keepFresh;
+
+  /// Optional subset of services to show (used by single-service quota ring
+  /// detail panels, #764). Null shows every enabled service.
+  final Set<QuotaProvider>? services;
 
   @override
   State<ProviderQuotaSection> createState() => _ProviderQuotaSectionState();
@@ -93,9 +98,12 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
     final view = controller.view(widget.profileId);
     final loading = view?.loading ?? false;
     Widget body;
+    final visibleServices = widget.services == null
+        ? enabled
+        : enabled.intersection(widget.services!);
     if (!controller.consentLoaded(widget.profileId)) {
       body = const SizedBox.shrink();
-    } else if (enabled.isEmpty) {
+    } else if (visibleServices.isEmpty) {
       body = Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
@@ -124,7 +132,7 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final provider in QuotaProvider.values)
-            if (enabled.contains(provider))
+            if (visibleServices.contains(provider))
               _ProviderRow(
                 key: ValueKey('provider-quota-row-${provider.name}'),
                 provider: provider,
@@ -157,7 +165,7 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
                 style: theme.textTheme.labelLarge,
               ),
             ),
-            if (enabled.isNotEmpty)
+            if (visibleServices.isNotEmpty)
               loading
                   ? SizedBox.square(
                       dimension: 40,
@@ -503,12 +511,10 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
       );
     }
     final source = report.accountSource.programName;
-    ProviderQuotaWindow? tightest;
-    for (final window in report.windows) {
-      final used = window.usedPercent;
-      if (used == null || window.unlimited) continue;
-      if (tightest == null || used > tightest.usedPercent!) tightest = window;
-    }
+    final tightest = selectTightestQuotaWindow(
+      report.windows,
+      ownServiceOnly: false,
+    );
     if (tightest == null) {
       final balance =
           report.windows
@@ -821,6 +827,9 @@ String _time(DateTime value, Locale locale) {
 }
 
 /// A reset within a day shows its time; a later one its date and time.
+String providerQuotaResetText(DateTime value, Locale locale) =>
+    _resetText(value, locale);
+
 String _resetText(DateTime value, Locale locale) {
   final local = value.toLocal();
   if (local.difference(DateTime.now()) < const Duration(hours: 24)) {

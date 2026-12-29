@@ -7463,5 +7463,92 @@
   "composerAttachUnsupported": "This file or image isn’t supported here",
   "@composerAttachUnsupported": {
     "description": "Notice when a harness refuses an attachment type or undecodable image"
+  },
+  "cacheUsageTitle": "Cache",
+  "@cacheUsageTitle": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)"
+  },
+  "cacheUsageWholeConversation": "Whole conversation",
+  "@cacheUsageWholeConversation": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)"
+  },
+  "cacheUsageUnavailable": "Cache unavailable",
+  "@cacheUsageUnavailable": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)"
+  },
+  "cacheUsageHitLabel": "Cache: {percent}%",
+  "@cacheUsageHitLabel": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "msgInfoCacheSuffix": "{percent}% cache",
+  "@msgInfoCacheSuffix": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "@providerQuotaRingValue": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaRingOverLimit": "{service}: {percent}% used (over limit)",
+  "@providerQuotaRingOverLimit": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaRingNoLimit": "{service}: no percentage limit",
+  "@providerQuotaRingNoLimit": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaRingResetPassed": "{service}: {value} · reset time passed",
+  "@providerQuotaRingResetPassed": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaRingPending": "{service}: reading quotas…",
+  "@providerQuotaRingPending": {
+    "description": "Cache and provider quota ring labels and inline cache suffix (#762, #764)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
   }
 }

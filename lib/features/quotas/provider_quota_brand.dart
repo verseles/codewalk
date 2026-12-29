@@ -40,15 +40,22 @@ class ProviderQuotaLogo extends StatelessWidget {
     super.key,
     required this.color,
     this.size = 16,
+    this.scaleWithText = true,
   });
 
   final QuotaProvider provider;
   final Color color;
   final double size;
 
+  /// When `false`, keeps [size] fixed regardless of system text scale so the
+  /// logo fits inside compact toolbar rings (#764).
+  final bool scaleWithText;
+
   @override
   Widget build(BuildContext context) {
-    final side = MediaQuery.textScalerOf(context).scale(size);
+    final side = scaleWithText
+        ? MediaQuery.textScalerOf(context).scale(size)
+        : size;
     // Named constants only, so the icon font stays tree-shaken (ADR-068).
     Widget icon(IconData glyph) => Icon(glyph, size: side, color: color);
     return switch (provider) {

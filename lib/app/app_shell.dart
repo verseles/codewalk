@@ -160,7 +160,18 @@ class AppShell extends StatelessWidget {
                         title: hasServer
                             ? const _ToolbarProjectTitle(compact: true)
                             : const Text('CodeWalk'),
-                        actions: const [WorkspaceAppBarActions(compact: true)],
+                        actions: [
+                          WorkspaceAppBarActions(
+                            compact: true,
+                            pinBudget: WorkspaceAppBarActions.computePinBudget(
+                              context,
+                              toolbarWidth: width,
+                              leadingWidth: 42,
+                              titleSpacing: 0,
+                              compact: true,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     drawer: Drawer(
@@ -196,6 +207,18 @@ class AppShell extends StatelessWidget {
                 band != null &&
                 size.isAtLeastExpanded &&
                 !(preferences?.showSessionTabs ?? true);
+            final hiddenActions = hidden
+                ? _hiddenPaneActions(context, preferences)
+                : const <Widget>[];
+            final widePinBudget = WorkspaceAppBarActions.computePinBudget(
+              context,
+              toolbarWidth: width,
+              leadingWidth: kToolbarHeight,
+              titleSpacing: AppDensitySpacing.appBarTitleSpacing(density),
+              compact: false,
+              extraActionCount: hiddenActions.length + (files ? 1 : 0),
+              windowBandReserve: barInBand ? 140 : 0,
+            );
             final bar = _WorkspaceAppBar(
               bar: AppBar(
                 flexibleSpace: barInBand
@@ -220,9 +243,12 @@ class AppShell extends StatelessWidget {
                     ? const _ToolbarProjectTitle(compact: false)
                     : const Text('CodeWalk'),
                 actions: [
-                  if (hidden) ..._hiddenPaneActions(context, preferences),
+                  if (hidden) ...hiddenActions,
                   if (files) const ProjectFilesSidebarToggle(),
-                  const WorkspaceAppBarActions(compact: false),
+                  WorkspaceAppBarActions(
+                    compact: false,
+                    pinBudget: widePinBudget,
+                  ),
                 ],
               ),
             );

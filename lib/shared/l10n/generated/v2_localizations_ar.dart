@@ -6110,4 +6110,48 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get composerAttachUnsupported => 'هذا الملف أو الصورة غير مدعوم هنا';
+
+  @override
+  String get cacheUsageTitle => 'الذاكرة المؤقتة';
+
+  @override
+  String get cacheUsageWholeConversation => 'المحادثة بأكملها';
+
+  @override
+  String get cacheUsageUnavailable => 'الذاكرة المؤقتة غير متاحة';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'الذاكرة المؤقتة: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% ذاكرة مؤقتة';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% مستخدم (تجاوز الحد)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: لا يوجد حد نسبي';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · مضى وقت إعادة التعيين';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: جارٍ قراءة الحصص…';
+  }
 }

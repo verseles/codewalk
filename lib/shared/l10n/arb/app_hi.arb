@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "कम से कम {count} अक्षर दर्ज करें।",
   "liveFormMaxLength": "अधिकतम {count} अक्षर दर्ज करें।",
   "liveFormInvalidFormat": "आवश्यक प्रारूप के अनुसार मान दर्ज करें।",
-  "composerAttachUnsupported": "यह फ़ाइल या चित्र यहाँ समर्थित नहीं है"
+  "composerAttachUnsupported": "यह फ़ाइल या चित्र यहाँ समर्थित नहीं है",
+  "cacheUsageTitle": "कैश",
+  "cacheUsageWholeConversation": "पूरी बातचीत",
+  "cacheUsageUnavailable": "कैश उपलब्ध नहीं",
+  "cacheUsageHitLabel": "कैश: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% कैश",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% उपयोग (सीमा से अधिक)",
+  "providerQuotaRingNoLimit": "{service}: कोई प्रतिशत सीमा नहीं",
+  "providerQuotaRingResetPassed": "{service}: {value} · रीसेट समय बीत चुका",
+  "providerQuotaRingPending": "{service}: कोटा पढ़ा जा रहा है…"
 }

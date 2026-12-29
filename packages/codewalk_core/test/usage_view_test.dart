@@ -70,6 +70,191 @@ void main() {
       expect(share(1, 1, null), isNull);
     });
 
+    test(
+      'cacheReadPercentWith reports 0% cold start only with signal (#762)',
+      () {
+        final cold = TokenBreakdown(input: 1000, cacheRead: 0, cacheWrite: 0);
+        expect(cold.cacheReadPercentWith(cacheObserved: false), isNull);
+        expect(cold.cacheReadPercentWith(cacheObserved: true), 0);
+        final zeroTotal = TokenBreakdown(input: 0, cacheRead: 0, cacheWrite: 0);
+        expect(zeroTotal.cacheReadPercentWith(cacheObserved: true), isNull);
+        final writeOnly = TokenBreakdown(
+          input: 100,
+          cacheRead: 0,
+          cacheWrite: 900,
+        );
+        expect(writeOnly.cacheReadPercentWith(cacheObserved: false), 0);
+      },
+    );
+
+    test(
+      'resolves cache tokens without usage.context and never leaks cumulative meter (#762)',
+      () {
+        final capsNoContext = {
+          UsageCapabilities.tokens: Capability(
+            support: const OpenValue.known(Support.native),
+            verified: true,
+          ),
+        };
+        final turnView = resolveSessionUsage(
+          usage: [
+            UsageObservation(
+              id: 'turn-1',
+              owner: owner,
+              scope: const OpenValue.known(UsageScope.turn),
+              source: const OpenValue.known(UsageSource.native),
+              observedAt: t0,
+              tokens: TokenBreakdown(input: 100, cacheRead: 900, cacheWrite: 0),
+            ),
+          ],
+          capabilities: capsNoContext,
+          hasMoreHistory: false,
+        );
+        expect(turnView.usagePercent, isNull);
+        expect(turnView.cacheObserved, isTrue);
+        expect(turnView.latestCachePercent, 90);
+        expect(turnView.sessionCachePercent, isNull);
+
+        final ompCumulative = UsageObservation(
+          id: 'session:omp1',
+          owner: owner,
+          scope: const OpenValue.known(UsageScope.session),
+          source: const OpenValue.known(UsageSource.native),
+          observedAt: t0,
+          cumulative: true,
+          partial: false,
+          tokens: TokenBreakdown(input: 500, cacheRead: 500, cacheWrite: 0),
+          context: ContextMeter(
+            used: 1200,
+            limit: 100000,
+            measurement: const OpenValue.known(ContextMeasurement.measured),
+          ),
+        );
+        final ompNoTimeline = resolveSessionUsage(
+          usage: [ompCumulative],
+          capabilities: nativeCaps(),
+          hasMoreHistory: false,
+        );
+        // Cumulative meter tokens must not pose as the latest request.
+        expect(ompNoTimeline.contextTokens, isNull);
+        expect(ompNoTimeline.latestCachePercent, isNull);
+        expect(ompNoTimeline.sessionCachePercent, 50);
+
+        final ompWithStep = resolveSessionUsage(
+          usage: [ompCumulative],
+          capabilities: nativeCaps(),
+          hasMoreHistory: false,
+          timeline: [
+            AssistantText(
+              meta: ItemMeta(
+                id: const ItemId('a1'),
+                generation: 'g1',
+                ordinal: 1,
+                status: const OpenValue.known(ItemStatus.completed),
+                source: SourceProvenance(
+                  harness: session.harnessRef,
+                  version: '19.8.15',
+                  nativeType: 'msg',
+                ),
+                message: MessageContext(
+                  message: MessageRef('m1'),
+                  tokens: TokenBreakdown(
+                    input: 100,
+                    cacheRead: 300,
+                    cacheWrite: 0,
+                  ),
+                ),
+              ),
+              text: 'hi',
+              complete: true,
+            ),
+          ],
+        );
+        expect(ompWithStep.latestCachePercent, 75);
+        expect(ompWithStep.sessionCachePercent, 50);
+
+        // Partial turn-scope observation never stands in after empty timeline;
+        // ContextMeter.tokens establishes cacheObserved on its own.
+        final meterOnlySignal = resolveSessionUsage(
+          usage: [
+            UsageObservation(
+              id: 'partial-step',
+              owner: owner,
+              scope: const OpenValue.known(UsageScope.turn),
+              source: const OpenValue.known(UsageSource.native),
+              observedAt: t0,
+              partial: true,
+              tokens: TokenBreakdown(input: 100, cacheRead: 900, cacheWrite: 0),
+            ),
+            UsageObservation(
+              id: 'meter-only',
+              owner: owner,
+              scope: const OpenValue.known(UsageScope.session),
+              source: const OpenValue.known(UsageSource.native),
+              observedAt: t0.add(const Duration(seconds: 1)),
+              context: ContextMeter(
+                used: 100,
+                limit: 1000,
+                measurement: const OpenValue.known(ContextMeasurement.measured),
+                tokens: TokenBreakdown(input: 100, cacheRead: 0, cacheWrite: 0),
+              ),
+            ),
+          ],
+          capabilities: nativeCaps(),
+          hasMoreHistory: false,
+        );
+        expect(meterOnlySignal.cacheObserved, isTrue);
+        expect(meterOnlySignal.latestCachePercent, 0);
+
+        // Newest timeline step missing cacheWrite returns null instead of older step.
+        final olderGood = AssistantText(
+          meta: ItemMeta(
+            id: const ItemId('a_old'),
+            generation: 'g1',
+            ordinal: 1,
+            status: const OpenValue.known(ItemStatus.completed),
+            source: SourceProvenance(
+              harness: session.harnessRef,
+              version: '19.8.15',
+              nativeType: 'msg',
+            ),
+            message: MessageContext(
+              message: MessageRef('m_old'),
+              tokens: TokenBreakdown(input: 100, cacheRead: 900, cacheWrite: 0),
+            ),
+          ),
+          text: 'old',
+          complete: true,
+        );
+        final newerIncomplete = AssistantText(
+          meta: ItemMeta(
+            id: const ItemId('a_new'),
+            generation: 'g2',
+            ordinal: 2,
+            status: const OpenValue.known(ItemStatus.completed),
+            source: SourceProvenance(
+              harness: session.harnessRef,
+              version: '19.8.15',
+              nativeType: 'msg',
+            ),
+            message: MessageContext(
+              message: MessageRef('m_new'),
+              tokens: TokenBreakdown(input: 100, cacheRead: 50),
+            ),
+          ),
+          text: 'new',
+          complete: true,
+        );
+        final incompleteLatest = resolveSessionUsage(
+          usage: const [],
+          capabilities: nativeCaps(),
+          hasMoreHistory: false,
+          timeline: [olderGood, newerIncomplete],
+        );
+        expect(incompleteLatest.latestCachePercent, isNull);
+      },
+    );
+
     test('a meter without tokens takes those of the newest turn (#696)', () {
       UsageObservation meter({TokenBreakdown? own, TokenBreakdown? total}) =>
           UsageObservation(

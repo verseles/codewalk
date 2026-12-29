@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:codewalk/app/app_bar_actions_codec.dart';
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -277,6 +278,7 @@ void main() {
       await tester.pump();
     }
     expect(preferences.appBarPins, [
+      WorkspacePinnedAction.contextUsage,
       WorkspacePinnedAction.newChat,
       WorkspacePinnedAction.display,
       WorkspacePinnedAction.search,
@@ -286,8 +288,25 @@ void main() {
       expect(find.byKey(ValueKey('workspace-pinned-$action')), findsOneWidget);
     }
     await preferences.flush();
-    var stored = jsonDecode(backend.values[_key]! as String) as Map;
-    expect(stored['pins'], ['newChat', 'display', 'search', 'undo']);
+    // Authoritative v2 key holds all 5 pins; v1 mirror holds the first 4.
+    var stored =
+        jsonDecode(
+              backend.values['cw2.settings.$appBarActionsV2Key']! as String,
+            )
+            as Map;
+    expect(stored['pins'], [
+      'contextUsage',
+      'newChat',
+      'display',
+      'search',
+      'undo',
+    ]);
+    expect((jsonDecode(backend.values[_key]! as String) as Map)['pins'], [
+      'contextUsage',
+      'newChat',
+      'display',
+      'search',
+    ]);
 
     for (final action in [
       WorkspacePinnedAction.files,
@@ -298,7 +317,11 @@ void main() {
     ]) {
       preferences.setAppBarPinned(action, true);
       await preferences.flush();
-      stored = jsonDecode(backend.values[_key]! as String) as Map;
+      stored =
+          jsonDecode(
+                backend.values['cw2.settings.$appBarActionsV2Key']! as String,
+              )
+              as Map;
       expect(stored['pins'], contains(action.name));
     }
 
@@ -308,9 +331,10 @@ void main() {
     expect(find.byKey(const ValueKey('workspace-pinned-undo')), findsNothing);
     expect(find.byKey(const ValueKey('workspace-search')), findsOneWidget);
     expect(find.byKey(const ValueKey('turn-menu-undo')), findsOneWidget);
+    // Display stays pinned and visible on wide because there is no 4-pin cap (#764).
     expect(
       find.byKey(const ValueKey('workspace-pinned-display')),
-      findsNothing,
+      findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('workspace-actions')));
     await tester.pumpAndSettle();
@@ -318,41 +342,297 @@ void main() {
     expect(find.byKey(const ValueKey('workspace-pin-undo')), findsNothing);
   });
 
+  test('repinning contextUsage never evicts existing pins (#764)', () {
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    preferences
+      ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
+      ..setAppBarPinned(WorkspacePinnedAction.newChat, false)
+      ..setAppBarPinned(WorkspacePinnedAction.servers, true)
+      ..setAppBarPinned(WorkspacePinnedAction.settings, true)
+      ..setAppBarPinned(WorkspacePinnedAction.files, true)
+      ..setAppBarPinned(WorkspacePinnedAction.display, true)
+      ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
+    expect(preferences.appBarPins, [
+      WorkspacePinnedAction.contextUsage,
+      WorkspacePinnedAction.servers,
+      WorkspacePinnedAction.settings,
+      WorkspacePinnedAction.files,
+      WorkspacePinnedAction.display,
+    ]);
+
+    preferences
+      ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
+      ..setAppBarPinned(WorkspacePinnedAction.newChat, true)
+      ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
+    expect(
+      preferences.appBarPins,
+      contains(WorkspacePinnedAction.contextUsage),
+    );
+    expect(preferences.appBarPins.length, 6);
+    expect(
+      preferences.appBarPins.indexOf(WorkspacePinnedAction.contextUsage),
+      preferences.appBarPins.indexOf(WorkspacePinnedAction.newChat) - 1,
+    );
+  });
+
   test(
-    'repinning contextUsage evicts the oldest existing pin, never itself',
-    () {
-      final preferences = AppPreferencesController();
-      addTearDown(preferences.dispose);
-      preferences
-        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
-        ..setAppBarPinned(WorkspacePinnedAction.newChat, false)
+    'downgrade-safe v2 pins mirror <=4 legacy names, reconcile old-app edits, and preserve unknown IDs (#764)',
+    () async {
+      final backend = FakeMetadataBackend();
+      final prefs = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(prefs.dispose);
+      await prefs.initialize();
+      prefs
+        ..setAppBarPinned(WorkspacePinnedAction.cacheUsage, true)
+        ..setAppBarPinned(WorkspacePinnedAction.quotaChatGpt, true)
         ..setAppBarPinned(WorkspacePinnedAction.servers, true)
         ..setAppBarPinned(WorkspacePinnedAction.settings, true)
-        ..setAppBarPinned(WorkspacePinnedAction.files, true)
-        ..setAppBarPinned(WorkspacePinnedAction.display, true)
-        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
-      expect(preferences.appBarPins, [
-        WorkspacePinnedAction.contextUsage,
-        WorkspacePinnedAction.settings,
-        WorkspacePinnedAction.files,
-        WorkspacePinnedAction.display,
-      ]);
+        ..setAppBarPinned(WorkspacePinnedAction.files, true);
+      await prefs.flush();
 
-      preferences
-        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
-        ..setAppBarPinned(WorkspacePinnedAction.newChat, true)
-        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
+      // Pure v1 mirror holds at most 4 pre-#762/#764 legacy names.
+      final mirror = jsonDecode(backend.values[_key]! as String) as Map;
+      expect(mirror['v'], 1);
+      expect(mirror['pins'], [
+        'contextUsage',
+        'newChat',
+        'servers',
+        'settings',
+      ]);
+      expect(
+        (mirror['pins'] as List).every(legacyAppBarActionNames.contains),
+        isTrue,
+      );
+
+      // Simulate downgraded v2.124.0 adding 'display' (evicting 'contextUsage'
+      // at the 4-pin cap): reconciliation keeps contextUsage + all hidden/new pins!
+      backend.values[_key] = jsonEncode({
+        'v': 1,
+        'pins': ['newChat', 'servers', 'settings', 'display'],
+      });
+      final afterOldEdit = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(afterOldEdit.dispose);
+      await afterOldEdit.initialize();
+      await afterOldEdit.flush();
+      expect(
+        afterOldEdit.appBarPins,
+        containsAll([
+          WorkspacePinnedAction.contextUsage,
+          WorkspacePinnedAction.newChat,
+          WorkspacePinnedAction.cacheUsage,
+          WorkspacePinnedAction.quotaChatGpt,
+          WorkspacePinnedAction.servers,
+          WorkspacePinnedAction.settings,
+          WorkspacePinnedAction.files,
+          WorkspacePinnedAction.display,
+        ]),
+      );
+
+      // Unknown future action ID in appBarActionsV2 stays editable and preserved.
+      const v2Key = 'cw2.settings.$appBarActionsV2Key';
+      final rawV2 =
+          jsonDecode(backend.values[v2Key]! as String) as Map<String, Object?>;
+      rawV2['pins'] = [...(rawV2['pins']! as List), 'futureAction999'];
+      backend.values[v2Key] = jsonEncode(rawV2);
+      final futurePrefs = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(futurePrefs.dispose);
+      await futurePrefs.initialize();
+      expect(futurePrefs.canEditAppBarPins, isTrue);
+      futurePrefs.setAppBarPinned(WorkspacePinnedAction.changes, true);
+      await futurePrefs.flush();
+      final savedV2 =
+          jsonDecode(backend.values[v2Key]! as String) as Map<String, Object?>;
+      expect(savedV2['pins'], contains('futureAction999'));
+      expect(
+        (jsonDecode(backend.values[_key]! as String) as Map)['pins'],
+        isNot(contains('futureAction999')),
+      );
+    },
+  );
+
+  test(
+    'interrupted pending mirror write is finalized without fake downgrade edit (#764)',
+    () {
+      final hydrated = hydrateAppBarActions(
+        rawV2: jsonEncode({
+          'v': 1,
+          'pins': ['contextUsage', 'newChat', 'cacheUsage'],
+          'order': null,
+          'legacyPins': ['contextUsage'],
+          'legacyOrder': null,
+          'mirrorPending': true,
+          'pendingLegacyPins': ['contextUsage', 'newChat'],
+          'pendingLegacyOrder': null,
+        }),
+        rawV1Pins: jsonEncode({
+          'v': 1,
+          'pins': ['contextUsage', 'newChat'],
+        }),
+        rawV1Order: null,
+        defaultPins: const ['contextUsage', 'newChat'],
+      );
+      expect(hydrated.unreadable, isFalse);
+      expect(hydrated.needsPersist, isTrue);
+      expect(hydrated.state.pins, [
+        WorkspacePinnedAction.contextUsage,
+        WorkspacePinnedAction.newChat,
+        WorkspacePinnedAction.cacheUsage,
+      ]);
+      expect(hydrated.state.legacyPins, ['contextUsage', 'newChat']);
+    },
+  );
+
+  testWidgets('overflow hides excess pins in order without unpinning (#764)', (
+    tester,
+  ) async {
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    preferences
+      ..setAppBarPinned(WorkspacePinnedAction.servers, true)
+      ..setAppBarPinned(WorkspacePinnedAction.display, true);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: const [
+                WorkspaceAppBarActions(compact: true, pinBudget: 96),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    // Budget 96 dp fits 2 slots (48 dp each): newChat + servers (contextUsage hidden with no live session).
+    expect(
+      find.byKey(const ValueKey('workspace-pinned-newChat')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('workspace-pinned-servers')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('workspace-pinned-display')),
+      findsNothing,
+    );
+    // Display stays pinned!
+    expect(preferences.appBarPins, contains(WorkspacePinnedAction.display));
+  });
+
+  test(
+    '4-to-4 downgrade masks only leading eviction prefix, not trailing unpin (#764)',
+    () {
+      final replacedLast = reconcileLegacyPins(
+        fullPins: const [
+          'contextUsage',
+          'newChat',
+          'servers',
+          'settings',
+          'cacheUsage',
+        ],
+        baseline: const ['contextUsage', 'newChat', 'servers', 'settings'],
+        edited: const ['contextUsage', 'newChat', 'servers', 'display'],
+      );
+      expect(replacedLast, contains('contextUsage'));
+      expect(replacedLast, contains('cacheUsage'));
+      expect(replacedLast, contains('display'));
+      expect(replacedLast, isNot(contains('settings')));
+
+      final orderWithFuture = replaceKnownOrderSlots(
+        previousRaw: const ['contextUsage', 'futureX', 'newChat'],
+        knownOrder: const ['newChat', 'contextUsage'],
+      );
+      expect(orderWithFuture, ['newChat', 'futureX', 'contextUsage']);
+
+      // 3 -> 4 downgrade adding 2 pins masks the leading eviction (headroom = 1, evicted = 1) and keeps it.
+      final evictedFromThree = reconcileLegacyPins(
+        fullPins: const ['contextUsage', 'newChat', 'servers', 'cacheUsage'],
+        baseline: const ['contextUsage', 'newChat', 'servers'],
+        edited: const ['newChat', 'servers', 'files', 'terminal'],
+      );
+      expect(
+        evictedFromThree,
+        containsAll([
+          'contextUsage',
+          'newChat',
+          'servers',
+          'cacheUsage',
+          'files',
+          'terminal',
+        ]),
+      );
+
+      // Prepending contextUsage left of newChat in a downgraded build keeps its relative position.
+      final prepended = reconcileLegacyPins(
+        fullPins: const ['newChat', 'cacheUsage', 'servers'],
+        baseline: const ['newChat', 'servers'],
+        edited: const ['contextUsage', 'newChat', 'servers'],
+      );
+      expect(prepended, ['contextUsage', 'newChat', 'cacheUsage', 'servers']);
+
+      // Order-only edit swaps legacy slots while keeping new-only pin in place.
+      final swapped = reconcileLegacyPins(
+        fullPins: const ['contextUsage', 'cacheUsage', 'newChat'],
+        baseline: const ['contextUsage', 'newChat'],
+        edited: const ['newChat', 'contextUsage'],
+      );
+      expect(swapped, ['newChat', 'cacheUsage', 'contextUsage']);
+
+      // Interrupted V2 unpin (mirror still has 'servers') followed by an unrelated
+      // downgrade pin edit must not resurrect 'servers'.
+      final noResurrect = reconcileLegacyPins(
+        fullPins: const ['contextUsage', 'newChat'],
+        baseline: const ['contextUsage', 'newChat', 'servers'],
+        edited: const ['contextUsage', 'newChat', 'servers', 'settings'],
+      );
+      expect(noResurrect, ['contextUsage', 'newChat', 'settings']);
+    },
+  );
+
+  testWidgets(
+    'pinned quota stays listed for unpin when quotas unsupported (#764)',
+    (tester) async {
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      preferences.setAppBarPinned(WorkspacePinnedAction.quotaAnthropic, true);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppPreferencesController?>.value(
+          value: preferences,
+          child: MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(
+                actions: const [WorkspaceAppBarActions(compact: true)],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-quotaAnthropic')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+      await tester.pumpAndSettle();
+      final item = tester.widget<MenuItemButton>(
+        find.byKey(const ValueKey('workspace-menu-quotaAnthropic')),
+      );
+      expect(item.onPressed, isNull);
+      await tester.tap(
+        find.byKey(const ValueKey('workspace-pin-quotaAnthropic')),
+      );
+      await tester.pump();
       expect(
         preferences.appBarPins,
-        contains(WorkspacePinnedAction.contextUsage),
-      );
-      expect(
-        preferences.appBarPins.length,
-        AppPreferencesController.appBarPinCap,
-      );
-      expect(
-        preferences.appBarPins.indexOf(WorkspacePinnedAction.contextUsage),
-        preferences.appBarPins.indexOf(WorkspacePinnedAction.newChat) - 1,
+        isNot(contains(WorkspacePinnedAction.quotaAnthropic)),
       );
     },
   );
@@ -508,10 +788,10 @@ void main() {
         tester.getTopLeft(display).dy,
         greaterThan(tester.getTopLeft(usage).dy),
       );
-      // The same gesture goes on across rows, and back.
+      // The same gesture goes on across rows, and back (hidden cacheUsage keeps index 1).
       await gesture.moveBy(Offset(0, step));
       await tester.pump();
-      expect(place(preferences), 2);
+      expect(place(preferences), 3);
       await gesture.moveBy(Offset(0, -2 * step - 10));
       await tester.pump();
       expect(place(preferences), 0);
@@ -549,7 +829,8 @@ void main() {
       await press(LogicalKeyboardKey.arrowDown);
       expect(place(preferences), 1);
       await press(LogicalKeyboardKey.arrowDown);
-      expect(place(preferences), 2);
+      // Hidden cacheUsage keeps index 1 in appBarOrder, so moving past newChat lands at 3.
+      expect(place(preferences), 3);
       await press(LogicalKeyboardKey.arrowUp);
       expect(place(preferences), 1);
       expect(display, findsOneWidget);

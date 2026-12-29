@@ -4035,5 +4035,15 @@
   "liveFormMinLength": "{count}자 이상 입력하세요.",
   "liveFormMaxLength": "{count}자 이하 입력하세요.",
   "liveFormInvalidFormat": "필요한 형식에 맞게 입력하세요.",
-  "composerAttachUnsupported": "이 파일 또는 이미지는 여기서 지원되지 않습니다"
+  "composerAttachUnsupported": "이 파일 또는 이미지는 여기서 지원되지 않습니다",
+  "cacheUsageTitle": "캐시",
+  "cacheUsageWholeConversation": "전체 대화",
+  "cacheUsageUnavailable": "캐시를 사용할 수 없음",
+  "cacheUsageHitLabel": "캐시: {percent}%",
+  "msgInfoCacheSuffix": "캐시 {percent}%",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% 사용됨 (한도 초과)",
+  "providerQuotaRingNoLimit": "{service}: 백분율 한도 없음",
+  "providerQuotaRingResetPassed": "{service}: {value} · 초기화 시간이 지남",
+  "providerQuotaRingPending": "{service}: 할당량 읽는 중…"
 }

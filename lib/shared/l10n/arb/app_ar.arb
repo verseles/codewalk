@@ -3996,5 +3996,15 @@
   "liveFormMinLength": "أدخل {count} أحرف على الأقل.",
   "liveFormMaxLength": "أدخل {count} أحرف على الأكثر.",
   "liveFormInvalidFormat": "أدخل قيمة تطابق التنسيق المطلوب.",
-  "composerAttachUnsupported": "هذا الملف أو الصورة غير مدعوم هنا"
+  "composerAttachUnsupported": "هذا الملف أو الصورة غير مدعوم هنا",
+  "cacheUsageTitle": "الذاكرة المؤقتة",
+  "cacheUsageWholeConversation": "المحادثة بأكملها",
+  "cacheUsageUnavailable": "الذاكرة المؤقتة غير متاحة",
+  "cacheUsageHitLabel": "الذاكرة المؤقتة: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% ذاكرة مؤقتة",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% مستخدم (تجاوز الحد)",
+  "providerQuotaRingNoLimit": "{service}: لا يوجد حد نسبي",
+  "providerQuotaRingResetPassed": "{service}: {value} · مضى وقت إعادة التعيين",
+  "providerQuotaRingPending": "{service}: جارٍ قراءة الحصص…"
 }

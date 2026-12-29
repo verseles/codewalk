@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 48,
+  "artifact_seq": 52,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -546,7 +546,7 @@
       "title": "#763 plans delivered (3/4)"
     },
     "A0033": {
-      "active": true,
+      "active": false,
       "bytes": 190,
       "created_at": "2026-12-28T20:29:49Z",
       "evidence": "~/cw/plans/761-omp/index.json, ids-r1.json",
@@ -556,6 +556,7 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0033.md",
       "purpose": "#761 planning wave",
       "rerun_when": "Material conflict needs critique",
+      "retired": true,
       "sha256": "ecf455d4b132d4caf7c39a241156110b3cea666bade91654a767419ec6285cca",
       "stage": "CONT1",
       "supersedes": null,
@@ -664,7 +665,7 @@
       "title": "#249 + #763 macOS r3 final re-review delivered (4/4 ok)"
     },
     "A0040": {
-      "active": true,
+      "active": false,
       "bytes": 454,
       "created_at": "2026-12-29T08:16:23Z",
       "evidence": "/home/ubuntu/cw/reviews/761/index.json",
@@ -674,13 +675,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0040.md",
       "purpose": "#761 OMP r1 independent review wave (c177ea7f3..a525871c4)",
       "rerun_when": "r2 after significant fixes",
+      "retired": true,
       "sha256": "80fa27b8a51f0004fc0c0edeb11301af4f43140fadb6bf64e9956cc98530387e",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r1 review reports delivered (4/5 ok)"
     },
     "A0041": {
-      "active": true,
+      "active": false,
       "bytes": 304,
       "created_at": "2026-12-29T08:27:49Z",
       "evidence": "/home/ubuntu/cw/reviews/761/index.json",
@@ -690,13 +692,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0041.md",
       "purpose": "#761 OMP r2 re-review wave (c177ea7f3..8f7a29651)",
       "rerun_when": "r3 if material fixes remain",
+      "retired": true,
       "sha256": "ab8e3cb5490142b4c6c3e4f5260bda3b9874880731b2656018ebc9768f800dff",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r2 review reports delivered (4/4 ok)"
     },
     "A0042": {
-      "active": true,
+      "active": false,
       "bytes": 302,
       "created_at": "2026-12-29T08:34:24Z",
       "evidence": "/home/ubuntu/cw/reviews/761/index.json",
@@ -706,13 +709,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0042.md",
       "purpose": "#761 OMP final r3 re-review wave (c177ea7f3..694f08ed3)",
       "rerun_when": "Only if validated critical found",
+      "retired": true,
       "sha256": "93b53a1014354a2ad71a0731a35864a24f34b1a3a2450892d7c608229aabe191",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r3 final review reports delivered (4/4 ok)"
     },
     "A0043": {
-      "active": true,
+      "active": false,
       "bytes": 302,
       "created_at": "2026-12-29T08:45:25Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w004-continue/index.json",
@@ -722,13 +726,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0043.md",
       "purpose": "#761 OMP targeted r4 re-review wave (c177ea7f3..12bb4061a)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "b27feed2e1ed2c0beeab496f462cb258f421ceb3ae252ddb3b5bffe1be7356d8",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r4 review reports delivered (4/4 ok)"
     },
     "A0044": {
-      "active": true,
+      "active": false,
       "bytes": 302,
       "created_at": "2026-12-29T08:51:58Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w005-continue/index.json",
@@ -738,13 +743,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0044.md",
       "purpose": "#761 OMP targeted r5 confirmation wave (c177ea7f3..c57bd6e62)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "73da297c41393fb9411fcaffe1772f82970704bba54939974ff6be20f195c3e1",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r5 review reports delivered (4/4 ok)"
     },
     "A0045": {
-      "active": true,
+      "active": false,
       "bytes": 302,
       "created_at": "2026-12-29T08:56:04Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w006-continue/index.json",
@@ -754,13 +760,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0045.md",
       "purpose": "#761 OMP targeted r6 confirmation wave (c177ea7f3..75f243a2b)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "29b32df9a3a5cc691d9f87665f76dbef12f22c921bc7c9164612ba667ed04d79",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r6 review reports delivered (4/4 ok)"
     },
     "A0046": {
-      "active": true,
+      "active": false,
       "bytes": 358,
       "created_at": "2026-12-29T08:59:31Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w007-continue/index.json",
@@ -770,13 +777,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0046.md",
       "purpose": "#761 OMP targeted r7 confirmation wave (c177ea7f3..d39cdeab8)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "bf4a5f85a9c99ed5d1f962070ed91250b8199db58a4344e56d998293dc9a6f63",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r7 partial delivery (1/4 ok, 3 OpenCode HTTP 500)"
     },
     "A0047": {
-      "active": true,
+      "active": false,
       "bytes": 323,
       "created_at": "2026-12-29T09:03:21Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w008-continue/index.json",
@@ -786,13 +794,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0047.md",
       "purpose": "#761 OMP r7 Resume for 3 HTTP-500 helpers (c177ea7f3..d39cdeab8)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "48a9db25409765d3c4a58f44155fdad60405dd0a24073407c8c5935cf0304479",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r7 Resume complete (3/4 ok, astra failed)"
     },
     "A0048": {
-      "active": true,
+      "active": false,
       "bytes": 262,
       "created_at": "2026-12-29T09:06:14Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w009-continue/index.json",
@@ -802,10 +811,75 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0048.md",
       "purpose": "#761 OMP r8 sign-off wave (c177ea7f3..e7e329407)",
       "rerun_when": "Only if a new validated critical appears",
+      "retired": true,
       "sha256": "cd05f40db4ffe44bf7becc8c5c18f75bf2c5fa050bebcae67c9133ef7182811c",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#761 OMP r8 sign-off reports delivered (4/4 ok)"
+    },
+    "A0049": {
+      "active": true,
+      "bytes": 371,
+      "created_at": "2026-12-29T10:32:01Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-plan-762-764-20261229T101930Z-b592/w001-run/index.json",
+      "id": "A0049",
+      "impact": "Read and synthesize all 6 plans, run frontier dissent if overriding any -F helper, record metrics, implement in clean lane /home/ubuntu/cw/rings762.",
+      "origin": "helper_batch.py run --all w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0049.md",
+      "purpose": "#762+#764 cache and quota rings independent planning wave (6/6 helpers)",
+      "rerun_when": "Material conflict needs critique",
+      "sha256": "2542c49d0db9ddf8002604381de1c7d716635bca0bc53ce45072f625c059dbed",
+      "stage": "CONT5",
+      "supersedes": null,
+      "title": "#762+#764 plans delivered (6/6 ok)"
+    },
+    "A0050": {
+      "active": true,
+      "bytes": 358,
+      "created_at": "2026-12-29T13:51:06Z",
+      "evidence": "All 6 READY + task_rc=0 + recovery=ok",
+      "id": "A0050",
+      "impact": "Read and judge all 6 YAML reports, run frontier dissent if overriding any -F, fix accepted findings together with v1_surface_parity nested MenuAnchor bug.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0050.md",
+      "purpose": "r1 independent code review of 60b22da27..253aa264c",
+      "rerun_when": "Fixes committed",
+      "sha256": "1ce978ca7db5fd8e8badc74a2c431efcb5e47a4b0a044ebfb80b4e5a621a4aad",
+      "stage": "CONT5",
+      "supersedes": null,
+      "title": "#762+#764 r1 review delivered (6/6 ok)"
+    },
+    "A0051": {
+      "active": true,
+      "bytes": 333,
+      "created_at": "2026-12-29T14:06:46Z",
+      "evidence": "All 6 task_rc=0 + recovery=ok",
+      "id": "A0051",
+      "impact": "Read and judge all 6 r2 YAML reports alongside coolify gate result.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0051.md",
+      "purpose": "r2 re-review of 60b22da27..c0dce3c01",
+      "rerun_when": "Fixes affect criticals/interfaces/persistence/concurrency",
+      "sha256": "38e857a9bec05ce48cff4f28dbf585ee328a68ccdc1dffc53865161fe4daf164",
+      "stage": "CONT5",
+      "supersedes": null,
+      "title": "#762+#764 r2 re-review delivered (6/6 ok)"
+    },
+    "A0052": {
+      "active": true,
+      "bytes": 333,
+      "created_at": "2026-12-29T14:18:09Z",
+      "evidence": "All 6 task_rc=0 + recovery=ok",
+      "id": "A0052",
+      "impact": "Read and judge r3 (cap round: further round only for validated critical).",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0052.md",
+      "purpose": "r3 second re-review of 60b22da27..43750327d",
+      "rerun_when": "Only if validated critical found",
+      "sha256": "022a0b45512d2f5819154876a68b1d62b961b1c917c50169d96d52cb002db479",
+      "stage": "CONT5",
+      "supersedes": null,
+      "title": "#762+#764 r3 re-review delivered (6/6 ok, cap round)"
     }
   },
   "checklist": [
@@ -886,16 +960,16 @@
       "depends": [],
       "id": "CONT4",
       "label": "#761 OMP: planejar, implementar, revisar e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#761 OMP squashed (8bec50972), CI 52487951069 green, v2.124.0 released (60b22da27), watch-release active, issue closed, ROADMAP updated, artifacts retired.",
+      "status": "done",
+      "validation": "r1-r8 converged (0 criticals in r8); harness_omp 53/53, codewalk_core 587/587, CI 52487951069 green; dry run 52494136259 Linux/Windows/Android green (macOS runner capacity)."
     },
     {
       "depends": [],
       "id": "CONT5",
       "label": "#762 e #764 Anéis de cache e cota: planejar, implementar, revisar e lançar",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -2090,10 +2164,50 @@
     {
       "at": "2026-12-29T09:08:17Z",
       "text": "#761 OMP squashed and pushed to origin/main at 8bec50972 (DIFF_LINES_OUTSIDE_TM=0, origin/check/761 deleted). Owner checkout /home/ubuntu/MEGA/WORK/codewalk fast-forwarded to 8bec50972 preserving owner edits and live .task-memory/. Helper sessions closed. coolify tmp omp binaries removed. Waiting for main CI 52487951069 before dry-run v2.124.0 release."
+    },
+    {
+      "at": "2026-12-29T10:19:45Z",
+      "text": "Starting #762+#764 planning wave (all product decisions settled in issue comments). Pre-launch anchor: key codewalk-plan-762-764-20261229T101930Z-b592, metrics rvw_20261229T101929Z_beec4baf, ROLE=INDEPENDENT PLANNING HELPER, WORK ITEM=codewalk-plan-762-764, dir /home/ubuntu/MEGA/WORK/codewalk (HEAD 60b22da27), all 6 eligible helpers (DeepSeek eligible at Tue 10:19 UTC)."
+    },
+    {
+      "at": "2026-12-29T10:34:51Z",
+      "text": "Read all 6 #762+#764 plans (A0049). Launching single batched frontier dissent wave (--wait-all) on key codewalk-plan-762-764-20261229T101930Z-b592 for sonnet-5.6-low-F (5 items), GPT-6.2-sol-high-F (5 items), GPT-6.3-astra-low-F (3 items), Gemini-helium-xhigh-F (3 items) before finalizing judgment and ART-EXECUTION-HANDOFF."
+    },
+    {
+      "at": "2026-12-29T10:36:27Z",
+      "text": "Planning r1+dissent complete for #762+#764 (metrics rvw_20261229T101929Z_beec4baf recorded, 6/6 ok, 4/4 dissent replied). Handoff saved to /home/ubuntu/cw/plans/762-764.md. Accepted dissent updates: (1) sonnet-F: non-keepFresh lease when pinned so detection runs, upgrade to keepFresh:true when any pinned quota is enabled, refresh once per expired resetsAt respecting retryAfter; (2) GPT-6.2-F & GPT-6.3-F: Cache and Quota wide overflow open bounded popover anchored to persistent overflow button (Context Usage keeps dialog); (3) GPT-6.2-F: OMP latest cache reads _lastAssistantWithCacheTokens(visibleTimeline) independent of ContextMeter, keep elapsed unchanged. Converged: single appBarActionsV2 key + pure v1 mirrors + pending markers + reconciliation; past-reset stays stale max; neutral error ring (lastOk dimmed in panel only); 65/35 cache colors; keep readableInBrowser filter and Claude legacy opt-out."
+    },
+    {
+      "at": "2026-12-29T13:38:51Z",
+      "text": "Committed #762+#764 review boundary 253aa264c (base 60b22da27) in /home/ubuntu/cw/rings762 (lane-rings762). Pre-launch anchor for r1 review: key codewalk-review-762-764-20261229T133833Z-762a, metrics rvw_20261229T133832Z_ebaf3ad2, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-762-764, dir /home/ubuntu/cw/rings762, roster 6/6 (haiku-5.5-max, sonnet-5.6-low-F, DeepSeek-41-flash-low, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F)."
+    },
+    {
+      "at": "2026-12-29T13:52:49Z",
+      "text": "r1 judged (A0050, 6/6 ok, all 6 high-value, metrics rvw_20261229T133832Z_ebaf3ad2 recorded, hey sent). GPT-6.3-astra-low-F dissent (inline-cache-requires-tps) agreed, residual_objection=none. Accepted: critical nested MenuAnchor fix; expired-reset foreground refresh bypassing TTL + _activePinned field; pinned quota listed on unsupported server; neutral error ring track; shell/actions pinBudget split; live _committedLegacy baseline + unknown order slots; leading-prefix 4-to-4 masking; usage_view step consistency + !partial + context.tokens; cacheObserved forwarding; ensureDetected on overflow open; locale cache decimal; hasPercentWindows single source."
+    },
+    {
+      "at": "2026-12-29T13:55:15Z",
+      "text": "r1 fixes committed at c0dce3c01 (15 files, +486/-191; focused 211/211 + codewalk_core 29/29 + analyze 0). Pre-launch anchor for r2 re-review: key codewalk-review-762-764-20261229T133833Z-762a, resuming all 6 helpers on 60b22da27..c0dce3c01."
+    },
+    {
+      "at": "2026-12-29T14:07:57Z",
+      "text": "r2 judged (A0051, 6/6 ok, metrics rvw_20261229T133832Z_ebaf3ad2 recorded, hey sent). GPT-6.2-sol-high-F dissent (defer two-web-tabs cross-tab lock) agreed, residual_objection=none. DeepSeek critical (MenuAnchor 150ms close animation) refuted by Flutter 3.50.1 menu_anchor.dart:266 (animated=false). Accepted r2 fixes: (1) ResetRefreshOutcome so background/unloaded-consent arm NO timer; (2) coalesced refreshExpiredResets callback fires inside _startNow right when source.read runs (batching multiple expired keys, zero burned keys on abort); (3) 3-to-4 headroom eviction prefix in reconcileLegacyPins; (4) preserve legacy relative pin order in reconcileLegacyPins; (5) throttle ensureDetected for incomplete results per ttl; (6) BEHAVIOR.md:123 Tokens wording; (7) driver + wide-overflow popover + reconcile tests."
+    },
+    {
+      "at": "2026-12-29T14:09:56Z",
+      "text": "r2 fixes committed at 43750327d (7 files, +320/-39; 85/85 focused + analyze 0 + dart format clean). Pre-launch anchor for r3 (second re-review / cap round): key codewalk-review-762-764-20261229T133833Z-762a, resuming all 6 helpers on 60b22da27..43750327d."
+    },
+    {
+      "at": "2026-12-29T14:19:54Z",
+      "text": "r3 judged (A0052, cap round, 6/6 ok, 0 critical -> NO r4). All 4 frontier -F accepted (0 dissent needed). Accepted: (1) haiku: check _task/_starting before _bind in refreshExpiredResets; (2) GPT-6.2: addedSet + activeEdited in reconcileLegacyPins (prevent resurrecting interrupted unpin); (3) GPT-6.2: record ensureDetected cooldown only when source.detect() runs; (4) GPT-6.3/sonnet: AppLifecycleListener(onResume) calls _quotaLease.resync(); (5) Gemini/haiku: defensive retryAfter floor in deferredCooldown (currently unreachable, 429 only); (6) haiku: driver resume/cooldown test + 3->4 comment. Rejected: DeepSeek #2 onAborted callback (all 9 exits either self-notify, terminal, or background covered by onResume). Deferred: haiku #4 session_live_timeline.dart 1496L split. Metrics: high-value haiku/GPT-6.2/GPT-6.3; useful-common sonnet/DeepSeek/Gemini."
+    },
+    {
+      "at": "2026-12-29T14:41:40Z",
+      "text": "First clean gate on 1e20f4d8a caught real lifecycle bug: AppLifecycleListener in WorkspaceAppBarActions threw assertion on paused->resumed in session_activity_test.dart:887 (strict state-machine check). Replaced with WidgetsBindingObserver (matching 14 other observers in lib/, incl. v2_bootstrap.dart). Rerunning session_activity_test.dart + full make check + make v2-native-check on coolify."
     }
   ],
-  "generation": 436,
-  "next_action": "When CI 52487951069 passes, run release.yml dry run for 2.124.0, commit release-notes/v2.124.0.md from clean temp clone, cut v2.124.0 + make watch-release, close #761, update ROADMAP.md, retire #761 artifacts, send completion hey with helper evaluation, then proceed to #762+#764.",
+  "generation": 458,
+  "next_action": "Await coolify gate task-2546; if green, squash #762+#764 with .task-memory snapshot, push origin/main, cut v2.125.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2149,7 +2263,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T10:18:17Z",
+  "updated_at": "2026-12-29T15:53:30Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -2352,6 +2466,20 @@
       "check": "release.yml dry run v2.124.0 (8bec50972)",
       "criterion": null,
       "evidence": "run 52494136259: plan, build-android (R8/lintVital), Build Windows (x64), Build Linux (x64), Build Linux (arm64) ALL SUCCESS; macos-15 & macos-26 cancelled with 0 steps ('The job was not acquired by Runner' capacity constraint, zero macOS changes in #761).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T14:23:04Z",
+      "check": "Focused r3-fix checks on coolify (Flutter 3.50.1) + helper session cleanup",
+      "criterion": null,
+      "evidence": "dart format clean on 6 files; flutter analyze 0 issues; 88/88 focused tests pass across rings762-142130-phAb.log (87/88 before preloading profile-b consent) + rings762-142245-XaIP.log (6/6 provider_quota_ring_test.dart). Source lines <= 1260. Both plan and review helper sessions closed (12/12 closed).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T15:53:30Z",
+      "check": "Final coolify gate on 8ca9a8f01 (make check + v2-native-check)",
+      "criterion": null,
+      "evidence": "rings762-150309-Dsuh.log: make check TEST_JOBS=4 TEST_TIMEOUT=35m 100% green (deps, analyze 4/4, test-coverage/v2/release tools, all Flutter tests incl. goldens & session_activity_test). import_rules 1323 files/9 pkgs ok; all 9 pkgs analyze --fatal-infos + dart test ok (592+130+59+139+625+71+1+54+1056); import_rules_test+dep_graph 187/187; l10n check 15 files; v2 analyze 0 issues. Trailing redundant single-threaded test/v2 re-run hit cwt 3000s cap at +3256 with 0 failures.",
       "outcome": "pass"
     }
   ]

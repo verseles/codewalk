@@ -21,6 +21,8 @@ final class SessionUsageView {
     this.contextModelId,
     this.contextModelProviderId,
     this.contextTokens,
+    this.sessionTokens,
+    this.cacheObserved = false,
     this.cost,
     Iterable<QuotaWindow> quotas = const [],
   }) : quotas = immutableList(quotas);
@@ -46,8 +48,29 @@ final class SessionUsageView {
   final String? contextModelProviderId;
 
   /// Token breakdown of the active context step, or of the last turn where the
-  /// harness counts no steps, when `usage.tokens` is available.
+  /// harness counts no steps, when `usage.tokens` is available. Resolved
+  /// independently of `usage.context` (#762).
   final TokenBreakdown? contextTokens;
+
+  /// Cumulative session token totals when `usage.tokens` is available and the
+  /// harness reports a non-partial session total (#762).
+  final TokenBreakdown? sessionTokens;
+
+  /// Whether any valid observation or visible message in this conversation
+  /// reported positive cache reads or writes (#762).
+  final bool cacheObserved;
+
+  /// Cache hit share of the latest measurement, including `0` on cold start
+  /// when [cacheObserved] is true (#762).
+  num? get latestCachePercent => supportsTokens
+      ? contextTokens?.cacheReadPercentWith(cacheObserved: cacheObserved)
+      : null;
+
+  /// Cache hit share across the whole conversation when cumulative session
+  /// totals exist (#762).
+  num? get sessionCachePercent => supportsTokens
+      ? sessionTokens?.cacheReadPercentWith(cacheObserved: cacheObserved)
+      : null;
 
   /// Authoritative session cost when `usage.cost` is available and known.
   final Cost? cost;
@@ -115,8 +138,9 @@ SessionUsageView resolveSessionUsage({
   String? contextModelProviderId;
   TokenBreakdown? contextTokens;
 
+  final meterObs = _newestMatching(list, (o) => o.context != null);
+
   if (supportsContext) {
-    final meterObs = _newestMatching(list, (o) => o.context != null);
     if (meterObs != null) {
       final meter = meterObs.context!;
       if (meter.measurement.known != ContextMeasurement.unknown &&
@@ -125,20 +149,6 @@ SessionUsageView resolveSessionUsage({
         contextMeasurement = meter.measurement;
         contextModelId = meter.modelId;
         contextModelProviderId = meter.modelProviderId;
-        // A harness that measures the context apart from its tokens tells
-        // them of each turn: the newest turn's stand for it (#696).
-        contextTokens = !supportsTokens
-            ? null
-            : meter.tokens ??
-                  meterObs.tokens ??
-                  _newestMatching(
-                    list,
-                    (o) =>
-                        o.tokens != null &&
-                        o.context == null &&
-                        !o.cumulative &&
-                        o.scope.known == UsageScope.turn,
-                  )?.tokens;
 
         final declaredLimit = meter.limit;
         if (declaredLimit != null && declaredLimit > 0) {
@@ -166,7 +176,6 @@ SessionUsageView resolveSessionUsage({
           );
           contextModelId = latest.modelId;
           contextModelProviderId = latest.modelProviderId;
-          contextTokens = supportsTokens ? latest.tokens : null;
           if (latest.modelId != null && contextLimitForModel != null) {
             final lookedUp = contextLimitForModel(
               latest.modelId!,
@@ -192,6 +201,48 @@ SessionUsageView resolveSessionUsage({
       // while keeping usagePercent and contextUsed unknown (null).
       contextLimit = fallbackContextLimit;
     }
+  }
+
+  // --- Latest & session tokens (independent of usage.context, #762) ---
+  TokenBreakdown? sessionTokens;
+  var cacheObserved = false;
+  if (supportsTokens) {
+    final latestAssistant = _latestAssistantWithTokens(visibleTimeline);
+    // Prefer an explicit meter.tokens (Codex last request), or a non-cumulative
+    // meterObs.tokens; never leak a cumulative meter observation (OMP) as the
+    // latest request. Prefer the newest visible assistant message with tokens
+    // (even if a cache field is missing, never falling back to an older step),
+    // then a non-partial turn-scope observation (Claude Code, Antigravity).
+    contextTokens =
+        meterObs?.context?.tokens ??
+        (meterObs != null && !meterObs.cumulative ? meterObs.tokens : null) ??
+        latestAssistant?.tokens ??
+        _newestMatching(
+          list,
+          (o) =>
+              o.tokens != null &&
+              o.context == null &&
+              !o.cumulative &&
+              !o.partial &&
+              o.scope.known == UsageScope.turn,
+        )?.tokens;
+    sessionTokens = _newestMatching(
+      list,
+      (o) =>
+          o.cumulative &&
+          !o.partial &&
+          o.scope.known == UsageScope.session &&
+          o.tokens != null,
+    )?.tokens;
+    cacheObserved =
+        list.any(
+          (o) =>
+              _hasPositiveCache(o.tokens) ||
+              _hasPositiveCache(o.context?.tokens),
+        ) ||
+        visibleTimeline.any(
+          (item) => _hasPositiveCache(item.meta.message?.tokens),
+        );
   }
 
   // --- Session cost (sum every step once; never mix cumulative + earlier steps) ---
@@ -314,9 +365,33 @@ SessionUsageView resolveSessionUsage({
     contextModelId: contextModelId,
     contextModelProviderId: contextModelProviderId,
     contextTokens: contextTokens,
+    sessionTokens: sessionTokens,
+    cacheObserved: cacheObserved,
     cost: resolvedCost,
     quotas: quotas,
   );
+}
+
+bool _hasPositiveCache(TokenBreakdown? tokens) =>
+    tokens != null &&
+    ((tokens.cacheRead ?? 0) > 0 || (tokens.cacheWrite ?? 0) > 0);
+
+MessageContext? _latestAssistantWithTokens(List<TimelineItem> visible) {
+  var compactionIndex = -1;
+  for (var i = visible.length - 1; i >= 0; i--) {
+    final item = visible[i];
+    if (item is Notice &&
+        item.kind.known == NoticeKind.compaction &&
+        item.status.known == ItemStatus.completed) {
+      compactionIndex = i;
+      break;
+    }
+  }
+  for (var i = visible.length - 1; i > compactionIndex; i--) {
+    final msg = visible[i].meta.message;
+    if (msg?.tokens != null) return msg;
+  }
+  return null;
 }
 
 MessageContext? _lastAssistantWithCompleteTokens(List<TimelineItem> visible) {

@@ -19,7 +19,6 @@ import 'session_timeline_controls.dart';
 import 'session_timeline_place.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_signature.dart';
-import 'session_timeline_tile.dart';
 import 'session_timeline_view.dart';
 import 'session_timeline_window.dart';
 
@@ -51,6 +50,7 @@ class SessionLiveTimeline extends StatefulWidget {
     required this.scroll,
     required this.settled,
     this.olderLoading = false,
+    this.cacheObserved,
     this.onLoadOlder,
     this.onFillOlder,
     this.topBuilder,
@@ -90,6 +90,7 @@ class SessionLiveTimeline extends StatefulWidget {
 
   /// Whether the session is settled, so its finished answer can be revealed.
   final bool settled;
+  final bool? cacheObserved;
 
   /// Whether an older page is being read, shown by a pill at the top.
   final bool olderLoading;
@@ -490,7 +491,10 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             duration: Duration.zero,
           ),
         );
-        return scroll.keepBelow(shown, isPrompt ? 0 : SessionPinnedPrompt.height);
+        return scroll.keepBelow(
+          shown,
+          isPrompt ? 0 : SessionPinnedPrompt.height,
+        );
       }
       if (!_places.pageToward(scroll, rows, index)) return;
       await WidgetsBinding.instance.endOfFrame;
@@ -1227,14 +1231,12 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     _answerContext = null;
     final answerIndex = timelineLastAnswer(rows);
     final shown = start == 0 ? items : items.sublist(start);
-    final turnTpsByItem = (appearance?.showTokensPerSecond ?? false)
-        ? resolveTurnTokensPerSecondByAnswer(
-            shown,
-            // While a turn runs, its finished steps are not the whole turn.
-            trailingTurnClosed: widget.settled && widget.tailClosed,
-          )
-        : const <ItemId, double>{};
-    final inlineStats = inlineTurnStatsMessages(shown, turnTpsByItem);
+    final stats = resolveShownTurnStats(
+      shown,
+      showTokensPerSecond: appearance?.showTokensPerSecond ?? false,
+      trailingTurnClosed: widget.settled && widget.tailClosed,
+      cacheObserved: widget.cacheObserved,
+    );
     // With no older rows above, the top block opens the center, so a list
     // that fits the screen still shows it; otherwise it tops the older rows.
     // It speaks of what lies before the resident rows, so it waits for them.
@@ -1277,13 +1279,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                           olderCount: _olderCount,
                           leads: leads,
                           aboveOlder: aboveOlder,
-                          rowBuilder: (index) => _row(
-                            rows,
-                            index,
-                            answerIndex,
-                            turnTpsByItem,
-                            inlineStats,
-                          ),
+                          rowBuilder: (index) =>
+                              _row(rows, index, answerIndex, stats),
                           controls: _controls,
                           emptyBuilder: widget.emptyBuilder,
                           covered: _pinned.away,
@@ -1365,8 +1362,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     List<SessionTimelineRow> rows,
     int index,
     int? answerIndex,
-    Map<ItemId, double> turnTpsByItem,
-    Set<MessageRef> inlineStats,
+    ShownTurnStats stats,
   ) {
     final row = rows[index];
     final isAnswer = index == answerIndex;
@@ -1386,8 +1382,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             timeline: widget,
             row: row,
             found: found,
-            turnTpsByItem: turnTpsByItem,
-            inlineStats: inlineStats,
+            turnTpsByItem: stats.tpsByItem,
+            turnCacheByItem: stats.cacheByItem,
+            inlineStats: stats.inlineMessages,
             turnOf: _turnOf,
             expandedSubagentCalls: _expandedSubagentCalls,
             onToggleGroup: _toggle,

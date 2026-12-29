@@ -5898,4 +5898,48 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get composerAttachUnsupported => 'このファイルまたは画像はここではサポートされていません';
+
+  @override
+  String get cacheUsageTitle => 'キャッシュ';
+
+  @override
+  String get cacheUsageWholeConversation => '会話全体';
+
+  @override
+  String get cacheUsageUnavailable => 'キャッシュを利用できません';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'キャッシュ: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return 'キャッシュ $percent%';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value（$window）';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% 使用（上限超過）';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: パーセント上限なし';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value・リセット時刻を過ぎました';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: クォータを読み込み中…';
+  }
 }

@@ -32,6 +32,7 @@ final class ProviderQuotaDescriptor {
     required this.official,
     required this.browserReadable,
     this.serverReadable = false,
+    this.hasPercentWindows = true,
   });
 
   final QuotaProvider provider;
@@ -51,6 +52,10 @@ final class ProviderQuotaDescriptor {
   /// can tell the usage there, with no token leaving that machine. It is how
   /// a browser reads a service that does not answer it (#565).
   final bool serverReadable;
+
+  /// Whether the service can report percentage allowance windows (balance-only
+  /// services offer no toolbar quota ring, #764).
+  final bool hasPercentWindows;
 
   bool get readableInBrowser => browserReadable || serverReadable;
 }
@@ -80,6 +85,7 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'DeepSeek',
     official: true,
     browserReadable: true,
+    hasPercentWindows: false,
   ),
   QuotaProvider.anthropic: ProviderQuotaDescriptor(
     provider: QuotaProvider.anthropic,
@@ -99,6 +105,7 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'OpenCode Zen',
     official: false,
     browserReadable: false,
+    hasPercentWindows: false,
   ),
   QuotaProvider.gemini: ProviderQuotaDescriptor(
     provider: QuotaProvider.gemini,
@@ -171,6 +178,7 @@ final class ProviderQuotaWindow {
     this.limit,
     this.currency,
     this.unlimited = false,
+    this.ownService = true,
   }) {
     _nonNegative(usedPercent, 'usedPercent');
     _nonNegative(remaining, 'remaining');
@@ -200,6 +208,59 @@ final class ProviderQuotaWindow {
   /// ISO 4217 code of [remaining] and [limit]; null for credits or counts.
   final String? currency;
   final bool unlimited;
+
+  /// Whether this window belongs to the service itself rather than a shared
+  /// third-party group (such as Antigravity's Claude/GPT bucket). Readers
+  /// classify groups; widgets read only this flag (#764).
+  final bool ownService;
+}
+
+/// Picks the most-used percentage window from [windows] (#764).
+///
+/// Unlimited and percent-less windows are skipped. With [ownServiceOnly],
+/// shared third-party groups are excluded. Past-reset windows stay eligible
+/// so an unconfirmed reset never hides a higher reported limit behind a lower
+/// window; the UI marks a past-reset winner stale until refreshed.
+///
+/// Ties break by: known `resetsAt` over null, later `resetsAt`, longer
+/// `length`, then first in iteration order.
+ProviderQuotaWindow? selectTightestQuotaWindow(
+  Iterable<ProviderQuotaWindow> windows, {
+  bool ownServiceOnly = true,
+}) {
+  ProviderQuotaWindow? best;
+  for (final candidate in windows) {
+    final used = candidate.usedPercent;
+    if (used == null || !used.isFinite || candidate.unlimited) continue;
+    if (ownServiceOnly && !candidate.ownService) continue;
+    if (best == null || _outranksQuotaWindow(candidate, best)) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+bool _outranksQuotaWindow(
+  ProviderQuotaWindow candidate,
+  ProviderQuotaWindow best,
+) {
+  final usedCmp = candidate.usedPercent!.compareTo(best.usedPercent!);
+  if (usedCmp != 0) return usedCmp > 0;
+  final (cReset, bReset) = (candidate.resetsAt, best.resetsAt);
+  if (cReset != null && bReset == null) return true;
+  if (cReset == null && bReset != null) return false;
+  if (cReset != null && bReset != null) {
+    final resetCmp = cReset.compareTo(bReset);
+    if (resetCmp != 0) return resetCmp > 0;
+  }
+  final (cLen, bLen) = (candidate.length, best.length);
+  if (cLen != null && bLen == null) return true;
+  if (cLen == null && bLen != null) return false;
+  if (cLen != null && bLen != null) {
+    final lenCmp = cLen.compareTo(bLen);
+    if (lenCmp != 0) return lenCmp > 0;
+  }
+  return false;
 }
 
 /// Which login produced a quota report. The numbers of one source never stand

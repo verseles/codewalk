@@ -74,12 +74,38 @@ String formatTokensPerSecond(double tps, BuildContext context) {
   return context.v2L10n.msgInfoTokensPerSecondValue(value);
 }
 
-/// A final answer's speed and time as one discreet run of text after its
-/// last word, with no icons: "138 tok/s • 28s" (#538, #575).
-String formatInlineTurnStats(double tps, MessageContext message) {
-  final speed = '${tps.round()} tok/s';
-  final elapsed = formatMessageElapsed(message);
-  return elapsed == null ? speed : '$speed • $elapsed';
+/// A final answer's speed, time and optional turn cache hit share as one
+/// discreet run of text after its last word: "138 tok/s • 28s • 92% cache"
+/// (#538, #575, #762).
+String formatInlineTurnStats(
+  double tps,
+  MessageContext message, {
+  num? cachePercent,
+  String Function(String percent)? cacheSuffix,
+  Locale? locale,
+}) {
+  final parts = <String>[
+    '${tps.round()} tok/s',
+    ?formatMessageElapsed(message),
+    if (cachePercent != null && cachePercent.isFinite && cacheSuffix != null)
+      cacheSuffix(formatCachePercentValue(cachePercent, locale: locale)),
+  ];
+  return parts.join(' • ');
+}
+
+/// Formats a cache percentage keeping one decimal only between 99 and 100
+/// (#696, #762), honoring [locale]'s decimal separator when supplied.
+String formatCachePercentValue(num value, {Locale? locale}) {
+  if (locale != null) {
+    try {
+      return NumberFormat.decimalPattern(locale.toLanguageTag()).format(value);
+    } on ArgumentError {
+      // Fall through to invariant formatting.
+    }
+  }
+  return value is int || value == value.roundToDouble()
+      ? '${value.round()}'
+      : value.toStringAsFixed(1);
 }
 
 /// The elapsed time of a message's response; it opens the message details.

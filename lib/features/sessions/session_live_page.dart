@@ -1217,6 +1217,8 @@ class _SessionLivePageState extends State<SessionLivePage>
                                         child: SessionJumpTimeline(
                                           jump: c.jump,
                                           live: SessionLiveTimeline(
+                                            cacheObserved:
+                                                c.usageView.cacheObserved,
                                             bottomStartOverlay: ReadAloudPill(
                                               session: c.session,
                                               large: voice?.active ?? false,

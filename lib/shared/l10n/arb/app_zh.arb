@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "请至少输入 {count} 个字符。",
   "liveFormMaxLength": "最多输入 {count} 个字符。",
   "liveFormInvalidFormat": "请按要求的格式输入。",
-  "composerAttachUnsupported": "此处不支持此文件或图片"
+  "composerAttachUnsupported": "此处不支持此文件或图片",
+  "cacheUsageTitle": "缓存",
+  "cacheUsageWholeConversation": "整个对话",
+  "cacheUsageUnavailable": "缓存不可用",
+  "cacheUsageHitLabel": "缓存：{percent}%",
+  "msgInfoCacheSuffix": "{percent}% 缓存",
+  "providerQuotaRingValue": "{service}：{value}（{window}）",
+  "providerQuotaRingOverLimit": "{service}：已用 {percent}%（超出上限）",
+  "providerQuotaRingNoLimit": "{service}：无百分比上限",
+  "providerQuotaRingResetPassed": "{service}：{value} · 已过重置时间",
+  "providerQuotaRingPending": "{service}：正在读取额度…"
 }

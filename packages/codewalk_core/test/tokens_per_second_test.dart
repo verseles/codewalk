@@ -376,5 +376,88 @@ void main() {
       ]);
       expect(map[const ItemId('a1')], closeTo(25.0, 1e-9));
     });
+
+    test(
+      'resolveTurnStatsByAnswer sums cache weighted across distinct steps (#762)',
+      () {
+        MessageContext stepWithCache(
+          String id, {
+          required int createdMs,
+          required int streamedMs,
+          required int output,
+          required int input,
+          required int read,
+          int? write = 0,
+        }) => MessageContext(
+          message: MessageRef(id),
+          created: DateTime.fromMillisecondsSinceEpoch(createdMs, isUtc: true),
+          firstToken: DateTime.fromMillisecondsSinceEpoch(
+            createdMs + 100,
+            isUtc: true,
+          ),
+          streamed: DateTime.fromMillisecondsSinceEpoch(
+            streamedMs,
+            isUtc: true,
+          ),
+          tokens: TokenBreakdown(
+            input: input,
+            output: output,
+            cacheRead: read,
+            cacheWrite: write,
+          ),
+        );
+        // Step 1: 100 in, 900 read (90%); step 2: 400 in, 0 read (0% cold).
+        // Weighted: 900 / 1400 = 64.28% -> 64% (NOT mean 45%).
+        final s1 = stepWithCache(
+          'm1',
+          createdMs: 0,
+          streamedMs: 1100,
+          output: 20,
+          input: 100,
+          read: 900,
+        );
+        final s2 = stepWithCache(
+          'm2',
+          createdMs: 2000,
+          streamedMs: 3100,
+          output: 30,
+          input: 400,
+          read: 0,
+        );
+        // Turn 2: cold start 0% with conversation cache signal -> 0%.
+        final s3 = stepWithCache(
+          'm3',
+          createdMs: 4000,
+          streamedMs: 5100,
+          output: 25,
+          input: 500,
+          read: 0,
+        );
+        // Turn 3: missing cacheWrite suppresses only cachePercent, keeps tps.
+        final s4 = stepWithCache(
+          'm4',
+          createdMs: 6000,
+          streamedMs: 7100,
+          output: 25,
+          input: 500,
+          read: 500,
+          write: null,
+        );
+        final stats = resolveTurnStatsByAnswer([
+          _user('u1'),
+          _answer('a1a', 'First part', message: s1),
+          _answer('a1b', 'Final part', message: s1), // duplicate MessageRef
+          _answer('a1c', 'Second step', message: s2),
+          _user('u2'),
+          _answer('a2', 'Cold turn', message: s3),
+          _user('u3'),
+          _answer('a3', 'Missing write', message: s4),
+        ]);
+        expect(stats[const ItemId('a1c')]?.cacheReadPercent, 64);
+        expect(stats[const ItemId('a2')]?.cacheReadPercent, 0);
+        expect(stats[const ItemId('a3')]?.tokensPerSecond, closeTo(25.0, 1e-9));
+        expect(stats[const ItemId('a3')]?.cacheReadPercent, isNull);
+      },
+    );
   });
 }

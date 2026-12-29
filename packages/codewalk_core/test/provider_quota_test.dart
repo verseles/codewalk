@@ -120,4 +120,90 @@ void main() {
       throwsA(anything),
     );
   });
+
+  test('only balance-only services disable percent windows (#764)', () {
+    expect(
+      providerQuotaDescriptors.values
+          .where((d) => !d.hasPercentWindows)
+          .map((d) => d.provider),
+      unorderedEquals([QuotaProvider.deepSeek, QuotaProvider.openCodeZen]),
+    );
+  });
+
+  test(
+    'selectTightestQuotaWindow handles filters, over-100 and ties (#764)',
+    () {
+      final t1 = DateTime.utc(2026, 12, 29, 12);
+      final t2 = DateTime.utc(2026, 12, 30, 12);
+      final past = DateTime.utc(2026, 12, 28, 12);
+      final w5h = ProviderQuotaWindow(
+        kind: QuotaWindowKind.rolling,
+        length: const Duration(hours: 5),
+        usedPercent: 51,
+        resetsAt: t1,
+      );
+      final w7d = ProviderQuotaWindow(
+        kind: QuotaWindowKind.weekly,
+        usedPercent: 85,
+        resetsAt: t2,
+      );
+      final wPast = ProviderQuotaWindow(
+        kind: QuotaWindowKind.weekly,
+        usedPercent: 95,
+        resetsAt: past,
+      );
+      final wShared = ProviderQuotaWindow(
+        kind: QuotaWindowKind.weekly,
+        scope: 'Claude and GPT models',
+        usedPercent: 99,
+        ownService: false,
+      );
+      final wUnlimited = ProviderQuotaWindow(
+        kind: QuotaWindowKind.monthly,
+        unlimited: true,
+        usedPercent: 100,
+      );
+      final wOver = ProviderQuotaWindow(
+        kind: QuotaWindowKind.monthly,
+        usedPercent: 120,
+      );
+      final tieNull = ProviderQuotaWindow(
+        kind: QuotaWindowKind.rolling,
+        length: const Duration(hours: 5),
+        usedPercent: 80,
+      );
+      final tieEarlier = ProviderQuotaWindow(
+        kind: QuotaWindowKind.rolling,
+        length: const Duration(hours: 5),
+        usedPercent: 80,
+        resetsAt: t1,
+      );
+      final tieLater = ProviderQuotaWindow(
+        kind: QuotaWindowKind.weekly,
+        usedPercent: 80,
+        resetsAt: t2,
+      );
+
+      expect(selectTightestQuotaWindow([w5h, w7d]), same(w7d));
+      // Past-reset stays eligible so an unconfirmed reset never hides 95%.
+      expect(selectTightestQuotaWindow([w5h, wPast]), same(wPast));
+      // Shared group excluded when ownServiceOnly is true, kept when false.
+      expect(
+        selectTightestQuotaWindow([w5h, w7d, wShared], ownServiceOnly: true),
+        same(w7d),
+      );
+      expect(
+        selectTightestQuotaWindow([w5h, w7d, wShared], ownServiceOnly: false),
+        same(wShared),
+      );
+      // Unlimited skipped; raw >100 wins over 100.
+      expect(selectTightestQuotaWindow([wUnlimited, w5h]), same(w5h));
+      expect(selectTightestQuotaWindow([w7d, wOver]), same(wOver));
+      // Tie: known reset beats null, later reset wins.
+      expect(
+        selectTightestQuotaWindow([tieNull, tieEarlier, tieLater]),
+        same(tieLater),
+      );
+    },
+  );
 }

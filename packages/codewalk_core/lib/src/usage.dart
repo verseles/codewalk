@@ -33,11 +33,21 @@ final class TokenBreakdown {
   /// except between 99 and 100, where one decimal is kept and rounded down,
   /// so only a full hit reads 100. Null when a part is unknown, or when no
   /// cache was read or written: a harness without one also reports zeros.
-  num? get cacheReadPercent {
+  num? get cacheReadPercent => cacheReadPercentWith(cacheObserved: false);
+
+  /// Same calculation as [cacheReadPercent], returning `0` on a fully reported
+  /// zero/zero prompt split when [cacheObserved] proves the conversation uses
+  /// prompt caching (#762). Still returns `null` when any part is missing,
+  /// non-finite, or the denominator is not positive.
+  num? cacheReadPercentWith({required bool cacheObserved}) {
     final (fresh, read, written) = (input, cacheRead, cacheWrite);
     if (fresh == null || read == null || written == null) return null;
-    if (read + written <= 0) return null;
-    final percent = read / (fresh + read + written) * 100;
+    if (!fresh.isFinite || !read.isFinite || !written.isFinite) return null;
+    final total = fresh.toDouble() + read.toDouble() + written.toDouble();
+    final cached = read.toDouble() + written.toDouble();
+    if (!total.isFinite || total <= 0) return null;
+    if (cached <= 0) return cacheObserved ? 0 : null;
+    final percent = read.toDouble() / total * 100;
     if (!percent.isFinite) return null;
     return percent >= 99 && percent < 100
         ? (percent * 10).floor() / 10

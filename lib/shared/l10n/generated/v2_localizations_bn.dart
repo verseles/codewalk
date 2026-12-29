@@ -6148,4 +6148,48 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get composerAttachUnsupported => 'এই ফাইল বা ছবি এখানে সমর্থিত নয়';
+
+  @override
+  String get cacheUsageTitle => 'ক্যাশ';
+
+  @override
+  String get cacheUsageWholeConversation => 'সম্পূর্ণ কথোপকথন';
+
+  @override
+  String get cacheUsageUnavailable => 'ক্যাশ অনুপলব্ধ';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'ক্যাশ: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% ক্যাশ';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% ব্যবহৃত (সীমার বাইরে)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: শতাংশের সীমা নেই';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · রিসেটের সময় পেরিয়ে গেছে';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: কোটা পড়া হচ্ছে…';
+  }
 }

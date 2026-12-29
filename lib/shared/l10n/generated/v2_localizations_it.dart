@@ -6259,4 +6259,48 @@ class V2LocalizationsIt extends V2Localizations {
   @override
   String get composerAttachUnsupported =>
       'Questo file o immagine non è supportato qui';
+
+  @override
+  String get cacheUsageTitle => 'Cache';
+
+  @override
+  String get cacheUsageWholeConversation => 'Intera conversazione';
+
+  @override
+  String get cacheUsageUnavailable => 'Cache non disponibile';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'Cache: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% cache';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% usato (oltre il limite)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: nessun limite percentuale';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · orario di ripristino passato';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: lettura quote…';
+  }
 }

@@ -6208,4 +6208,48 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get composerAttachUnsupported =>
       'Этот файл или изображение здесь не поддерживается';
+
+  @override
+  String get cacheUsageTitle => 'Кэш';
+
+  @override
+  String get cacheUsageWholeConversation => 'Весь разговор';
+
+  @override
+  String get cacheUsageUnavailable => 'Кэш недоступен';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'Кэш: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% кэш';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: использовано $percent% (сверх лимита)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: нет процентного лимита';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · время сброса прошло';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: чтение квот…';
+  }
 }

@@ -114,10 +114,19 @@ final class OmpProjector {
   /// Tokens, cost and context of the conversation so far.
   UsageObservation? usage(DateTime at) {
     if (_spent.isEmpty && _contextUsed == null) return null;
-    num sum(num? Function(TokenBreakdown) part) => _spent.values.fold(
-      0,
-      (total, spent) => total + (spent.$1 == null ? 0 : part(spent.$1!) ?? 0),
-    );
+    // Keep any missing component null rather than folding absent fields to 0.
+    num? sum(num? Function(TokenBreakdown) part) {
+      if (_spent.isEmpty) return null;
+      var total = 0.0;
+      for (final spent in _spent.values) {
+        final tokens = spent.$1;
+        final value = tokens == null ? null : part(tokens);
+        if (value == null || !value.isFinite) return null;
+        total += value.toDouble();
+      }
+      return total.isFinite ? total : null;
+    }
+
     final costs = _spent.values.map((s) => s.$2).nonNulls;
     return UsageObservation(
       id: 'session:${session.nativeId}',

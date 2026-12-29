@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "{count}文字以上で入力してください。",
   "liveFormMaxLength": "{count}文字以下で入力してください。",
   "liveFormInvalidFormat": "必要な形式で入力してください。",
-  "composerAttachUnsupported": "このファイルまたは画像はここではサポートされていません"
+  "composerAttachUnsupported": "このファイルまたは画像はここではサポートされていません",
+  "cacheUsageTitle": "キャッシュ",
+  "cacheUsageWholeConversation": "会話全体",
+  "cacheUsageUnavailable": "キャッシュを利用できません",
+  "cacheUsageHitLabel": "キャッシュ: {percent}%",
+  "msgInfoCacheSuffix": "キャッシュ {percent}%",
+  "providerQuotaRingValue": "{service}: {value}（{window}）",
+  "providerQuotaRingOverLimit": "{service}: {percent}% 使用（上限超過）",
+  "providerQuotaRingNoLimit": "{service}: パーセント上限なし",
+  "providerQuotaRingResetPassed": "{service}: {value}・リセット時刻を過ぎました",
+  "providerQuotaRingPending": "{service}: クォータを読み込み中…"
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:codewalk_core/codewalk_core.dart'
-    show ItemId, resolveTurnTokensPerSecondByAnswer;
+import 'package:codewalk_core/codewalk_core.dart' show ItemId;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +19,7 @@ import 'session_history_controller.dart';
 import 'session_report_group.dart';
 import 'session_timeline_projection.dart';
 import 'session_timeline_tile.dart';
+import 'session_timeline_view.dart' show resolveShownTurnStats;
 import 'session_timeline_width.dart';
 import 'session_work_group.dart';
 
@@ -80,14 +80,13 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
         _ => l10n.historyUnavailable,
       };
       final rows = _presentation.project(c.items, settled: true);
-      final turnTpsByItem = ChatAppearance.showTokensPerSecondOf(context)
-          ? resolveTurnTokensPerSecondByAnswer(
-              c.items,
-              // A later page or an omitted item may still continue it.
-              trailingTurnClosed: !c.hasMore && !c.limited,
-            )
-          : const <ItemId, double>{};
-      final inlineStats = inlineTurnStatsMessages(c.items, turnTpsByItem);
+      final stats = resolveShownTurnStats(
+        c.items,
+        showTokensPerSecond: ChatAppearance.showTokensPerSecondOf(context),
+        // A later page or an omitted item may still continue it.
+        trailingTurnClosed: !c.hasMore && !c.limited,
+      );
+      final inlineStats = stats.inlineMessages;
       return Scaffold(
         appBar: AppBar(
           title: Text(
@@ -245,7 +244,8 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                 onTapLink: tapLink,
                                 minimizeUnknownShell: true,
                                 messageHeader: single.messageHeader,
-                                turnTokensPerSecond: turnTpsByItem[item.id],
+                                turnTokensPerSecond: stats.tpsByItem[item.id],
+                                turnCachePercent: stats.cacheByItem[item.id],
                                 showElapsed: !inlineStats.contains(
                                   item.meta.message?.message,
                                 ),

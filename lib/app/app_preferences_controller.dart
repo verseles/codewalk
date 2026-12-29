@@ -16,23 +16,10 @@ import '../shared/theme/conversation_fonts.dart';
 import '../shared/theme/opencode_theme_preferences.dart';
 import '../shared/theme/theme_preferences.dart';
 
-enum WorkspacePinnedAction {
-  contextUsage,
-  servers,
-  settings,
-  newChat,
-  files,
-  changes,
-  terminal,
-  display,
-  search,
-  undo,
-  redoNext,
-  redoAll,
-  compactContext,
-  sideQuestions,
-  myMessages,
-}
+import 'app_bar_actions_codec.dart';
+
+export 'app_bar_actions_codec.dart'
+    show WorkspacePinnedAction, actionOfQuotaProvider, quotaProviderOfAction;
 
 /// What closing the desktop window does: quit, or keep running minimized.
 enum WindowCloseAction { close, minimize }
@@ -81,7 +68,6 @@ class AppPreferencesController extends ChangeNotifier {
   Future<void> _clearedTail = Future.value();
   bool _loadFailed = false;
   bool _shortcutLoadFailed = false;
-  static const appBarPinCap = 4;
   static const defaultAppBarPins = <WorkspacePinnedAction>[
     WorkspacePinnedAction.contextUsage,
     WorkspacePinnedAction.newChat,
@@ -89,7 +75,15 @@ class AppPreferencesController extends ChangeNotifier {
   bool _pinsLoaded = false;
   bool _pinsLoading = false;
   bool _pinsUnreadable = false;
-  List<WorkspacePinnedAction> _appBarPins = List.of(defaultAppBarPins);
+  AppBarActionsState _actionsState = AppBarActionsState(
+    pinsRaw: defaultAppBarPins.map((a) => a.name),
+    legacyPins: legacyPinsMirror(defaultAppBarPins.map((a) => a.name)),
+  );
+  List<String> _committedLegacyPins = legacyPinsMirror(
+    defaultAppBarPins.map((a) => a.name),
+  );
+  List<String>? _committedLegacyOrder;
+  Future<void> _actionsSaveTail = Future.value();
   bool _hasPhysicalKeyboard = false;
   Map<String, dynamic> _shortcutOverrides = {};
   final Map<String, String?> _shortcutEdits = {};
@@ -112,7 +106,8 @@ class AppPreferencesController extends ChangeNotifier {
       _shortcutLoadFailed ||
       _pinsUnreadable ||
       _failedKeys.isNotEmpty;
-  List<WorkspacePinnedAction> get appBarPins => List.unmodifiable(_appBarPins);
+  List<WorkspacePinnedAction> get appBarPins =>
+      List.unmodifiable(_actionsState.pins);
   bool get canEditAppBarPins =>
       _store == null ||
       (_pinsLoaded && !_pinsLoading && !_pinsUnreadable && !_loadFailed);
@@ -120,33 +115,28 @@ class AppPreferencesController extends ChangeNotifier {
   void setAppBarPinned(WorkspacePinnedAction action, bool pinned) {
     if (_disposed ||
         !canEditAppBarPins ||
-        _appBarPins.contains(action) == pinned) {
+        _actionsState.pinsRaw.contains(action.name) == pinned) {
       return;
     }
-    final next = [..._appBarPins]..remove(action);
+    final next = [..._actionsState.pinsRaw]..remove(action.name);
     if (pinned) {
       if (action == WorkspacePinnedAction.contextUsage) {
-        _insertContextUsagePin(next);
+        insertContextUsagePinName(next);
       } else {
-        next.add(action);
+        next.add(action.name);
       }
     }
-    while (next.length > appBarPinCap) {
-      // A special-position insertion can put the new action first. Evict the
-      // oldest existing action, never the action the user just pinned.
-      final oldest = next.indexWhere((item) => item != action);
-      next.removeAt(oldest < 0 ? 0 : oldest);
-    }
-    _appBarPins = next;
-    _changed('appBarPins');
+    _actionsState = _actionsState.copyWith(pinsRaw: next);
+    _scheduleActionsSave();
+    notifyListeners();
   }
 
   /// The order of the "More actions" menu and of the pins on the toolbar
   /// (#612): one order for both layouts. Until the user reorders, the pins
   /// come first as they were pinned, then the rest in the menu's own order.
   List<WorkspacePinnedAction> get appBarOrder {
-    final saved = _appBarOrder;
-    final order = saved ?? [..._appBarPins];
+    final saved = _actionsState.order;
+    final order = saved ?? _actionsState.pins;
     return List.unmodifiable([
       ...order,
       for (final action in defaultAppBarOrder)
@@ -157,6 +147,7 @@ class AppPreferencesController extends ChangeNotifier {
   /// The menu's order before any reordering.
   static const defaultAppBarOrder = [
     WorkspacePinnedAction.contextUsage,
+    WorkspacePinnedAction.cacheUsage,
     WorkspacePinnedAction.newChat,
     WorkspacePinnedAction.settings,
     WorkspacePinnedAction.servers,
@@ -171,29 +162,30 @@ class AppPreferencesController extends ChangeNotifier {
     WorkspacePinnedAction.compactContext,
     WorkspacePinnedAction.sideQuestions,
     WorkspacePinnedAction.myMessages,
+    WorkspacePinnedAction.quotaChatGpt,
+    WorkspacePinnedAction.quotaGithubCopilot,
+    WorkspacePinnedAction.quotaOpenRouter,
+    WorkspacePinnedAction.quotaAnthropic,
+    WorkspacePinnedAction.quotaOpenCodeGo,
+    WorkspacePinnedAction.quotaGemini,
   ];
 
-  List<WorkspacePinnedAction>? _appBarOrder;
-
   /// Sets the whole order; missing actions keep the end in their default
-  /// order. Pins and the oldest-first eviction do not change.
+  /// order while unknown future names remain preserved verbatim.
   void setAppBarOrder(List<WorkspacePinnedAction> order) {
     if (_disposed || !canEditAppBarPins) return;
-    final next = {
+    final known = {
       for (final action in order)
-        if (WorkspacePinnedAction.values.contains(action)) action,
-    }.toList();
-    if (listEquals(next, _appBarOrder)) return;
-    _appBarOrder = next;
-    _changed('appBarOrder');
-  }
-
-  static void _insertContextUsagePin(List<WorkspacePinnedAction> pins) {
-    final newChatIndex = pins.indexOf(WorkspacePinnedAction.newChat);
-    pins.insert(
-      newChatIndex >= 0 ? newChatIndex : 0,
-      WorkspacePinnedAction.contextUsage,
+        if (WorkspacePinnedAction.values.contains(action)) action.name,
+    }.toList(growable: false);
+    final nextRaw = replaceKnownOrderSlots(
+      previousRaw: _actionsState.orderRaw,
+      knownOrder: known,
     );
+    if (listEquals(nextRaw, _actionsState.orderRaw)) return;
+    _actionsState = _actionsState.copyWith(orderRaw: nextRaw);
+    _scheduleActionsSave();
+    notifyListeners();
   }
 
   /// The conversations pane beside the chat: its width stays within
@@ -698,17 +690,14 @@ class AppPreferencesController extends ChangeNotifier {
     'useAmoledDark': _useAmoledDark,
     'useDynamicColor': _useDynamicColor,
     'loggingEnabled': _loggingEnabled,
-    'appBarPins': jsonEncode({
-      'v': 1,
-      'pins': _appBarPins.map((action) => action.name).toList(),
-    }),
+    appBarActionsV2Key: encodeAppBarActionsV2(_actionsState),
+    appBarPinsV1Key: encodeV1PinsMirror(
+      legacyPinsMirror(_actionsState.pinsRaw),
+    ),
     // Its own key, so a build without it keeps reading the pins (#612).
-    'appBarOrder': _appBarOrder == null
+    appBarOrderV1Key: legacyOrderMirror(_actionsState.orderRaw) == null
         ? null
-        : jsonEncode({
-            'v': 1,
-            'order': _appBarOrder!.map((action) => action.name).toList(),
-          }),
+        : encodeV1OrderMirror(legacyOrderMirror(_actionsState.orderRaw)!),
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
     'filePaneWidth': _filePaneWidth,
@@ -788,12 +777,15 @@ class AppPreferencesController extends ChangeNotifier {
       }
       // Accepted shortcut writes must still merge their snapshot after disposal.
       _hydrateShortcuts(values['shortcuts']);
-      final migratedPins = _hydratePins(values['appBarPins']);
+      final migratedActions = _hydrateActions(
+        rawV2: values[appBarActionsV2Key],
+        rawV1Pins: values[appBarPinsV1Key],
+        rawV1Order: values[appBarOrderV1Key],
+      );
       _pinsLoading = false;
       if (_disposed) return;
-      if (migratedPins && _revisions['appBarPins'] == null) {
-        _revisions['appBarPins'] = 0;
-        _persist('appBarPins', _values['appBarPins'], 0);
+      if (migratedActions && _revisions[appBarActionsV2Key] == null) {
+        _scheduleActionsSave();
       }
       // A choice made while storage was loading always wins over the snapshot.
       Object? value(String key) =>
@@ -993,20 +985,7 @@ class AppPreferencesController extends ChangeNotifier {
       if (tips is bool) _composerTips = tips;
       final queue = value('composerQueue');
       if (queue is bool) _composerQueue = queue;
-      // Unknown names are skipped; new actions take their default place.
-      if (value('appBarOrder') case final String raw) {
-        try {
-          if (jsonDecode(raw) case {'v': 1, 'order': final List names}) {
-            _appBarOrder = {
-              for (final name in names)
-                for (final action in WorkspacePinnedAction.values)
-                  if (action.name == name) action,
-            }.toList();
-          }
-        } on FormatException {
-          // An unreadable order falls back to the default.
-        }
-      }
+      // Unknown names are skipped by the codec; new actions take default slots.
       final tabs = value('showSessionTabs');
       if (tabs is bool) _showSessionTabs = tabs;
       final recent = value('showRecentSessions');
@@ -1087,61 +1066,113 @@ class AppPreferencesController extends ChangeNotifier {
     }
   }
 
-  bool _hydratePins(Object? raw) {
-    try {
-      var migrated = false;
-      if (raw != null) {
-        if (raw is! String || raw.length > V2MetadataStore.maxPreferenceChars) {
-          throw const FormatException('Invalid pinned actions');
-        }
-        final decoded = jsonDecode(raw);
-        final List<dynamic> rawList;
-        final bool isLegacyList;
-        if (decoded is List) {
-          rawList = decoded;
-          isLegacyList = true;
-        } else if (decoded is Map<String, dynamic> &&
-            decoded['v'] == 1 &&
-            decoded['pins'] is List) {
-          rawList = decoded['pins'] as List<dynamic>;
-          isLegacyList = false;
-        } else {
-          throw const FormatException('Invalid pinned actions');
-        }
-        if (rawList.length > 64) {
-          throw const FormatException('Invalid pinned actions');
-        }
-        final next = <WorkspacePinnedAction>[];
-        for (final name in rawList) {
-          // Refresh left the toolbar (#467): a pin saved before is dropped.
-          if (name == 'refresh') continue;
-          final action = WorkspacePinnedAction.values
-              .where((action) => action.name == name)
-              .firstOrNull;
-          if (action == null) {
-            throw const FormatException('Unknown pinned action');
-          }
-          next.remove(action);
-          next.add(action);
-        }
-        if (isLegacyList) {
-          if (!next.contains(WorkspacePinnedAction.contextUsage)) {
-            _insertContextUsagePin(next);
-          }
-          migrated = true;
-        }
-        _appBarPins = next.length > appBarPinCap
-            ? next.sublist(next.length - appBarPinCap)
-            : next;
-      }
-      _pinsLoaded = true;
-      _pinsUnreadable = false;
-      return migrated;
-    } on FormatException {
-      _pinsLoaded = true;
-      _pinsUnreadable = true;
-      return false;
+  bool _hydrateActions({
+    required Object? rawV2,
+    required Object? rawV1Pins,
+    required Object? rawV1Order,
+  }) {
+    final result = hydrateAppBarActions(
+      rawV2: rawV2,
+      rawV1Pins: rawV1Pins,
+      rawV1Order: rawV1Order,
+      defaultPins: defaultAppBarPins.map((a) => a.name).toList(growable: false),
+    );
+    if (!result.unreadable) {
+      _actionsState = result.state;
+      _committedLegacyPins = result.onDiskLegacyPins;
+      _committedLegacyOrder = result.onDiskLegacyOrder;
     }
+    _pinsLoaded = true;
+    _pinsUnreadable = result.unreadable;
+    return result.needsPersist;
+  }
+
+  /// Writes `appBarActionsV2` with pending mirror markers first, then the
+  /// pure v1 mirrors, then clears the markers so an interrupted write is never
+  /// mistaken for a downgraded build's edit (#764).
+  void _scheduleActionsSave() {
+    final revision = (_revisions[appBarActionsV2Key] ?? 0) + 1;
+    _revisions[appBarActionsV2Key] = revision;
+    final store = _store;
+    if (store == null) return;
+    final snapshot = _actionsState;
+    late final Future<void> pending;
+    pending = _actionsSaveTail
+        .then((_) async {
+          if (_revisions[appBarActionsV2Key] != revision) return;
+          final targetLegacyPins = legacyPinsMirror(snapshot.pinsRaw);
+          final targetLegacyOrder = legacyOrderMirror(snapshot.orderRaw);
+          // Read the live on-disk mirror baseline inside the serialized tail so
+          // rapid queued edits never stage an outdated baseline (#764).
+          final staged = snapshot.copyWith(
+            legacyPins: _committedLegacyPins,
+            legacyOrder: _committedLegacyOrder,
+            mirrorPending: true,
+            pendingLegacyPins: targetLegacyPins,
+            pendingLegacyOrder: targetLegacyOrder,
+          );
+          await _recordCleared(appBarActionsV2Key, cleared: false);
+          await _recordCleared(appBarPinsV1Key, cleared: false);
+          await store.write(
+            'cw2.settings.$appBarActionsV2Key',
+            encodeAppBarActionsV2(staged),
+          );
+          await store.write(
+            'cw2.settings.$appBarPinsV1Key',
+            encodeV1PinsMirror(targetLegacyPins),
+          );
+          _committedLegacyPins = targetLegacyPins;
+          if (targetLegacyOrder == null) {
+            await _recordCleared(appBarOrderV1Key, cleared: true);
+            await store.remove('cw2.settings.$appBarOrderV1Key');
+          } else {
+            await _recordCleared(appBarOrderV1Key, cleared: false);
+            await store.write(
+              'cw2.settings.$appBarOrderV1Key',
+              encodeV1OrderMirror(targetLegacyOrder),
+            );
+          }
+          _committedLegacyOrder = targetLegacyOrder;
+          final committed = snapshot.copyWith(
+            legacyPins: targetLegacyPins,
+            legacyOrder: targetLegacyOrder,
+            mirrorPending: false,
+            pendingLegacyPins: null,
+            pendingLegacyOrder: null,
+          );
+          await store.write(
+            'cw2.settings.$appBarActionsV2Key',
+            encodeAppBarActionsV2(committed),
+          );
+          if (!_disposed && _revisions[appBarActionsV2Key] == revision) {
+            _actionsState = committed;
+          }
+        })
+        .then<void>(
+          (_) {
+            if (_disposed || _revisions[appBarActionsV2Key] != revision) return;
+            _diagnostics?.record(
+              DiagnosticOperation.preferencesSave,
+              DiagnosticOutcome.success,
+            );
+            if (_failedKeys.remove(appBarActionsV2Key)) notifyListeners();
+          },
+          onError: (Object _, StackTrace _) {
+            if (_disposed || _revisions[appBarActionsV2Key] != revision) return;
+            _diagnostics?.record(
+              DiagnosticOperation.preferencesSave,
+              DiagnosticOutcome.failure,
+              severity: DiagnosticSeverity.error,
+            );
+            if (_failedKeys.add(appBarActionsV2Key)) notifyListeners();
+          },
+        )
+        .whenComplete(() => _pending.remove(pending));
+    _actionsSaveTail = pending.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    _pending.add(pending);
   }
 
   Future<void> _recordCleared(String key, {required bool cleared}) {
@@ -1253,7 +1284,11 @@ class AppPreferencesController extends ChangeNotifier {
     }
     if (_disposed) return;
     for (final key in _failedKeys.toList()) {
-      _persist(key, _values[key], _revisions[key] ?? 0);
+      if (key == appBarActionsV2Key) {
+        _scheduleActionsSave();
+      } else {
+        _persist(key, _values[key], _revisions[key] ?? 0);
+      }
     }
     await flush();
   }

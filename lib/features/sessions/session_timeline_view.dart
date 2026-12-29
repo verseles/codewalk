@@ -142,6 +142,46 @@ class SessionTimelineList extends StatelessWidget {
   }
 }
 
+/// Resolved per-answer throughput, cache hit share, and owning message refs
+/// for one timeline render (#499, #538, #762).
+typedef ShownTurnStats = ({
+  Map<ItemId, double> tpsByItem,
+  Map<ItemId, num> cacheByItem,
+  Set<MessageRef> inlineMessages,
+});
+
+/// Computes turn throughput and cache suffix maps in one canonical traversal.
+ShownTurnStats resolveShownTurnStats(
+  List<TimelineItem> items, {
+  required bool showTokensPerSecond,
+  required bool trailingTurnClosed,
+  bool? cacheObserved,
+}) {
+  if (!showTokensPerSecond) {
+    return (
+      tpsByItem: const {},
+      cacheByItem: const {},
+      inlineMessages: const {},
+    );
+  }
+  final stats = resolveTurnStatsByAnswer(
+    items,
+    trailingTurnClosed: trailingTurnClosed,
+    cacheObserved: cacheObserved,
+  );
+  final tpsByItem = <ItemId, double>{
+    for (final entry in stats.entries) entry.key: entry.value.tokensPerSecond,
+  };
+  final cacheByItem = <ItemId, num>{
+    for (final entry in stats.entries) entry.key: ?entry.value.cacheReadPercent,
+  };
+  return (
+    tpsByItem: tpsByItem,
+    cacheByItem: cacheByItem,
+    inlineMessages: inlineTurnStatsMessages(items, tpsByItem),
+  );
+}
+
 /// What one row of the live timeline shows, always in the same shape, so a
 /// row keeps its state when a search outlines it.
 class SessionTimelineRowView extends StatelessWidget {
@@ -151,6 +191,7 @@ class SessionTimelineRowView extends StatelessWidget {
     required this.row,
     required this.found,
     required this.turnTpsByItem,
+    this.turnCacheByItem = const {},
     required this.inlineStats,
     required this.turnOf,
     required this.expandedSubagentCalls,
@@ -164,6 +205,7 @@ class SessionTimelineRowView extends StatelessWidget {
   /// Whether a search found the row's item: it is outlined.
   final bool found;
   final Map<ItemId, double> turnTpsByItem;
+  final Map<ItemId, num> turnCacheByItem;
   final Set<MessageRef> inlineStats;
   final MessageTurn Function(TimelineItem item) turnOf;
   final Set<ItemId> expandedSubagentCalls;
@@ -200,6 +242,7 @@ class SessionTimelineRowView extends StatelessWidget {
             onTapFilePath: timeline.onTapFilePath,
             messageHeader: messageHeader,
             turnTokensPerSecond: turnTpsByItem[item.id],
+            turnCachePercent: turnCacheByItem[item.id],
             showElapsed: !inlineStats.contains(item.meta.message?.message),
             onQuote: timeline.onQuote,
             highlighted: found,

@@ -1,5 +1,26 @@
 import 'identity.dart';
 import 'timeline.dart';
+import 'usage.dart';
+
+/// Combined throughput and prompt-cache hit share for one completed turn.
+final class TurnStats {
+  const TurnStats({required this.tokensPerSecond, this.cacheReadPercent});
+
+  final double tokensPerSecond;
+
+  /// Summed across every distinct step of the turn (#762); null when any step
+  /// lacks prompt/cache fields or no cache signal exists.
+  final num? cacheReadPercent;
+}
+
+Map<MessageRef, MessageContext> _dedupeSteps(Iterable<MessageContext> steps) {
+  final byMessage = <MessageRef, MessageContext>{};
+  for (final step in steps) {
+    final existing = byMessage[step.message];
+    byMessage[step.message] = existing == null ? step : existing.merge(step);
+  }
+  return byMessage;
+}
 
 /// Computes turn-level tokens per second from assistant step [MessageContext]s
 /// using the official OpenCode formula (#499):
@@ -13,11 +34,7 @@ import 'timeline.dart';
 /// positive, and total streaming duration is positive. Never fabricates a rate
 /// from `completed - created`.
 double? computeTurnTokensPerSecond(Iterable<MessageContext> steps) {
-  final byMessage = <MessageRef, MessageContext>{};
-  for (final step in steps) {
-    final existing = byMessage[step.message];
-    byMessage[step.message] = existing == null ? step : existing.merge(step);
-  }
+  final byMessage = _dedupeSteps(steps);
   if (byMessage.isEmpty) return null;
 
   var totalOutput = 0.0;
@@ -41,27 +58,70 @@ double? computeTurnTokensPerSecond(Iterable<MessageContext> steps) {
   return rate.isFinite && rate > 0 ? rate : null;
 }
 
+/// Sums prompt input, cache read, and cache write across every distinct step
+/// of a turn before computing the cache hit share (#762). Returns `null` if
+/// [steps] is empty or any distinct step lacks any of those three counters.
+num? computeTurnCacheReadPercent(
+  Iterable<MessageContext> steps, {
+  bool cacheObserved = false,
+}) {
+  final byMessage = _dedupeSteps(steps);
+  if (byMessage.isEmpty) return null;
+
+  var totalInput = 0.0;
+  var totalRead = 0.0;
+  var totalWrite = 0.0;
+  for (final step in byMessage.values) {
+    final tokens = step.tokens;
+    if (tokens == null) return null;
+    final (fresh, read, written) = (
+      tokens.input,
+      tokens.cacheRead,
+      tokens.cacheWrite,
+    );
+    if (fresh == null || read == null || written == null) return null;
+    if (!fresh.isFinite || !read.isFinite || !written.isFinite) return null;
+    totalInput += fresh.toDouble();
+    totalRead += read.toDouble();
+    totalWrite += written.toDouble();
+  }
+  if (!totalInput.isFinite || !totalRead.isFinite || !totalWrite.isFinite) {
+    return null;
+  }
+  return TokenBreakdown(
+    input: totalInput,
+    cacheRead: totalRead,
+    cacheWrite: totalWrite,
+  ).cacheReadPercentWith(cacheObserved: cacheObserved);
+}
+
 /// Maps the final completed non-empty [AssistantText] item ID of each
-/// completed turn in [items] to its turn-level tokens-per-second rate (#499).
+/// completed turn in [items] to its throughput and cache hit share (#499, #762).
 ///
 /// Turns are delimited by active [UserInput] items ([isActivePlanUserInput]).
 /// Items before the first active prompt are skipped: a truncated or paged
 /// window may have cut that turn, so its steps are not known to be whole.
 /// The trailing turn counts only when [trailingTurnClosed] says no more of it
-/// can arrive (an idle live session, or a history read with no later page):
-/// between two steps every resident item looks finished. Turns whose last
-/// non-empty assistant answer is still streaming, turns that ended with a
-/// failed or interrupted outcome, and turns where any step lacks streaming
-/// timing or output token counts are omitted.
-Map<ItemId, double> resolveTurnTokensPerSecondByAnswer(
+/// can arrive (an idle live session, or a history read with no later page).
+/// Pass [cacheObserved] from the session usage view when available; otherwise
+/// it is derived from positive cache reads/writes resident in [items].
+Map<ItemId, TurnStats> resolveTurnStatsByAnswer(
   List<TimelineItem> items, {
   bool trailingTurnClosed = true,
+  bool? cacheObserved,
 }) {
   bool opensTurn(TimelineItem item) =>
       item is UserInput && isActivePlanUserInput(item);
   var index = items.indexWhere(opensTurn);
   if (index < 0) return const {};
-  final result = <ItemId, double>{};
+  final signal =
+      cacheObserved ??
+      items.any((item) {
+        final tokens = item.meta.message?.tokens;
+        return tokens != null &&
+            ((tokens.cacheRead ?? 0) > 0 || (tokens.cacheWrite ?? 0) > 0);
+      });
+  final result = <ItemId, TurnStats>{};
 
   while (index < items.length) {
     // items[index] is the active prompt that opens this turn.
@@ -124,10 +184,28 @@ Map<ItemId, double> resolveTurnTokensPerSecondByAnswer(
         steps.isNotEmpty) {
       final tps = computeTurnTokensPerSecond(steps);
       if (tps != null) {
-        result[lastAnswer.id] = tps;
+        result[lastAnswer.id] = TurnStats(
+          tokensPerSecond: tps,
+          cacheReadPercent: computeTurnCacheReadPercent(
+            steps,
+            cacheObserved: signal,
+          ),
+        );
       }
     }
   }
 
   return result;
 }
+
+/// Throughput-only projection of [resolveTurnStatsByAnswer] (#499).
+Map<ItemId, double> resolveTurnTokensPerSecondByAnswer(
+  List<TimelineItem> items, {
+  bool trailingTurnClosed = true,
+}) => {
+  for (final entry in resolveTurnStatsByAnswer(
+    items,
+    trailingTurnClosed: trailingTurnClosed,
+  ).entries)
+    entry.key: entry.value.tokensPerSecond,
+};

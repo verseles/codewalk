@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "Introduce al menos {count} caracteres.",
   "liveFormMaxLength": "Introduce como máximo {count} caracteres.",
   "liveFormInvalidFormat": "Introduce un valor con el formato requerido.",
-  "composerAttachUnsupported": "Este archivo o imagen no es compatible aquí"
+  "composerAttachUnsupported": "Este archivo o imagen no es compatible aquí",
+  "cacheUsageTitle": "Caché",
+  "cacheUsageWholeConversation": "Toda la conversación",
+  "cacheUsageUnavailable": "Caché no disponible",
+  "cacheUsageHitLabel": "Caché: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% caché",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% usado (sobre el límite)",
+  "providerQuotaRingNoLimit": "{service}: sin límite porcentual",
+  "providerQuotaRingResetPassed": "{service}: {value} · la hora de reinicio pasó",
+  "providerQuotaRingPending": "{service}: leyendo cuotas…"
 }

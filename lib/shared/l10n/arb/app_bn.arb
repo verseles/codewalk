@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "অন্তত {count}টি অক্ষর লিখুন।",
   "liveFormMaxLength": "সর্বোচ্চ {count}টি অক্ষর লিখুন।",
   "liveFormInvalidFormat": "প্রয়োজনীয় ফরম্যাটে মান লিখুন।",
-  "composerAttachUnsupported": "এই ফাইল বা ছবি এখানে সমর্থিত নয়"
+  "composerAttachUnsupported": "এই ফাইল বা ছবি এখানে সমর্থিত নয়",
+  "cacheUsageTitle": "ক্যাশ",
+  "cacheUsageWholeConversation": "সম্পূর্ণ কথোপকথন",
+  "cacheUsageUnavailable": "ক্যাশ অনুপলব্ধ",
+  "cacheUsageHitLabel": "ক্যাশ: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% ক্যাশ",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% ব্যবহৃত (সীমার বাইরে)",
+  "providerQuotaRingNoLimit": "{service}: শতাংশের সীমা নেই",
+  "providerQuotaRingResetPassed": "{service}: {value} · রিসেটের সময় পেরিয়ে গেছে",
+  "providerQuotaRingPending": "{service}: কোটা পড়া হচ্ছে…"
 }

@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/app_surface_tokens.dart';
-import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../../shared/widgets/usage_ring.dart';
 import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
 import '../quotas/quota_bar.dart';
@@ -24,14 +24,16 @@ Color contextUsageColor(
   BuildContext context, {
   required int? usagePercent,
   required bool available,
-}) {
-  final scheme = Theme.of(context).colorScheme;
-  if (!available || usagePercent == null) {
-    return scheme.onSurface.withValues(alpha: 0.38);
+}) => usageRiskColor(context, usedPercent: usagePercent, available: available);
+
+/// Formats a cache hit percentage keeping one decimal only between 99 and 100
+/// (#696, #762).
+String _formatCacheDecimal(num value, Locale locale) {
+  try {
+    return NumberFormat.decimalPattern(locale.toLanguageTag()).format(value);
+  } on ArgumentError {
+    return '$value';
   }
-  if (usagePercent >= 85) return scheme.error;
-  if (usagePercent >= 65) return scheme.tertiary;
-  return scheme.primary;
 }
 
 /// Formats a finite count using the active locale's grouping separator.
@@ -147,20 +149,12 @@ class _ContextUsageButtonState extends State<ContextUsageButton> {
             ),
           ),
           menuChildren: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: ContextUsagePanel(
-                  key: const ValueKey('context-usage-popover'),
-                  live: live,
-                  keepQuotasFresh: true,
-                  actionContext: hostContext,
-                  onDismiss: () {
-                    if (_menuController.isOpen) _menuController.close();
-                  },
-                ),
-              ),
+            buildUsagePopoverContent(
+              live: live,
+              hostContext: hostContext,
+              onDismiss: () {
+                if (_menuController.isOpen) _menuController.close();
+              },
             ),
           ],
           builder: (context, controller, _) => IconButton(
@@ -172,6 +166,130 @@ class _ContextUsageButtonState extends State<ContextUsageButton> {
                 controller.open();
               }
             },
+            icon: ring,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Bounded wide popover body hosting [ContextUsagePanel], shared by the
+/// Context ring, Cache ring, and wide-overflow Cache trigger (#762).
+Widget buildUsagePopoverContent({
+  required SessionLiveController live,
+  required BuildContext hostContext,
+  required VoidCallback onDismiss,
+}) => ConstrainedBox(
+  constraints: const BoxConstraints(maxWidth: 360),
+  child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: ContextUsagePanel(
+      key: const ValueKey('context-usage-popover'),
+      live: live,
+      keepQuotasFresh: true,
+      actionContext: hostContext,
+      onDismiss: onDismiss,
+    ),
+  ),
+);
+
+/// Toolbar circular prompt-cache hit-rate ring (#762).
+///
+/// Uses an inverted color scale (full is good) and a distinct cache glyph so
+/// it is never confused with the numeric Context Usage ring.
+class CacheUsageButton extends StatefulWidget {
+  const CacheUsageButton({
+    super.key,
+    required this.live,
+    required this.compact,
+  });
+
+  final SessionLiveController live;
+  final bool compact;
+
+  @override
+  State<CacheUsageButton> createState() => _CacheUsageButtonState();
+}
+
+class _CacheUsageButtonState extends State<CacheUsageButton> {
+  final MenuController _menuController = MenuController();
+
+  @override
+  void didUpdateWidget(covariant CacheUsageButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.live, widget.live) ||
+        oldWidget.compact != widget.compact) {
+      if (_menuController.isOpen) _menuController.close();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_menuController.isOpen) _menuController.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final live = widget.live;
+    return ListenableBuilder(
+      listenable: live,
+      builder: (context, _) {
+        final l10n = context.v2L10n;
+        final locale = Localizations.localeOf(context);
+        final view = live.usageView;
+        final percent = view.latestCachePercent;
+        final available = view.supportsTokens && percent != null;
+        final color = cacheHitColor(
+          context,
+          hitPercent: percent,
+          available: available,
+        );
+        final tooltip = available
+            ? l10n.cacheUsageHitLabel(_formatCacheDecimal(percent, locale))
+            : l10n.cacheUsageUnavailable;
+        final ring = UsageRing(
+          fraction: available ? percent / 100.0 : null,
+          color: color,
+          state: available ? UsageRingState.ok : UsageRingState.unknown,
+          center: Icon(Symbols.cached, size: 12, color: color),
+        );
+
+        final useSheet =
+            widget.compact || MediaQuery.sizeOf(context).width < 600;
+        if (useSheet) {
+          return IconButton(
+            tooltip: tooltip,
+            onPressed: () => unawaited(showContextUsageSheet(context, live)),
+            icon: ring,
+          );
+        }
+
+        final hostContext = context;
+        return MenuAnchor(
+          controller: _menuController,
+          style: MenuStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: Theme.of(context).surfaceTokens.panelRadius,
+              ),
+            ),
+          ),
+          menuChildren: [
+            buildUsagePopoverContent(
+              live: live,
+              hostContext: hostContext,
+              onDismiss: () {
+                if (_menuController.isOpen) _menuController.close();
+              },
+            ),
+          ],
+          builder: (context, controller, _) => IconButton(
+            tooltip: tooltip,
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
             icon: ring,
           ),
         );
@@ -415,6 +533,23 @@ class _ContextUsagePanelState extends State<ContextUsagePanel> {
                 value: formatUsageCost(spent, locale, l10n),
               ),
             ],
+            if (view.supportsTokens &&
+                (view.latestCachePercent != null ||
+                    view.sessionCachePercent != null)) ...[
+              const SizedBox(height: 10),
+              if (view.latestCachePercent case final latestCache?)
+                _UsageRow(
+                  key: const ValueKey('context-usage-cache-primary'),
+                  label: l10n.contextUsageFromCache,
+                  value: '${_formatCacheDecimal(latestCache, locale)}%',
+                ),
+              if (view.sessionCachePercent case final sessionCache?)
+                _UsageRow(
+                  key: const ValueKey('context-usage-cache-session'),
+                  label: l10n.cacheUsageWholeConversation,
+                  value: '${_formatCacheDecimal(sessionCache, locale)}%',
+                ),
+            ],
             if (view.supportsTokens && view.contextTokens != null) ...[
               const SizedBox(height: 10),
               _TokenBreakdownList(
@@ -547,48 +682,27 @@ class _ContextUsageRing extends StatelessWidget {
         ? Theme.of(context).colorScheme.onSurface
         : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
 
-    return SizedBox(
-      width: 20,
-      height: 20,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CircularProgressIndicator(
-            value: 1,
-            strokeWidth: 1.5,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              color.withValues(alpha: 0.22),
-            ),
+    return UsageRing(
+      fraction: percent == null ? null : progress,
+      color: color,
+      state: available && percent != null
+          ? UsageRingState.ok
+          : UsageRingState.unknown,
+      busy: compacting,
+      busyLabel: compactingLabel,
+      center: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+            height: 1,
           ),
-          if (compacting)
-            AppIndeterminateRing(
-              size: 20,
-              strokeWidth: 1.5,
-              color: color,
-              semanticsLabel: compactingLabel,
-            )
-          else if (percent != null)
-            CircularProgressIndicator(
-              value: progress,
-              strokeWidth: 1.5,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          if (!compacting)
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w700,
-                  color: textColor,
-                  height: 1,
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -673,15 +787,6 @@ class _TokenBreakdownList extends StatelessWidget {
   String _fmt(num? value) =>
       value == null ? _unknownDash : formatUsageCount(value, locale);
 
-  /// Not [formatUsageCount], which would round 99.9 up to a full hit.
-  String _decimal(num value) {
-    try {
-      return NumberFormat.decimalPattern(locale.toLanguageTag()).format(value);
-    } on ArgumentError {
-      return '$value';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final rows = <(String, String)>[
@@ -690,8 +795,6 @@ class _TokenBreakdownList extends StatelessWidget {
       (l10n.contextUsageReasoning, _fmt(tokens.reasoning)),
       (l10n.contextUsageCacheRead, _fmt(tokens.cacheRead)),
       (l10n.contextUsageCacheWrite, _fmt(tokens.cacheWrite)),
-      if (tokens.cacheReadPercent case final percent?)
-        (l10n.contextUsageFromCache, '${_decimal(percent)}%'),
     ];
     return Column(
       key: const ValueKey('context-usage-breakdown'),

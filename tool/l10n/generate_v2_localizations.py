@@ -79,6 +79,7 @@ from session_claude_wiring_catalog import NEW_KEYS as CLAUDE_WIRING_NEW_KEYS
 from attention_catalog import NEW_KEYS as ATTENTION_NEW_KEYS
 from manage_catalog import NEW_KEYS as MANAGE_NEW_KEYS
 from old_data_catalog import NEW_KEYS as OLD_DATA_NEW_KEYS
+from cache_quota_rings_catalog import NEW_KEYS as CACHE_QUOTA_RINGS_NEW_KEYS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -256,6 +257,7 @@ KEYS |= set(PROMPT_LIST_NEW_KEYS)
 KEYS |= set(MOVE_NEW_KEYS)
 KEYS |= set(WORKTREE_NEW_KEYS)
 KEYS |= set(OLD_DATA_NEW_KEYS)
+KEYS |= set(CACHE_QUOTA_RINGS_NEW_KEYS)
 KEYS |= set(AGENT_INSTRUCTIONS_NEW_KEYS)
 KEYS |= set(GOAL_NEW_KEYS)
 KEYS |= set(SSH_ACCESS_NEW_KEYS)

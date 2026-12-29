@@ -6162,4 +6162,48 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get composerAttachUnsupported =>
       'यह फ़ाइल या चित्र यहाँ समर्थित नहीं है';
+
+  @override
+  String get cacheUsageTitle => 'कैश';
+
+  @override
+  String get cacheUsageWholeConversation => 'पूरी बातचीत';
+
+  @override
+  String get cacheUsageUnavailable => 'कैश उपलब्ध नहीं';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return 'कैश: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% कैश';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% उपयोग (सीमा से अधिक)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: कोई प्रतिशत सीमा नहीं';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · रीसेट समय बीत चुका';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: कोटा पढ़ा जा रहा है…';
+  }
 }

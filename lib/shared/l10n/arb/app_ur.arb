@@ -3997,5 +3997,15 @@
   "liveFormMinLength": "کم از کم {count} حروف درج کریں۔",
   "liveFormMaxLength": "زیادہ سے زیادہ {count} حروف درج کریں۔",
   "liveFormInvalidFormat": "مطلوبہ فارمیٹ کے مطابق قدر درج کریں۔",
-  "composerAttachUnsupported": "یہ فائل یا تصویر یہاں معاون نہیں ہے"
+  "composerAttachUnsupported": "یہ فائل یا تصویر یہاں معاون نہیں ہے",
+  "cacheUsageTitle": "کیشے",
+  "cacheUsageWholeConversation": "پوری گفتگو",
+  "cacheUsageUnavailable": "کیشے دستیاب نہیں",
+  "cacheUsageHitLabel": "کیشے: {percent}%",
+  "msgInfoCacheSuffix": "{percent}% کیشے",
+  "providerQuotaRingValue": "{service}: {value} ({window})",
+  "providerQuotaRingOverLimit": "{service}: {percent}% استعمال شدہ (حد سے زیادہ)",
+  "providerQuotaRingNoLimit": "{service}: فیصد کی کوئی حد نہیں",
+  "providerQuotaRingResetPassed": "{service}: {value} · ری سیٹ کا وقت گزر چکا",
+  "providerQuotaRingPending": "{service}: کوٹے پڑھے جا رہے ہیں…"
 }

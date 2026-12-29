@@ -101,6 +101,7 @@ class SessionTimelineTile extends StatelessWidget {
     this.onOpenChild,
     this.messageHeader = false,
     this.turnTokensPerSecond,
+    this.turnCachePercent,
     this.showElapsed = true,
     this.actions = const [],
     this.minimizeUnknownShell = false,
@@ -136,6 +137,10 @@ class SessionTimelineTile extends StatelessWidget {
   /// Turn-level tokens per second for the final completed [AssistantText] of a
   /// turn when enabled in the Display menu (#499). Null for all other rows.
   final double? turnTokensPerSecond;
+
+  /// Summed prompt-cache hit share across the turn's steps (#762), rendered
+  /// beside [turnTokensPerSecond] when both are present.
+  final num? turnCachePercent;
 
   /// Whether a message header shows its elapsed chip; off for a message
   /// whose final answer already ends with its time (#538).
@@ -452,6 +457,9 @@ class SessionTimelineTile extends StatelessWidget {
                 ? formatInlineTurnStats(
                     turnTokensPerSecond!,
                     item.meta.message!,
+                    cachePercent: turnCachePercent,
+                    cacheSuffix: l10n.msgInfoCacheSuffix,
+                    locale: Localizations.maybeLocaleOf(context),
                   )
                 : null,
           ),
@@ -704,6 +712,13 @@ class SessionTimelineTile extends StatelessWidget {
                   context.v2L10n.msgInfoMessageInfo,
                   formatTokensPerSecond(turnTokensPerSecond!, context),
                   ?formatMessageElapsed(item.meta.message!),
+                  if (turnCachePercent != null && turnCachePercent!.isFinite)
+                    context.v2L10n.msgInfoCacheSuffix(
+                      formatCachePercentValue(
+                        turnCachePercent!,
+                        locale: Localizations.maybeLocaleOf(context),
+                      ),
+                    ),
                 ].join(', '),
         );
       case Reasoning():

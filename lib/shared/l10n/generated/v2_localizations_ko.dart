@@ -5900,4 +5900,48 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get composerAttachUnsupported => '이 파일 또는 이미지는 여기서 지원되지 않습니다';
+
+  @override
+  String get cacheUsageTitle => '캐시';
+
+  @override
+  String get cacheUsageWholeConversation => '전체 대화';
+
+  @override
+  String get cacheUsageUnavailable => '캐시를 사용할 수 없음';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return '캐시: $percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '캐시 $percent%';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service: $value ($window)';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service: $percent% 사용됨 (한도 초과)';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service: 백분율 한도 없음';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service: $value · 초기화 시간이 지남';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service: 할당량 읽는 중…';
+  }
 }

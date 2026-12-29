@@ -34,6 +34,9 @@ final class ProviderQuotaView {
   final Map<QuotaProvider, ProviderQuotaReport> lastOk;
 }
 
+/// Result of requesting an immediate foreground read for expired quota resets.
+enum ResetRefreshOutcome { started, deferredIdle, deferredCooldown }
+
 /// Keeps a screen's interest in a server's quotas; closing it stops the
 /// periodic refresh that [ProviderQuotaController.watch] may have started.
 final class ProviderQuotaLease {
@@ -396,7 +399,11 @@ class ProviderQuotaController extends ChangeNotifier {
   /// One question at a time per server; a recent answer that left nothing
   /// undetermined is reused unless [force]d. A failed question keeps the last
   /// answer, as a service left undetermined keeps its own.
-  Future<void> _detect(EndpointProfile profile, {bool force = false}) {
+  Future<void> _detect(
+    EndpointProfile profile, {
+    bool force = false,
+    void Function()? onDispatched,
+  }) {
     final known = _detected[profile.id];
     if (!force &&
         known != null &&
@@ -413,6 +420,7 @@ class ProviderQuotaController extends ChangeNotifier {
           ? null
           : _factory?.call(profile, credential);
       if (source == null) return;
+      onDispatched?.call();
       final ProviderDetection detection;
       try {
         // Over the longest that the reads of a detection take together.
@@ -512,6 +520,80 @@ class ProviderQuotaController extends ChangeNotifier {
     return lease;
   }
 
+  final Map<String, (int, DateTime)> _lastDetectAttempt = {};
+
+  /// Runs detection only (no quota value reads) for [profileId], reusing the
+  /// existing single-flight and TTL guards even after an incomplete result
+  /// (#764 cold-start overflow discovery).
+  void ensureDetected(String profileId) {
+    final profile = _profile(profileId);
+    if (profile == null || _disposed) return;
+    final last = _lastDetectAttempt[profile.id];
+    final now = _now();
+    if (last != null &&
+        last.$1 == profile.bindingRevision &&
+        now.difference(last.$2) < ttl) {
+      return;
+    }
+    unawaited(
+      _detect(
+        profile,
+        onDispatched: () =>
+            _lastDetectAttempt[profile.id] = (profile.bindingRevision, _now()),
+      ),
+    );
+  }
+
+  /// Checks freshness for [profileId] using the existing [ttl] reuse window,
+  /// without starting a periodic lease (#764 session switch).
+  void ensureFresh(String profileId) {
+    final profile = _profile(profileId);
+    if (profile == null || _disposed) return;
+    _bind(profile);
+    _ensureFresh(profile);
+  }
+
+  /// Starts one coalesced foreground read for [expiredResets], bypassing the
+  /// ordinary reuse TTL while honoring in-flight reads, [minRefreshGap], and
+  /// per-provider `retryAfter`. Invokes [onDispatched] only for providers
+  /// actually included in `source.read` (#764).
+  ResetRefreshOutcome refreshExpiredResets(
+    String profileId,
+    Map<QuotaProvider, String> expiredResets, {
+    required void Function(Set<String> dispatchedKeys) onDispatched,
+  }) {
+    final profile = _profile(profileId);
+    if (profile == null ||
+        _disposed ||
+        !_foreground() ||
+        !consentLoaded(profile.id)) {
+      return ResetRefreshOutcome.deferredIdle;
+    }
+    if (expiredResets.isEmpty) return ResetRefreshOutcome.deferredIdle;
+    if (_task != null || _starting != null) {
+      return ResetRefreshOutcome.deferredCooldown;
+    }
+    _bind(profile);
+    final now = _now();
+    final eligible = expiredResets.keys.where(
+      (provider) => _view.reports[provider]?.retryAfter?.isAfter(now) != true,
+    );
+    if (eligible.isEmpty) return ResetRefreshOutcome.deferredCooldown;
+    final last = _lastStart;
+    if (last != null && now.difference(last) < minRefreshGap) {
+      return ResetRefreshOutcome.deferredCooldown;
+    }
+    _start(
+      profile,
+      periodic: true,
+      onDispatched: (wanted) {
+        final keys = {for (final p in wanted) ?expiredResets[p]};
+        if (keys.isNotEmpty) onDispatched(keys);
+      },
+    );
+    return ResetRefreshOutcome.started;
+  }
+
   /// Reads [profileId]'s quotas now, joining a read in flight.
   void refresh(String profileId) {
     final profile = _profile(profileId);
@@ -605,7 +687,8 @@ class ProviderQuotaController extends ChangeNotifier {
   static bool _same(ProviderQuotaWindow shown, ProviderQuotaWindow heard) =>
       shown.kind == heard.kind &&
       shown.length == heard.length &&
-      shown.scope == heard.scope;
+      shown.scope == heard.scope &&
+      shown.ownService == heard.ownService;
 
   bool _renews(ProviderQuotaWindow shown, ProviderQuotaWindow heard) {
     final before = shown.resetsAt;
@@ -644,7 +727,11 @@ class ProviderQuotaController extends ChangeNotifier {
 
   /// Starts a read once the stored consent is read again, so a service
   /// another tab turned off is never asked.
-  void _start(EndpointProfile profile, {bool periodic = false}) {
+  void _start(
+    EndpointProfile profile, {
+    bool periodic = false,
+    void Function(Set<QuotaProvider> wanted)? onDispatched,
+  }) {
     if (_disposed ||
         _task != null ||
         _starting != null ||
@@ -671,11 +758,14 @@ class ProviderQuotaController extends ChangeNotifier {
           (periodic && !_foreground())) {
         return;
       }
-      _startNow(profile);
+      _startNow(profile, onDispatched: onDispatched);
     }());
   }
 
-  void _startNow(EndpointProfile profile) {
+  void _startNow(
+    EndpointProfile profile, {
+    void Function(Set<QuotaProvider> wanted)? onDispatched,
+  }) {
     if (_disposed || _task != null) return;
     _bind(profile);
     final now = _now();
@@ -732,6 +822,7 @@ class ProviderQuotaController extends ChangeNotifier {
     );
     _taskFor = wanted;
     _lastStart = now;
+    onDispatched?.call(wanted);
     _view = ProviderQuotaView(
       loading: true,
       availability: _view.availability,

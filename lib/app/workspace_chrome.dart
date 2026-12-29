@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -12,6 +13,9 @@ import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/hosts/hosts_controller.dart';
+import '../features/quotas/provider_quota_brand.dart';
+import '../features/quotas/provider_quota_controller.dart';
+import '../features/quotas/provider_quota_ring.dart';
 import '../features/sessions/session_context_usage.dart';
 import '../features/sessions/session_live_controller.dart';
 import '../features/sessions/session_prompt_list.dart';
@@ -234,16 +238,130 @@ class WorkspaceDrawerNotice extends StatelessWidget {
 }
 
 class WorkspaceAppBarActions extends StatefulWidget {
-  const WorkspaceAppBarActions({required this.compact, super.key});
+  const WorkspaceAppBarActions({
+    required this.compact,
+    this.pinBudget = double.infinity,
+    super.key,
+  });
 
   final bool compact;
+
+  /// Finite horizontal space reserved for pinned toolbar buttons (#764).
+  /// Defaults to unbounded for standalone widget tests.
+  final double pinBudget;
+
+  /// Width of one toolbar icon button slot under the current theme density.
+  static double slotWidth(BuildContext context) {
+    final dx = Theme.of(context).visualDensity.baseSizeAdjustment.dx;
+    final side = kMinInteractiveDimension + dx;
+    return side < 40 ? 40 : side;
+  }
+
+  /// Computes the finite width available for pinned actions from the enclosing
+  /// shell constraints so `AppBar.actions` never clips or overflows.
+  static double computePinBudget(
+    BuildContext context, {
+    required double toolbarWidth,
+    required double leadingWidth,
+    required double titleSpacing,
+    required bool compact,
+    int extraActionCount = 0,
+    double windowBandReserve = 0,
+  }) {
+    final slot = slotWidth(context);
+    final minTitle = compact ? 72.0 : 160.0;
+    final used =
+        leadingWidth +
+        titleSpacing +
+        minTitle +
+        slot +
+        extraActionCount * slot +
+        windowBandReserve;
+    final budget = toolbarWidth - used;
+    return budget < 0 ? 0 : budget;
+  }
 
   @override
   State<WorkspaceAppBarActions> createState() => _WorkspaceAppBarActionsState();
 }
 
-class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
+class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
+    with WidgetsBindingObserver {
+  final MenuController _menuController = MenuController();
+  late final ProviderQuotaLeaseDriver _quotaLease = ProviderQuotaLeaseDriver(
+    onResetPassed: () {
+      if (mounted) setState(() {});
+    },
+  );
+  WorkspacePinnedAction? _overflowPanelAction;
+
   bool get compact => widget.compact;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _quotaLease.resync();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant WorkspaceAppBarActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.compact != widget.compact) {
+      _overflowPanelAction = null;
+      if (_menuController.isOpen) _menuController.close();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_menuController.isOpen) _menuController.close();
+    _quotaLease.dispose();
+    super.dispose();
+  }
+
+  void _openOverflowPanel(
+    BuildContext context,
+    WorkspacePinnedAction action, {
+    required SessionLiveController? live,
+    required String? profileId,
+  }) {
+    final useSheet = compact || MediaQuery.sizeOf(context).width < 600;
+    if (useSheet) {
+      if (action == WorkspacePinnedAction.cacheUsage && live != null) {
+        unawaited(showContextUsageSheet(context, live));
+      } else if (quotaProviderOfAction(action) case final provider?
+          when profileId != null) {
+        unawaited(showProviderQuotaSheet(context, profileId, provider));
+      }
+      return;
+    }
+    if (_menuController.isOpen) _menuController.close();
+    setState(() => _overflowPanelAction = action);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _overflowPanelAction != action) return;
+      final currentChrome = context.read<WorkspaceChromeController?>();
+      final currentLive = currentChrome?.activeLive;
+      final currentProfile =
+          currentLive?.profile.id ??
+          context.read<SessionsController?>()?.selectedProfile?.id;
+      final valid = action == WorkspacePinnedAction.cacheUsage
+          ? currentLive != null
+          : quotaProviderOfAction(action) != null && currentProfile != null;
+      if (!valid) {
+        setState(() => _overflowPanelAction = null);
+        return;
+      }
+      _menuController.open();
+    });
+  }
 
   /// A live session whose turn port has no redo hides it instead of disabling it.
   static bool _hidesRedo(SessionLiveController? live) {
@@ -273,6 +391,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   String _label(V2Localizations l, WorkspacePinnedAction action) =>
       switch (action) {
         WorkspacePinnedAction.contextUsage => l.contextUsageTitle,
+        WorkspacePinnedAction.cacheUsage => l.cacheUsageTitle,
         WorkspacePinnedAction.newChat => l.chatNewChat,
         WorkspacePinnedAction.servers => l.settingsServersTitle,
         WorkspacePinnedAction.settings => l.settingsTitle,
@@ -287,9 +406,13 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.compactContext => l.chatCompactContext,
         WorkspacePinnedAction.sideQuestions => l.sideQuestionTitle,
         WorkspacePinnedAction.myMessages => l.myMessages,
+        final other when quotaProviderOfAction(other) != null =>
+          providerQuotaDescriptors[quotaProviderOfAction(other)!]!.brandName,
+        _ => l.providerQuotaTitle,
       };
   IconData _icon(WorkspacePinnedAction action) => switch (action) {
     WorkspacePinnedAction.contextUsage => Symbols.donut_large,
+    WorkspacePinnedAction.cacheUsage => Symbols.cached,
     WorkspacePinnedAction.newChat => Symbols.add_comment,
     WorkspacePinnedAction.servers => Symbols.dns,
     WorkspacePinnedAction.settings => Symbols.settings,
@@ -304,21 +427,45 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     WorkspacePinnedAction.compactContext => Symbols.compress,
     WorkspacePinnedAction.sideQuestions => Symbols.chat_bubble,
     WorkspacePinnedAction.myMessages => Symbols.person_search,
+    _ => Symbols.data_usage,
   };
   VoidCallback? _run(
     BuildContext context,
     WorkspacePinnedAction action, {
     required bool showUsageControl,
+    required bool showCacheControl,
+    required String? profileId,
+    required Set<QuotaProvider> enabledQuotas,
     required WorkspaceChromeController? chrome,
   }) {
     final catalog = context.read<SessionsController?>();
     final preferences = context.read<AppPreferencesController?>();
     final live = chrome?.activeLive;
+    final quotaProvider = quotaProviderOfAction(action);
+    if (quotaProvider != null) {
+      return profileId != null && enabledQuotas.contains(quotaProvider)
+          ? () => _openOverflowPanel(
+              context,
+              action,
+              live: live,
+              profileId: profileId,
+            )
+          : null;
+    }
     return switch (action) {
       WorkspacePinnedAction.contextUsage =>
         showUsageControl && live != null
             ? () => unawaited(
                 showContextUsageFromOverflow(context, live, compact: compact),
+              )
+            : null,
+      WorkspacePinnedAction.cacheUsage =>
+        showCacheControl && live != null
+            ? () => _openOverflowPanel(
+                context,
+                action,
+                live: live,
+                profileId: profileId,
               )
             : null,
       WorkspacePinnedAction.newChat =>
@@ -365,6 +512,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
             : () => showSideQuestions(context, live!),
       WorkspacePinnedAction.myMessages =>
         live == null ? null : () => unawaited(showMyMessages(context, live)),
+      _ => null,
     };
   }
 
@@ -426,12 +574,16 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   Widget _pinButton(
     AppPreferencesController preferences,
     V2Localizations l,
-    WorkspacePinnedAction action,
-  ) {
+    WorkspacePinnedAction action, {
+    bool disabledQuota = false,
+  }) {
     return ListenableBuilder(
       listenable: preferences,
       builder: (context, _) {
         final pinned = preferences.appBarPins.contains(action);
+        // A disabled pinned quota may be unpinned, never newly pinned (#764).
+        final canToggle =
+            preferences.canEditAppBarPins && (!disabledQuota || pinned);
         return IconButton(
           key: ValueKey('workspace-pin-${action.name}'),
           tooltip: pinned ? l.chatAppBarUnpinAction : l.chatAppBarPinAction,
@@ -444,7 +596,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
                 ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          onPressed: preferences.canEditAppBarPins
+          onPressed: canToggle
               ? () => preferences.setAppBarPinned(action, !pinned)
               : null,
         );
@@ -458,6 +610,9 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   ) => switch (action) {
     WorkspacePinnedAction.contextUsage => const ValueKey(
       'workspace-menu-contextUsage',
+    ),
+    WorkspacePinnedAction.cacheUsage => const ValueKey(
+      'workspace-menu-cacheUsage',
     ),
     WorkspacePinnedAction.files => const ValueKey('workspace-files'),
     WorkspacePinnedAction.changes => const ValueKey('workspace-changes'),
@@ -495,62 +650,116 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     ]);
   }
 
-  bool _showPinned(WorkspacePinnedAction action, SessionLiveController? live) =>
-      switch (action) {
-        WorkspacePinnedAction.files => live?.projectFiles != null,
-        WorkspacePinnedAction.changes => live?.projectChanges != null,
-        WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
-        WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
-        WorkspacePinnedAction.redoNext ||
-        WorkspacePinnedAction.redoAll => live != null && !_hidesRedo(live),
-        WorkspacePinnedAction.compactContext ||
-        WorkspacePinnedAction.myMessages => live != null,
-        _ => true,
-      };
+  Widget _menuLeading(BuildContext context, WorkspacePinnedAction action) {
+    final provider = quotaProviderOfAction(action);
+    if (provider != null) {
+      return ProviderQuotaLogo(
+        provider,
+        color: providerQuotaColor(Theme.of(context).colorScheme, provider),
+        size: 18,
+      );
+    }
+    return Icon(_icon(action));
+  }
+
+  bool _showPinned(
+    WorkspacePinnedAction action,
+    SessionLiveController? live, {
+    required bool showUsageControl,
+    required bool showCacheControl,
+    required bool quotasSupported,
+    required Set<QuotaProvider> enabledQuotas,
+  }) {
+    final quotaProvider = quotaProviderOfAction(action);
+    if (quotaProvider != null) {
+      return quotasSupported && enabledQuotas.contains(quotaProvider);
+    }
+    return switch (action) {
+      WorkspacePinnedAction.contextUsage => showUsageControl,
+      WorkspacePinnedAction.cacheUsage => showCacheControl,
+      WorkspacePinnedAction.files => live?.projectFiles != null,
+      WorkspacePinnedAction.changes => live?.projectChanges != null,
+      WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
+      WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
+      WorkspacePinnedAction.redoNext ||
+      WorkspacePinnedAction.redoAll => live != null && !_hidesRedo(live),
+      WorkspacePinnedAction.compactContext ||
+      WorkspacePinnedAction.myMessages => live != null,
+      _ => true,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final preferences = context.watch<AppPreferencesController?>();
-    context.watch<SessionsController?>();
+    final catalog = context.watch<SessionsController?>();
     final chrome = context.watch<WorkspaceChromeController?>();
+    final quotas = context.watch<ProviderQuotaController?>();
     final live = chrome?.activeLive;
+    final profileId = live?.profile.id ?? catalog?.selectedProfile?.id;
+    final quotasSupported =
+        quotas != null && profileId != null && quotas.supports(profileId);
+    final enabledQuotas = quotasSupported
+        ? quotas.enabled(profileId)
+        : const <QuotaProvider>{};
     final l = context.v2L10n;
     final wide = !compact;
     final pins =
         preferences?.appBarPins ?? AppPreferencesController.defaultAppBarPins;
+    final pinnedQuotaProviders = {
+      for (final action in pins) ?quotaProviderOfAction(action),
+    };
+    final sessionKey = live == null
+        ? null
+        : '${live.profile.id}:${live.session.nativeId}';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _quotaLease.sync(
+        controller: quotas,
+        profileId: profileId,
+        sessionKey: sessionKey,
+        pinnedProviders: pinnedQuotaProviders,
+      );
+    });
     // One order for the menu and the toolbar's pins (#612).
     final order =
         preferences?.appBarOrder ?? AppPreferencesController.defaultAppBarOrder;
     // A Settings pin saved on a wide layout must not duplicate the fixed
     // drawer-header action when the compact bar renders.
-    final shownPins = [
-      for (final action in order)
-        if (pins.contains(action) &&
-            (wide
-                ? !_fixedOnWide.contains(action)
-                : action != WorkspacePinnedAction.settings))
-          action,
-    ];
+    bool layoutAllows(WorkspacePinnedAction action) => wide
+        ? !_fixedOnWide.contains(action)
+        : action != WorkspacePinnedAction.settings;
     // What the menu lists here: gated actions show while available or
     // pinned; a wide window has search, undo and the rest on its toolbar.
-    bool listed(WorkspacePinnedAction action) => switch (action) {
-      WorkspacePinnedAction.settings => wide,
-      WorkspacePinnedAction.files =>
-        live?.projectFiles != null || pins.contains(action),
-      WorkspacePinnedAction.changes =>
-        live?.projectChanges != null || pins.contains(action),
-      WorkspacePinnedAction.sideQuestions =>
-        live?.sideQuestions != null || pins.contains(action),
-      WorkspacePinnedAction.myMessages => live != null || pins.contains(action),
-      WorkspacePinnedAction.terminal =>
-        !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
-      WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,
-      WorkspacePinnedAction.redoNext || WorkspacePinnedAction.redoAll =>
-        !_hidesRedo(live) && !wide && (live != null || pins.contains(action)),
-      WorkspacePinnedAction.compactContext =>
-        !wide && (live != null || pins.contains(action)),
-      _ => true,
-    };
+    bool listed(WorkspacePinnedAction action) {
+      final quotaProvider = quotaProviderOfAction(action);
+      if (quotaProvider != null) {
+        return (quotasSupported && enabledQuotas.contains(quotaProvider)) ||
+            pins.contains(action);
+      }
+      return switch (action) {
+        WorkspacePinnedAction.cacheUsage =>
+          (live?.usageView.supportsTokens ?? false) || pins.contains(action),
+        WorkspacePinnedAction.settings => wide,
+        WorkspacePinnedAction.files =>
+          live?.projectFiles != null || pins.contains(action),
+        WorkspacePinnedAction.changes =>
+          live?.projectChanges != null || pins.contains(action),
+        WorkspacePinnedAction.sideQuestions =>
+          live?.sideQuestions != null || pins.contains(action),
+        WorkspacePinnedAction.myMessages =>
+          live != null || pins.contains(action),
+        WorkspacePinnedAction.terminal =>
+          !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
+        WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,
+        WorkspacePinnedAction.redoNext || WorkspacePinnedAction.redoAll =>
+          !_hidesRedo(live) && !wide && (live != null || pins.contains(action)),
+        WorkspacePinnedAction.compactContext =>
+          !wide && (live != null || pins.contains(action)),
+        _ => true,
+      };
+    }
+
     final menuOrder = [
       for (final action in order)
         if (listed(action)) action,
@@ -559,82 +768,205 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         preferences != null && preferences.canEditAppBarPins
         ? (places) => _move(preferences, menuOrder, action, places)
         : null;
-    Widget menu(bool showUsageControl) {
+    Widget menu(bool showUsageControl, bool showCacheControl) {
       final firstEnabled = menuOrder.firstWhere(
         (action) =>
             _run(
               context,
               action,
               showUsageControl: showUsageControl,
+              showCacheControl: showCacheControl,
+              profileId: profileId,
+              enabledQuotas: enabledQuotas,
               chrome: chrome,
             ) !=
             null,
         orElse: () => WorkspacePinnedAction.servers,
       );
+      final overflowPanelAction = _overflowPanelAction;
+      final showingPanel =
+          (overflowPanelAction == WorkspacePinnedAction.cacheUsage &&
+              live != null) ||
+          (overflowPanelAction != null &&
+              quotaProviderOfAction(overflowPanelAction) != null &&
+              profileId != null);
+      final menuChildren = showingPanel
+          ? <Widget>[
+              if (overflowPanelAction == WorkspacePinnedAction.cacheUsage &&
+                  live != null)
+                buildUsagePopoverContent(
+                  live: live,
+                  hostContext: context,
+                  onDismiss: () {
+                    if (_menuController.isOpen) _menuController.close();
+                  },
+                )
+              else if (overflowPanelAction != null &&
+                  quotaProviderOfAction(overflowPanelAction) != null &&
+                  profileId != null)
+                buildProviderQuotaPopoverContent(
+                  context,
+                  profileId: profileId,
+                  provider: quotaProviderOfAction(overflowPanelAction)!,
+                  onDismiss: () {
+                    if (_menuController.isOpen) _menuController.close();
+                  },
+                ),
+            ]
+          : <Widget>[
+              for (final (index, action) in menuOrder.indexed)
+                WorkspaceMenuRow(
+                  key: _rows[action]!,
+                  divided: index > 0,
+                  onMove: mover(action),
+                  child: MenuItemButton(
+                    key:
+                        _menuKey(action) ??
+                        ValueKey('workspace-menu-${action.name}'),
+                    // Pointer opening must also transfer keyboard focus into the
+                    // menu.
+                    autofocus: action == firstEnabled,
+                    leadingIcon: _menuLeading(context, action),
+                    onPressed: _run(
+                      context,
+                      action,
+                      showUsageControl: showUsageControl,
+                      showCacheControl: showCacheControl,
+                      profileId: profileId,
+                      enabledQuotas: enabledQuotas,
+                      chrome: chrome,
+                    ),
+                    trailingIcon: preferences == null
+                        ? null
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _pinButton(
+                                preferences,
+                                l,
+                                action,
+                                disabledQuota:
+                                    quotaProviderOfAction(action) != null &&
+                                    (!quotasSupported ||
+                                        !enabledQuotas.contains(
+                                          quotaProviderOfAction(action),
+                                        )),
+                              ),
+                              WorkspaceMenuDragHandle(
+                                key: ValueKey('workspace-drag-${action.name}'),
+                                rows: [
+                                  for (final action in menuOrder)
+                                    _rows[action]!,
+                                ],
+                                index: index,
+                                onMove: mover(action),
+                              ),
+                            ],
+                          ),
+                    child: Text(_label(l, action)),
+                  ),
+                ),
+            ];
+      // Single root MenuAnchor so items close the menu, it opens below the
+      // AppBar, and resize/scroll dismissal stays active (#762, #764).
       return MenuAnchor(
-        // Long labels wrap, so the pin and the grip stay in the window.
+        controller: _menuController,
         crossAxisUnconstrained: false,
+        onClose: () {
+          if (mounted && _overflowPanelAction != null) {
+            setState(() => _overflowPanelAction = null);
+          }
+        },
+        style: showingPanel
+            ? MenuStyle(
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: Theme.of(context).surfaceTokens.panelRadius,
+                  ),
+                ),
+              )
+            : null,
         builder: (context, controller, child) => IconButton(
           key: const ValueKey('workspace-actions'),
           icon: const Icon(Symbols.more_vert),
           tooltip: l.chatAppBarMoreActions,
-          onPressed: controller.isOpen ? controller.close : controller.open,
+          onPressed: () {
+            if (controller.isOpen) {
+              controller.close();
+              return;
+            }
+            if (_overflowPanelAction != null) {
+              setState(() => _overflowPanelAction = null);
+            }
+            // Discover connected logins on cold-start open even without pins.
+            if (quotasSupported) quotas.ensureDetected(profileId);
+            controller.open();
+          },
         ),
-        menuChildren: [
-          for (final (index, action) in menuOrder.indexed)
-            WorkspaceMenuRow(
-              key: _rows[action]!,
-              divided: index > 0,
-              onMove: mover(action),
-              child: MenuItemButton(
-                key: _menuKey(action),
-                // Pointer opening must also transfer keyboard focus into the
-                // menu.
-                autofocus: action == firstEnabled,
-                leadingIcon: Icon(_icon(action)),
-                onPressed: _run(
-                  context,
-                  action,
-                  showUsageControl: showUsageControl,
-                  chrome: chrome,
-                ),
-                trailingIcon: preferences == null
-                    ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _pinButton(preferences, l, action),
-                          WorkspaceMenuDragHandle(
-                            key: ValueKey('workspace-drag-${action.name}'),
-                            rows: [
-                              for (final action in menuOrder) _rows[action]!,
-                            ],
-                            index: index,
-                            onMove: mover(action),
-                          ),
-                        ],
-                      ),
-                child: Text(_label(l, action)),
-              ),
-            ),
-        ],
+        menuChildren: menuChildren,
       );
     }
 
     Widget actions() {
       final showUsageControl = live != null && live.usageView.supportsAny;
+      final showCacheControl = live != null && live.usageView.supportsTokens;
+      final eligiblePins = [
+        for (final action in order)
+          if (pins.contains(action) &&
+              layoutAllows(action) &&
+              _showPinned(
+                action,
+                live,
+                showUsageControl: showUsageControl,
+                showCacheControl: showCacheControl,
+                quotasSupported: quotasSupported,
+                enabledQuotas: enabledQuotas,
+              ))
+            action,
+      ];
+      final slot = WorkspaceAppBarActions.slotWidth(context);
+      final fixedWideCount = wide
+          ? 2 +
+                (live?.terminal?.canOpen == true ? 1 : 0) +
+                (live != null ? 1 : 0) +
+                (live != null && !_hidesRedo(live) ? 2 : 0)
+          : 0;
+      final remainingBudget = widget.pinBudget.isFinite
+          ? (widget.pinBudget - fixedWideCount * slot).clamp(
+              0.0,
+              double.infinity,
+            )
+          : widget.pinBudget;
+      final maxCount = remainingBudget.isFinite
+          ? (remainingBudget / slot).floor().clamp(0, eligiblePins.length)
+          : eligiblePins.length;
+      final visiblePins = eligiblePins.take(maxCount);
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final action in shownPins)
-            if (action == WorkspacePinnedAction.contextUsage) ...[
-              if (showUsageControl)
-                ContextUsageButton(
-                  key: const ValueKey('workspace-pinned-contextUsage'),
-                  live: live,
-                  compact: compact,
-                ),
-            ] else if (_showPinned(action, live))
+          for (final action in visiblePins)
+            if (action == WorkspacePinnedAction.contextUsage && live != null)
+              ContextUsageButton(
+                key: const ValueKey('workspace-pinned-contextUsage'),
+                live: live,
+                compact: compact,
+              )
+            else if (action == WorkspacePinnedAction.cacheUsage && live != null)
+              CacheUsageButton(
+                key: const ValueKey('workspace-pinned-cacheUsage'),
+                live: live,
+                compact: compact,
+              )
+            else if (quotaProviderOfAction(action) case final provider?
+                when profileId != null)
+              ProviderQuotaRingButton(
+                key: ValueKey('workspace-pinned-${action.name}'),
+                profileId: profileId,
+                provider: provider,
+                compact: compact,
+              )
+            else
               IconButton(
                 key: ValueKey('workspace-pinned-${action.name}'),
                 tooltip: _label(l, action),
@@ -642,6 +974,9 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
                   context,
                   action,
                   showUsageControl: showUsageControl,
+                  showCacheControl: showCacheControl,
+                  profileId: profileId,
+                  enabledQuotas: enabledQuotas,
                   chrome: chrome,
                 ),
                 icon: Icon(_icon(action)),
@@ -704,7 +1039,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
                 ],
               ],
             ),
-          menu(showUsageControl),
+          menu(showUsageControl, showCacheControl),
         ],
       );
     }

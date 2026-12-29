@@ -662,6 +662,12 @@ readAntigravityUsage(String output, int? exit) {
       if (left is! num || !left.isFinite || left < 0 || left > 1) continue;
       final window = bucket['window'];
       if (window != 'weekly' && window != '5h') continue;
+      // Only Gemini's own group counts for the Gemini ring; unknown or shared
+      // groups fail safe to false (#764).
+      final bucketId = bucket['id'];
+      final ownService =
+          scope == 'Gemini Models' &&
+          !(bucketId is String && bucketId.startsWith('3p-'));
       windows.add(
         ProviderQuotaWindow(
           kind: window == 'weekly'
@@ -671,6 +677,7 @@ readAntigravityUsage(String output, int? exit) {
           scope: scope,
           usedPercent: (1 - left) * 100,
           resetsAt: _instant(bucket['reset_time']),
+          ownService: ownService,
         ),
       );
     }

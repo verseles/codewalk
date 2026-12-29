@@ -18,6 +18,7 @@ import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk/shared/widgets/app_indeterminate_progress.dart';
+import 'package:codewalk/shared/widgets/usage_ring.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -536,19 +537,11 @@ void main() {
         find.descendant(of: knobFinder, matching: find.text('88')),
         findsOneWidget,
       );
-      final ring = tester
-          .widgetList<CircularProgressIndicator>(
-            find.descendant(
-              of: knobFinder,
-              matching: find.byType(CircularProgressIndicator),
-            ),
-          )
-          .last;
-      final theme = Theme.of(tester.element(knobFinder));
-      expect(
-        (ring.valueColor! as AlwaysStoppedAnimation<Color>).value,
-        theme.colorScheme.error,
+      final ring = tester.widget<UsageRing>(
+        find.descendant(of: knobFinder, matching: find.byType(UsageRing)),
       );
+      final theme = Theme.of(tester.element(knobFinder));
+      expect(ring.color, theme.colorScheme.error);
 
       // Open anchored wide popover.
       await tester.tap(knobFinder);
@@ -938,6 +931,119 @@ void main() {
       );
       expect(tester.getSize(compactFinder).height, greaterThanOrEqualTo(48));
       expect(tester.widget<InkWell>(compactFinder).onTap, isNull);
+    },
+  );
+
+  testWidgets(
+    'CacheUsageButton works without usage.context and shows cold-start 0% and whole conversation (#762)',
+    (tester) async {
+      final rig = _UsageRig(
+        tester,
+        usageCapabilities: {
+          UsageCapabilities.tokens: Capability(
+            support: const OpenValue.known(Support.native),
+            verified: true,
+          ),
+        },
+      );
+      addTearDown(rig.dispose);
+      await rig.start();
+      rig.preferences.setAppBarPinned(WorkspacePinnedAction.cacheUsage, true);
+      rig.emitState(
+        usage: [
+          UsageObservation(
+            id: 'turn-1',
+            owner: SessionOwner(rig.ref),
+            scope: const OpenValue.known(UsageScope.turn),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: DateTime.utc(2026, 12, 29, 12, 0),
+            tokens: TokenBreakdown(input: 1000, cacheRead: 0, cacheWrite: 500),
+          ),
+          UsageObservation(
+            id: 'session-total',
+            owner: SessionOwner(rig.ref),
+            scope: const OpenValue.known(UsageScope.session),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: DateTime.utc(2026, 12, 29, 12, 1),
+            cumulative: true,
+            tokens: TokenBreakdown(input: 200, cacheRead: 800, cacheWrite: 0),
+          ),
+        ],
+      );
+      await tester.pumpWidget(rig.buildApp(width: 900));
+      await tester.pumpAndSettle();
+
+      final cacheKnob = find.byKey(
+        const ValueKey('workspace-pinned-cacheUsage'),
+      );
+      expect(cacheKnob, findsOneWidget);
+      final ring = tester.widget<UsageRing>(
+        find.descendant(of: cacheKnob, matching: find.byType(UsageRing)),
+      );
+      final theme = Theme.of(tester.element(cacheKnob));
+      // Cold-start 0% with positive cacheWrite renders error color (inverted).
+      expect(ring.state, UsageRingState.ok);
+      expect(ring.fraction, 0.0);
+      expect(ring.color, theme.colorScheme.error);
+
+      await tester.tap(cacheKnob);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('context-usage-cache-primary')),
+        findsOneWidget,
+      );
+      expect(find.text('0%'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('context-usage-cache-session')),
+        findsOneWidget,
+      );
+      expect(find.text('80%'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'wide overflow Cache action closes menu and opens bounded popover (#762)',
+    (tester) async {
+      final rig = _UsageRig(
+        tester,
+        usageCapabilities: {
+          UsageCapabilities.tokens: Capability(
+            support: const OpenValue.known(Support.native),
+            verified: true,
+          ),
+        },
+      );
+      addTearDown(rig.dispose);
+      await rig.start();
+      rig.emitState(
+        usage: [
+          UsageObservation(
+            id: 'turn-1',
+            owner: SessionOwner(rig.ref),
+            scope: const OpenValue.known(UsageScope.turn),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: DateTime.utc(2026, 12, 29, 12, 0),
+            tokens: TokenBreakdown(input: 100, cacheRead: 900, cacheWrite: 0),
+          ),
+        ],
+      );
+      await tester.pumpWidget(rig.buildApp(width: 900));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('workspace-menu-cacheUsage')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('workspace-menu-cacheUsage')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('context-usage-popover')),
+        findsOneWidget,
+      );
+      expect(find.text('90%'), findsOneWidget);
     },
   );
 }

@@ -10584,6 +10584,66 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This file or image isn’t supported here'**
   String get composerAttachUnsupported;
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get cacheUsageTitle;
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'Whole conversation'**
+  String get cacheUsageWholeConversation;
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'Cache unavailable'**
+  String get cacheUsageUnavailable;
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'Cache: {percent}%'**
+  String cacheUsageHitLabel(String percent);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% cache'**
+  String msgInfoCacheSuffix(String percent);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: {value} ({window})'**
+  String providerQuotaRingValue(String service, String value, String window);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: {percent}% used (over limit)'**
+  String providerQuotaRingOverLimit(String service, String percent);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: no percentage limit'**
+  String providerQuotaRingNoLimit(String service);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: {value} · reset time passed'**
+  String providerQuotaRingResetPassed(String service, String value);
+
+  /// Cache and provider quota ring labels and inline cache suffix (#762, #764)
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: reading quotas…'**
+  String providerQuotaRingPending(String service);
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

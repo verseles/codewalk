@@ -254,4 +254,27 @@ void main() {
       NoticeKind.compaction,
     ]);
   });
+
+  test('cumulative usage keeps missing token components null (#762)', () {
+    final live = _Live();
+    live.add({
+      'type': 'message_end',
+      'message': {
+        'role': 'assistant',
+        'timestamp': 1000,
+        'content': [],
+        'usage': {
+          'input': 100,
+          'output': 20,
+          'cacheRead': 50,
+          // cacheWrite intentionally omitted.
+        },
+      },
+    });
+    final usage = live.projector.usage(DateTime.utc(2027));
+    expect(usage, isNotNull);
+    expect(usage!.tokens!.input, 100);
+    expect(usage.tokens!.cacheRead, 50);
+    expect(usage.tokens!.cacheWrite, isNull);
+  });
 }

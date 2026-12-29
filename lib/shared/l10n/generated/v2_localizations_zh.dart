@@ -5806,4 +5806,48 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get composerAttachUnsupported => '此处不支持此文件或图片';
+
+  @override
+  String get cacheUsageTitle => '缓存';
+
+  @override
+  String get cacheUsageWholeConversation => '整个对话';
+
+  @override
+  String get cacheUsageUnavailable => '缓存不可用';
+
+  @override
+  String cacheUsageHitLabel(String percent) {
+    return '缓存：$percent%';
+  }
+
+  @override
+  String msgInfoCacheSuffix(String percent) {
+    return '$percent% 缓存';
+  }
+
+  @override
+  String providerQuotaRingValue(String service, String value, String window) {
+    return '$service：$value（$window）';
+  }
+
+  @override
+  String providerQuotaRingOverLimit(String service, String percent) {
+    return '$service：已用 $percent%（超出上限）';
+  }
+
+  @override
+  String providerQuotaRingNoLimit(String service) {
+    return '$service：无百分比上限';
+  }
+
+  @override
+  String providerQuotaRingResetPassed(String service, String value) {
+    return '$service：$value · 已过重置时间';
+  }
+
+  @override
+  String providerQuotaRingPending(String service) {
+    return '$service：正在读取额度…';
+  }
 }
