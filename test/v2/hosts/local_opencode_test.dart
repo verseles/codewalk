@@ -6,9 +6,12 @@ import 'dart:io';
 
 import 'package:codewalk/platform/endpoints/local_opencode_io.dart';
 import 'package:codewalk/platform/endpoints/local_prober_io.dart';
+import 'package:codewalk/platform/endpoints/probe_factory_connected.dart'
+    show createEndpointProber;
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:codewalk_ssh/local.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// An OpenCode service of the test, on a port of its own.
@@ -89,20 +92,24 @@ esac
     Directory.systemTemp.createTempSync('cw-oc-').resolveSymbolicLinksSync(),
   );
   var now = DateTime(2026);
+  final refreshes = <bool>[];
 
   late final service = LocalOpenCode(
     settle: const Duration(milliseconds: 20),
     now: () => now,
-    open: ({bool refresh = false}) async => LocalHostConnection(
-      LocalEnvironment(
-        login: {
-          'HOME': home.path,
-          'PATH': '${home.path}/bin:/usr/bin:/bin',
-          'XDG_STATE_HOME': '${home.path}/state',
-        },
-        stateHome: '${home.path}/state',
-      ),
-    ),
+    open: ({bool refresh = false}) async {
+      refreshes.add(refresh);
+      return LocalHostConnection(
+        LocalEnvironment(
+          login: {
+            'HOME': home.path,
+            'PATH': '${home.path}/bin:/usr/bin:/bin',
+            'XDG_STATE_HOME': '${home.path}/state',
+          },
+          stateHome: '${home.path}/state',
+        ),
+      );
+    },
   );
 
   File file(String name) => File('${home.path}/$name');
@@ -151,6 +158,42 @@ void main() {
     addTearDown(server.close);
     return server;
   }
+
+  test('the factory keeps a setup check from starting the service', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final result = await createEndpointProber(
+      fresh: true,
+      startLocalServices: false,
+      createLocal: ({bool fresh = false, bool startServices = true}) =>
+          createLocalProber(
+            fresh: fresh,
+            startServices: startServices,
+            openCode: rig.service,
+          ),
+    ).start(EndpointProfile.localEndpoint, 'local').result;
+    expect(result.status, EndpointStatus.compatible);
+    expect(rig.calls, ['--version']);
+  });
+
+  test('setup finds the CLI version without contacting the service', () async {
+    final server = await serve();
+    rig.register(server.registration());
+    rig.file('version').writeAsStringSync('opencode v2.7.0');
+
+    final result = await createLocalProber(
+      fresh: true,
+      startServices: false,
+      openCode: rig.service,
+    )!.start(EndpointProfile.localEndpoint, 'local').result;
+    expect(
+      (result.status, result.version),
+      (EndpointStatus.compatible, '2.7.0'),
+    );
+    expect(rig.calls, ['--version']);
+    expect(rig.refreshes, [true]);
+    expect(server.seen, isEmpty);
+  });
 
   test('only this computer gets the password', () {
     Uri? of(String url) => LocalOpenCodeRegistration.parse(

@@ -5846,6 +5846,58 @@ class V2LocalizationsKo extends V2Localizations {
   String get hostsCheckAgain => '다시 확인';
 
   @override
+  String get hostsLocalSetupFound => '에이전트를 찾았습니다. 저장하여 연결을 확인하세요.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return '$harness 설치';
+  }
+
+  @override
+  String get hostsInstallComputer => '컴퓨터';
+
+  @override
+  String get hostsInstallVersion => '버전';
+
+  @override
+  String get hostsInstallSize => '크기';
+
+  @override
+  String get hostsInstallDestination => '프로그램 파일';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk가 이 파일을 다운로드하고 확인한 뒤 이 프로그램만 만듭니다. $harness를 시작하거나 터미널 설정을 바꾸지 않습니다.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '$harness $version을(를) 설치했습니다.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return '터미널에서도 $harness를 사용하려면 셸 시작 파일에 다음 줄을 추가하세요:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '이 컴퓨터에 $harness 또는 이전 설치의 일부가 이미 있거나 다른 설치가 진행 중입니다. 변경된 것은 없습니다.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return '$harness가 이 컴퓨터에서 실행되는지 확인할 수 없습니다. 아무것도 설치하지 않았습니다.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      '다운로드한 파일이 예상한 파일과 다릅니다. 아무것도 설치하지 않았습니다.';
+
+  @override
+  String get hostsInstallStorage => '이 컴퓨터에 쓸 수 없습니다. 여유 공간과 폴더 권한을 확인하세요.';
+
+  @override
   String get statusStopped => '실행 중 아님';
 
   @override

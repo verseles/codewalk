@@ -13,6 +13,7 @@ import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/modal_primary_action_shortcuts.dart';
 import '../pairing/pairing_controller.dart';
 import 'endpoint_status_view.dart';
+import 'harness_install_dialog.dart';
 import 'hosts_controller.dart';
 import 'ssh_access_fields.dart';
 
@@ -72,6 +73,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
   // The generation of this screen's last completed check, whose save
   // authorization (and password) the hosts controller holds until then.
   int? _checkedGeneration;
+  bool _setupChecked = false;
   // Each manual attempt; a link or leaving the screen drops older ones.
   int _attempt = 0;
   // The pairing link revision when the current attempt started.
@@ -83,6 +85,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
   bool _pendingDone = false;
   Timer? _retryTimer;
   Set<String> _installed = const {};
+  int _detection = 0;
   bool _hadCandidate = false;
 
   @override
@@ -93,8 +96,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
 
   /// Marks the harnesses found on this computer. A hint that nothing waits for.
   Future<void> _detect() async {
+    final attempt = ++_detection;
     final found = await context.read<HostsController>().localHarnesses?.call();
-    if (mounted && found != null) setState(() => _installed = found);
+    if (mounted && attempt == _detection && found != null) {
+      setState(() => _installed = found);
+    }
   }
 
   @override
@@ -216,6 +222,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
       _hosts?.forgetVerification(generation);
     }
     _checkedGeneration = null;
+    _setupChecked = false;
     _saving = false;
     _failure = null;
     _fence = null;
@@ -331,7 +338,10 @@ class _AddServerPanelState extends State<AddServerPanel> {
     }
   }
 
-  Future<void> _saveManual(HostsController hosts) async {
+  Future<void> _saveManual(
+    HostsController hosts, {
+    bool checkSetup = false,
+  }) async {
     if (_saving || !_form.currentState!.validate()) return;
     final attempt = _startAttempt();
     if (_superseded(attempt)) return;
@@ -340,13 +350,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
       _saving = true;
       _failure = null;
       _saveFailed = false;
+      _checkedGeneration = null;
     });
     _ownsProbe = true;
-    final result = await hosts.probe(
-      endpoint,
-      credential.secret,
-      harnessKind: _kind ?? hosts.harnesses?.defaultKind,
-    );
+    final kind = _kind ?? hosts.harnesses?.defaultKind;
+    final result = checkSetup
+        ? await hosts.probeLocalSetup(credential.secret, harnessKind: kind)
+        : await hosts.probe(endpoint, credential.secret, harnessKind: kind);
     if (!mounted || attempt != _attempt) return;
     _ownsProbe = false;
     if (result != null) _checkedGeneration = hosts.checkGeneration;
@@ -357,7 +367,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
       setState(() => _saving = false);
       return;
     }
-    if (result.canUse) {
+    if (result.canUse && !checkSetup) {
       _finish(attempt, await _add(hosts, endpoint, credential, result));
       return;
     }
@@ -365,7 +375,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
       _saving = false;
       _failure = result;
       _fence = _retryFenced(result) ? result : null;
+      _setupChecked = checkSetup;
     });
+    if (checkSetup) unawaited(_detect());
     final retryAt = result.retryAt;
     if (retryAt != null) {
       _retryTimer?.cancel();
@@ -376,13 +388,32 @@ class _AddServerPanelState extends State<AddServerPanel> {
         });
       }
     }
-    if (result.status == EndpointStatus.legacyServer) {
-      // Full screen above the app shell, as before the add screen merged.
-      await Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(builder: (_) => const LegacyEndpointPage()),
-      );
+    if (!checkSetup && result.status == EndpointStatus.legacyServer) {
+      await _showLegacyHelp();
     }
   }
+
+  /// The installation asks for its own consent. Afterwards the form only looks
+  /// for the harness; saving stays with the user.
+  Future<void> _install(
+    HostsController hosts,
+    HarnessInstaller installer,
+    HarnessOption option,
+  ) async {
+    final attempt = _attempt;
+    final installed = await showHarnessInstall(
+      context,
+      installer: installer,
+      option: option,
+    );
+    if (!installed || !mounted || attempt != _attempt) return;
+    await _saveManual(hosts, checkSetup: true);
+  }
+
+  Future<void> _showLegacyHelp() => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push<void>(MaterialPageRoute(builder: (_) => const LegacyEndpointPage()));
 
   Future<void> _saveAnyway(HostsController hosts) async {
     final failure = _failure;
@@ -764,7 +795,23 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final saveAnyway =
         failure != null &&
         HostsController.canSaveDespite(failure) &&
+        !_setupChecked &&
         !_unconfirmed;
+    final canRecheckSetup =
+        local &&
+        switch (failure?.status) {
+          EndpointStatus.harnessMissing ||
+          EndpointStatus.belowMinimum ||
+          EndpointStatus.harnessSignedOut => true,
+          _ => false,
+        };
+    final installer = hosts.installer;
+    final canInstall =
+        local &&
+        installer != null &&
+        option != null &&
+        failure?.status == EndpointStatus.harnessMissing &&
+        installer.installs(option.kind);
     final fenced = _retryFenced(_fence);
     // A failure, or the Retry-After that still holds Save after one.
     final shown = failure ?? (fenced ? _fence : null);
@@ -863,13 +910,25 @@ class _AddServerPanelState extends State<AddServerPanel> {
                       },
               )
             else if (shown != null) ...[
-              EndpointStatusView(
-                assessment: shown,
-                showVersion: false,
-                harnessName: hosts.harnessDisplayName(kind),
-                option: option,
-                local: local,
-              ),
+              if (_setupChecked && shown.canUse)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(l.hostsLocalSetupFound),
+                )
+              else
+                EndpointStatusView(
+                  assessment: shown,
+                  showVersion: false,
+                  harnessName: hosts.harnessDisplayName(kind),
+                  option: option,
+                  local: local,
+                ),
+              if (local && shown.status == EndpointStatus.legacyServer)
+                TextButton(
+                  key: const ValueKey('local-legacy-help'),
+                  onPressed: _showLegacyHelp,
+                  child: Text(l.hostsUpgradeRequired),
+                ),
               // A server that asked to wait over a day is not checked
               // again automatically, so it gets no such promise.
               if (saveAnyway && !failure.retryDeferred)
@@ -888,11 +947,23 @@ class _AddServerPanelState extends State<AddServerPanel> {
                     onPressed: _saving || fenced || taken
                         ? null
                         : () => _saveManual(hosts),
-                    child: Text(
-                      local && failure != null
-                          ? l.hostsCheckAgain
-                          : l.commonSave,
-                    ),
+                    child: Text(l.commonSave),
+                  ),
+                if (canInstall)
+                  FilledButton.tonal(
+                    key: const ValueKey('install-harness'),
+                    onPressed: _saving || taken
+                        ? null
+                        : () => _install(hosts, installer, option),
+                    child: Text(l.updatesInstall),
+                  ),
+                if (canRecheckSetup)
+                  OutlinedButton(
+                    key: const ValueKey('check-local-setup'),
+                    onPressed: _saving || fenced || taken
+                        ? null
+                        : () => _saveManual(hosts, checkSetup: true),
+                    child: Text(l.hostsCheckAgain),
                   ),
                 if (saveAnyway)
                   OutlinedButton(

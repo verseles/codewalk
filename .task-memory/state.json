@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 52,
+  "artifact_seq": 68,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -818,7 +818,7 @@
       "title": "#761 OMP r8 sign-off reports delivered (4/4 ok)"
     },
     "A0049": {
-      "active": true,
+      "active": false,
       "bytes": 371,
       "created_at": "2026-12-29T10:32:01Z",
       "evidence": "index /tmp/opencode/helper-batch-codewalk-plan-762-764-20261229T101930Z-b592/w001-run/index.json",
@@ -828,13 +828,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0049.md",
       "purpose": "#762+#764 cache and quota rings independent planning wave (6/6 helpers)",
       "rerun_when": "Material conflict needs critique",
+      "retired": true,
       "sha256": "2542c49d0db9ddf8002604381de1c7d716635bca0bc53ce45072f625c059dbed",
       "stage": "CONT5",
       "supersedes": null,
       "title": "#762+#764 plans delivered (6/6 ok)"
     },
     "A0050": {
-      "active": true,
+      "active": false,
       "bytes": 358,
       "created_at": "2026-12-29T13:51:06Z",
       "evidence": "All 6 READY + task_rc=0 + recovery=ok",
@@ -844,13 +845,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0050.md",
       "purpose": "r1 independent code review of 60b22da27..253aa264c",
       "rerun_when": "Fixes committed",
+      "retired": true,
       "sha256": "1ce978ca7db5fd8e8badc74a2c431efcb5e47a4b0a044ebfb80b4e5a621a4aad",
       "stage": "CONT5",
       "supersedes": null,
       "title": "#762+#764 r1 review delivered (6/6 ok)"
     },
     "A0051": {
-      "active": true,
+      "active": false,
       "bytes": 333,
       "created_at": "2026-12-29T14:06:46Z",
       "evidence": "All 6 task_rc=0 + recovery=ok",
@@ -860,13 +862,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0051.md",
       "purpose": "r2 re-review of 60b22da27..c0dce3c01",
       "rerun_when": "Fixes affect criticals/interfaces/persistence/concurrency",
+      "retired": true,
       "sha256": "38e857a9bec05ce48cff4f28dbf585ee328a68ccdc1dffc53865161fe4daf164",
       "stage": "CONT5",
       "supersedes": null,
       "title": "#762+#764 r2 re-review delivered (6/6 ok)"
     },
     "A0052": {
-      "active": true,
+      "active": false,
       "bytes": 333,
       "created_at": "2026-12-29T14:18:09Z",
       "evidence": "All 6 task_rc=0 + recovery=ok",
@@ -876,10 +879,267 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0052.md",
       "purpose": "r3 second re-review of 60b22da27..43750327d",
       "rerun_when": "Only if validated critical found",
+      "retired": true,
       "sha256": "022a0b45512d2f5819154876a68b1d62b961b1c917c50169d96d52cb002db479",
       "stage": "CONT5",
       "supersedes": null,
       "title": "#762+#764 r3 re-review delivered (6/6 ok, cap round)"
+    },
+    "A0053": {
+      "active": true,
+      "bytes": 341,
+      "created_at": "2026-12-29T17:24:50Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-plan-765-20261229T170748Z-4636/w001-run/index.json; metrics rvw_20261229T170740Z_f36397a9",
+      "id": "A0053",
+      "impact": "Capture backend identities, verify each delivery, then apply planner recovery or synthesis.",
+      "origin": "helper_batch codewalk-plan-765-20261229T170748Z-4636 w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0053.md",
+      "purpose": "Recover complete independent implementation plans for #765",
+      "rerun_when": "Only for an eligible recovery or follow-up on this job, or a materially changed scope/base.",
+      "sha256": "a080868111d5f65076aa00d8a6c980ccb6fb783884f12aedb94d09aa45798e2d",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER #765 r1 delivery index"
+    },
+    "A0054": {
+      "active": true,
+      "bytes": 103,
+      "created_at": "2026-12-29T17:26:25Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-plan-765-20261229T170748Z-4636/w002-continue/index.json; /tmp/opencode/helper-out/codewalk-plan-765-20261229T170748Z-4636/helperCC-sonnet-5.6-low-F/002.md",
+      "id": "A0054",
+      "impact": "Apply position only after checking evidence; persist assessment without raw response.",
+      "origin": "helperCC-sonnet-5.6-low-F via helper_batch w002",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0054.md",
+      "purpose": "Resolve four material differences before final planning judgment",
+      "rerun_when": "One same-session retry only if invalid/lost under planner rules.",
+      "sha256": "56867d13498abe0d22fa8f167ad42c5eb01e248fc9011dd5b8820e4213fee9d9",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 r1 same-session frontier dissent delivered"
+    },
+    "A0055": {
+      "active": true,
+      "bytes": 122,
+      "created_at": "2026-12-29T17:34:28Z",
+      "evidence": "/home/ubuntu/cw/check765.fkgIiJ/focused.log",
+      "id": "A0055",
+      "impact": "Trace the public probe factory and its variant exports, propagate the intended flag, then rerun the exact focused checks.",
+      "origin": "junior/tester ses_d3d2264f7fferlh5tVMNoYogRM on coolify",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0055.md",
+      "purpose": "Validate the guidance and separate local setup check against the isolated snapshot",
+      "rerun_when": "After factory wiring correction or changes to this slice.",
+      "sha256": "bc914919233ce36658bdbe3a037f1638b2dcca78ff6a561e500de3c3af7393bf",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 focused validation: missing factory forwarding"
+    },
+    "A0056": {
+      "active": true,
+      "bytes": 149,
+      "created_at": "2026-12-29T17:37:17Z",
+      "evidence": "/home/ubuntu/cw/check765.fkgIiJ/focused-retry.log",
+      "id": "A0056",
+      "impact": "Ready for coherent local review boundary, full gate and independent code review.",
+      "origin": "junior/tester ses_d3d2264f7fferlh5tVMNoYogRM on coolify",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0056.md",
+      "purpose": "Verify public factory wiring and setup/help behavior on the exact corrected guidance diff",
+      "rerun_when": "When accepted review changes affect the check, help or endpoint wiring.",
+      "sha256": "70658867d68b9db2e622928083d8bfd1e568b3fc746b231862fd8ef9212e577a",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 guidance: focused validation passed"
+    },
+    "A0057": {
+      "active": true,
+      "bytes": 344,
+      "created_at": "2026-12-29T17:49:39Z",
+      "evidence": "/home/ubuntu/cw/check765.fkgIiJ/full-gate.log; sh_2c2e2ad9d0017x7GnXWsCpAi4N",
+      "id": "A0057",
+      "impact": "Recover terminal status of the owned gate without launching a duplicate or treating the run as green.",
+      "origin": "junior/tester ses_d3d2264f7fferlh5tVMNoYogRM; exact coolify gate",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0057.md",
+      "purpose": "Preserve returned gate status and recover the already-running check without starting a duplicate",
+      "rerun_when": "Only if the existing remote gate is proven terminated without complete evidence, or the code boundary materially changes.",
+      "sha256": "79feec8e165278dde10350e37ed17c5d7ae898822b8a59900a77544495bf19d9",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 parallel wave: gate transport timeout"
+    },
+    "A0058": {
+      "active": true,
+      "bytes": 243,
+      "created_at": "2026-12-29T17:51:20Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-review-765-guide-20261229T173818Z-4692/w001-run/index.json; rvw_20261229T173818Z_c42dbe8f; 53dc8e771..8306419a4",
+      "id": "A0058",
+      "impact": "Inspect reports, capture identities, verify and resolve material findings. Keep gate witness separate.",
+      "origin": "helper_batch codewalk-review-765-guide-20261229T173818Z-4692 w001-run",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0058.md",
+      "purpose": "Preserve the first review batch before opening any report",
+      "rerun_when": "Only eligible recovery or re-review after significant corrections.",
+      "sha256": "d25aae3e3d30f919adeb3729a240baae9f8d57bcec1b831e675458fe04e4aab0",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER #765 guide r1 delivery index"
+    },
+    "A0059": {
+      "active": true,
+      "bytes": 303,
+      "created_at": "2026-12-29T18:39:44Z",
+      "evidence": "coolify:/home/ubuntu/cw/check765.fkgIiJ/full-gate.log, terminal marker make: *** [Makefile:264: v2-native-check] Error 1",
+      "id": "A0059",
+      "impact": "Diagnose native gate before corrected rerun; keep release blocked until exact final commit is green.",
+      "origin": "coolify exact remote gate completion witness sh_2c2ed1551001MDXU3wEgo29OuW",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0059.md",
+      "purpose": "Record terminal gate outcome for guidance boundary 8306419a4",
+      "rerun_when": "After resolving the native gate failure and applying reviewed guidance fixes to the target SHA.",
+      "sha256": "a9289c869e559321f682ff819cc5f79a639483bf83a4c50f19be99f1256f8603",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 guidance boundary: make check green, native gate failed"
+    },
+    "A0060": {
+      "active": true,
+      "bytes": 266,
+      "created_at": "2026-12-29T18:42:30Z",
+      "evidence": "https://github.com/verseles/codewalk/issues/768; test/v2/storage/login_keychain_test.dart:53-56,118-139; lib/platform/storage/login_keychain_io.dart:247-262",
+      "id": "A0060",
+      "impact": "Add a separate roadmap line; avoid tangling the fixture correction with the #765 behavior diff.",
+      "origin": "pleno/issue-creator ses_d3ce4a58dffec7cUxQMrU27T0D",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0060.md",
+      "purpose": "Track the native-gate keychain fixture failure outside #765",
+      "rerun_when": "Only reread the issue comments when taking that work; no duplicate creation.",
+      "sha256": "acdf7cf353dd03ba91751f59470c7482185e164ea41d64ff60509c985ad9c08f",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#768 tracks unrelated native-gate fixture flake"
+    },
+    "A0061": {
+      "active": true,
+      "bytes": 169,
+      "created_at": "2026-12-29T18:43:02Z",
+      "evidence": "coolify:/home/ubuntu/cw/check765.fkgIiJ/fix-focused.log; manual snapshot lane-install765 (base 8306419a4)",
+      "id": "A0061",
+      "impact": "Ready to commit the r1 fix boundary and run same-session r2; full gates remain required on exact final commit.",
+      "origin": "junior/tester ses_d3d2264f7fferlh5tVMNoYogRM on coolify",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0061.md",
+      "purpose": "Verify CLI-only local probes, form recovery and translations after independent review",
+      "rerun_when": "If significant behavior/probe changes or reviewer-identified regression changes this slice.",
+      "sha256": "f8fb0bc2b9a24a50f28b2188afbc89fcea39b1b92d0bd4da15d913a2f88af3bd",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 guide r1 corrections checked"
+    },
+    "A0062": {
+      "active": true,
+      "bytes": 152,
+      "created_at": "2026-12-29T18:45:26Z",
+      "evidence": "/home/ubuntu/MEGA/WORK/codewalk/ROADMAP.md:16; https://github.com/verseles/codewalk/issues/768",
+      "id": "A0062",
+      "impact": "The out-of-scope test defect is tracked in the repo's live queue; no owner ROADMAP changes staged.",
+      "origin": "junior/roadmap ses_d3ce173c3ffepQe88ZcZZinBX4",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0062.md",
+      "purpose": "Keep the pre-existing keychain fixture flake separate from #765",
+      "rerun_when": "Only verify the line after owner checkout reconciliation or taking #768.",
+      "sha256": "fe715ffdbe12c0412b220f6b7468a53ef306ce462526ad72ab40aeb6559aaf50",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#768 added to the CodeWalk queue"
+    },
+    "A0063": {
+      "active": true,
+      "bytes": 522,
+      "created_at": "2026-12-29T19:35:28Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-review-765-guide-20261229T173818Z-4692/*/002.md; w002-continue/helperGPT-6.2-sol-high-F.task.log",
+      "id": "A0063",
+      "impact": "Guidance review converged. Three suggestions accepted but folded into the native install slice so the exact SHA under gate stays valid.",
+      "origin": "helper_batch w002 sh_2c31e8c66001rmT5nzQMRArwJs",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0063.md",
+      "purpose": "Re-review of corrected guidance d6f1fbbc1",
+      "rerun_when": "Guidance behavior changes materially",
+      "sha256": "43e2a520063c4a46fa122549413e4c164f2d710423614657da6bf8dcb75eae3f",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 guide r2: converged, 4 approve, Sol failed on quota"
+    },
+    "A0064": {
+      "active": true,
+      "bytes": 360,
+      "created_at": "2026-12-29T19:46:58Z",
+      "evidence": "coolify:/home/ubuntu/cw/check765.fkgIiJ/{full-gate-fix,native-focused,native-focused2,native-focused3}.log",
+      "id": "A0064",
+      "impact": "Next gate runs on the head with guidance + #768 + native install.",
+      "origin": "junior ses_d3d2264f7fferlh5tVMNoYogRM, coolify",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0064.md",
+      "purpose": "Exact-SHA gate of guidance",
+      "rerun_when": "Any code change after the boundary",
+      "sha256": "0a7f130b4215f31c59ad01b23a8acd9bc2a9ca3f3d414c3a65470de61f10d7ba",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 guide gate d6f1fbbc1: make check green, native gate hit #768 again"
+    },
+    "A0065": {
+      "active": true,
+      "bytes": 521,
+      "created_at": "2026-12-29T20:03:12Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-review-765-native-20261229T194733Z-f800/*/001.md",
+      "id": "A0065",
+      "impact": "Fix, focused tests, r2 (async change), gate on new SHA",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0065.md",
+      "purpose": "Independent review of 8bfb425d2",
+      "rerun_when": "Boundary changes",
+      "sha256": "4d80b7a02e7ddac70c050925ad507d853be412d57d3bf85943a350588068e896",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 native review r1: no critical, 4 small valid findings"
+    },
+    "A0066": {
+      "active": true,
+      "bytes": 341,
+      "created_at": "2026-12-29T20:11:19Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-review-765-native-20261229T194733Z-f800/*/002.md",
+      "id": "A0066",
+      "impact": "Only the exact gate remains before squash and push",
+      "origin": "helper_batch w002",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0066.md",
+      "purpose": "Re-review after async fixes",
+      "rerun_when": "Code changes",
+      "sha256": "6522832b288489fd73bda8132a74f6fe13b5de7a91cd819eddd8843f20ed18d3",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 native r2 converged on 34eb68359"
+    },
+    "A0067": {
+      "active": true,
+      "bytes": 254,
+      "created_at": "2026-12-29T20:20:29Z",
+      "evidence": "coolify:check765.fkgIiJ/full-gate-native2.log:4275",
+      "id": "A0067",
+      "impact": "New SHA needs the full gate",
+      "origin": "coolify gate-native",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0067.md",
+      "purpose": "Exact gate",
+      "rerun_when": "After rename",
+      "sha256": "1638dc1cebe9a454da02858a906c55b82b2d28e343df0c8aa71d730f9abc9687",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 gate 34eb68359 failed: file name trips the import guard"
+    },
+    "A0068": {
+      "active": true,
+      "bytes": 56,
+      "created_at": "2026-12-29T21:17:55Z",
+      "evidence": "coolify:/home/ubuntu/cw/check765.fkgIiJ/full-gate-native3.log",
+      "id": "A0068",
+      "impact": "Code tree of f2142647e qualified; squash must keep the tree outside .task-memory",
+      "origin": "coolify gate-native, Flutter 3.50.1",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0068.md",
+      "purpose": "Exact-SHA gate",
+      "rerun_when": "Any code change or rebase over new code",
+      "sha256": "df2d679f1f5fbddb659fa8f095f0538f7166cf8a8bb2194a7e50d05dcd402cac",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "#765 full gate green on f2142647e"
     }
   },
   "checklist": [
@@ -945,7 +1205,7 @@
       "id": "CONT2",
       "label": "#765 Instalar os agentes: planejar, implementar, revisar e lançar",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -968,9 +1228,9 @@
       "depends": [],
       "id": "CONT5",
       "label": "#762 e #764 Anéis de cache e cota: planejar, implementar, revisar e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#762+#764 squashed (099246365), released as v2.125.0 (53dc8e771), watch-release active, #762/#764 closed, #767 follow-up created, ROADMAP updated, worktree removed, artifacts retired.",
+      "status": "done",
+      "validation": "r1-r3 converged (0 criticals in r3, all 4 frontier -F accepted); final coolify gate 8ca9a8f01 make check 100% green + import_rules 1323 files/9 pkgs + all 9 pkgs analyze/test ok + l10n 15 files."
     }
   ],
   "completion": null,
@@ -2204,10 +2464,126 @@
     {
       "at": "2026-12-29T14:41:40Z",
       "text": "First clean gate on 1e20f4d8a caught real lifecycle bug: AppLifecycleListener in WorkspaceAppBarActions threw assertion on paused->resumed in session_activity_test.dart:887 (strict state-machine check). Replaced with WidgetsBindingObserver (matching 14 other observers in lib/, incl. v2_bootstrap.dart). Rerunning session_activity_test.dart + full make check + make v2-native-check on coolify."
+    },
+    {
+      "at": "2026-12-29T15:54:34Z",
+      "text": "v2.125.0 (#762+#764) shipped and #762/#764 closed. Follow-up #767 opened for cross-tab appBarActionsV2 lock and added to ROADMAP.md. Worktree rings762 removed, 12/12 helper sessions closed, artifacts A0049-A0052 retired. Also note session_live_timeline.dart is at 1496L (4L headroom under 1500L guard)."
+    },
+    {
+      "at": "2026-12-29T17:06:41Z",
+      "text": "Owner: 'vou dormir, avance'; requested checking issue comments if needed. #765/#766 are open, each with 7 recommended defaults and no comments. Apply standing 26/12 instruction (tm_20261225T151340Z_f20c0859/D75): proceed on recommended defaults. #765 plan first, then #766; #765 starts local desktop, SSH execution desktop-only in a later slice; keep per-action end-user consent. Any credible unresolved safety or contract conflict remains a blocker."
+    },
+    {
+      "at": "2026-12-29T17:08:57Z",
+      "text": "#765 planning anchor. Job codewalk-plan-765-20261229T170748Z-4636; ROLE=INDEPENDENT PLANNING HELPER; WORK ITEM=codewalk-plan-765; dir=/home/ubuntu/cw/install765 (lane-install765, base 53dc8e771); metrics=rvw_20261229T170740Z_f36397a9; payload=/tmp/opencode/codewalk-plan-765.3JZ5Zd/payload.md. Eligible: CC-haiku-5.5-max, CC-sonnet-5.6-low-F, DeepSeek-41-flash-low, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F (all names prefixed helper). Plan app install/manual guidance, tech verification, platform slices and tests. #310 comment retains its assigned v1 UX and service setup; share verified mechanics only. Main checkout has owner edits; preserve them."
+    },
+    {
+      "at": "2026-12-29T17:09:40Z",
+      "text": "#765 planning wave launched in background with six eligible helpers and 45-minute cap. Shell sh_2c2c6f1ed001709W3lxsDSmHEN; pending op_ced0e1db987c. GitHub comments confirm #249 stays open for real-Mac SIP validation; #763 stays open for Windows and real-Mac acceptance; v2.123.0 consolidated unpublished Linux v2.122.0."
+    },
+    {
+      "at": "2026-12-29T17:25:46Z",
+      "text": "#765 r1: five valid plans; Gemini-helium-xhigh-F handshake failed twice (no backend call, no runtime identity). Round identity map /tmp/opencode/codewalk-plan-765.3JZ5Zd/identities-r1.json. Verified current OpenCode cli/opencode official metadata contains 2.7.0 standalone artifacts with size/digest and commit; Add verification can save/close, and fresh local probe can launch services; setup must keep these distinct. Provisional direction: Manual guidance and independent check first; qualified fresh OpenCode Linux direct artifact, no overwrite or script, no updates absent exclusion. Before judgment, dissent against CC-sonnet-5.6-low-F on four material points via existing job."
+    },
+    {
+      "at": "2026-12-29T17:27:01Z",
+      "text": "#765 r1 judged: all 5 plans useful, plus a technical handshake failure from Gemini-helium-xhigh-F (no backend identity). Sonnet accepted all 4 dissent decisions, no residual objection; Sol and Astra native artifact/security boundaries accepted. Haiku upstream source details accepted subject to direct verification; Claude-first and check-then-rename rejected. DeepSeek inventory/gen guards useful common. Start guidance slice, then qualify OpenCode Linux fresh install; no script, PATH edits, v1 overwrite or service start. Updates manual until provenance/exclusion. Neo new SSH key unverified; no known_hosts mutation. Coolify test fallback confirmed exact Flutter 3.50.1 and 44 GB free."
+    },
+    {
+      "at": "2026-12-29T17:28:13Z",
+      "text": "ART-EXECUTION-HANDOFF #765 ready and verified at /home/ubuntu/cw/plans/765.md, with four accepted dissent items and identities recorded for r1 rvw_20261229T170740Z_f36397a9. Manual across supported routes, then qualified fresh OpenCode Linux artifact, with no automatic save/start or silent migration. #310 retains service and migration UX; #766 reuses setup. Exact update/vendor/macOS/SSH exclusions stay tracked until qualified."
+    },
+    {
+      "at": "2026-12-29T17:33:39Z",
+      "text": "#765 manual-guide slice drafted (13 files, no installer executable yet). Vendor help links/copyable login, reuse on saved and workspace recovery, separate non-saving local Check again with refreshed login environment and no background service start; regression test exercises separate calls. Issue contract comment 8193964892. Isolated coolify snapshot of exact 53dc8e771+diff at /home/ubuntu/cw/check765.fkgIiJ/source; Flutter pin verified 3.50.1; dart format unchanged and git diff --check passes."
+    },
+    {
+      "at": "2026-12-29T17:34:14Z",
+      "text": "Focused #765 coolify validation is running via junior/tester session ses_d3d2264f7fferlh5tVMNoYogRM, prepared op_9833b3acb383. Exact isolated snapshot /home/ubuntu/cw/check765.fkgIiJ/source, log /home/ubuntu/cw/check765.fkgIiJ/focused.log. No code review or release started yet."
+    },
+    {
+      "at": "2026-12-29T17:34:58Z",
+      "text": "Fixed analysis error at composition_root.dart:267: public lib/platform/endpoints/probe_factory.dart now forwards startLocalServices to probe_factory_connected.dart. Applied only that file's diff to coolify snapshot; Dart format verified. No test ran in first attempt."
+    },
+    {
+      "at": "2026-12-29T17:35:57Z",
+      "text": "Corrected snapshot focused retry is running with tester ses_d3d2264f7fferlh5tVMNoYogRM, pending op_094f346f2581; /home/ubuntu/cw/check765.fkgIiJ/focused-retry.log. For later OpenCode publication, official Dart SDK docs confirm rename replaces existing destination; do not use rename for this no-replace requirement. Context7 did not match the Dart archive package; use pinned upstream source/docs if needed."
+    },
+    {
+      "at": "2026-12-29T17:37:55Z",
+      "text": "#765 guidance coherent boundary: focused pub get/analyze passed and 248 widget tests passed, 1 skipped on coolify Flutter 3.50.1 (A0056). Source checkout has only intended guide, probe and test changes. Commit locally from base 53dc8e771 with authoritative TM snapshot before parallel full gate and reviewers."
+    },
+    {
+      "at": "2026-12-29T17:39:06Z",
+      "text": "#765 manual: base 53dc8e771, boundary 8306419a4b815d66a86e6db8b1873fd1b0c28fd1 committed with TM. Exact clean coolify gate at /home/ubuntu/cw/check765.fkgIiJ/gate. Review job codewalk-review-765-guide-20261229T173818Z-4692; ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-765-guide, dir=/home/ubuntu/cw/install765, metrics=rvw_20261229T173818Z_c42dbe8f, payload=/tmp/opencode/codewalk-review-765-guide.mcYUIf/payload.md. Eligible helper roster: CC-haiku-5.5-max, CC-sonnet-5.6-low-F, DeepSeek-41-flash-low, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F (helper-prefix). Review change only; installer remains later. 248 passed, 1 skipped; longest authored file 1016 lines."
+    },
+    {
+      "at": "2026-12-29T17:40:17Z",
+      "text": "#765 guide review w001 and exact-SHA full gate running in parallel (op_b70257a09fab). Review shell sh_2c2e2a211001Blks80ysHoZ7rs; gate junior ses_d3d2264f7fferlh5tVMNoYogRM, remote shell sh_2c2e2ad9d0017x7GnXWsCpAi4N, /home/ubuntu/cw/check765.fkgIiJ/full-gate.log. Read-only prep for executable slice: official OpenCode pin 970b8e7a packs one opencode regular file for Linux; exact 2.7.0 arm64 and x64-baseline CDN paths return HEAD 200 with metadata sizes and no redirect. Context7 OpenCode confirms official metadata schema but cannot guarantee 2.7.0 doc pin; upstream exact commit verified. This is not binary execution qualification."
+    },
+    {
+      "at": "2026-12-29T17:50:55Z",
+      "text": "The #765 guide gate SSH wrapper timed out after 600 s; coolify gate itself remains running on exact 8306419a4, after analyze budget passed. Verified owned wrapper PID 997532 in /home/ubuntu/cw/check765.fkgIiJ/gate. Attached event-driven read-only SSH witness sh_2c2ed1551001MDXU3wEgo29OuW (pidfd, no polling), without relaunch or kill. Existing remote log full-gate.log remains authority. Review job w001 still awaited; current op_c786ad96f85c covers remaining outputs on first arrival."
+    },
+    {
+      "at": "2026-12-29T17:53:52Z",
+      "text": "#765 guide r1 (A0058) judged: five valid, Gemini-helium-xhigh-F technical handshake failure without backend. Accepted all material frontier findings; no dissent. Keep Save labeled for every saving retry, distinguish on-disk CLI from running daemon for OpenCode/Codex, show found/Save guidance, restore immediate access to legacy explainer via explicit action, test non-start at platform seam. Also refresh picker hint with stale guard, remove unreachable Codex login display recipe, revert formatting-only churn, update BEHAVIOR. No criticals; these behavior/async changes require focused validation and r2. Identity map /tmp/opencode/codewalk-review-765-guide.mcYUIf/identities-r1.json."
+    },
+    {
+      "at": "2026-12-29T17:58:08Z",
+      "text": "#765 guide r1 approved corrections applied in lane-install765 and staged as an isolated test snapshot at coolify /home/ubuntu/cw/check765.fkgIiJ/fix. Save stays explicit; install-only OpenCode/Codex probes now read CLI version (no daemon or service check), with platform tests and form recovery coverage including OpenCode 1; picker refresh guarded; new localized confirmation 14 locales; BEHAVIOR updated. Localization generator --check and git diff --check pass. Metrics rvw_20261229T173818Z_c42dbe8f r1 recorded and hey delivered. Still waiting for old boundary gate witness op_daaccbb4bdb0; don't overload or duplicate gate."
+    },
+    {
+      "at": "2026-12-29T18:40:57Z",
+      "text": "#765 guide initial make check passed; native foundations failed login_keychain_test.dart:135 (expected 5 find calls, got 4) on unchanged keychain files. Root evidence: FakeSecurity matches '.1' with contains() at lines 53-56, while LoginKeychain encodes a random hex ID before the per-part suffix (login_keychain_io.dart:247-253); a generation starting with 1 can refuse part .0 early. Track this independent fixture defect as its own issue/queue item. Corrected guide snapshot is ready for focused tests; final exact SHA still requires both gates."
+    },
+    {
+      "at": "2026-12-29T18:41:39Z",
+      "text": "Parallel follow-ups dispatched under op_7829c4710ae7: focused review-fix tests via ses_d3d2264f7fferlh5tVMNoYogRM (coolify /home/ubuntu/cw/check765.fkgIiJ/fix-focused.log), and separate flaky-keychain fixture issue via ses_d3ce4a58dffec7cUxQMrU27T0D. Do not conflate the existing fixture flake with #765; no staging/push until target code is verified."
+    },
+    {
+      "at": "2026-12-29T18:42:55Z",
+      "text": "Opened separate #768 (Estabilizar o teste de escrita multipart do login keychain), https://github.com/verseles/codewalk/issues/768, r1 gate fixture issue confirmed by source; roadmap line still pending and must preserve the owner's existing edits. Focused #765 tests still pending under op_8320d41677f8."
+    },
+    {
+      "at": "2026-12-29T18:43:28Z",
+      "text": "#765 r1 fixes focused verified (A0061): 53 passed on coolify Flutter 3.50.1, focused analyze clean, generator --check 15 files. Ready to commit and request r2. #768 recorded A0060; enqueue its separate line in ROADMAP without staging the owner's existing edits."
+    },
+    {
+      "at": "2026-12-29T18:44:26Z",
+      "text": "#765 guide r1 fixes committed at d6f1fbbc1d5e14a4813cee91ebc1234ac17e325a on lane-install765 with TM. Exact clean gate-fix worktree prepared on coolify /home/ubuntu/cw/check765.fkgIiJ/gate-fix. Review r2 retains codewalk-review-765-guide-20261229T173818Z-4692 (base 53dc8e771, payload r2.md). Same roster discovered; resume all 5 usable sessions, Gemini-helium-xhigh-F had two failed handshake attempts and no session. Steps concurrently: r2, exact-SHA full gate, separate #768 insertion at ROADMAP section 2 only. No push/release yet."
+    },
+    {
+      "at": "2026-12-29T18:46:13Z",
+      "text": "Quota pause requested by harness until 2026-12-29 22:05 UTC; timer sh_2c31faf250017sBq6zdhph5Jx7 (sleep 12060). Guide corrections committed d6f1fbbc1, 53 focused tests passed. #768 queued in live ROADMAP.md:16. Guide r2 sh_2c31e8c66001rmT5nzQMRArwJs and coolify exact gate session ses_d3d2264f7fferlh5tVMNoYogRM (shell sh_2c31e99b60012ehNZXzBC5AsH3, log /home/ubuntu/cw/check765.fkgIiJ/full-gate-fix.log) remain under op_0e5e981b3133. Native implementation not started. Preserve reports already on their way; begin no new implementation before renewal unless the user explicitly asks to continue after seeing pause."
+    },
+    {
+      "at": "2026-12-29T19:37:30Z",
+      "text": "User said continue: quota timer killed, work resumed. #765 guide r2 converged (A0063, metrics recorded, sessions closed). OpenCode 2.7.0 qualified: metadata sha256/size match for linux arm64+x64, tar has one regular file 'opencode' (268-275 MB), GLIBC 2.17, no redirects. arm64 ran in bwrap offline: --version ok, no process left, writes only temp files. x64 NOT executed (no qemu here, neo key mismatch): installer runs staged binary before publishing. Design: core HarnessInstaller/Plan; lib/platform/endpoints/opencode_installer_io.dart (lock in stateHome/codewalk, stage in ~/.opencode/bin, ln -T publish, no shell edits, no service start); dialog in add form only; fetcher gets allows/maxBytes. Existing opencode data dir means not fresh. Haiku's 3 suggestions folded in."
+    },
+    {
+      "at": "2026-12-29T19:41:18Z",
+      "text": "#765 native slice written uncommitted in lane-install765: core harness_install.dart, platform harness_installer*, opencode_installer_io.dart, single_file_archive_io.dart, features harness_install_dialog.dart, 12 l10n keys x14, tests opencode_installer_test + add_local_server + local_opencode. Snapshot at coolify check765.fkgIiJ/native. Haiku r2 suggestions applied. Focused tests + real-artifact e2e (disposable HOME, e2e765_test.dart, never commit) dispatched to a junior."
+    },
+    {
+      "at": "2026-12-29T19:42:25Z",
+      "text": "ADR-092 written in lane-install765 by senior ses_d3cad568fffesPCSIvmaEQEnuw (uncommitted), BEHAVIOR.md and v2-plan 17 updated; empty lock file staying in stateHome/codewalk is accepted."
+    },
+    {
+      "at": "2026-12-29T19:47:38Z",
+      "text": "Native boundary 8bfb425d2 on lane-install765 (3ce96d6bf #768 fix, then install), range d6f1fbbc1..8bfb425d2. Review job key codewalk-review-765-native-20261229T194733Z-f800, metrics rvw_20261229T194700Z_4abc0c20, payload /tmp/opencode/review-765-native/r1.md, all 6 enabled helpers. Gate on coolify check765.fkgIiJ/gate-native, log full-gate-native.log."
+    },
+    {
+      "at": "2026-12-29T20:03:49Z",
+      "text": "#765 native r1 fixes committed 34eb683598d160f1d9edf5ab43d3f6c729390b3d. r2 wave same job key codewalk-review-765-native-20261229T194733Z-f800 (resume 3, start 3 failed ones), manifest /tmp/opencode/review-765-native/m2.json. Gate on coolify gate-native, log full-gate-native2.log."
+    },
+    {
+      "at": "2026-12-29T20:21:47Z",
+      "text": "Installer platform files renamed local_installer* in f2142647e (name only; no re-review). Architecture guard, no-branch test, 28 installer tests and analyze green. Full gate relaunched on f2142647e, coolify log full-gate-native3.log."
     }
   ],
-  "generation": 458,
-  "next_action": "Await coolify gate task-2546; if green, squash #762+#764 with .task-memory snapshot, push origin/main, cut v2.125.0.",
+  "generation": 521,
+  "next_action": "When green: squash lane-install765 commits over 53dc8e771 (keep #768 separate), check origin/main, push, comment #765/#768, remove #768 roadmap line.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2263,7 +2639,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T15:53:30Z",
+  "updated_at": "2026-12-29T21:17:55Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

@@ -9,16 +9,20 @@ import '../../shared/diagnostics/diagnostics_controller.dart';
 /// Shown for a harness this build has no option for.
 const unknownHarnessName = 'the harness';
 
+enum _ProbeMode { add, saved, localSetup }
+
 class HostsController extends ChangeNotifier {
   HostsController({
     required this.repository,
     required this.prober,
     this.verificationProber,
+    this.localSetupProber,
     String Function()? createId,
     DateTime Function()? now,
     DiagnosticsController? diagnostics,
     this.harnesses,
     this.localHarnesses,
+    this.installer,
     this.openLocal,
   }) : _createId = createId ?? _id,
        _now = now ?? DateTime.now,
@@ -31,9 +35,15 @@ class HostsController extends ChangeNotifier {
   /// warm pooled connection never hides a rejected password or changed key.
   final EndpointProber? verificationProber;
 
+  /// Refreshes the local login environment without starting the service.
+  final EndpointProber? localSetupProber;
+
   /// Finds which harnesses are installed on this computer; null where none can
   /// run on it.
   final Future<Set<String>> Function()? localHarnesses;
+
+  /// Installs harnesses on this computer; null where this build cannot.
+  final HarnessInstaller? installer;
 
   /// Optional hook that starts a local harness's background service when the
   /// user explicitly opens the server (never during restore or health checks).
@@ -327,15 +337,28 @@ class HostsController extends ChangeNotifier {
     Uri endpoint,
     String secret, {
     String? harnessKind,
-  }) => _probe(endpoint, secret, harnessKind: harnessKind, verifyForSave: true);
+  }) =>
+      _probe(endpoint, secret, harnessKind: harnessKind, mode: _ProbeMode.add);
+
+  /// A local setup check does not create a save authorization or start a
+  /// background service. Save still performs its own connection check.
+  Future<EndpointAssessment?> probeLocalSetup(
+    String secret, {
+    String? harnessKind,
+  }) => _probe(
+    EndpointProfile.localEndpoint,
+    secret,
+    harnessKind: harnessKind,
+    mode: _ProbeMode.localSetup,
+  );
 
   Future<EndpointAssessment?> _probe(
     Uri endpoint,
     String secret, {
     String? harnessKind,
-    required bool verifyForSave,
+    required _ProbeMode mode,
   }) async {
-    _cancelProbe(clearChecking: verifyForSave);
+    _cancelProbe(clearChecking: mode != _ProbeMode.saved);
     final generation = _generation;
     if (_disposed) return null;
     try {
@@ -347,10 +370,13 @@ class HostsController extends ChangeNotifier {
         );
         return const EndpointAssessment(EndpointStatus.authenticationRequired);
       }
-      final activeProber =
-          verifyForSave || validated == EndpointProfile.localEndpoint
-          ? (verificationProber ?? prober)
-          : prober;
+      final activeProber = switch (mode) {
+        _ProbeMode.localSetup => localSetupProber ?? prober,
+        _ProbeMode.add => verificationProber ?? prober,
+        _ProbeMode.saved when validated == EndpointProfile.localEndpoint =>
+          verificationProber ?? prober,
+        _ProbeMode.saved => prober,
+      };
       final task = _task = activeProber.start(
         validated,
         secret,
@@ -363,7 +389,7 @@ class HostsController extends ChangeNotifier {
         DiagnosticOperation.hostProbe,
         result.canUse ? DiagnosticOutcome.success : DiagnosticOutcome.failure,
       );
-      if (verifyForSave) {
+      if (mode == _ProbeMode.add) {
         _verifiedEndpoint = validated;
         _verifiedSecret = secret;
         _verifiedAssessment = result;
@@ -639,7 +665,7 @@ class HostsController extends ChangeNotifier {
               profile.endpoint,
               secret,
               harnessKind: profile.harnessKind,
-              verifyForSave: false,
+              mode: _ProbeMode.saved,
             );
       revision = _generation;
       final result = await pending;

@@ -36,6 +36,7 @@ import '../platform/agent/agent_rules_store.dart';
 import '../platform/connectivity/network_changes.dart';
 import '../platform/endpoints/connect_options.dart';
 import '../platform/endpoints/local_detect.dart';
+import '../platform/endpoints/local_installer.dart';
 import '../platform/endpoints/pairing_factory.dart';
 import '../platform/endpoints/probe_factory.dart';
 import '../platform/manage/server_manage.dart';
@@ -260,6 +261,13 @@ AppDependencies createAppDependencies({
           ),
       prober: prober,
       verificationProber: verificationProber,
+      localSetupProber:
+          endpointProber ??
+          createEndpointProber(
+            fresh: true,
+            startLocalServices: false,
+            diagnostics: locator<DiagnosticsController>(),
+          ),
       diagnostics: locator<DiagnosticsController>(),
       now: sessionClock,
       harnesses: harnesses,
@@ -269,6 +277,7 @@ AppDependencies createAppDependencies({
           )
           ? detectLocalHarnesses
           : null,
+      installer: createHarnessInstaller(),
       openLocal:
           harnesses.options.any(
             (option) => option.methods.contains(HarnessConnectMethod.local),

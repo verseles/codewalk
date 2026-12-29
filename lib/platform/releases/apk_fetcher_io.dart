@@ -10,15 +10,24 @@ import '../../shared/releases/apk_update.dart';
 /// Streams release assets from GitHub and its CDN over HTTPS.
 ///
 /// The transport deliberately does not follow redirects by itself: every hop
-/// is validated against [releaseDownloadHosts] before its body is read.
+/// must pass [allows] before its body is read, by default one of
+/// [releaseDownloadHosts].
 final class HttpClientApkFetcher implements ApkAssetFetcher {
-  HttpClientApkFetcher({HttpClient? client, this.maxRedirects = 3})
-    : _client = client ?? HttpClient() {
+  HttpClientApkFetcher({
+    HttpClient? client,
+    this.maxRedirects = 3,
+    this.allows = isAllowedReleaseUri,
+    this.maxBytes = maxApkBytes,
+  }) : _client = client ?? HttpClient() {
     _client.connectionTimeout = _connectTimeout;
   }
 
   final HttpClient _client;
   final int maxRedirects;
+  final bool Function(Uri uri) allows;
+
+  /// The ceiling of a download, whatever its size is said to be.
+  final int maxBytes;
   bool _closed = false;
   bool _cancelRequested = false;
   HttpClientRequest? _activeRequest;
@@ -156,7 +165,7 @@ final class HttpClientApkFetcher implements ApkAssetFetcher {
     final total =
         expectedBytes ??
         (response.contentLength >= 0 ? response.contentLength : null);
-    if (total != null && total > maxApkBytes) {
+    if (total != null && total > maxBytes) {
       await _discardResponse(response);
       throw const ApkDownloadException(ApkUpdateFailure.tooLarge);
     }
@@ -188,7 +197,7 @@ final class HttpClientApkFetcher implements ApkAssetFetcher {
           throw const ApkDownloadException(ApkUpdateFailure.cancelled);
         }
         received += chunk.length;
-        if (received > maxApkBytes || (total != null && received > total)) {
+        if (received > maxBytes || (total != null && received > total)) {
           throw const ApkDownloadException(ApkUpdateFailure.tooLarge);
         }
         if (watch.elapsed > _overall) {
@@ -250,7 +259,7 @@ final class HttpClientApkFetcher implements ApkAssetFetcher {
   }) async {
     var current = uri;
     for (var hop = 0; hop <= maxRedirects; hop++) {
-      if (!isAllowedReleaseUri(current)) {
+      if (!allows(current)) {
         throw const ApkDownloadException(ApkUpdateFailure.http);
       }
       final HttpClientRequest request;

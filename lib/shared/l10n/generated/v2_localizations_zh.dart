@@ -5753,6 +5753,57 @@ class V2LocalizationsZh extends V2Localizations {
   String get hostsCheckAgain => '重新检查';
 
   @override
+  String get hostsLocalSetupFound => '已找到代理。保存以检查连接。';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return '安装 $harness';
+  }
+
+  @override
+  String get hostsInstallComputer => '计算机';
+
+  @override
+  String get hostsInstallVersion => '版本';
+
+  @override
+  String get hostsInstallSize => '大小';
+
+  @override
+  String get hostsInstallDestination => '程序文件';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk 会下载并检查此文件，且只创建这个程序。它不会启动 $harness，也不会更改终端设置。';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '已安装 $harness $version。';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return '若也要在终端中使用 $harness，请将此行添加到 shell 的启动文件：';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '此计算机上已有 $harness 或以前安装的内容，或者另一个安装正在进行。未作任何更改。';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'CodeWalk 无法确认 $harness 能在此计算机上运行。未安装任何内容。';
+  }
+
+  @override
+  String get hostsInstallIntegrity => '下载的文件与预期不符。未安装任何内容。';
+
+  @override
+  String get hostsInstallStorage => '无法写入此计算机。请检查可用空间和文件夹权限。';
+
+  @override
   String get statusStopped => '未运行';
 
   @override

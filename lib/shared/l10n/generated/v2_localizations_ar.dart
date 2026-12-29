@@ -6056,6 +6056,60 @@ class V2LocalizationsAr extends V2Localizations {
   String get hostsCheckAgain => 'تحقّق مجددًا';
 
   @override
+  String get hostsLocalSetupFound =>
+      'تم العثور على الوكيل. احفظ للتحقق من الاتصال.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return 'تثبيت $harness';
+  }
+
+  @override
+  String get hostsInstallComputer => 'الكمبيوتر';
+
+  @override
+  String get hostsInstallVersion => 'الإصدار';
+
+  @override
+  String get hostsInstallSize => 'الحجم';
+
+  @override
+  String get hostsInstallDestination => 'ملف البرنامج';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'ينزّل CodeWalk هذا الملف ويتحقق منه وينشئ هذا البرنامج فقط. لا يشغّل $harness ولا يغيّر إعدادات الطرفية.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return 'تم تثبيت $harness $version.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'لاستخدام $harness في الطرفية أيضًا، أضف هذا السطر إلى ملف بدء الصدفة:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return 'يوجد $harness أو شيء من تثبيت سابق على هذا الكمبيوتر، أو هناك تثبيت آخر قيد التنفيذ. لم يتغير شيء.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'تعذّر على CodeWalk التأكد من أن $harness يعمل على هذا الكمبيوتر. لم يُثبَّت شيء.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'الملف الذي تم تنزيله ليس الملف المتوقع. لم يُثبَّت شيء.';
+
+  @override
+  String get hostsInstallStorage =>
+      'تعذّرت الكتابة على هذا الكمبيوتر. تحقّق من المساحة الخالية وأذونات المجلد.';
+
+  @override
   String get statusStopped => 'متوقف';
 
   @override

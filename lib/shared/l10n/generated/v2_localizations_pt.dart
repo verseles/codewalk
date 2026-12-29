@@ -6162,6 +6162,60 @@ class V2LocalizationsPt extends V2Localizations {
   String get hostsCheckAgain => 'Verificar de novo';
 
   @override
+  String get hostsLocalSetupFound =>
+      'Agente encontrado. Salve para verificar a conexão.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return 'Instalar o $harness';
+  }
+
+  @override
+  String get hostsInstallComputer => 'Computador';
+
+  @override
+  String get hostsInstallVersion => 'Versão';
+
+  @override
+  String get hostsInstallSize => 'Tamanho';
+
+  @override
+  String get hostsInstallDestination => 'Arquivo do programa';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'O CodeWalk baixa este arquivo, confere e cria somente este programa. Ele não inicia o $harness nem muda as configurações do seu terminal.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return 'O $harness $version foi instalado.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'Para usar o $harness também no terminal, adicione esta linha ao arquivo de inicialização do seu shell:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return 'O $harness ou algo de uma instalação anterior já está neste computador, ou outra instalação está em andamento. Nada foi alterado.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'O CodeWalk não conseguiu confirmar que o $harness funciona neste computador. Nada foi instalado.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'O arquivo baixado não é o esperado. Nada foi instalado.';
+
+  @override
+  String get hostsInstallStorage =>
+      'Não foi possível gravar neste computador. Confira o espaço livre e as permissões da pasta.';
+
+  @override
   String get statusStopped => 'Parado';
 
   @override

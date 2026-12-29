@@ -51,6 +51,7 @@ HarnessOptions createConnectOptions({
         minimumVersion: '2.0.20',
         installCommand: 'curl -fsSL https://opencode.ai/v2/install | bash',
         updateCommand: 'opencode upgrade',
+        setupHelpUrl: 'https://opencode.ai/v2/docs/',
       ),
       HarnessOption(
         kind: 'codex',
@@ -66,6 +67,7 @@ HarnessOptions createConnectOptions({
         minimumVersion: '0.166.0',
         installCommand: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
         updateCommand: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
+        setupHelpUrl: 'https://learn.chatgpt.com/docs/codex/cli',
       ),
       HarnessOption(
         kind: 'claude',
@@ -81,6 +83,8 @@ HarnessOptions createConnectOptions({
         minimumVersion: '2.1.322',
         installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
         updateCommand: 'claude update',
+        loginCommand: 'claude auth login',
+        setupHelpUrl: 'https://code.claude.com/docs/en/setup',
       ),
       HarnessOption(
         kind: 'antigravity',
@@ -100,6 +104,8 @@ HarnessOptions createConnectOptions({
         installCommand:
             'curl -fsSL https://antigravity.google/cli/install.sh | bash',
         updateCommand: 'agy update',
+        loginCommand: 'agy login',
+        setupHelpUrl: 'https://antigravity.google/docs/getting-started/',
       ),
       HarnessOption(
         kind: 'omp',
@@ -117,6 +123,7 @@ HarnessOptions createConnectOptions({
         minimumVersion: '19.8.15',
         installCommand: 'curl -fsSL https://omp.sh/install | sh',
         updateCommand: 'omp update',
+        setupHelpUrl: 'https://github.com/can1357/oh-my-pi#readme',
       ),
     ],
     defaultKind: 'opencode',

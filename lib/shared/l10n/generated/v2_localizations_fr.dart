@@ -6205,6 +6205,60 @@ class V2LocalizationsFr extends V2Localizations {
   String get hostsCheckAgain => 'Vérifier à nouveau';
 
   @override
+  String get hostsLocalSetupFound =>
+      'Agent trouvé. Enregistrez pour vérifier la connexion.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return 'Installer $harness';
+  }
+
+  @override
+  String get hostsInstallComputer => 'Ordinateur';
+
+  @override
+  String get hostsInstallVersion => 'Version';
+
+  @override
+  String get hostsInstallSize => 'Taille';
+
+  @override
+  String get hostsInstallDestination => 'Fichier du programme';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk télécharge ce fichier, le vérifie et crée uniquement ce programme. Il ne démarre pas $harness et ne modifie pas les réglages de votre terminal.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '$harness $version a été installé.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'Pour utiliser aussi $harness dans un terminal, ajoutez cette ligne au fichier de démarrage de votre shell :';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '$harness ou un élément d’une installation précédente est déjà sur cet ordinateur, ou une autre installation est en cours. Rien n’a été modifié.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'CodeWalk n’a pas pu confirmer que $harness fonctionne sur cet ordinateur. Rien n’a été installé.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'Le fichier téléchargé n’est pas celui attendu. Rien n’a été installé.';
+
+  @override
+  String get hostsInstallStorage =>
+      'Impossible d’écrire sur cet ordinateur. Vérifiez l’espace libre et les autorisations du dossier.';
+
+  @override
   String get statusStopped => 'Arrêté';
 
   @override

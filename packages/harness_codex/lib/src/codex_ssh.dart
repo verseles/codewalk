@@ -109,6 +109,9 @@ final class CodexSsh {
   static const localDaemonStatus =
       '${_localCodex}exec codex app-server daemon version';
 
+  /// Reports the local CLI version without checking or starting the daemon.
+  static const localCliVersion = '${_localCodex}exec codex --version';
+
   static const _localCodex =
       r'PATH="$PATH:$HOME/.local/bin:$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin"; '
       r'scope=${CODEWALK_SCOPE-}; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; '
@@ -190,6 +193,12 @@ CodexSshException _codexFailure(SshException error) => CodexSshException(
   hostKey: error.hostKey,
   fingerprint: error.fingerprint,
 );
+
+/// The installed CLI's version, independent of the running app-server.
+String? codexCliVersion(String output) => RegExp(
+  r'^codex(?:-cli)?[ \t]+(\S+)$',
+  multiLine: true,
+).firstMatch(output.replaceAll('\r\n', '\n').trim())?.group(1);
 
 /// The version of the running app-server in the answer of
 /// `codex app-server daemon version`; null when none runs.

@@ -10,12 +10,22 @@ import 'local_prober_stub.dart'
     as local;
 import 'ssh_prober_stub.dart' if (dart.library.io) 'ssh_prober_io.dart' as ssh;
 
-/// [blockedByBrowser] is replaceable so tests can stand in for a secure page.
+/// [blockedByBrowser] and [createLocal] are replaceable so tests can stand in
+/// for a secure page and for this computer.
 EndpointProber createEndpointProber({
   bool Function(Uri endpoint) blockedByBrowser = endpointBlockedByBrowser,
   bool fresh = false,
+  bool startLocalServices = true,
+  EndpointProber? Function({bool fresh, bool startServices}) createLocal =
+      local.createLocalProber,
   DiagnosticsController? diagnostics,
-}) => _Prober(blockedByBrowser, fresh: fresh, diagnostics: diagnostics);
+}) => _Prober(
+  blockedByBrowser,
+  createLocal,
+  fresh: fresh,
+  startLocalServices: startLocalServices,
+  diagnostics: diagnostics,
+);
 
 /// Starts a local harness's background service when the user explicitly opens
 /// its server. Never called during restore, background health or history reads.
@@ -29,9 +39,17 @@ Future<EndpointAssessment?> prepareLocalEndpoint(
 }
 
 final class _Prober implements EndpointProber {
-  _Prober(this.blockedByBrowser, {required this.fresh, this.diagnostics});
+  _Prober(
+    this.blockedByBrowser,
+    this.createLocal, {
+    required this.fresh,
+    required this.startLocalServices,
+    this.diagnostics,
+  });
   final bool Function(Uri endpoint) blockedByBrowser;
+  final EndpointProber? Function({bool fresh, bool startServices}) createLocal;
   final bool fresh;
+  final bool startLocalServices;
   final DiagnosticsController? diagnostics;
   @override
   EndpointProbeTask start(
@@ -49,14 +67,12 @@ final class _Prober implements EndpointProber {
           ),
         )
       : endpoint == EndpointProfile.localEndpoint
-      ? local
-                .createLocalProber(fresh: fresh)
-                ?.start(
-                  endpoint,
-                  secret,
-                  connectionTimeout: connectionTimeout,
-                  harnessKind: harnessKind,
-                ) ??
+      ? createLocal(fresh: fresh, startServices: startLocalServices)?.start(
+              endpoint,
+              secret,
+              connectionTimeout: connectionTimeout,
+              harnessKind: harnessKind,
+            ) ??
             const _Settled(EndpointAssessment(EndpointStatus.sshUnsupported))
       : endpoint.scheme == 'ssh'
       // A browser opens no SSH connection.
@@ -103,9 +119,8 @@ final class _ProbeTask implements EndpointProbeTask {
   late final Future<EndpointAssessment> result;
   Future<EndpointAssessment> _detect() async {
     try {
-      return await OpenCodeEndpointProbe(
-        _transport,
-      ).detect(cancellation: _cancellation);
+      return await OpenCodeEndpointProbe(_transport)
+          .detect(cancellation: _cancellation);
     } finally {
       _transport.close();
     }

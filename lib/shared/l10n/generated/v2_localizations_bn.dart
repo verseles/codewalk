@@ -6094,6 +6094,60 @@ class V2LocalizationsBn extends V2Localizations {
   String get hostsCheckAgain => 'আবার যাচাই করুন';
 
   @override
+  String get hostsLocalSetupFound =>
+      'এজেন্ট পাওয়া গেছে। সংযোগ যাচাই করতে সংরক্ষণ করুন।';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return '$harness ইনস্টল করুন';
+  }
+
+  @override
+  String get hostsInstallComputer => 'কম্পিউটার';
+
+  @override
+  String get hostsInstallVersion => 'সংস্করণ';
+
+  @override
+  String get hostsInstallSize => 'আকার';
+
+  @override
+  String get hostsInstallDestination => 'প্রোগ্রাম ফাইল';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk এই ফাইলটি ডাউনলোড করে যাচাই করে এবং শুধু এই প্রোগ্রামটি তৈরি করে। এটি $harness চালু করে না বা আপনার টার্মিনালের সেটিংস বদলায় না।';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '$harness $version ইনস্টল হয়েছে।';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'টার্মিনালেও $harness ব্যবহার করতে, আপনার শেলের স্টার্টআপ ফাইলে এই লাইনটি যোগ করুন:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '$harness বা আগের ইনস্টলেশনের কিছু এই কম্পিউটারে আগে থেকেই আছে, অথবা অন্য একটি ইনস্টলেশন চলছে। কিছুই বদলানো হয়নি।';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return '$harness এই কম্পিউটারে চলে কি না CodeWalk নিশ্চিত করতে পারেনি। কিছুই ইনস্টল হয়নি।';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'ডাউনলোড করা ফাইলটি প্রত্যাশিত ফাইল নয়। কিছুই ইনস্টল হয়নি।';
+
+  @override
+  String get hostsInstallStorage =>
+      'এই কম্পিউটারে লেখা যায়নি। খালি জায়গা ও ফোল্ডারের অনুমতি দেখুন।';
+
+  @override
   String get statusStopped => 'চলছে না';
 
   @override

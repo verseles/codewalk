@@ -20,6 +20,7 @@ final class _Rig {
     program('codex', r'''
 echo "$*${CODEWALK_STATE_HOME+ leaked}" >> "$HOME/calls"
 case "$*" in
+  --version) echo 'codex-cli 0.165.0'; exit 0 ;;
   'app-server daemon start')
     [ ! -e "$HOME/broken" ] || { echo 'no luck, --api-key sk-secretsecretsecret' >&2; exit 1; }
     : > "$HOME/running" ;;
@@ -36,6 +37,7 @@ printf '{"status":"running","socketPath":"%s","appServerVersion":"0.173.0"}\n' "
   );
   late final bin = Directory('${home.path}/bin');
   HttpServer? _server;
+  final refreshes = <bool>[];
 
   void program(String name, String text) {
     final file = File('${bin.path}/$name')
@@ -66,13 +68,15 @@ printf '{"status":"running","socketPath":"%s","appServerVersion":"0.173.0"}\n' "
     });
   }
 
-  Future<HostConnection> open({bool refresh = false}) async =>
-      LocalHostConnection(
-        LocalEnvironment(
-          login: {'HOME': home.path, 'PATH': '${bin.path}:/usr/bin:/bin'},
-          stateHome: '${home.path}/state',
-        ),
-      );
+  Future<HostConnection> open({bool refresh = false}) async {
+    refreshes.add(refresh);
+    return LocalHostConnection(
+      LocalEnvironment(
+        login: {'HOME': home.path, 'PATH': '${bin.path}:/usr/bin:/bin'},
+        stateHome: '${home.path}/state',
+      ),
+    );
+  }
 
   List<String> get calls {
     final file = File('${home.path}/calls');
@@ -121,6 +125,23 @@ void main() {
     );
     // Nothing of what CodeWalk tells its scripts reaches the daemon.
     expect(rig.calls, ['app-server daemon start']);
+  });
+
+  test('setup checks the installed CLI without a running daemon', () async {
+    final result =
+        await createLocalProber(
+              fresh: true,
+              startServices: false,
+              open: rig.open,
+            )!
+            .start(EndpointProfile.localEndpoint, 'local', harnessKind: 'codex')
+            .result;
+    expect(
+      (result.status, result.version),
+      (EndpointStatus.belowMinimum, '0.165.0'),
+    );
+    expect(rig.calls, ['--version']);
+    expect(rig.refreshes, [true]);
   });
 
   test('a start that fails says why, without credentials', () async {

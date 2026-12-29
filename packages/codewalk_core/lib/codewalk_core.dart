@@ -20,6 +20,7 @@ export 'src/errors.dart';
 export 'src/events.dart';
 export 'src/forms.dart';
 export 'src/goal.dart';
+export 'src/harness_install.dart';
 export 'src/harness_options.dart';
 export 'src/identity.dart';
 export 'src/interactions.dart';

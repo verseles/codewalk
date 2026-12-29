@@ -32,10 +32,47 @@ final class _Prober implements EndpointProber {
   }
 }
 
+/// Installs as told, once the plan was agreed to.
+final class _Installer implements HarnessInstaller {
+  HarnessInstallFailure? refusal;
+  Future<HarnessInstalled> answer = Future.value(const HarnessInstalled());
+  final installed = <HarnessInstallPlan>[];
+  bool Function()? cancelled;
+
+  @override
+  bool installs(String kind) => kind == 'desk';
+
+  @override
+  Future<HarnessInstallPlan> plan(String kind) async {
+    if (refusal case final refusal?) throw HarnessInstallException(refusal);
+    return HarnessInstallPlan(
+      kind: kind,
+      computer: 'study',
+      source: Uri.parse('https://example.com/desk.tar.gz'),
+      version: '3.2.1',
+      bytes: 5 * 1024 * 1024,
+      sha256: 'digest',
+      destination: '/home/me/desk',
+    );
+  }
+
+  @override
+  Future<HarnessInstalled> install(
+    HarnessInstallPlan plan, {
+    required void Function(double? progress) onProgress,
+    required bool Function() isCancelled,
+  }) {
+    installed.add(plan);
+    cancelled = isCancelled;
+    return answer;
+  }
+}
+
 void main() {
   late MemoryProfiles profiles;
   late _Prober passive;
   late _Prober asked;
+  late _Prober setup;
   late HostsController hosts;
   late PairingController pairing;
   late int done;
@@ -49,6 +86,7 @@ void main() {
     Locale locale = const Locale('en'),
     void Function(PairingController pairing)? prepare,
     Future<Set<String>> Function()? detect,
+    HarnessInstaller? installer,
     List<EndpointProfile> saved = const [],
   }) async {
     tester.view.physicalSize = size;
@@ -62,11 +100,14 @@ void main() {
     }
     passive = _Prober();
     asked = _Prober();
+    setup = _Prober();
     hosts = HostsController(
       repository: profiles,
       prober: passive,
       verificationProber: asked,
+      localSetupProber: setup,
       localHarnesses: detect,
+      installer: installer,
       harnesses: HarnessOptions([
         HarnessOption(
           kind: 'desk',
@@ -213,7 +254,7 @@ void main() {
     expect(profiles.profiles, hasLength(2));
   });
 
-  testWidgets('a missing one says how to install it and checks again', (
+  testWidgets('rechecking a missing agent leaves the form open for Save', (
     tester,
   ) async {
     await open(tester);
@@ -224,10 +265,168 @@ void main() {
     expect(find.text('Desk was not found on this computer.'), findsOneWidget);
     expect(find.text('install-desk'), findsOneWidget);
     expect(profiles.profiles, isEmpty);
+
+    await tap(tester, 'check-local-setup');
+    expect(setup.asked, [(EndpointProfile.localEndpoint, 'desk')]);
+    expect(asked.asked, [(EndpointProfile.localEndpoint, 'desk')]);
+    expect(passive.asked, isEmpty);
+    expect(done, 0);
+    expect(profiles.profiles, isEmpty);
+    expect(key('check-local-setup'), findsNothing);
+    expect(
+      find.text('Agent found. Save to check the connection.'),
+      findsOneWidget,
+    );
+
     asked.answer = Future.value(_ok);
-    expect(find.text('Check again'), findsOneWidget);
     await tap(tester, 'save-endpoint');
     expect((done, profiles.profiles.length), (1, 1));
+  });
+
+  testWidgets('retrying a local connection failure is labeled Save', (
+    tester,
+  ) async {
+    await open(tester);
+    asked.answer = Future.value(
+      const EndpointAssessment(EndpointStatus.serviceFailed),
+    );
+    await tap(tester, 'save-endpoint');
+    expect(
+      find.descendant(of: key('save-endpoint'), matching: find.text('Save')),
+      findsOneWidget,
+    );
+    expect(find.text('Check again'), findsNothing);
+    expect(profiles.profiles, isEmpty);
+
+    asked.answer = Future.value(_ok);
+    await tap(tester, 'save-endpoint');
+    expect((done, profiles.profiles.length), (1, 1));
+    expect(setup.asked, isEmpty);
+  });
+
+  Future<void> findMissing(WidgetTester tester) async {
+    asked.answer = Future.value(
+      const EndpointAssessment(EndpointStatus.harnessMissing),
+    );
+    await tap(tester, 'save-endpoint');
+  }
+
+  testWidgets('installs only what was agreed to, and saves nothing', (
+    tester,
+  ) async {
+    final installer = _Installer()
+      ..answer = Future.value(const HarnessInstalled(pathCommand: 'add-path'));
+    await open(tester, installer: installer);
+    expect(key('install-harness'), findsNothing);
+    await findMissing(tester);
+    // The vendor's command stays, for who prefers it.
+    expect(find.text('install-desk'), findsOneWidget);
+
+    await tap(tester, 'install-harness');
+    await tester.pumpAndSettle();
+    for (final text in [
+      'study',
+      '3.2.1',
+      'https://example.com/desk.tar.gz',
+      '5.0 MB',
+      '/home/me/desk',
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(installer.installed, isEmpty);
+
+    await tester.tap(key('install-confirm'));
+    await tester.pumpAndSettle();
+    expect(installer.installed, hasLength(1));
+    expect(find.text('Desk 3.2.1 was installed.'), findsOneWidget);
+    expect(find.text('add-path'), findsOneWidget);
+    expect(setup.asked, isEmpty);
+
+    await tester.tap(key('install-close'));
+    await tester.pumpAndSettle();
+    expect(setup.asked, [(EndpointProfile.localEndpoint, 'desk')]);
+    expect(
+      find.text('Agent found. Save to check the connection.'),
+      findsOneWidget,
+    );
+    expect((asked.asked.length, done, profiles.profiles.length), (1, 0, 0));
+  });
+
+  testWidgets('closing the installation gives it up', (tester) async {
+    final installer = _Installer()
+      ..answer = Completer<HarnessInstalled>().future;
+    await open(tester, installer: installer);
+    await findMissing(tester);
+    await tap(tester, 'install-harness');
+    await tester.pumpAndSettle();
+    await tester.tap(key('install-confirm'));
+    await tester.pump();
+    expect(installer.cancelled!(), isFalse);
+    await tester.tap(key('install-close'));
+    await tester.pumpAndSettle();
+    expect(installer.cancelled!(), isTrue);
+    expect(setup.asked, isEmpty);
+    expect(key('install-harness'), findsOneWidget);
+  });
+
+  testWidgets('an installation that is refused says why', (tester) async {
+    await open(
+      tester,
+      installer: _Installer()..refusal = HarnessInstallFailure.notFresh,
+    );
+    await findMissing(tester);
+    await tap(tester, 'install-harness');
+    await tester.pumpAndSettle();
+    expect(key('install-failure'), findsOneWidget);
+    expect(key('install-confirm'), findsNothing);
+  });
+
+  testWidgets('only what can be installed here is offered', (tester) async {
+    await open(tester);
+    await findMissing(tester);
+    expect(key('install-harness'), findsNothing);
+  });
+
+  testWidgets(
+    'a check looks for the programs again, and the latest look wins',
+    (tester) async {
+      final looks = <Completer<Set<String>>>[];
+      await open(
+        tester,
+        detect: () {
+          looks.add(Completer());
+          return looks.last.future;
+        },
+      );
+      await findMissing(tester);
+      await tap(tester, 'check-local-setup');
+      expect(looks, hasLength(2));
+      looks[1].complete({'desk'});
+      await tester.pumpAndSettle();
+      expect(find.text('Desk · installed'), findsOneWidget);
+      looks[0].complete({});
+      await tester.pumpAndSettle();
+      expect(find.text('Desk · installed'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a legacy result has upgrade help without another Save', (
+    tester,
+  ) async {
+    await open(tester);
+    asked.answer = Future.value(
+      const EndpointAssessment(EndpointStatus.harnessMissing),
+    );
+    setup.answer = Future.value(
+      const EndpointAssessment(EndpointStatus.legacyServer),
+    );
+    await tap(tester, 'save-endpoint');
+    await tap(tester, 'check-local-setup');
+    expect(find.text('OpenCode 1'), findsNothing);
+    await tap(tester, 'local-legacy-help');
+    expect(find.text('OpenCode 1'), findsOneWidget);
+    expect(asked.asked, hasLength(1));
+    expect((done, profiles.profiles.length), (0, 0));
   });
 
   testWidgets('a late answer of another way or harness saves nothing', (

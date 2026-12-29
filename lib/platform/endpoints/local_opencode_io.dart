@@ -215,6 +215,17 @@ final class LocalOpenCode {
     return (await _find(await open())).assessment;
   }
 
+  /// Checks the CLI that a new connection would use, independently of any
+  /// service already running another version.
+  Future<EndpointAssessment> checkInstallation() async {
+    final host = await open(refresh: true);
+    try {
+      return await _cliAssessment(host);
+    } finally {
+      await host.close();
+    }
+  }
+
   /// Starts the service when none runs. One start serves everyone who asks
   /// meanwhile; one that failed is tried again after [pause], or when the user
   /// [asked].
@@ -385,26 +396,28 @@ final class LocalOpenCode {
   Future<_Found> _absent(LocalHostConnection host) async {
     _verified = null;
     _verifiedStart = null;
+    final found = await _cliAssessment(host);
+    return _nothing(found.canUse ? _stopped : found);
+  }
+
+  Future<EndpointAssessment> _cliAssessment(LocalHostConnection host) async {
     final result = await host.run(
       '${_prefix}exec opencode --version',
       timeout: const Duration(seconds: 15),
     );
     if (result.exitCode == 127) {
-      return _nothing(const EndpointAssessment(EndpointStatus.harnessMissing));
+      return const EndpointAssessment(EndpointStatus.harnessMissing);
     }
-    final version = RegExp(
-      r'\d+\.\d+\.\d+[0-9A-Za-z.+-]*',
-    ).firstMatch(utf8.decode(result.stdout, allowMalformed: true))?.group(0);
-    if (version == null) {
-      return _nothing(const EndpointAssessment(EndpointStatus.unrecognized));
+    final version = RegExp(r'\d+\.\d+\.\d+[0-9A-Za-z.+-]*')
+        .firstMatch(utf8.decode(result.stdout, allowMalformed: true))
+        ?.group(0);
+    if (result.exitCode != 0 || version == null) {
+      return const EndpointAssessment(EndpointStatus.unrecognized);
     }
     if (OpenCodeCompatibility.parse(version)?.major == 1) {
-      return _nothing(
-        EndpointAssessment(EndpointStatus.legacyServer, version: version),
-      );
+      return EndpointAssessment(EndpointStatus.legacyServer, version: version);
     }
-    final found = OpenCodeCompatibility.assess(version);
-    return _nothing(found.canUse ? _stopped : found);
+    return OpenCodeCompatibility.assess(version);
   }
 
   static int? _pidOf(String text) {

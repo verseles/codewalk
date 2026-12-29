@@ -118,9 +118,9 @@ class EndpointHealthRecovery extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final view = health.view(profile);
+    final hosts = context.read<HostsController?>();
     final harnessName =
-        context.read<HostsController?>()?.harnessDisplayNameOf(profile) ??
-        unknownHarnessName;
+        hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName;
     final reason = endpointHealthReason(
       l,
       view,
@@ -139,6 +139,11 @@ class EndpointHealthRecovery extends StatelessWidget {
         children: [
           // Selectable: in a browser it carries a command to copy.
           SelectableText(reason),
+          if (view.credentialFailure == null)
+            HarnessHelp(
+              status: view.assessment?.status,
+              option: hosts?.harnesses?.resolveProfile(profile),
+            ),
           Wrap(
             spacing: 8,
             children: [

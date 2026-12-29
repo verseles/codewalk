@@ -10495,6 +10495,84 @@ abstract class V2Localizations {
   /// **'Check again'**
   String get hostsCheckAgain;
 
+  /// No description provided for @hostsLocalSetupFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent found. Save to check the connection.'**
+  String get hostsLocalSetupFound;
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'Install {harness}'**
+  String hostsInstallTitle(String harness);
+
+  /// No description provided for @hostsInstallComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer'**
+  String get hostsInstallComputer;
+
+  /// No description provided for @hostsInstallVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get hostsInstallVersion;
+
+  /// No description provided for @hostsInstallSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get hostsInstallSize;
+
+  /// No description provided for @hostsInstallDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Program file'**
+  String get hostsInstallDestination;
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk downloads this file, checks it and creates only this program. It does not start {harness} or change your terminal settings.'**
+  String hostsInstallEffects(String harness);
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} {version} was installed.'**
+  String hostsInstallDone(String harness, String version);
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'To use {harness} in a terminal too, add this line to the startup file of your shell:'**
+  String hostsInstallPath(String harness);
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'{harness} or something of an earlier installation is already on this computer, or another installation is running. Nothing was changed.'**
+  String hostsInstallNotFresh(String harness);
+
+  /// Installing a harness on this computer (#765)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk could not confirm that {harness} runs on this computer. Nothing was installed.'**
+  String hostsInstallUnsupported(String harness);
+
+  /// No description provided for @hostsInstallIntegrity.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is not the expected one. Nothing was installed.'**
+  String get hostsInstallIntegrity;
+
+  /// No description provided for @hostsInstallStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write to this computer. Check the free space and the folder permissions.'**
+  String get hostsInstallStorage;
+
   /// A harness on this computer (#763)
   ///
   /// In en, this message translates to:

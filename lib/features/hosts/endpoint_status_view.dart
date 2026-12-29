@@ -164,57 +164,103 @@ class EndpointStatusView extends StatelessWidget {
   }
 }
 
-/// How to install a harness that was not found, or update one that is too old:
-/// the command its vendor documents, to copy. CodeWalk does not run it.
+/// Manual vendor guidance for a harness that needs installation, update or
+/// sign-in. The commands are for the terminal of the computer that runs it.
 class HarnessHelp extends StatelessWidget {
   const HarnessHelp({required this.status, required this.option, super.key});
   final EndpointStatus? status;
   final HarnessOption? option;
 
+  static Future<void> _openHelp(BuildContext context, String url) async {
+    try {
+      if (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } on Object {
+      // Keep the link available to copy when the system cannot open it.
+    }
+    if (!context.mounted) return;
+    final l = context.v2L10n;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.settingsGroupHelp),
+        content: SelectableText(url, textDirection: TextDirection.ltr),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.chatClose),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final option = this.option;
+    if (option == null) return const SizedBox.shrink();
     final (text, command) = switch (status) {
-      EndpointStatus.harnessMissing when option != null => (
+      EndpointStatus.harnessMissing => (
         l.hostsInstallHarness(option.displayName),
         option.installCommand,
       ),
-      EndpointStatus.belowMinimum when option?.minimumVersion != null => (
-        l.hostsUpdateHarness(option!.displayName, option.minimumVersion!),
+      EndpointStatus.belowMinimum => (
+        switch (option.minimumVersion) {
+          final version? => l.hostsUpdateHarness(option.displayName, version),
+          null => null,
+        },
         option.updateCommand,
       ),
-      _ => ('', null),
+      EndpointStatus.harnessSignedOut => (null, option.loginCommand),
+      _ => (null, null),
     };
-    if (command == null) return const SizedBox.shrink();
+    final url = switch (status) {
+      EndpointStatus.harnessMissing ||
+      EndpointStatus.belowMinimum ||
+      EndpointStatus.harnessSignedOut => option.setupHelpUrl,
+      _ => null,
+    };
+    if (command == null && url == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text),
-          Row(
-            children: [
-              Flexible(
-                child: SelectableText(
-                  command,
-                  key: const ValueKey('harness-command'),
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.w600,
+          if (text != null) Text(text),
+          if (command != null)
+            Row(
+              children: [
+                Flexible(
+                  child: SelectableText(
+                    command,
+                    key: const ValueKey('harness-command'),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                key: const ValueKey('harness-command-copy'),
-                tooltip: l.serversCopy,
-                icon: const Icon(Symbols.content_copy, size: 20),
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: command)),
-              ),
-            ],
-          ),
+                IconButton(
+                  key: const ValueKey('harness-command-copy'),
+                  tooltip: l.serversCopy,
+                  icon: const Icon(Symbols.content_copy, size: 20),
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: command)),
+                ),
+              ],
+            ),
+          if (url != null)
+            TextButton(
+              key: const ValueKey('harness-setup-help'),
+              onPressed: () => _openHelp(context, url),
+              child: Text(l.settingsGroupHelp),
+            ),
         ],
       ),
     );

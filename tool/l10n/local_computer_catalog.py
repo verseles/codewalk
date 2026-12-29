@@ -6,5 +6,10 @@ NEW_KEYS = (
     "hostsLocalSignedOut", "hostsLocalNoAnswer", "hostsLocalStopped",
     "hostsLocalDisabled", "hostsLocalStartFailed",
     "hostsInstallHarness", "hostsUpdateHarness", "hostsCheckAgain",
+    "hostsLocalSetupFound",
+    "hostsInstallTitle", "hostsInstallComputer", "hostsInstallVersion",
+    "hostsInstallSize", "hostsInstallDestination", "hostsInstallEffects",
+    "hostsInstallDone", "hostsInstallPath", "hostsInstallNotFresh",
+    "hostsInstallUnsupported", "hostsInstallIntegrity", "hostsInstallStorage",
     "statusStopped",
 )

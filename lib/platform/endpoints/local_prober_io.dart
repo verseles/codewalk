@@ -20,14 +20,19 @@ typedef LocalHostOpener = Future<HostConnection> Function({bool refresh});
 
 /// What answers on this computer (#763).
 ///
-/// When [fresh] is true (adding a server, or a check the user asked for), the
-/// login environment is read again, as after an installation, and a service
-/// that does not run is started. Any other check only looks.
+/// Fresh checks read the login environment again. Connection checks can start
+/// a service; installation checks opt out with [startServices].
 EndpointProber? createLocalProber({
   bool fresh = false,
+  bool startServices = true,
   LocalHostOpener open = openLocalHost,
   LocalOpenCode? openCode,
-}) => _LocalProber(fresh, open, openCode ?? LocalOpenCode.shared);
+}) => _LocalProber(
+  fresh,
+  fresh && startServices,
+  open,
+  openCode ?? LocalOpenCode.shared,
+);
 
 /// Starts a local harness's background service on an explicit user open,
 /// respecting failure pauses and never touching other harnesses.
@@ -44,9 +49,10 @@ Future<EndpointAssessment?> prepareLocalEndpoint(
 }
 
 final class _LocalProber implements EndpointProber {
-  const _LocalProber(this._fresh, this._open, this._openCode);
+  const _LocalProber(this._fresh, this._starts, this._open, this._openCode);
 
   final bool _fresh;
+  final bool _starts;
   final LocalHostOpener _open;
   final LocalOpenCode _openCode;
 
@@ -58,8 +64,14 @@ final class _LocalProber implements EndpointProber {
     String? harnessKind,
   }) => _Task(
     (cancelled) => switch (sshHarnessOf(harnessKind ?? 'opencode')) {
-      null when (harnessKind ?? 'opencode') == 'opencode' =>
-        _fresh ? _openCode.ensure(asked: true) : _openCode.discover(),
+      null when (harnessKind ?? 'opencode') == 'opencode' => switch ((
+        _fresh,
+        _starts,
+      )) {
+        (true, true) => _openCode.ensure(asked: true),
+        (true, false) => _openCode.checkInstallation(),
+        _ => _openCode.discover(),
+      },
       SshHarness.codex => _codex(endpoint, secret),
       SshHarness.claude => _claude(endpoint, secret, cancelled),
       SshHarness.antigravity => _antigravity(endpoint, secret, cancelled),
@@ -72,21 +84,27 @@ final class _LocalProber implements EndpointProber {
 
   Future<EndpointAssessment> _codex(Uri endpoint, String secret) async {
     final servers = CodexServers.shared;
-    if (!_fresh) {
-      if (servers.known(endpoint, secret) case final known?) return known;
-      final host = await _open();
+    if (!_starts) {
+      if (!_fresh) {
+        if (servers.known(endpoint, secret) case final known?) return known;
+      }
+      final host = await _open(refresh: _fresh);
       try {
         final result = await host.run(
-          CodexSsh.localDaemonStatus,
+          _fresh ? CodexSsh.localCliVersion : CodexSsh.localDaemonStatus,
           timeout: const Duration(seconds: 15),
         );
         if (result.exitCode == 127) {
           return const EndpointAssessment(EndpointStatus.harnessMissing);
         }
-        final version = codexRunningVersion(
-          utf8.decode(result.stdout, allowMalformed: true),
-        );
-        return version == null ? _stopped : codexAssessment(version);
+        final output = utf8.decode(result.stdout, allowMalformed: true);
+        if (_fresh) {
+          return codexAssessment(
+            result.exitCode == 0 ? codexCliVersion(output) : null,
+          );
+        }
+        final running = codexRunningVersion(output);
+        return running == null ? _stopped : codexAssessment(running);
       } finally {
         await host.close();
       }

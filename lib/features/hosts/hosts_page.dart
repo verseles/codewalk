@@ -424,10 +424,11 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                         ),
                       ],
                       for (final note in notes) Text(note, style: quiet),
-                      HarnessHelp(
-                        status: (view.assessment ?? saved)?.status,
-                        option: hosts.harnesses?.resolveProfile(profile),
-                      ),
+                      if (view.credentialFailure == null)
+                        HarnessHelp(
+                          status: (view.assessment ?? saved)?.status,
+                          option: hosts.harnesses?.resolveProfile(profile),
+                        ),
                       if (hosts.isChecking(profile)) ...[
                         const SizedBox(height: 8),
                         AppIndeterminateBar(

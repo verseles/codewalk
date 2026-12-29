@@ -6224,6 +6224,60 @@ class V2LocalizationsDe extends V2Localizations {
   String get hostsCheckAgain => 'Erneut prüfen';
 
   @override
+  String get hostsLocalSetupFound =>
+      'Agent gefunden. Speichern, um die Verbindung zu prüfen.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return '$harness installieren';
+  }
+
+  @override
+  String get hostsInstallComputer => 'Computer';
+
+  @override
+  String get hostsInstallVersion => 'Version';
+
+  @override
+  String get hostsInstallSize => 'Größe';
+
+  @override
+  String get hostsInstallDestination => 'Programmdatei';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk lädt diese Datei herunter, prüft sie und legt nur dieses Programm an. $harness wird nicht gestartet und die Einstellungen deines Terminals bleiben unverändert.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '$harness $version wurde installiert.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'Um $harness auch im Terminal zu verwenden, füge diese Zeile in die Startdatei deiner Shell ein:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '$harness oder etwas von einer früheren Installation ist bereits auf diesem Computer, oder eine andere Installation läuft. Es wurde nichts geändert.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'CodeWalk konnte nicht bestätigen, dass $harness auf diesem Computer läuft. Es wurde nichts installiert.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'Die heruntergeladene Datei ist nicht die erwartete. Es wurde nichts installiert.';
+
+  @override
+  String get hostsInstallStorage =>
+      'Auf diesen Computer konnte nicht geschrieben werden. Prüfe den freien Speicher und die Ordnerrechte.';
+
+  @override
   String get statusStopped => 'Gestoppt';
 
   @override

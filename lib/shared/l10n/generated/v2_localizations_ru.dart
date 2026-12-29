@@ -6152,6 +6152,60 @@ class V2LocalizationsRu extends V2Localizations {
   String get hostsCheckAgain => 'Проверить снова';
 
   @override
+  String get hostsLocalSetupFound =>
+      'Агент найден. Сохраните, чтобы проверить подключение.';
+
+  @override
+  String hostsInstallTitle(String harness) {
+    return 'Установить $harness';
+  }
+
+  @override
+  String get hostsInstallComputer => 'Компьютер';
+
+  @override
+  String get hostsInstallVersion => 'Версия';
+
+  @override
+  String get hostsInstallSize => 'Размер';
+
+  @override
+  String get hostsInstallDestination => 'Файл программы';
+
+  @override
+  String hostsInstallEffects(String harness) {
+    return 'CodeWalk скачает этот файл, проверит его и создаст только эту программу. Он не запускает $harness и не меняет настройки терминала.';
+  }
+
+  @override
+  String hostsInstallDone(String harness, String version) {
+    return '$harness $version установлен.';
+  }
+
+  @override
+  String hostsInstallPath(String harness) {
+    return 'Чтобы использовать $harness и в терминале, добавьте эту строку в файл запуска оболочки:';
+  }
+
+  @override
+  String hostsInstallNotFresh(String harness) {
+    return '$harness или что-то от прежней установки уже есть на этом компьютере, либо идёт другая установка. Ничего не изменено.';
+  }
+
+  @override
+  String hostsInstallUnsupported(String harness) {
+    return 'CodeWalk не смог подтвердить, что $harness работает на этом компьютере. Ничего не установлено.';
+  }
+
+  @override
+  String get hostsInstallIntegrity =>
+      'Скачанный файл не совпадает с ожидаемым. Ничего не установлено.';
+
+  @override
+  String get hostsInstallStorage =>
+      'Не удалось выполнить запись на этот компьютер. Проверьте свободное место и права на папку.';
+
+  @override
   String get statusStopped => 'Не запущен';
 
   @override

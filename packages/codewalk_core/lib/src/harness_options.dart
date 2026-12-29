@@ -34,6 +34,8 @@ final class HarnessOption {
     this.minimumVersion,
     this.installCommand,
     this.updateCommand,
+    this.loginCommand,
+    this.setupHelpUrl,
   });
 
   /// The key stored in [EndpointProfile.harnessKind].
@@ -55,6 +57,11 @@ final class HarnessOption {
   /// runs on, and to update it; null when there is no such command to name.
   final String? installCommand;
   final String? updateCommand;
+
+  /// Vendor guidance for a person working in a terminal on the target.
+  /// These values are shown as text or links, not run by the app.
+  final String? loginCommand;
+  final String? setupHelpUrl;
 
   bool get selectable =>
       availability == HarnessAvailability.available && methods.isNotEmpty;

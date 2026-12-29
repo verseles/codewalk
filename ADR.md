@@ -86,6 +86,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-086: The System's Media Controls through Small Bridges, without an Android Foreground Service (amended by ADR-087)
 - ADR-087: A `mediaPlayback` Foreground Service for Audio and Read Aloud in Both Android Builds
 - ADR-088: Shared SSH Connection Pool and Default-Off SSH/Switch Diagnostics
+- ADR-092: Installing a Harness from the App, from the Vendor's Published File
 
 ---
 
@@ -5263,7 +5264,7 @@ Codex, Claude Code, and Antigravity each dialed separate SSH connections keyed b
 
 ## ADR-089: Local "This computer" Host Seam and Hardened Local OpenCode Access (2026-12-28)
 
-**Status**: Accepted ✅ (amended 2026-12-29 by ADR-090: macOS enabled in `_localSystems` for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only)  
+**Status**: Accepted ✅ (amended 2026-12-29 by ADR-090: macOS enabled in `_localSystems` for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only; and by ADR-092: a fresh OpenCode can be installed from the app on Linux)  
 **Related**: #763 (Linux first; macOS pending #249 behind `_localSystems`, Windows later), #765 (in-app harness install out of scope), #761 (OMP reuses the same seam); amends ADR-072, ADR-073, and ADR-074 (local execution alongside SSH without changing harness protocols). Files: `packages/codewalk_ssh/lib/src/{host_connection,local_connection,local_environment,ssh_connection}.dart`, `packages/codewalk_ssh/lib/local.dart`, `packages/codewalk_core/lib/src/{endpoints,harness_options}.dart`, `lib/platform/profiles/{endpoint_profile_store,profile_catalogs}.dart`, `lib/platform/endpoints/{connect_options,local_detect*,local_host_io,local_opencode_io,local_opencode_stub,local_prober_io,local_prober_stub,opencode_transport,probe_factory*}.dart`, `lib/platform/sessions/{opencode_profile_slot,session_catalog_factory_connected,session_history_factory_connected}.dart`, `lib/features/hosts/{add_server_panel,hosts_controller,server_switcher}.dart`, `lib/app/{composition_root,workspace_controller}.dart`, `packages/harness_codex/lib/src/codex_ssh.dart`, `packages/harness_claude/lib/src/{claude_mcp,claude_scripts,claude_side_question}.dart`, `packages/harness_antigravity/lib/src/{antigravity_models,antigravity_scripts_runs}.dart`.
 
 ### Context
@@ -5363,3 +5364,41 @@ Issue #761 adds support for Oh My Pi (`omp` >= 19.8.15). Recordings against the 
 - ⚠️ Opening a session over RPC for writing still appends a small `session_activation` entry (and `session_exit` on stop) even if a subsequent action is refused.
 - ⚠️ `omp` has no read-only daemon health check prior to launch, and versions newer than 19.8.15 have breaking-change risk.
 - **Rollback:** remove `HarnessOption(kind: 'omp', ...)` from `connect_options.dart` and return `null` from `omp_entry_io.dart`.
+
+---
+
+## ADR-092: Installing a Harness from the App, from the Vendor's Published File (2026-12-29)
+
+**Status**: Accepted ✅  
+**Related**: #765, #766 (reuses the port), #310 (service adoption, pairing and migration stay there), ADR-058 (harness-neutral architecture); amends ADR-089, which left in-app installation out of scope. Files: `packages/codewalk_core/lib/src/harness_install.dart`, `lib/platform/endpoints/{local_installer,local_installer_io,local_installer_stub,opencode_installer_io,single_file_archive_io,connect_options,local_opencode_io}.dart`, `lib/platform/releases/apk_fetcher_io.dart`, `lib/features/hosts/{harness_install_dialog,add_server_panel}.dart`.
+
+### Context
+
+"This computer" (ADR-089) could only show the vendor's command when a harness was missing. OpenCode's command is `curl | bash`: it runs remote code that can change at any time, edits shell files and gives no plan to review. OpenCode also publishes, for each system, one archive with its size and SHA-256. The same data folder may belong to OpenCode 1, and even `opencode --version` creates its folders (observed with 2.7.0), so neither an installation nor its check may touch the user's home carelessly.
+
+### Decision
+
+1. **Neutral port, narrow scope**: `HarnessInstaller` in `codewalk_core` offers `installs`, `plan` and `install`; screens ask the port, never the harness name. The only implementation, `OpenCodeInstaller`, covers a fresh OpenCode on Linux x64 and arm64. Updates, other agents, macOS, Windows, SSH targets, phones and browsers keep the vendor guidance to copy.
+2. **The vendor's latest published file**: the plan comes from `https://opencode.ai/update/api/latest/cli/opencode` and is accepted only for a supported v2 version, the exact file address of that version, a valid SHA-256 and a bounded size. Every request and redirect must stay on `https://opencode.ai`. No vendor script runs.
+3. **Consent is one plan**: the dialog shows the computer, version, address, size and program file before anything is written. Only the latest plan is accepted, and only once.
+4. **Fresh computers only**: an existing program or link, a live or uncertain service, or an `opencode` data folder refuses the installation. This is checked for the plan, again before the download, and again before publishing.
+5. **Staged and proved**: the download goes to a private folder beside the destination and must match the plan's size and SHA-256. The archive must hold exactly one regular file named `opencode`. The program then runs with `--version` in a temporary `HOME`, without the user's variables, and must report the planned version.
+6. **Published without replacing**: a hard link puts the program at `~/.opencode/bin/opencode`; unlike a rename, it never replaces a file. The stage is then removed. A file lock plus an in-process flag allow one installation at a time per user.
+7. **Nothing else changes**: no service is started, no server is saved and no shell file is edited. When a terminal would not find the program, the dialog shows the `PATH` line to copy. The add form then checks the installation, and saving stays with the user.
+
+### Rationale
+
+- A version pinned in the app would go stale with each app release, and OpenCode updates itself anyway.
+- The digest comes from the same vendor origin over TLS. It proves integrity, not independence from a compromised vendor: the same trust as the vendor's own installer.
+- Running the staged program tests compatibility on the actual computer, before anything is in place.
+- Qualification on 2026-12-29 with 2.7.0: both archives matched the published size and SHA-256 and hold exactly one regular file; both programs need glibc 2.17. The arm64 program ran in an offline sandbox and left no process. The x64 program was not executed by us; there, the staged run on the user's computer is the first proof and fails closed.
+
+### Consequences
+
+- ✅ A fresh Linux computer gets OpenCode from a reviewed plan, without a terminal or a remote script.
+- ✅ A failure or cancellation before publishing leaves no program in place, and existing installations are never replaced.
+- ⚠️ A filesystem without hard links or mounted `noexec` refuses; the manual command remains.
+- ⚠️ A data folder left by a removed OpenCode also refuses, since it may be OpenCode 1's.
+- ⚠️ The user adds the `PATH` line by hand; CodeWalk finds the program without it.
+- ❌ A compromised vendor origin is not detected.
+- **Rollback:** make `createHarnessInstaller()` return `null`; the manual guidance remains.
