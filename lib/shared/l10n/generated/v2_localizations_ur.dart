@@ -6129,4 +6129,30 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get oldDataReopen =>
       'ڈیٹا کاپی کرنے کے لیے CodeWalk بند کر کے دوبارہ کھولیں۔';
+
+  @override
+  String liveFormMinValue(String value) {
+    return 'کم از کم $value درج کریں۔';
+  }
+
+  @override
+  String liveFormMaxValue(String value) {
+    return 'زیادہ سے زیادہ $value درج کریں۔';
+  }
+
+  @override
+  String liveFormMinLength(String count) {
+    return 'کم از کم $count حروف درج کریں۔';
+  }
+
+  @override
+  String liveFormMaxLength(String count) {
+    return 'زیادہ سے زیادہ $count حروف درج کریں۔';
+  }
+
+  @override
+  String get liveFormInvalidFormat => 'مطلوبہ فارمیٹ کے مطابق قدر درج کریں۔';
+
+  @override
+  String get composerAttachUnsupported => 'یہ فائل یا تصویر یہاں معاون نہیں ہے';
 }

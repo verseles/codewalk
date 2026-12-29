@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_attachments.dart';
+import 'package:codewalk/platform/sessions/host/host_attachments.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/shared/sessions/session_attachments.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -31,16 +31,13 @@ Future<AttachmentRef> _stage(
   ).toAttachmentRef();
 }
 
-Matcher _refusal(String reason) => isA<AntigravityPromptRefused>().having(
-  (error) => error.reason,
-  'reason',
-  reason,
-);
+Matcher _refusal(String reason) =>
+    isA<HostPromptRefused>().having((error) => error.reason, 'reason', reason);
 
 void main() {
   late MemoryAttachmentBlobStore blobs;
   late LocalAgyWorkspaceSftp sftp;
-  late AntigravityAttachments attachments;
+  late HostAttachments attachments;
   late String stateHome;
   late bool usable;
   late int opens;
@@ -53,7 +50,8 @@ void main() {
     sftp = LocalAgyWorkspaceSftp();
     usable = true;
     opens = 0;
-    attachments = AntigravityAttachments(
+    attachments = HostAttachments(
+      stateFolder: 'antigravity',
       blobs: blobs,
       usable: () => usable,
       openUploads: () async {
@@ -118,9 +116,8 @@ void main() {
   test(
     'uses the size refusal before uploading when an image is too large',
     () async {
-      final bytes = Uint8List(
-        AntigravityAttachments.maxImageBase64Bytes * 3 ~/ 4 + 1,
-      )..setAll(0, _png);
+      final bytes = Uint8List(HostAttachments.maxImageBase64Bytes * 3 ~/ 4 + 1)
+        ..setAll(0, _png);
       final file = await _stage(blobs, bytes, 'image.png');
       final draft = PromptDraft(text: '', attachments: [file]);
       await expectLater(

@@ -13,7 +13,6 @@ export 'src/antigravity_scripts.dart'
         antigravityShJson,
         antigravityShLiveness,
         antigravityShLock,
-        antigravityShPolicy,
         antigravityShPresence,
         antigravityShState;
 export 'src/antigravity_shell.dart';

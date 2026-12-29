@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_mentions.dart';
-import 'package:codewalk/platform/sessions/antigravity/antigravity_project_files.dart';
+import 'package:codewalk/platform/sessions/host/host_mentions.dart';
+import 'package:codewalk/platform/sessions/host/host_project_files.dart';
 import 'package:codewalk/shared/sessions/composer_mentions.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -24,7 +24,7 @@ void main() {
   late Directory temp;
   late String root;
   late LocalAgyWorkspaceSftp sftp;
-  late AntigravityProjectFiles files;
+  late HostProjectFiles files;
   late bool usable;
 
   setUp(() async {
@@ -37,11 +37,11 @@ void main() {
     final config = Directory('${temp.path}/config')..createSync();
     sftp = LocalAgyWorkspaceSftp();
     usable = true;
-    files = AntigravityProjectFiles(
+    files = HostProjectFiles(
       ProjectRef(const HostId('host'), root),
       () => usable,
       () async => sftp,
-      configRoot: config.path,
+      hiddenRoots: () => [config.path],
     );
   });
 
@@ -139,7 +139,7 @@ void main() {
         files
             .write(
               'src/readme.md',
-              bytes: Uint8List(AntigravityProjectFiles.maxWriteBytes + 1),
+              bytes: Uint8List(HostProjectFiles.maxWriteBytes + 1),
             )
             .result,
         throwsA(_writeFails(ProjectFileWriteFailure.tooLarge)),
@@ -160,7 +160,7 @@ void main() {
     }
     await File('$root/src/readme.zip').create();
     await Link('$root/readme.md').create('${temp.path}/secret');
-    final mentions = AntigravityFileMentions(
+    final mentions = HostFileMentions(
       (directory) => directory == root ? files : null,
     );
     expect(await mentions.findFiles(root, ''), ['src/']);
@@ -182,7 +182,7 @@ void main() {
     );
     expect(inserted.text, '@src/readme.md ');
     expect(await mentions.findFiles(temp.path, 'readme'), isEmpty);
-    expect(AntigravityFileMentions.capabilities(available: false), isEmpty);
+    expect(HostFileMentions.capabilities(available: false), isEmpty);
   });
 
   test('Files lists what mentions skip, and walks no heavy tree', () async {
@@ -249,11 +249,11 @@ void main() {
     File('${home.path}/notes.txt').writeAsStringSync('ok');
     Link('${home.path}/alias').createSync('${state.path}/out.jsonl');
     Link('${home.path}/state').createSync(state.path);
-    final guarded = AntigravityProjectFiles(
+    final guarded = HostProjectFiles(
       ProjectRef(const HostId('host'), home.path),
       () => true,
       () async => LocalAgyWorkspaceSftp(),
-      configRoot: state.path,
+      hiddenRoots: () => [state.path],
     );
     expect(
       (await guarded.list().result).map((entry) => entry.ref.path),

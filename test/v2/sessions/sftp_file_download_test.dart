@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace_sftp.dart';
 import 'package:codewalk/platform/sessions/claude/claude_workspace_sftp.dart';
+import 'package:codewalk/platform/sessions/host/host_workspace_sftp.dart';
 import 'package:codewalk/platform/sessions/sftp_file_download.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
@@ -53,10 +53,10 @@ void main() {
       ]),
     );
     await expectLater(
-      SftpAntigravityWorkspace(_DroppedLink()).openRead('/a', limit: 9),
+      SftpHostWorkspace(_DroppedLink()).openRead('/a', limit: 9),
       emitsInOrder([
         [1],
-        emitsError(isA<AntigravityWorkspaceSftpException>()),
+        emitsError(isA<HostWorkspaceException>()),
       ]),
     );
   });

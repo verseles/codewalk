@@ -7,6 +7,7 @@ import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
+import 'omp/omp_entry.dart';
 import 'session_action_source_connected.dart' as platform;
 
 SessionActionSource createSessionActionSource(
@@ -28,6 +29,12 @@ SessionActionSource createSessionActionSource(
                 localizations: localizations,
               ),
               SshHarness.antigravity => antigravityActionSource(
+                profile,
+                credential,
+                onDeleted: onDeleted,
+                localizations: localizations,
+              ),
+              SshHarness.omp => ompActionSource(
                 profile,
                 credential,
                 onDeleted: onDeleted,

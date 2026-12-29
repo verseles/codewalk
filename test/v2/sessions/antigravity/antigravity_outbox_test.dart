@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_handle.dart';
-import 'package:codewalk/platform/sessions/antigravity/antigravity_outbox.dart';
+import 'package:codewalk/platform/sessions/antigravity/antigravity_prompt_port.dart';
+import 'package:codewalk/platform/sessions/host/host_outbox.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/platform/storage/storage_support.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -33,8 +34,8 @@ void main() {
     );
     addTearDown(sessions.close);
     final store = AgyMemoryStore();
-    final outbox = AntigravityOutbox(
-      sessions: sessions,
+    final outbox = HostOutbox(
+      sessions: AntigravityPromptPort(sessions),
       profile: antigravityProfile,
       store: store,
       canSend: (_) => true,
@@ -69,8 +70,8 @@ void main() {
     final ref = antigravityTestRef('s_ledger');
     final key =
         'cw2.antigravityOutbox.${sha256.convert(utf8.encode('${antigravityProfile.bindingRevision}|${antigravityProfile.endpoint}|${ref.storageKey}'))}';
-    final outbox = AntigravityOutbox(
-      sessions: sessions,
+    final outbox = HostOutbox(
+      sessions: AntigravityPromptPort(sessions),
       profile: antigravityProfile,
       store: store,
       canSend: (_) => true,
@@ -89,6 +90,45 @@ void main() {
     }
   });
 
+  test('a row saved by an earlier version of the app is read whole', () async {
+    final harness = AgyHarness();
+    addTearDown(harness.dispose);
+    final sessions = AntigravitySessions(
+      runs: AntigravityRuns(shell: harness.shell),
+      harness: antigravityTestHarness,
+      agyPath: harness.agy,
+      startTimers: false,
+    );
+    addTearDown(sessions.close);
+    final store = AgyMemoryStore();
+    final ref = antigravityTestRef('s_ledger');
+    // As 2.121.0 wrote it, before the outbox was shared between harnesses.
+    store.values['cw2.antigravityOutbox.${sha256.convert(utf8.encode('${antigravityProfile.bindingRevision}|${antigravityProfile.endpoint}|${ref.storageKey}'))}'] =
+        '[{"id":"cmd_1","text":"look\\n[Attached file: /x]","displayText":"look",'
+        '"images":[{"media_type":"image/png","sha256":"${'a' * 64}"}],'
+        '"baseline":2,"created":"2026-12-20T00:00:00.000Z",'
+        '"updated":"2026-12-20T00:00:01.000Z","state":"rejected",'
+        '"reason":"heldExternally","replays":0,"fence":"none",'
+        '"takenBack":false}]';
+    final outbox = HostOutbox(
+      sessions: AntigravityPromptPort(sessions),
+      profile: antigravityProfile,
+      store: store,
+      canSend: (_) => true,
+      projectAvailable: (_) async => true,
+      isCurrent: () => true,
+      queue: KeySerialExecutor(),
+      now: () => DateTime.utc(2026, 12, 21),
+    );
+    final row = (await outbox.entries(ref)).single;
+    expect(row.text, 'look\n[Attached file: /x]');
+    expect(row.displayText, 'look');
+    expect(row.state, SubmissionKind.rejected);
+    expect(row.reason, 'heldExternally');
+    expect(await outbox.dismiss(ref, row.commandId), isTrue);
+    expect(await outbox.entries(ref), isEmpty);
+  });
+
   test('malformed ledgers throw StateError on reads and mutations', () async {
     final harness = AgyHarness();
     addTearDown(harness.dispose);
@@ -100,8 +140,8 @@ void main() {
     );
     addTearDown(sessions.close);
     final store = AgyMemoryStore();
-    final outbox = AntigravityOutbox(
-      sessions: sessions,
+    final outbox = HostOutbox(
+      sessions: AntigravityPromptPort(sessions),
       profile: antigravityProfile,
       store: store,
       canSend: (_) => true,
@@ -365,8 +405,8 @@ void main() {
       final ref = antigravityTestRef(id);
       sessions.watch(ref, directory: harness.project);
       await sessions.finishCreating(ref);
-      final outbox = AntigravityOutbox(
-        sessions: sessions,
+      final outbox = HostOutbox(
+        sessions: AntigravityPromptPort(sessions),
         profile: antigravityProfile,
         store: AgyMemoryStore(),
         canSend: (_) => true,

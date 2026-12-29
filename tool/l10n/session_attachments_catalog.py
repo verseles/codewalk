@@ -44,6 +44,7 @@ NEW_KEYS = (
     "composerPastedImage",
     "composerPasteNothing",
     "composerAttachNotNow",
+    "composerAttachUnsupported",
 )
 
 METADATA = {
@@ -110,6 +111,7 @@ COPY = {
         "Pasted image",
         "There is nothing to paste",
         "Files can’t be attached now",
+        "This file or image isn’t supported here",
     ),
     "pt": (
         "Anexar",
@@ -155,6 +157,7 @@ COPY = {
         "Imagem colada",
         "Não há nada para colar",
         "Não é possível anexar arquivos agora",
+        "Este arquivo ou imagem não é compatível aqui",
     ),
     "es": (
         "Adjuntar",
@@ -200,6 +203,7 @@ COPY = {
         "Imagen pegada",
         "No hay nada que pegar",
         "Ahora no se pueden adjuntar archivos",
+        "Este archivo o imagen no es compatible aquí",
     ),
     "fr": (
         "Joindre",
@@ -245,6 +249,7 @@ COPY = {
         "Image du presse-papiers",
         "Il n’y a rien à coller",
         "Impossible de joindre des fichiers maintenant",
+        "Ce fichier ou cette image n’est pas pris en charge ici",
     ),
     "de": (
         "Anhängen",
@@ -290,6 +295,7 @@ COPY = {
         "Bild aus Zwischenablage",
         "Es gibt nichts zum Einfügen",
         "Dateien können gerade nicht angehängt werden",
+        "Diese Datei oder dieses Bild wird hier nicht unterstützt",
     ),
     "it": (
         "Allega",
@@ -335,6 +341,7 @@ COPY = {
         "Immagine incollata",
         "Non c’è nulla da incollare",
         "Ora non è possibile allegare file",
+        "Questo file o immagine non è supportato qui",
     ),
     "ru": (
         "Прикрепить",
@@ -380,6 +387,7 @@ COPY = {
         "Вставленное изображение",
         "Нечего вставлять",
         "Сейчас нельзя прикрепить файлы",
+        "Этот файл или изображение здесь не поддерживается",
     ),
     "ja": (
         "添付",
@@ -425,6 +433,7 @@ COPY = {
         "貼り付けた画像",
         "貼り付けるものがありません",
         "今はファイルを添付できません",
+        "このファイルまたは画像はここではサポートされていません",
     ),
     "ko": (
         "첨부",
@@ -470,6 +479,7 @@ COPY = {
         "붙여넣은 이미지",
         "붙여넣을 내용이 없습니다",
         "지금은 파일을 첨부할 수 없습니다",
+        "이 파일 또는 이미지는 여기서 지원되지 않습니다",
     ),
     "zh": (
         "添加附件",
@@ -515,6 +525,7 @@ COPY = {
         "粘贴的图片",
         "没有可粘贴的内容",
         "现在无法附加文件",
+        "此处不支持此文件或图片",
     ),
     "hi": (
         "संलग्न करें",
@@ -560,6 +571,7 @@ COPY = {
         "पेस्ट की गई इमेज",
         "पेस्ट करने के लिए कुछ नहीं है",
         "अभी फ़ाइलें अटैच नहीं की जा सकतीं",
+        "यह फ़ाइल या चित्र यहाँ समर्थित नहीं है",
     ),
     "bn": (
         "সংযুক্ত করুন",
@@ -605,6 +617,7 @@ COPY = {
         "পেস্ট করা ছবি",
         "পেস্ট করার কিছু নেই",
         "এখন ফাইল সংযুক্ত করা যাবে না",
+        "এই ফাইল বা ছবি এখানে সমর্থিত নয়",
     ),
     "ar": (
         "إرفاق",
@@ -650,6 +663,7 @@ COPY = {
         "صورة ملصقة",
         "لا يوجد ما يمكن لصقه",
         "لا يمكن إرفاق الملفات الآن",
+        "هذا الملف أو الصورة غير مدعوم هنا",
     ),
     "ur": (
         "منسلک کریں",
@@ -695,5 +709,6 @@ COPY = {
         "پیسٹ کی گئی تصویر",
         "پیسٹ کرنے کے لیے کچھ نہیں ہے",
         "ابھی فائلیں منسلک نہیں کی جا سکتیں",
+        "یہ فائل یا تصویر یہاں معاون نہیں ہے",
     ),
 }

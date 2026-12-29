@@ -3991,5 +3991,11 @@
   "oldDataSkipBody": "CodeWalk 将像刚安装一样打开。旧数据会留在原处，您可以在“设置 > 版本与更新”中重试。",
   "oldDataWaitingTitle": "上一版本的数据尚未复制",
   "oldDataWaitingBody": "数据仍在这台 Mac 上。重试会复制这些数据，并保留您之后所做的更改。",
-  "oldDataReopen": "退出并重新打开 CodeWalk 即可复制数据。"
+  "oldDataReopen": "退出并重新打开 CodeWalk 即可复制数据。",
+  "liveFormMinValue": "请输入不小于 {value} 的值。",
+  "liveFormMaxValue": "请输入不大于 {value} 的值。",
+  "liveFormMinLength": "请至少输入 {count} 个字符。",
+  "liveFormMaxLength": "最多输入 {count} 个字符。",
+  "liveFormInvalidFormat": "请按要求的格式输入。",
+  "composerAttachUnsupported": "此处不支持此文件或图片"
 }

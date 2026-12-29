@@ -587,6 +587,7 @@ void main() {
         ('codex', true),
         ('claude', true),
         ('antigravity', true),
+        ('omp', true),
       ],
     );
     expect(find.text('OpenCode'), findsOneWidget);
@@ -614,7 +615,7 @@ void main() {
   });
 
   test('a browser lists SSH harnesses without offering them', () {
-    for (final kind in ['codex', 'claude', 'antigravity']) {
+    for (final kind in ['codex', 'claude', 'antigravity', 'omp']) {
       final option = createConnectOptions(browser: true).resolve(kind)!;
       expect(option.selectable, isFalse);
       expect(option.availability, HarnessAvailability.notInBrowser);

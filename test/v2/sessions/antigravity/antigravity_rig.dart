@@ -3,11 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_files.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_directory.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_servers.dart';
-import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace.dart';
-import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace_sftp.dart';
+import 'package:codewalk/platform/sessions/host/host_files.dart';
+import 'package:codewalk/platform/sessions/host/host_servers.dart';
+import 'package:codewalk/platform/sessions/host/host_workspace.dart';
+import 'package:codewalk/platform/sessions/host/host_workspace_sftp.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -253,7 +254,7 @@ final class AntigravityTestConnection implements SshConnection {
 AntigravityServers serversFor(
   AgyHarness harness, {
   DateTime Function()? now,
-  AntigravityConnect? connect,
+  HostConnect? connect,
   AntigravityShell? shell,
   V2MetadataStore? catalogStore,
 }) => AntigravityServers(
@@ -377,8 +378,8 @@ AntigravityLiveDirectory directoryOf({
   required AgyFixedMode mode,
   required PayloadStore payloads,
   AttachmentBlobRepository? blobs,
-  AntigravityWorkspaceHooks workspace = const AntigravityWorkspaceHooks(),
-  AntigravityFilesOpener? files,
+  HostWorkspaceHooks workspace = const HostWorkspaceHooks(),
+  HostPickerOpener? files,
   DateTime Function()? now,
 }) => AntigravityLiveDirectory(
   servers: servers,
@@ -401,7 +402,7 @@ Future<void> until(bool Function() test, [String? what]) async {
 }
 
 /// A local directory tree standing in for the SFTP server in catalog tests.
-final class LocalAgyFiles implements AntigravityRemoteFiles {
+final class LocalAgyFiles implements HostPickerFiles {
   LocalAgyFiles(this.homePath);
 
   final String homePath;
@@ -445,14 +446,14 @@ final class LocalAgyFiles implements AntigravityRemoteFiles {
   }
 
   @override
-  Future<List<AntigravityFileEntry>?> list(String path) async {
+  Future<List<HostPickerEntry>?> list(String path) async {
     final full = _full(path);
     accessed.add(full);
     final directory = Directory(full);
     if (!directory.existsSync()) return null;
     return [
       for (final entity in directory.listSync(followLinks: false))
-        AntigravityFileEntry(
+        HostPickerEntry(
           name: entity.path.split('/').last,
           isDirectory: entity is Directory,
           isSymbolicLink: entity is Link,
@@ -473,7 +474,7 @@ final class LocalAgyFiles implements AntigravityRemoteFiles {
 }
 
 /// Local filesystem behind the SFTP seam for attachments and project files.
-final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
+final class LocalAgyWorkspaceSftp implements HostWorkspace {
   int closes = 0;
   int reads = 0;
   int? lastReadLimit;
@@ -492,12 +493,12 @@ final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
   }
 
   @override
-  Future<AntigravityWorkspaceStat?> lstat(String path) async {
+  Future<HostFileStat?> lstat(String path) async {
     final type = FileSystemEntity.typeSync(path, followLinks: false);
     if (type == FileSystemEntityType.notFound) return null;
     if (type == FileSystemEntityType.link) {
       return (
-        kind: AntigravityWorkspaceFileKind.link,
+        kind: HostFileKind.link,
         size: null,
         permissions: null,
         modifiedAt: null,
@@ -506,10 +507,9 @@ final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
     final stat = await FileStat.stat(path);
     return (
       kind: switch (type) {
-        FileSystemEntityType.directory =>
-          AntigravityWorkspaceFileKind.directory,
-        FileSystemEntityType.file => AntigravityWorkspaceFileKind.file,
-        _ => AntigravityWorkspaceFileKind.other,
+        FileSystemEntityType.directory => HostFileKind.directory,
+        FileSystemEntityType.file => HostFileKind.file,
+        _ => HostFileKind.other,
       },
       size: stat.size,
       permissions: stat.mode & 0xFFF,
@@ -518,9 +518,7 @@ final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
   }
 
   @override
-  Stream<({String name, AntigravityWorkspaceStat stat})> entries(
-    String directory,
-  ) async* {
+  Stream<({String name, HostFileStat stat})> entries(String directory) async* {
     visited.add(directory);
     await for (final entity in Directory(directory).list(followLinks: false)) {
       final stat = await lstat(entity.path);
@@ -550,9 +548,7 @@ final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
   @override
   Future<void> checkWritable(String path) async {
     if (((await FileStat.stat(path)).mode & 0x80) == 0) {
-      throw const AntigravityWorkspaceSftpException(
-        AntigravityWorkspaceSftpFailure.denied,
-      );
+      throw const HostWorkspaceException(HostWorkspaceFailure.denied);
     }
   }
 
@@ -564,9 +560,7 @@ final class LocalAgyWorkspaceSftp implements AntigravityWorkspaceSftp {
   @override
   Future<void> mkdirPrivate(String path) async {
     if (await lstat(path) != null) {
-      throw const AntigravityWorkspaceSftpException(
-        AntigravityWorkspaceSftpFailure.denied,
-      );
+      throw const HostWorkspaceException(HostWorkspaceFailure.denied);
     }
     await Directory(path).create();
     await mode(path, 0x1C0);

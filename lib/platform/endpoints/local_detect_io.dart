@@ -9,6 +9,7 @@ const _programs = {
   'codex': 'codex',
   'claude': 'claude',
   'antigravity': 'agy',
+  'omp': 'omp',
 };
 
 const _script = r'''

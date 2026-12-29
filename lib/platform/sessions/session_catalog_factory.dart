@@ -5,6 +5,7 @@ import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
+import 'omp/omp_entry.dart';
 import 'session_catalog_factory_connected.dart' as platform;
 import 'session_snapshot_store.dart';
 
@@ -23,6 +24,7 @@ SessionCatalogSource createSessionCatalogSource(
               profile,
               credential,
             ),
+            SshHarness.omp => ompCatalogSource(profile, credential),
             SshHarness.codex => codexCatalogSource(profile, credential),
             null => null,
           } ??

@@ -366,6 +366,23 @@ class _SessionFormCardState extends State<SessionFormCard> {
           }
         }
       }
+      if (!_errors.containsKey(field.key)) {
+        final rule = brokenFormRule(field, answers[field.key]);
+        if (rule != null) {
+          final rules = switch (field.constraints?.value) {
+            final Map<String, Object?> map => map,
+            _ => const <String, Object?>{},
+          };
+          _errors[field.key] = switch (rule) {
+            'required' => l10n.liveFormRequiredField,
+            'minimum' => l10n.liveFormMinValue('${rules['minimum']}'),
+            'maximum' => l10n.liveFormMaxValue('${rules['maximum']}'),
+            'minLength' => l10n.liveFormMinLength('${rules['minLength']}'),
+            'maxLength' => l10n.liveFormMaxLength('${rules['maxLength']}'),
+            _ => l10n.liveFormInvalidFormat,
+          };
+        }
+      }
     }
     final issues = spec.validate(answers);
     for (final issue in issues) {
@@ -501,13 +518,14 @@ class _SessionFormCardState extends State<SessionFormCard> {
                       : null,
                   child: Text(l10n.liveFormDismiss),
                 ),
-                FilledButton(
-                  key: ValueKey('form-submit-$keyId'),
-                  onPressed: enabled && spec != null
-                      ? () => _submit(l10n, spec, draft)
-                      : null,
-                  child: Text(l10n.liveFormSubmit),
-                ),
+                if (spec != null || request.choices.isNotEmpty)
+                  FilledButton(
+                    key: ValueKey('form-submit-$keyId'),
+                    onPressed: enabled && spec != null
+                        ? () => _submit(l10n, spec, draft)
+                        : null,
+                    child: Text(l10n.liveFormSubmit),
+                  ),
               ],
             ),
           ],

@@ -1,5 +1,6 @@
 import 'package:codewalk/platform/sessions/antigravity/antigravity_action_source.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_directory.dart';
+import 'package:codewalk/platform/sessions/host/host_failures.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
@@ -28,7 +29,7 @@ void main() {
       EndpointStatus.harnessSignedOut,
     ]) {
       expect(
-        antigravityActionRefusal(status),
+        hostActionRefusal(status),
         SessionActionReason.authenticationRequired,
       );
     }
@@ -38,20 +39,17 @@ void main() {
       EndpointStatus.unsupportedPlatform,
     ]) {
       expect(
-        antigravityActionRefusal(status),
+        hostActionRefusal(status),
         SessionActionReason.unsupportedPlatform,
       );
     }
     expect(
-      antigravityActionRefusal(EndpointStatus.unrecognized),
+      hostActionRefusal(EndpointStatus.unrecognized),
       SessionActionReason.versionUnverified,
     );
+    expect(hostActionRefusal(null), SessionActionReason.versionUnverified);
     expect(
-      antigravityActionRefusal(null),
-      SessionActionReason.versionUnverified,
-    );
-    expect(
-      antigravityActionRefusal(EndpointStatus.compatible),
+      hostActionRefusal(EndpointStatus.compatible),
       SessionActionReason.unavailable,
     );
   });

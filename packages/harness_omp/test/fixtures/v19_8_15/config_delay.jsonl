@@ -1,0 +1,133 @@
+{"c": "a", "dir": "in", "msg": {"type": "ready", "protocolVersion": 1, "supportedProtocolVersions": [1, 2], "maxFrameBytes": 1048576, "maxReassembledFrameBytes": 67108864, "supportsBashExcludeFromContext": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606ead59aa131ab", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "out", "msg": {"id": "a1", "type": "negotiate_protocol", "protocolVersion": 2}}
+{"c": "a", "dir": "in", "msg": {"type": "advisor_cost_changed"}}
+{"c": "a", "dir": "in", "msg": {"type": "available_commands_update", "commands": [{"name": "security", "description": "Plan, run, inspect, import, and compare OMP-native security scans", "input": {"hint": "<plan|scan|status|cancel|scans|show|import|export|validate|compare|disposition>"}, "subcommands": [{"name": "plan", "description": "Create an immutable security scan plan"}, {"name": "scan", "description": "Start a planned or newly planned native scan"}, {"name": "status", "description": "Show native scan operation status"}, {"name": "cancel", "description": "Cancel a running native scan"}, {"name": "scans", "description": "List stored project security scans"}, {"name": "show", "description": "Render a scan or security:// resource"}, {"name": "import", "description": "Import SARIF or a Codex Security bundle"}, {"name": "export", "description": "Export a canonical bundle, SARIF, or report"}, {"name": "validate", "description": "Validate one finding with OMP-native tools"}, {"name": "compare", "description": "Compare finding lineage across two scans"}, {"name": "disposition", "description": "Set a finding disposition with rationale"}], "source": "builtin"}]}}
+{"c": "a", "dir": "in", "msg": {"id": "a1", "type": "response", "command": "negotiate_protocol", "success": true, "data": {"protocolVersion": 2}}}
+{"c": "a", "dir": "out", "msg": {"id": "a2", "type": "set_event_filter", "events": ["notice", "config_warnings_changed"]}}
+{"c": "a", "dir": "in", "msg": {"id": "a2", "type": "response", "command": "set_event_filter", "success": true, "data": {"events": ["notice", "config_warnings_changed"], "messageUpdates": "full"}}}
+{"c": "a", "dir": "out", "msg": {"id": "a3", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a3", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eada66e131ad", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a3", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a4", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a4", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eade716131ae", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_9_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eade716131ae", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eade876131af", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a4", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a5", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a5", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eae2972131b0", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a5", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a6", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a6", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eae6902131b1", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_13_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eae6902131b1", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eae69da131b2", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a6", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a7", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a7", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaeab12131b3", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a7", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a8", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a8", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaeeae2131b4", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_17_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eaeeae2131b4", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaeeb8a131b5", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a8", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a9", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a9", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaf2d96131b6", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a9", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0.05, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a10", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a10", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaf6dfa131b7", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_21_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eaf6dfa131b7", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaf6f4e131b8", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a10", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0.05, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a11", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a11", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eafb242131b9", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a11", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0.1, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a12", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a12", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaff422131ba", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_25_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eaff422131ba", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eaff4fe131bb", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a12", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0.1, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a13", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a13", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb03b7e131bc", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a13", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0.25, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a14", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a14", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb07f22131bd", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_29_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eb07f22131bd", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb0804e131be", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a14", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0.25, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a15", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a15", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb0ca22131bf", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a15", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 0.5, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a16", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a16", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb11696131c0", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a16", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 0.5, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a17", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a17", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb166ee131c1", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_35_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eb166ee131c1", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb1682e131c2", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a17", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 1, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a18", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a18", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb1b87a131c3", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a18", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 1, "asked": false}}
+{"c": "a", "dir": "out", "msg": {"id": "a19", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a19", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb2183e131c4", "method": "select", "title": "Allow tool: bash\nCommand: echo another", "options": ["Approve", "Approve bash for this session", "Deny"], "approval": true, "toolCallId": "call_39_0"}}
+{"c": "a", "dir": "out", "msg": {"type": "extension_ui_response", "id": "1606eb2183e131c4", "value": "Approve"}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb2199a131c5", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a19", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "always-ask", "delay": 2, "asked": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a20", "type": "prompt", "message": "script:bash-again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a20", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606eb2795e131c6", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a20", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "note", "msg": {"to": "yolo", "delay": 2, "asked": false}}
+{"c": "a", "dir": "note", "msg": {"exit": 143}}

@@ -41,6 +41,7 @@ void main() {
   test('saved kinds map to their SSH harness, unknown ones to none', () {
     expect(sshHarnessOf('claude'), SshHarness.claude);
     expect(sshHarnessOf('antigravity'), SshHarness.antigravity);
+    expect(sshHarnessOf('omp'), SshHarness.omp);
     expect(sshHarnessOf('codex'), SshHarness.codex);
     // Saved before a harness was chosen: Codex came first over SSH.
     expect(sshHarnessOf(null), SshHarness.codex);
@@ -59,7 +60,7 @@ void main() {
       harnessKind: kind,
     );
     final manage = createServerManage();
-    for (final kind in ['codex', 'claude', 'antigravity', _unknown]) {
+    for (final kind in ['codex', 'claude', 'antigravity', 'omp', _unknown]) {
       expect(runsOnHost(here(kind)), isTrue, reason: kind);
     }
     expect(runsOnHost(here('opencode')), isFalse);
@@ -71,6 +72,8 @@ void main() {
       // A phone cannot reach what has no address.
       expect(createPushServer(here(kind), _credential), isNull, reason: kind);
     }
+    expect(providerQuotaSupported(here('omp')), isFalse);
+    expect(createPushServer(here('omp'), _credential), isNull);
     expect(providerQuotaSupported(here(_unknown)), isFalse);
     expect(manage.capabilities(here('claude'), version: '2.1.400'), isNotEmpty);
     expect(manage.capabilities(here('codex'), version: '0.170.0'), isEmpty);

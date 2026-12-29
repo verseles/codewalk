@@ -16,17 +16,20 @@ import '../../../shared/sessions/session_stop.dart';
 import '../../../shared/sessions/session_unrestricted.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
-import 'antigravity_attachments.dart';
-import 'antigravity_files.dart';
+import '../host/host_attachments.dart';
+import '../host/host_catalog_feed.dart';
+import '../host/host_failures.dart';
+import '../host/host_files.dart';
+import '../host/host_outbox.dart';
+import '../host/host_project_files.dart';
+import '../host/host_servers.dart';
+import '../host/host_terminal.dart';
+import '../host/host_workspace.dart';
 import 'antigravity_live_data.dart';
 import 'antigravity_live_handle.dart';
 import 'antigravity_models.dart';
-import 'antigravity_outbox.dart';
-import 'antigravity_project_files.dart';
+import 'antigravity_prompt_port.dart';
 import 'antigravity_servers.dart';
-import 'antigravity_support.dart';
-import 'antigravity_terminal.dart';
-import 'antigravity_workspace.dart';
 
 /// One server's shared watches, policy and mutation fences.
 final class AntigravitySlot {
@@ -42,13 +45,13 @@ final class AntigravitySlot {
     required this.queue,
     required this.now,
     this.blobs,
-    this.workspace = const AntigravityWorkspaceHooks(),
+    this.workspace = const HostWorkspaceHooks(),
   });
 
   final AntigravityLease lease;
   final EndpointProfile profile;
   final EndpointCredential credential;
-  final AntigravityFilesOpener files;
+  final HostPickerOpener files;
   final bool Function() current;
   final void Function() onIdle;
   final PermissionModePolicy? permissionModes;
@@ -56,28 +59,28 @@ final class AntigravitySlot {
   final KeySerialExecutor queue;
   final DateTime Function() now;
   final AttachmentBlobRepository? blobs;
-  final AntigravityWorkspaceHooks workspace;
+  final HostWorkspaceHooks workspace;
   AntigravityServer get server => lease.server;
   AntigravityLiveData get data => server.data;
 
   late final AntigravitySessions sessions;
   late final String version;
-  late final AntigravityAttachments attachments = antigravityAttachmentsFor(
+  late final HostAttachments attachments = hostAttachmentsFor(
     server,
     blobs: blobs,
     usable: () => !closed && _current,
     openUploads: workspace.uploads,
   );
-  late final AntigravityTerminals terminals = antigravityTerminalsFor(
+  late final HostTerminals terminals = hostTerminalsFor(
     server,
     open: workspace.pty,
   );
-  AntigravityOutbox? outbox;
+  HostOutbox? outbox;
   bool _started = false;
   bool closed = false;
   int opening = 0;
   final handles = <AntigravityLiveHandle>{};
-  final _feeds = <_AntigravityFeed>{};
+  final _feeds = <HostCatalogFeed>{};
   final _subscriptions = <StreamSubscription<Object?>>[];
   final _stops = <SessionRef, SessionStopState>{};
   final _replies = <(SessionRef, InteractionId), SessionPermissionReplyState>{};
@@ -104,7 +107,7 @@ final class AntigravitySlot {
     if (_started) return;
     final path = server.agyPath;
     if (path == null) throw const FormatException('Missing Antigravity path');
-    final observedVersion = antigravityVersion(server);
+    final observedVersion = server.version;
     await data.loadCatalog(observedVersion);
     if (!_current) {
       throw const SessionLiveException(SessionLiveFailure.sourceChanged);
@@ -122,8 +125,8 @@ final class AntigravitySlot {
     );
     data.liveSessions = sessions;
     if (payloads case final store?) {
-      outbox = AntigravityOutbox(
-        sessions: sessions,
+      outbox = HostOutbox(
+        sessions: AntigravityPromptPort(sessions),
         profile: profile,
         store: store,
         canSend: canSend,
@@ -158,15 +161,13 @@ final class AntigravitySlot {
 
   String? directoryOf(SessionRef ref) => _directory(ref);
 
-  AntigravityProjectFiles projectFilesFor(
-    String root,
-    bool Function() usable,
-  ) => antigravityProjectFilesFor(
-    server,
-    ProjectRef(server.harness.host, root),
-    usable,
-    openSftp: workspace.sftp,
-  );
+  HostProjectFiles projectFilesFor(String root, bool Function() usable) =>
+      hostProjectFilesFor(
+        server,
+        ProjectRef(server.harness.host, root),
+        usable,
+        openSftp: workspace.sftp,
+      );
 
   Future<String?> _canonical(String path) async {
     if (!_current || !path.startsWith('/')) return null;
@@ -292,24 +293,24 @@ final class AntigravitySlot {
   (SessionLivePhase, SessionLiveFailure?) _phase(SessionRef ref) =>
       switch (server.phase) {
         _ when closed => (SessionLivePhase.closed, null),
-        AntigravityServerPhase.closed => (SessionLivePhase.closed, null),
-        AntigravityServerPhase.waiting => (SessionLivePhase.reconnecting, null),
-        AntigravityServerPhase.connecting => (
+        HostServerPhase.closed => (SessionLivePhase.closed, null),
+        HostServerPhase.waiting => (SessionLivePhase.reconnecting, null),
+        HostServerPhase.connecting => (
           sessions.syncedAt(ref) == null
               ? SessionLivePhase.connecting
               : SessionLivePhase.reconnecting,
           null,
         ),
-        AntigravityServerPhase.refused => (
-          switch (antigravityLiveRefusal(server)) {
+        HostServerPhase.refused => (
+          switch (hostLiveRefusal(server)) {
             SessionLiveFailure.authenticationRequired ||
             SessionLiveFailure.harnessSignedOut =>
               SessionLivePhase.authRequired,
             _ => SessionLivePhase.incompatible,
           },
-          antigravityLiveRefusal(server),
+          hostLiveRefusal(server),
         ),
-        AntigravityServerPhase.live => switch (sessions.phase(ref)) {
+        HostServerPhase.live => switch (sessions.phase(ref)) {
           AntigravityWatchPhase.offline ||
           AntigravityWatchPhase.reading => (SessionLivePhase.hydrating, null),
           AntigravityWatchPhase.failed => (
@@ -450,11 +451,11 @@ final class AntigravitySlot {
     );
   }
 
-  void _connectionChanged(AntigravityServerPhase phase) {
+  void _connectionChanged(HostServerPhase phase) {
     for (final feed in _feeds) {
-      feed.add(SessionCatalogConnection(phase == AntigravityServerPhase.live));
+      feed.add(SessionCatalogConnection(phase == HostServerPhase.live));
     }
-    if (phase == AntigravityServerPhase.live) {
+    if (phase == HostServerPhase.live) {
       // The reconnect's hydration publishes the next view. Announcing the
       // previous snapshot as live first lets a grace send race that refresh.
       wake();
@@ -466,7 +467,7 @@ final class AntigravitySlot {
   }
 
   void wake() {
-    if (closed || !_started || server.phase != AntigravityServerPhase.live) {
+    if (closed || !_started || server.phase != HostServerPhase.live) {
       return;
     }
     if (_waking) {
@@ -489,11 +490,11 @@ final class AntigravitySlot {
   }
 
   SessionCatalogChanges feed() {
-    late final _AntigravityFeed feed;
-    feed = _AntigravityFeed(() {
+    late final HostCatalogFeed feed;
+    feed = HostCatalogFeed(() {
       _feeds.remove(feed);
       onIdle();
-    }, server.phase == AntigravityServerPhase.live);
+    }, server.phase == HostServerPhase.live);
     _feeds.add(feed);
     return feed;
   }
@@ -669,8 +670,8 @@ final class AntigravitySlot {
   /// One held elsewhere, offline or failed has nothing to wait for.
   bool isLoading(SessionRef ref) =>
       _current &&
-      server.phase != AntigravityServerPhase.waiting &&
-      !(server.phase == AntigravityServerPhase.live &&
+      server.phase != HostServerPhase.waiting &&
+      !(server.phase == HostServerPhase.live &&
           sessions.phase(ref) == AntigravityWatchPhase.live &&
           sessions.liveRun(ref) != null &&
           !sessions.isAttached(ref)) &&
@@ -837,34 +838,5 @@ final class AntigravitySlot {
       await sessions.close();
     }
     lease.release();
-  }
-}
-
-final class _AntigravityFeed implements SessionCatalogChanges {
-  _AntigravityFeed(this._closed, this._live);
-  final void Function() _closed;
-  bool _live;
-  final _signals = StreamController<SessionCatalogSignal>.broadcast();
-
-  void add(SessionCatalogSignal signal) {
-    if (signal is SessionCatalogConnection) _live = signal.connected;
-    if (!_signals.isClosed) _signals.add(signal);
-  }
-
-  @override
-  Stream<SessionCatalogSignal> get signals => Stream.multi((listener) {
-    listener.add(SessionCatalogConnection(_live));
-    final subscription = _signals.stream.listen(
-      listener.add,
-      onDone: listener.close,
-    );
-    listener.onCancel = subscription.cancel;
-  });
-
-  @override
-  void close() {
-    if (_signals.isClosed) return;
-    unawaited(_signals.close());
-    _closed();
   }
 }

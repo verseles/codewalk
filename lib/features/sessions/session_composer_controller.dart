@@ -40,6 +40,7 @@ enum ComposerNotice {
   permissionsUnsettled,
   attachmentTooLarge,
   attachmentMissing,
+  unsupportedAttachment,
   uploadFailed,
   uploadUnavailable,
   shellNotFound,
@@ -1176,6 +1177,7 @@ ComposerNotice submitRefusal(String? reason) => switch (reason) {
   'versionChanged' || 'unverifiedVersion' => ComposerNotice.versionChanged,
   'attachmentTooLarge' || 'tooLarge' => ComposerNotice.attachmentTooLarge,
   'attachmentMissing' => ComposerNotice.attachmentMissing,
+  'unsupportedAttachment' => ComposerNotice.unsupportedAttachment,
   'uploadFailed' => ComposerNotice.uploadFailed,
   'uploadUnavailable' => ComposerNotice.uploadUnavailable,
   'authenticationRequired' ||
@@ -1189,6 +1191,7 @@ ComposerNotice rejection(String? reason) => switch (reason) {
   'sourceUnknown' => ComposerNotice.sourceUnknown,
   'cancelledBeforeSend' => ComposerNotice.cancelled,
   'permissionsUnsettled' => ComposerNotice.permissionsUnsettled,
+  'attachmentTooLarge' || 'tooLarge' => ComposerNotice.attachmentTooLarge,
   'ConflictError' => ComposerNotice.conflict,
   'PromptIdentityOccupied' ||
   'identityOccupied' => ComposerNotice.identityOccupied,

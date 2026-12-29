@@ -6235,4 +6235,31 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get oldDataReopen =>
       'Quittez CodeWalk et rouvrez-le pour copier les données.';
+
+  @override
+  String liveFormMinValue(String value) {
+    return 'Saisissez au moins $value.';
+  }
+
+  @override
+  String liveFormMaxValue(String value) {
+    return 'Saisissez au plus $value.';
+  }
+
+  @override
+  String liveFormMinLength(String count) {
+    return 'Saisissez au moins $count caractères.';
+  }
+
+  @override
+  String liveFormMaxLength(String count) {
+    return 'Saisissez au plus $count caractères.';
+  }
+
+  @override
+  String get liveFormInvalidFormat => 'Saisissez une valeur au format requis.';
+
+  @override
+  String get composerAttachUnsupported =>
+      'Ce fichier ou cette image n’est pas pris en charge ici';
 }

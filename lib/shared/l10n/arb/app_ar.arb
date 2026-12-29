@@ -3990,5 +3990,11 @@
   "oldDataSkipBody": "سيُفتح CodeWalk كأنه مثبّت حديثًا. تبقى البيانات القديمة في مكانها، ويمكنك المحاولة مرة أخرى من الإعدادات > الإصدار والتحديثات.",
   "oldDataWaitingTitle": "لم تُنسخ بيانات الإصدار السابق",
   "oldDataWaitingBody": "ما زالت على جهاز Mac هذا. تنسخها المحاولة الجديدة وتُبقي ما غيّرته منذ ذلك الحين.",
-  "oldDataReopen": "أغلق CodeWalk وافتحه مرة أخرى لنسخ البيانات."
+  "oldDataReopen": "أغلق CodeWalk وافتحه مرة أخرى لنسخ البيانات.",
+  "liveFormMinValue": "أدخل قيمة لا تقل عن {value}.",
+  "liveFormMaxValue": "أدخل قيمة لا تزيد عن {value}.",
+  "liveFormMinLength": "أدخل {count} أحرف على الأقل.",
+  "liveFormMaxLength": "أدخل {count} أحرف على الأكثر.",
+  "liveFormInvalidFormat": "أدخل قيمة تطابق التنسيق المطلوب.",
+  "composerAttachUnsupported": "هذا الملف أو الصورة غير مدعوم هنا"
 }

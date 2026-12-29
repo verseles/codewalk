@@ -4,11 +4,11 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_local_files.dart';
-import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace_sftp.dart';
 import 'package:codewalk/platform/sessions/claude/claude_local_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_project_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_workspace_sftp.dart';
+import 'package:codewalk/platform/sessions/host/host_local_files.dart';
+import 'package:codewalk/platform/sessions/host/host_workspace_sftp.dart';
 import 'package:codewalk/platform/sessions/local_files.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -124,7 +124,7 @@ void main() {
     Directory(at('p')).createSync();
     Link(at('l')).createSync(at('p'));
     final claude = LocalClaudeFiles(root.path);
-    final antigravity = LocalAntigravityFiles(root.path);
+    final antigravity = LocalHostPicker(root.path);
     expect(await claude.home(), root.path);
     expect(await antigravity.home(), root.path);
     expect(await claude.isDirectory(at('l')), isTrue);
@@ -145,12 +145,12 @@ void main() {
       ),
     );
     await expectLater(
-      const LocalAntigravityWorkspace().read(at('none'), limit: 1),
+      const LocalHostWorkspace().read(at('none'), limit: 1),
       throwsA(
-        isA<AntigravityWorkspaceSftpException>().having(
+        isA<HostWorkspaceException>().having(
           (e) => e.failure,
           'failure',
-          AntigravityWorkspaceSftpFailure.missing,
+          HostWorkspaceFailure.missing,
         ),
       ),
     );

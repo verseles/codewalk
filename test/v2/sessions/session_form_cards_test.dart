@@ -17,7 +17,7 @@ InteractionRequest _formRequest(
   String id, {
   DomainOwner? owner,
   String? title,
-  required FormSpec form,
+  required FormSpec? form,
   Map<String, Object?>? subject,
 }) => InteractionRequest(
   id: InteractionId(id),
@@ -236,36 +236,39 @@ void main() {
       );
     });
 
-    test('prunes draft when interaction is resolved / leaves resident state', () async {
-      await open();
-      final req = _formRequest(
-        ref,
-        'form_1',
-        form: FormSpec(
-          fields: [
-            FormField(
-              key: 'name',
-              kind: const OpenValue.known(FormFieldKind.string),
-            ),
-          ],
-        ),
-      );
+    test(
+      'prunes draft when interaction is resolved / leaves resident state',
+      () async {
+        await open();
+        final req = _formRequest(
+          ref,
+          'form_1',
+          form: FormSpec(
+            fields: [
+              FormField(
+                key: 'name',
+                kind: const OpenValue.known(FormFieldKind.string),
+              ),
+            ],
+          ),
+        );
 
-      live.setFormFieldDraft(req.id, 'name', 'Bob');
-      expect(live.formDraft(req.id)['name'], 'Bob');
+        live.setFormFieldDraft(req.id, 'name', 'Bob');
+        expect(live.formDraft(req.id)['name'], 'Bob');
 
-      // Interaction resolved elsewhere: state arrives without form_1
-      handle.emit(
-        SessionLiveView(
-          session: ref,
-          phase: SessionLivePhase.live,
-          state: liveState(ref, interactions: []),
-        ),
-      );
-      await pumpEventQueue();
+        // Interaction resolved elsewhere: state arrives without form_1
+        handle.emit(
+          SessionLiveView(
+            session: ref,
+            phase: SessionLivePhase.live,
+            state: liveState(ref, interactions: []),
+          ),
+        );
+        await pumpEventQueue();
 
-      expect(live.formDraft(req.id)['name'], isNull);
-    });
+        expect(live.formDraft(req.id)['name'], isNull);
+      },
+    );
   });
 
   group('SessionFormCard UI widgets', () {
@@ -399,7 +402,10 @@ void main() {
       await open([request]);
       await pump(tester);
 
-      expect(find.byKey(const ValueKey('live-form-all_fields')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('live-form-all_fields')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('form-field-str')), findsOneWidget);
       expect(find.byKey(const ValueKey('form-field-num')), findsOneWidget);
       expect(find.byKey(const ValueKey('form-field-int')), findsOneWidget);
@@ -413,7 +419,10 @@ void main() {
       // Secret visibility toggle works
       final secretFieldFinder = find.byKey(const ValueKey('form-field-secret'));
       final editable = tester.widget<EditableText>(
-        find.descendant(of: secretFieldFinder, matching: find.byType(EditableText)),
+        find.descendant(
+          of: secretFieldFinder,
+          matching: find.byType(EditableText),
+        ),
       );
       expect(editable.obscureText, isTrue);
 
@@ -423,7 +432,10 @@ void main() {
       await settleFrames(tester);
 
       final editableAfter = tester.widget<EditableText>(
-        find.descendant(of: secretFieldFinder, matching: find.byType(EditableText)),
+        find.descendant(
+          of: secretFieldFinder,
+          matching: find.byType(EditableText),
+        ),
       );
       expect(editableAfter.obscureText, isFalse);
     });
@@ -523,7 +535,9 @@ void main() {
       );
     });
 
-    testWidgets('dynamic conditional visibility toggles dependent field', (tester) async {
+    testWidgets('dynamic conditional visibility toggles dependent field', (
+      tester,
+    ) async {
       final spec = FormSpec(
         fields: [
           FormField(
@@ -545,55 +559,73 @@ void main() {
       await pump(tester);
 
       // Initially show_extra is false, so extra_details is not rendered
-      expect(find.byKey(const ValueKey('form-field-show_extra')), findsOneWidget);
-      expect(find.byKey(const ValueKey('form-field-extra_details')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('form-field-show_extra')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('form-field-extra_details')),
+        findsNothing,
+      );
 
       // Toggle switch to true
       await tester.tap(find.byKey(const ValueKey('form-field-show_extra')));
       await settleFrames(tester);
 
       // Now extra_details appears
-      expect(find.byKey(const ValueKey('form-field-extra_details')), findsOneWidget);
-    });
-
-    testWidgets('validation prevents submit and shows inline error for missing required', (tester) async {
-      final spec = FormSpec(
-        fields: [
-          FormField(
-            key: 'req_name',
-            kind: const OpenValue.known(FormFieldKind.string),
-            title: 'Required Name',
-            required: true,
-          ),
-        ],
-      );
-      final request = _formRequest(ref, 'val_form', form: spec);
-
-      await open([request]);
-      await pump(tester);
-
-      // Submit with empty field
-      await tester.tap(find.byKey(const ValueKey('form-submit-val_form')));
-      await settleFrames(tester);
-
-      // Required field error is displayed and no reply dispatched
-      expect(find.text(V2LocalizationsEn().liveFormRequiredField), findsOneWidget);
-      expect(handle.formReplies, isEmpty);
-
-      // Fill in field
-      await tester.enterText(find.byKey(const ValueKey('form-field-req_name')), 'John');
-      await settleFrames(tester);
-
-      // Tap submit again
-      await tester.tap(find.byKey(const ValueKey('form-submit-val_form')));
-      await settleFrames(tester);
-
-      expect(handle.formReplies, hasLength(1));
       expect(
-        handle.formReplies.single.$2.answers['req_name']?.toJson(),
-        'John',
+        find.byKey(const ValueKey('form-field-extra_details')),
+        findsOneWidget,
       );
     });
+
+    testWidgets(
+      'validation prevents submit and shows inline error for missing required',
+      (tester) async {
+        final spec = FormSpec(
+          fields: [
+            FormField(
+              key: 'req_name',
+              kind: const OpenValue.known(FormFieldKind.string),
+              title: 'Required Name',
+              required: true,
+            ),
+          ],
+        );
+        final request = _formRequest(ref, 'val_form', form: spec);
+
+        await open([request]);
+        await pump(tester);
+
+        // Submit with empty field
+        await tester.tap(find.byKey(const ValueKey('form-submit-val_form')));
+        await settleFrames(tester);
+
+        // Required field error is displayed and no reply dispatched
+        expect(
+          find.text(V2LocalizationsEn().liveFormRequiredField),
+          findsOneWidget,
+        );
+        expect(handle.formReplies, isEmpty);
+
+        // Fill in field
+        await tester.enterText(
+          find.byKey(const ValueKey('form-field-req_name')),
+          'John',
+        );
+        await settleFrames(tester);
+
+        // Tap submit again
+        await tester.tap(find.byKey(const ValueKey('form-submit-val_form')));
+        await settleFrames(tester);
+
+        expect(handle.formReplies, hasLength(1));
+        expect(
+          handle.formReplies.single.$2.answers['req_name']?.toJson(),
+          'John',
+        );
+      },
+    );
 
     testWidgets('an emptied suggestion is not sent and a required switch left '
         'off is an answer (#722)', (tester) async {
@@ -613,10 +645,7 @@ void main() {
       await pump(tester);
       // Nothing hidden in its words.
       expect(find.textContaining('\u202E'), findsNothing);
-      await tester.enterText(
-        find.byKey(const ValueKey('form-field-age')),
-        '',
-      );
+      await tester.enterText(find.byKey(const ValueKey('form-field-age')), '');
       await settleFrames(tester);
       await tester.tap(find.byKey(const ValueKey('form-submit-mcp_form')));
       await settleFrames(tester);
@@ -648,11 +677,7 @@ void main() {
     });
 
     testWidgets('sub-agent form displays child badge', (tester) async {
-      final childRef = SessionRef(
-        ref.host,
-        ref.harness,
-        'sub_ses_1',
-      );
+      final childRef = SessionRef(ref.host, ref.harness, 'sub_ses_1');
       final spec = FormSpec(
         fields: [
           FormField(
@@ -671,10 +696,15 @@ void main() {
       await open([request]);
       await pump(tester);
 
-      expect(find.text(V2LocalizationsEn().livePermissionChildBadge), findsOneWidget);
+      expect(
+        find.text(V2LocalizationsEn().livePermissionChildBadge),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('resolved-elsewhere automatically removes form card', (tester) async {
+    testWidgets('resolved-elsewhere automatically removes form card', (
+      tester,
+    ) async {
       final spec = FormSpec(
         fields: [
           FormField(
@@ -703,61 +733,148 @@ void main() {
       expect(find.byKey(const ValueKey('live-form-res_form')), findsNothing);
     });
 
-    testWidgets('renders choice chips for string field with options and custom field', (tester) async {
+    testWidgets(
+      'renders choice chips for string field with options and custom field',
+      (tester) async {
+        final spec = FormSpec(
+          fields: [
+            FormField(
+              key: 'q_str',
+              kind: const OpenValue.known(FormFieldKind.string),
+              title: 'Which language?',
+              options: const [
+                FormOption(value: 'dart', label: 'Dart'),
+                FormOption(value: 'rust', label: 'Rust'),
+              ],
+              acceptsCustom: true,
+            ),
+          ],
+        );
+        final request = _formRequest(ref, 'form_options', form: spec);
+
+        await open([request]);
+        await pump(tester);
+
+        expect(
+          find.byKey(const ValueKey('form-option-q_str-dart')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('form-option-q_str-rust')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('form-field-q_str-custom')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('form-option-q_str-dart')));
+        await settleFrames(tester);
+
+        expect(live.formDraft(request.id)['q_str'], 'dart');
+      },
+    );
+
+    testWidgets(
+      'shows validation error for non-numeric input in number field',
+      (tester) async {
+        final spec = FormSpec(
+          fields: [
+            FormField(
+              key: 'age',
+              kind: const OpenValue.known(FormFieldKind.number),
+              title: 'Age',
+            ),
+          ],
+        );
+        final request = _formRequest(ref, 'form_num_val', form: spec);
+
+        await open([request]);
+        await pump(tester);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('form-field-age')),
+          'not_a_number',
+        );
+        await settleFrames(tester);
+
+        await tester.tap(
+          find.byKey(const ValueKey('form-submit-form_num_val')),
+        );
+        await settleFrames(tester);
+
+        expect(
+          find.text(V2LocalizationsEn().liveFormInvalidNumber),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('shows brokenFormRule errors and blocks submit', (
+      tester,
+    ) async {
+      final l10n = V2LocalizationsEn();
       final spec = FormSpec(
         fields: [
           FormField(
-            key: 'q_str',
+            key: 'workers',
+            kind: const OpenValue.known(FormFieldKind.integer),
+            title: 'Workers',
+            constraints: CanonicalValue({'minimum': 1, 'maximum': 8}),
+          ),
+          FormField(
+            key: 'note',
             kind: const OpenValue.known(FormFieldKind.string),
-            title: 'Which language?',
-            options: const [
-              FormOption(value: 'dart', label: 'Dart'),
-              FormOption(value: 'rust', label: 'Rust'),
-            ],
-            acceptsCustom: true,
+            title: 'Note',
+            required: true,
           ),
         ],
       );
-      final request = _formRequest(ref, 'form_options', form: spec);
-
-      await open([request]);
-      await pump(tester);
-
-      expect(find.byKey(const ValueKey('form-option-q_str-dart')), findsOneWidget);
-      expect(find.byKey(const ValueKey('form-option-q_str-rust')), findsOneWidget);
-      expect(find.byKey(const ValueKey('form-field-q_str-custom')), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('form-option-q_str-dart')));
-      await settleFrames(tester);
-
-      expect(live.formDraft(request.id)['q_str'], 'dart');
-    });
-
-    testWidgets('shows validation error for non-numeric input in number field', (tester) async {
-      final spec = FormSpec(
-        fields: [
-          FormField(
-            key: 'age',
-            kind: const OpenValue.known(FormFieldKind.number),
-            title: 'Age',
-          ),
-        ],
-      );
-      final request = _formRequest(ref, 'form_num_val', form: spec);
+      final request = _formRequest(ref, 'form_rules', form: spec);
 
       await open([request]);
       await pump(tester);
 
       await tester.enterText(
-        find.byKey(const ValueKey('form-field-age')),
-        'not_a_number',
+        find.byKey(const ValueKey('form-field-workers')),
+        '99',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('form-field-note')),
+        '   ',
       );
       await settleFrames(tester);
 
-      await tester.tap(find.byKey(const ValueKey('form-submit-form_num_val')));
+      await tester.tap(find.byKey(const ValueKey('form-submit-form_rules')));
       await settleFrames(tester);
 
-      expect(find.text(V2LocalizationsEn().liveFormInvalidNumber), findsOneWidget);
+      expect(find.text(l10n.liveFormMaxValue('8')), findsOneWidget);
+      expect(find.text(l10n.liveFormRequiredField), findsOneWidget);
+      expect(handle.formReplies, isEmpty);
+    });
+
+    testWidgets('unsupported form with null spec shows only Dismiss', (
+      tester,
+    ) async {
+      final request = _formRequest(
+        ref,
+        'form_unsupported',
+        title: 'Unsupported dialog',
+        form: null,
+      );
+
+      await open([request]);
+      await pump(tester);
+
+      expect(find.text('Unsupported dialog'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('form-dismiss-form_unsupported')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('form-submit-form_unsupported')),
+        findsNothing,
+      );
     });
   });
 }

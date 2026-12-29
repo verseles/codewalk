@@ -7419,5 +7419,49 @@
   "oldDataReopen": "Quit CodeWalk and open it again to copy the data.",
   "@oldDataReopen": {
     "description": "Data of the sandboxed macOS builds"
+  },
+  "liveFormMinValue": "Enter at least {value}.",
+  "@liveFormMinValue": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFormMaxValue": "Enter at most {value}.",
+  "@liveFormMaxValue": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFormMinLength": "Enter at least {count} characters.",
+  "@liveFormMinLength": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFormMaxLength": "Enter at most {count} characters.",
+  "@liveFormMaxLength": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFormInvalidFormat": "Enter a value matching the required format.",
+  "@liveFormInvalidFormat": {
+    "description": "V2 interactive form cards"
+  },
+  "composerAttachUnsupported": "This file or image isn’t supported here",
+  "@composerAttachUnsupported": {
+    "description": "Notice when a harness refuses an attachment type or undecodable image"
   }
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:codewalk/platform/sessions/antigravity/antigravity_terminal.dart';
+import 'package:codewalk/platform/sessions/host/host_terminal.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
@@ -18,7 +18,7 @@ final class _Connection implements SshConnection {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-final class _Pty implements AntigravityPty {
+final class _Pty implements HostPty {
   // Match the actual SSH session's stream type, including its runtime type.
   final out = StreamController<Uint8List>();
   final err = StreamController<Uint8List>();
@@ -60,10 +60,10 @@ void main() {
       final connection = _Connection();
       addTearDown(connection.close);
       final pty = _Pty();
-      final opened = Completer<AntigravityPty>();
+      final opened = Completer<HostPty>();
       final calls = <(String, int, int)>[];
       const directory = "/project space/quote'\$variable";
-      final terminals = AntigravityTerminals(
+      final terminals = HostTerminals(
         () => connection,
         open: (ssh, {required command, required cols, required rows}) {
           expect(ssh, same(connection));
@@ -115,7 +115,7 @@ void main() {
       addTearDown(second.close);
       var active = first;
       final shells = <_Pty>[];
-      final terminals = AntigravityTerminals(
+      final terminals = HostTerminals(
         () => active,
         open: (_, {required command, required cols, required rows}) async {
           final shell = _Pty();
@@ -152,8 +152,8 @@ void main() {
     () async {
       final connection = _Connection();
       addTearDown(connection.close);
-      final opening = Completer<AntigravityPty>();
-      final terminals = AntigravityTerminals(
+      final opening = Completer<HostPty>();
+      final terminals = HostTerminals(
         () => connection,
         open: (_, {required command, required cols, required rows}) =>
             opening.future,
@@ -174,9 +174,9 @@ void main() {
   );
 
   test('terminal capabilities omit persistence and one-shot shell mode', () {
-    expect(AntigravityTerminals.capabilities(available: true).keys, [
+    expect(HostTerminals.capabilities(available: true).keys, [
       TerminalCapabilities.pty,
     ]);
-    expect(AntigravityTerminals.capabilities(available: false), isEmpty);
+    expect(HostTerminals.capabilities(available: false), isEmpty);
   });
 }

@@ -5,9 +5,10 @@ import 'package:harness_antigravity/harness_antigravity.dart';
 
 import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_history_source.dart';
-import 'antigravity_attachments.dart';
+import '../host/host_attachments.dart';
+import '../host/host_failures.dart';
+import '../host/host_servers.dart';
 import 'antigravity_servers.dart';
-import 'antigravity_support.dart';
 
 /// Read-only history of one Antigravity session: one replay page read through
 /// a short-lived foreground `agy acp`. There are no older pages, and this
@@ -42,9 +43,10 @@ final class AntigravityHistorySource
   late final AntigravityLease? _lease;
   bool _closed = false;
   final _tasks = <_HistoryTask>{};
-  late final _attachments = AntigravityAttachments(
+  late final _attachments = HostAttachments(
     blobs: _blobs,
     usable: () => !_closed,
+    stateFolder: 'antigravity',
   );
 
   @override
@@ -58,26 +60,26 @@ final class AntigravityHistorySource
 
   void _ensureLive(AntigravityServer server) {
     switch (server.phase) {
-      case AntigravityServerPhase.live:
+      case HostServerPhase.live:
         if (server.connection == null) {
-          throw antigravityServerHistoryUnavailable(server);
+          throw hostServerHistoryUnavailable(server);
         }
-      case AntigravityServerPhase.connecting:
+      case HostServerPhase.connecting:
         break;
-      case AntigravityServerPhase.waiting:
-      case AntigravityServerPhase.refused:
-        throw antigravityServerHistoryUnavailable(server);
-      case AntigravityServerPhase.closed:
+      case HostServerPhase.waiting:
+      case HostServerPhase.refused:
+        throw hostServerHistoryUnavailable(server);
+      case HostServerPhase.closed:
         throw const SessionHistoryException(SessionHistoryFailure.cancelled);
     }
   }
 
   Future<void> _ensureReady(AntigravityServer server) async {
-    if (server.phase == AntigravityServerPhase.connecting) {
+    if (server.phase == HostServerPhase.connecting) {
       try {
         await server.ready();
       } on Object catch (error) {
-        throw antigravityHistoryException(error, server);
+        throw hostHistoryException(error, server);
       }
     }
     _ensureLive(server);
@@ -143,7 +145,7 @@ final class AntigravityHistorySource
         runs: server.runs,
         harness: harness,
         agyPath: path,
-        version: antigravityVersion(server),
+        version: server.version,
         now: _now ?? DateTime.now,
       );
       final page = await history.newest(session.nativeId, directory: directory);
@@ -152,16 +154,13 @@ final class AntigravityHistorySource
       }
       return SessionHistoryPageResult(
         session,
-        antigravityVersion(server),
+        server.version,
         Page(items: page.items, nextCursor: null),
       );
     } on SessionHistoryException {
       rethrow;
     } on Object catch (error, stack) {
-      Error.throwWithStackTrace(
-        antigravityHistoryException(error, server),
-        stack,
-      );
+      Error.throwWithStackTrace(hostHistoryException(error, server), stack);
     }
   }
 

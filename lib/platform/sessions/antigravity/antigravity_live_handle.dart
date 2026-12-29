@@ -18,13 +18,13 @@ import '../../../shared/sessions/session_turn_actions.dart';
 import '../../../shared/sessions/session_unrestricted.dart';
 import '../../../shared/sessions/session_usage.dart';
 import '../../../shared/sessions/session_work_stop.dart';
-import 'antigravity_attachments.dart';
+import '../host/host_attachments.dart';
+import '../host/host_mentions.dart';
+import '../host/host_project_files.dart';
+import '../host/host_terminal.dart';
 import 'antigravity_composer_catalog.dart';
-import 'antigravity_mentions.dart';
 import 'antigravity_models.dart';
-import 'antigravity_project_files.dart';
 import 'antigravity_slot.dart';
-import 'antigravity_terminal.dart';
 import 'antigravity_turn_ports.dart';
 
 /// One screen's lease on a watched Antigravity session.
@@ -271,12 +271,12 @@ final class AntigravityLiveHandle
     return project == null || project == root;
   }
 
-  (String, AntigravityProjectFiles)? _files;
-  _MentionProjectFiles? _mentionFiles;
+  (String, HostProjectFiles)? _files;
+  HostMentionProjectFiles? _mentionFiles;
   (String, SessionTerminalPort)? _terminal;
   String? _lastRoot;
 
-  AntigravityProjectFiles? _filesFor(String root) {
+  HostProjectFiles? _filesFor(String root) {
     if (_closed || !_inProject(root)) return null;
     final known = _files;
     if (known != null && known.$1 == root) return known.$2;
@@ -285,7 +285,7 @@ final class AntigravityLiveHandle
     return files;
   }
 
-  late final _mentions = AntigravityFileMentions(
+  late final _mentions = HostFileMentions(
     (directory) => _closed ? null : _filesFor(directory),
   );
   late final _catalog = AntigravityComposerCatalog(
@@ -309,7 +309,7 @@ final class AntigravityLiveHandle
     if (files == null) return null;
     final known = _mentionFiles;
     if (known != null && identical(known.inner, files)) return known;
-    return _mentionFiles = _MentionProjectFiles(files);
+    return _mentionFiles = HostMentionProjectFiles(files);
   }
 
   @override
@@ -335,7 +335,7 @@ final class AntigravityLiveHandle
   @override
   Map<String, Capability> get terminalCapabilities => _closed
       ? const {}
-      : AntigravityTerminals.capabilities(available: _slot.server.hasTerminal);
+      : HostTerminals.capabilities(available: _slot.server.hasTerminal);
 
   @override
   SessionTerminalPort? terminalFor(String root) {
@@ -348,7 +348,7 @@ final class AntigravityLiveHandle
   }
 
   @override
-  AntigravityAttachments? get attachments {
+  HostAttachments? get attachments {
     if (_closed || _slot.attachments.attachments == null) return null;
     return _slot.attachments;
   }
@@ -438,60 +438,4 @@ final class AntigravityLiveHandle
     detach();
     _slot.release(this);
   }
-}
-
-/// The live composer's view of the project: mention-filtered search with
-/// directory paths ending in `/`, matching the composer catalog.
-final class _MentionProjectFiles implements ProjectFiles {
-  _MentionProjectFiles(this.inner);
-
-  final AntigravityProjectFiles inner;
-
-  @override
-  String get root => inner.root;
-
-  @override
-  bool get canFind => inner.canFind;
-
-  @override
-  ProjectFileRead<List<FileEntry>> list({String? path}) => path == null
-      ? _MentionFindRead(inner.findMentions('', limit: 200))
-      : inner.list(path: path);
-
-  @override
-  ProjectFileRead<List<FileEntry>> find(String query) =>
-      _MentionFindRead(inner.findMentions(query, limit: 200));
-
-  @override
-  ProjectFileRead<ProjectFileBytes> read(
-    String path, {
-    required int maxBytes,
-  }) => inner.read(path, maxBytes: maxBytes);
-}
-
-final class _MentionFindRead implements ProjectFileRead<List<FileEntry>> {
-  _MentionFindRead(this._inner);
-
-  final ProjectFileRead<List<FileEntry>> _inner;
-
-  @override
-  Future<List<FileEntry>> get result => _inner.result.then(
-    (entries) => [
-      for (final entry in entries)
-        if (entry.kind.known == FileKind.directory &&
-            !entry.ref.path.endsWith('/'))
-          FileEntry(
-            ref: FileRef(
-              project: entry.ref.project,
-              path: '${entry.ref.path}/',
-            ),
-            kind: entry.kind,
-          )
-        else
-          entry,
-    ],
-  );
-
-  @override
-  void cancel() => _inner.cancel();
 }

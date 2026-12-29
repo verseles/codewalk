@@ -101,6 +101,23 @@ HarnessOptions createConnectOptions({
             'curl -fsSL https://antigravity.google/cli/install.sh | bash',
         updateCommand: 'agy update',
       ),
+      HarnessOption(
+        kind: 'omp',
+        displayName: 'OMP',
+        // Reached over SSH, which a browser cannot open.
+        availability: browser
+            ? HarnessAvailability.notInBrowser
+            : HarnessAvailability.available,
+        methods: {
+          // Local run scripts follow Linux shell/lease checks, like Antigravity.
+          if (local && system == TargetPlatform.linux)
+            HarnessConnectMethod.local,
+          HarnessConnectMethod.ssh,
+        },
+        minimumVersion: '19.8.15',
+        installCommand: 'curl -fsSL https://omp.sh/install | sh',
+        updateCommand: 'omp update',
+      ),
     ],
     defaultKind: 'opencode',
     // SSH profiles saved before a harness was chosen are Codex's (ADR-072).

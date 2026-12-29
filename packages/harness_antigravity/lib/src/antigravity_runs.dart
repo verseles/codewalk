@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:codewalk_ssh/detached.dart';
+
 import 'antigravity_acp.dart';
 import 'antigravity_cursor.dart';
 import 'antigravity_probe.dart';
@@ -428,7 +430,7 @@ final class AntigravityRun {
             runId,
             '${start.offset}',
           ]);
-    return AntigravityAttachment._(start, process);
+    return AntigravityAttachment(start, process, AcpMessage.parse);
   }
 
   /// Merge by the stdout offset observed under the writer lock, before each
@@ -458,45 +460,17 @@ final class AntigravityRun {
     final i = after?.inSize ?? 0,
         o = after?.outSize ?? 0,
         x = after?._indexSize ?? 0;
-    final end = bytes.indexOf(10);
-    if (end < 0) throw const FormatException('Missing journal header');
-    final sizes = ascii
-        .decode(bytes.sublist(0, end))
-        .split(' ')
-        .map(int.parse)
-        .toList();
-    final [input, output, index, base] = sizes;
-    final inputStart = end + 1 + index - x;
-    final outputStart = inputStart + input - i;
-    if (bytes.length != outputStart + output - o) {
-      throw const FormatException('Short journal');
-    }
-    final offsets = const LineSplitter()
-        .convert(ascii.decode(bytes.sublist(end + 1, inputStart)))
-        .map(int.parse)
-        .toList();
-    final sent = const LineSplitter().convert(
-      utf8.decode(bytes.sublist(inputStart, outputStart)),
+    final read = decodeRunJournal(bytes, input: i, output: o, index: x);
+    return AntigravityJournal._(
+      read.input,
+      read.output,
+      read.index,
+      read.base,
+      [
+        for (final (:text, :sent) in read.lines)
+          (message: AcpMessage.parse(text), sent: sent),
+      ],
     );
-    if (offsets.length != sent.length || offsets.any((n) => n > output)) {
-      throw const FormatException('Journal mismatch');
-    }
-    final splitter = AntigravityLineSplitter(offset: o);
-    final lines = splitter.add(bytes.sublist(outputStart));
-    var n = 0;
-    final entries = <({AcpMessage message, bool sent})>[];
-    void inputs(int until) {
-      while (n < sent.length && offsets[n] <= until) {
-        entries.add((message: AcpMessage.parse(sent[n++]), sent: true));
-      }
-    }
-
-    for (final line in lines) {
-      inputs(line.offsetAfter - line.byteLength);
-      entries.add((message: AcpMessage.parse(line.text), sent: false));
-    }
-    inputs(output);
-    return AntigravityJournal._(input, splitter.offset, index, base, entries);
   }
 }
 
@@ -540,72 +514,7 @@ final class AntigravityJournal {
   );
 }
 
-sealed class AntigravityAttachmentEvent {}
-
-final class AntigravityLogLineEvent extends AntigravityAttachmentEvent {
-  AntigravityLogLineEvent(this.message, this.cursor);
-  final AcpMessage message;
-  final AntigravityCursor cursor;
-}
-
-final class AntigravityResyncRequired extends AntigravityAttachmentEvent {}
-
-final class AntigravityAttachment {
-  AntigravityAttachment._(this._cursor, this._process) {
-    unawaited(_read());
-  }
-  final AntigravityProcess? _process;
-  final _events = StreamController<AntigravityAttachmentEvent>();
-  Stream<AntigravityAttachmentEvent> get events => _events.stream;
-  AntigravityCursor _cursor;
-  AntigravityCursor get cursor => _cursor;
-  final _done = Completer<void>();
-  Future<void> get done => _done.future;
-  bool _closed = false;
-  Future<void> _read() async {
-    final p = _process;
-    try {
-      if (p == null) {
-        _events.add(AntigravityResyncRequired());
-        return;
-      }
-      unawaited(p.stderr.drain<void>().catchError((Object _) {}));
-      final splitter = AntigravityLineSplitter(offset: cursor.offset);
-      var resync = false;
-      await for (final bytes in p.stdout) {
-        if (_closed) break;
-        for (final line in splitter.add(bytes)) {
-          if (line.text == '{"codewalk":"resync"}') {
-            resync = true;
-            _events.add(AntigravityResyncRequired());
-            continue;
-          }
-          final msg = AcpMessage.parse(line.text);
-          _cursor = AntigravityCursor(
-            runId: cursor.runId,
-            offset: line.offsetAfter,
-          );
-          _events.add(AntigravityLogLineEvent(msg, cursor));
-        }
-      }
-      if (await p.exitCode == 5 && !resync && !_closed) {
-        _events.add(AntigravityResyncRequired());
-      }
-    } on Object catch (error, stack) {
-      if (!_closed) _events.addError(error, stack);
-    } finally {
-      if (!_closed) p?.kill();
-      _closed = true;
-      unawaited(_events.close());
-      _done.complete();
-    }
-  }
-
-  Future<void> close() async {
-    if (!_closed) {
-      _closed = true;
-      _process?.kill();
-    }
-    await done;
-  }
-}
+typedef AntigravityAttachmentEvent = RunAttachmentEvent;
+typedef AntigravityLogLineEvent = RunLogLineEvent<AcpMessage>;
+typedef AntigravityResyncRequired = RunResyncRequired;
+typedef AntigravityAttachment = RunAttachment<AcpMessage>;

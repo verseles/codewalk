@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 39,
+  "artifact_seq": 48,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -613,7 +613,7 @@
       "title": "#763 final r3 re-review delivered (1/3 ok: GPT-F; sonnet-F & Gemini-F failed)"
     },
     "A0037": {
-      "active": true,
+      "active": false,
       "bytes": 255,
       "created_at": "2026-12-29T01:35:03Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-review-249-20261229T012214Z-ecb7/w001-run/index.json",
@@ -623,13 +623,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0037.md",
       "purpose": "Independent code review r1 of #249 + #763 macOS (a69eeac15..6865b341e)",
       "rerun_when": "After applying accepted r1 fixes.",
+      "retired": true,
       "sha256": "fc0914b06f0ae088c27f7bb6a9b8eb4fcaaef0d2f7f81db28bdb63172cdd802b",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#249 + #763 macOS r1 independent review delivered (4/4 ok, DeepSeek skipped peak)"
     },
     "A0038": {
-      "active": true,
+      "active": false,
       "bytes": 179,
       "created_at": "2026-12-29T01:50:26Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-review-249-20261229T012214Z-ecb7/w002-continue/index.json",
@@ -639,13 +640,14 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0038.md",
       "purpose": "Independent code review r2 (re-review) of #249 + #763 macOS fixes (a69eeac15..9d797fb82)",
       "rerun_when": "Only if validated findings require r3.",
+      "retired": true,
       "sha256": "3e50a1dc3c5e1bac6679b0e7d1169429289d5ce2fa225c3fcd2206170ece0d8a",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#249 + #763 macOS r2 re-review delivered (4/4 ok)"
     },
     "A0039": {
-      "active": true,
+      "active": false,
       "bytes": 178,
       "created_at": "2026-12-29T02:07:00Z",
       "evidence": "cwreview exit=0; ~/cw/reviews/249/r3/ and ids-r3.json",
@@ -655,10 +657,155 @@
       "path": "artifacts/tm_20261226T214530Z_198a6330/A0039.md",
       "purpose": "Independent code review r3 (final re-review) of #249 + #763 macOS fixes (a69eeac15..209232ba5)",
       "rerun_when": "Only if r3 uncovers a validated critical finding.",
+      "retired": true,
       "sha256": "10dd0bb1d9895087ca42851522abf1387d16a00580bd14a12cb891222218c921",
       "stage": "CONT4",
       "supersedes": null,
       "title": "#249 + #763 macOS r3 final re-review delivered (4/4 ok)"
+    },
+    "A0040": {
+      "active": true,
+      "bytes": 454,
+      "created_at": "2026-12-29T08:16:23Z",
+      "evidence": "/home/ubuntu/cw/reviews/761/index.json",
+      "id": "A0040",
+      "impact": "Read and judge all 4 reports, run frontier dissent if overriding any -F helper, apply accepted fixes, record metrics, send hey.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0040.md",
+      "purpose": "#761 OMP r1 independent review wave (c177ea7f3..a525871c4)",
+      "rerun_when": "r2 after significant fixes",
+      "sha256": "80fa27b8a51f0004fc0c0edeb11301af4f43140fadb6bf64e9956cc98530387e",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r1 review reports delivered (4/5 ok)"
+    },
+    "A0041": {
+      "active": true,
+      "bytes": 304,
+      "created_at": "2026-12-29T08:27:49Z",
+      "evidence": "/home/ubuntu/cw/reviews/761/index.json",
+      "id": "A0041",
+      "impact": "Read and judge all 4 reports, check CI on 8f7a29651, dissent if overriding any -F, fix, and decide whether final r3 runs.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0041.md",
+      "purpose": "#761 OMP r2 re-review wave (c177ea7f3..8f7a29651)",
+      "rerun_when": "r3 if material fixes remain",
+      "sha256": "ab8e3cb5490142b4c6c3e4f5260bda3b9874880731b2656018ebc9768f800dff",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r2 review reports delivered (4/4 ok)"
+    },
+    "A0042": {
+      "active": true,
+      "bytes": 302,
+      "created_at": "2026-12-29T08:34:24Z",
+      "evidence": "/home/ubuntu/cw/reviews/761/index.json",
+      "id": "A0042",
+      "impact": "Read and judge final r3 reports (round cap: only validated critical opens r4), apply warning/suggestion fixes, record metrics, send hey, close helper sessions.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0042.md",
+      "purpose": "#761 OMP final r3 re-review wave (c177ea7f3..694f08ed3)",
+      "rerun_when": "Only if validated critical found",
+      "sha256": "93b53a1014354a2ad71a0731a35864a24f34b1a3a2450892d7c608229aabe191",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r3 final review reports delivered (4/4 ok)"
+    },
+    "A0043": {
+      "active": true,
+      "bytes": 302,
+      "created_at": "2026-12-29T08:45:25Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w004-continue/index.json",
+      "id": "A0043",
+      "impact": "Read and judge r4 reports, verify 3 criticals resolved, record metrics, send hey, close helper sessions if converged.",
+      "origin": "helper_batch.py continue w004",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0043.md",
+      "purpose": "#761 OMP targeted r4 re-review wave (c177ea7f3..12bb4061a)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "b27feed2e1ed2c0beeab496f462cb258f421ceb3ae252ddb3b5bffe1be7356d8",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r4 review reports delivered (4/4 ok)"
+    },
+    "A0044": {
+      "active": true,
+      "bytes": 302,
+      "created_at": "2026-12-29T08:51:58Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w005-continue/index.json",
+      "id": "A0044",
+      "impact": "Read and judge r5 reports, record metrics, send hey, close helper sessions, squash and push main.",
+      "origin": "helper_batch.py continue w005",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0044.md",
+      "purpose": "#761 OMP targeted r5 confirmation wave (c177ea7f3..c57bd6e62)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "73da297c41393fb9411fcaffe1772f82970704bba54939974ff6be20f195c3e1",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r5 review reports delivered (4/4 ok)"
+    },
+    "A0045": {
+      "active": true,
+      "bytes": 302,
+      "created_at": "2026-12-29T08:56:04Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w006-continue/index.json",
+      "id": "A0045",
+      "impact": "Read and judge r6 reports, record metrics, send hey, close helper sessions if converged.",
+      "origin": "helper_batch.py continue w006",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0045.md",
+      "purpose": "#761 OMP targeted r6 confirmation wave (c177ea7f3..75f243a2b)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "29b32df9a3a5cc691d9f87665f76dbef12f22c921bc7c9164612ba667ed04d79",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r6 review reports delivered (4/4 ok)"
+    },
+    "A0046": {
+      "active": true,
+      "bytes": 358,
+      "created_at": "2026-12-29T08:59:31Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w007-continue/index.json",
+      "id": "A0046",
+      "impact": "Resume 3 HTTP-500 helpers once before reading/judging r7.",
+      "origin": "helper_batch.py continue w007",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0046.md",
+      "purpose": "#761 OMP targeted r7 confirmation wave (c177ea7f3..d39cdeab8)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "bf4a5f85a9c99ed5d1f962070ed91250b8199db58a4344e56d998293dc9a6f63",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r7 partial delivery (1/4 ok, 3 OpenCode HTTP 500)"
+    },
+    "A0047": {
+      "active": true,
+      "bytes": 323,
+      "created_at": "2026-12-29T09:03:21Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w008-continue/index.json",
+      "id": "A0047",
+      "impact": "Read and judge r7 reports, record metrics, send hey, close helper sessions if converged.",
+      "origin": "helper_batch.py continue w008",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0047.md",
+      "purpose": "#761 OMP r7 Resume for 3 HTTP-500 helpers (c177ea7f3..d39cdeab8)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "48a9db25409765d3c4a58f44155fdad60405dd0a24073407c8c5935cf0304479",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r7 Resume complete (3/4 ok, astra failed)"
+    },
+    "A0048": {
+      "active": true,
+      "bytes": 262,
+      "created_at": "2026-12-29T09:06:14Z",
+      "evidence": "index /tmp/opencode/helper-batch-codewalk-review-761-20261229T073035Z-feaf/w009-continue/index.json",
+      "id": "A0048",
+      "impact": "Read and judge r8 reports, record metrics, send hey, close helper sessions, squash and push main.",
+      "origin": "helper_batch.py continue w009",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0048.md",
+      "purpose": "#761 OMP r8 sign-off wave (c177ea7f3..e7e329407)",
+      "rerun_when": "Only if a new validated critical appears",
+      "sha256": "cd05f40db4ffe44bf7becc8c5c18f75bf2c5fa050bebcae67c9133ef7182811c",
+      "stage": "CONT4",
+      "supersedes": null,
+      "title": "#761 OMP r8 sign-off reports delivered (4/4 ok)"
     }
   },
   "checklist": [
@@ -1867,10 +2014,82 @@
     {
       "at": "2026-12-29T03:09:40Z",
       "text": "Pushed 0b150aeef to origin/main (deleted check/249 and check/249-final); ff-only owner checkout preserved owner edits + live .task-memory. Started release.yml dry run 52438700671 (2.123.0, incl. RunnerTests + login_keychain_test.dart) and main CI 52438629966, waiting in single background command task-802. Drafted /tmp/opencode/v2.123.0.md (251-char headline, consolidates unpublished v2.121.0 and v2.122.0)."
+    },
+    {
+      "at": "2026-12-29T07:06:28Z",
+      "text": "v2.123.0 release run 52443789615 COMPLETED SUCCESS (all 5 platforms published). Owner approved adding 3 Known pitfalls to AGENTS.md and proceeding to #761 OMP (C3). DeepSeek peak window active (Tue 07:06 UTC, skip 06-10 UTC)."
+    },
+    {
+      "at": "2026-12-29T07:15:36Z",
+      "text": "C3 packages/harness_omp complete in ~/cw/omp761 (rebased cleanly onto v2.123.0 c177ea7f3; host_servers.dart uses openLocalHost()). Added omp_models, omp_list (awk scan without starting omp), omp_endpoint, omp_watch, omp_scripts_runs (fixed set -e lease_state traps), omp_write_script (CAS answerId + checkSinceId), omp_runs, omp_sessions, and omp_runtime_test. Coolify: 0 analyze issues, 33/33 harness_omp tests pass, host_servers/antigravity_servers 0 issues. Flow mode active ('vou dormir , continue')."
+    },
+    {
+      "at": "2026-12-29T07:30:23Z",
+      "text": "#761 OMP C4+C5 committed as a525871c4 and pushed to origin/check/761. Full eligible pool discovered: helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperGPT-6.2-sol-high-F, helperGPT-6.3-astra-low-F, helperGemini-helium-xhigh-F (helperDeepSeek-41-flash-low excluded peak Tue 07:30 UTC). Review boundary c177ea7f3..a525871c4."
+    },
+    {
+      "at": "2026-12-29T08:17:36Z",
+      "text": "#761 r1 judgment (4/5 ok: sonnet-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F; haiku timed out 2690s; DeepSeek skipped peak 06-10 UTC; 0 overrides, no dissent): accepted all 22 findings (5 critical: launch ready marker, claim unowned sessions, seed cached models, dead run detection, checkSinceId injection/chunk; 17 warnings/suggestions incl. ever-yolo, live sent projection, HostOutbox fate priority, reset replace cursor/hasFile, RunAttachment leak+disposed guard, stop 5s idle sync, sync selection, usage snapshot, drop fake commands cap, empty select, ompModelsScript file+chunk, ompListScript full/unicode/redact, size cap, sweep sizes+prune, allowed order, ReDoS bound, CI import_rules_test+hosts_page_test)."
+    },
+    {
+      "at": "2026-12-29T08:24:21Z",
+      "text": "#761 r1 fixes committed as 8f7a29651 and pushed to origin/check/761 (CI running in parallel). Starting r2 re-review due to concurrency, security, persistence, and interface changes. haiku-5.5-max timed out in r1 (2690s); DeepSeek skipped peak (Tue 08:24 UTC)."
+    },
+    {
+      "at": "2026-12-29T08:28:15Z",
+      "text": "#761 r2 judgment (4/4 ok: sonnet-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F; 0 overrides, no dissent): accepted all findings — (1) critical fail-closed yolo=false + writer-lock always-ask enforcement (exit 11) + _pollRun everYolo; (2) critical _adoptSelection only on changed projector.selection + setSelection RPC correlation; (3) detached startup deadline; (4) pre-register sent prompt + serialize stop/respond + isolated _sync replay; (5) retain command fates across projector rebuilds & read dead-run journal; (6) single-flight polling for active/idle/held + post-launch _sync; (7) sweepIdleRuns settled check; (8) ompListScript bounded head + anchored tail title + Dart filter; (9) ompModelsScript complete-line m2 + idle chunk drain; (10) ompWriteScript streaming grep + strict exit 12 unverifiable; (11) isSafeFormPattern -> Dismiss-only in OMP; (12) rejection() maps attachmentTooLarge."
+    },
+    {
+      "at": "2026-12-29T08:31:32Z",
+      "text": "#761 r2 fixes committed as 694f08ed3 and pushed to origin/check/761 (cancelled superseded CI 52481174229). Starting final r3 re-review (round cap)."
+    },
+    {
+      "at": "2026-12-29T08:36:25Z",
+      "text": "#761 r3 judged (A0042, 4/4 delivered, 0 overrides, 0 dissent needed). Accepted 3 criticals: (1) _sync allocates readStart after replay + _launchFor never starts SessionStore hydration for new runId epoch; (2) queued respond lacks allowed/run/identity recheck before write; (3) ompApprovalScript relaxes live always-ask run to yolo mid-turn. Accepted warnings: inOffset drift (track exact written bytes); urgent stop outside watch.serial; preEvents throw/wasSettled/stale running; approvalDisabled flag; setSelection/set_thinking_level reply correlation + value equality; dead-run chronological multi-journal recovery + drop closed() returned; invalid nonempty checkSinceId -> checkUnverifiable + chunk-0 base64 check; ompModelsScript chunk-0 m2 match (no silence heuristic); sweepIdleRuns sample match; isSafeFormPattern (?, consecutive .*, escape/class loop); dead-man 50s. r4 required (validated criticals)."
+    },
+    {
+      "at": "2026-12-29T08:42:34Z",
+      "text": "#761 r3 fixes committed at 12bb4061a (pushed check/761, rev-761 updated). Pre-launch anchor for r4 targeted re-review: key codewalk-review-761-20261229T073035Z-feaf, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-761, dir /home/ubuntu/cw/rev-761, boundary c177ea7f3..12bb4061a, resuming 4 frontier helpers (sonnet-5.6-low-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F); DeepSeek skipped peak (Tue 08:42 UTC); haiku failed in r1."
+    },
+    {
+      "at": "2026-12-29T08:46:03Z",
+      "text": "#761 r4 judged (A0043, 4/4, 0 overrides). All 3 r3 criticals verified resolved. 1 new critical (GPT-6.2-sol-high-F): _sync imports peer yolo over local Allow-all-OFF client -> add localApprovalYolo callback checked synchronously in watch.serial. Accepted warnings: _report reads live approval.yml; respond checks runId + clear _autoAttempted on withdrawn; size-fenced policy-replace stop; client nonce on control RPCs + command match; drop _unseen.single echo guess; replay launch journal; O(new) byte-tail in ompWriteScript; refresh lastEntryId cheaply; strict linear-safe isSafeFormPattern; cancelSelectionWaiters on disconnect/resync; skip mismatched preEvents ExecutionChanged; movedTo guard & approvalMismatch fallthrough; update BEHAVIOR.md."
+    },
+    {
+      "at": "2026-12-29T08:49:45Z",
+      "text": "#761 r4 fixes committed at c57bd6e62 (pushed check/761, rev-761 updated). Pre-launch anchor for r5 targeted confirmation: key codewalk-review-761-20261229T073035Z-feaf, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-761, dir /home/ubuntu/cw/rev-761, boundary c177ea7f3..c57bd6e62, resuming 4 frontier helpers (sonnet-5.6-low-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F); DeepSeek skipped peak."
+    },
+    {
+      "at": "2026-12-29T08:52:20Z",
+      "text": "#761 r5 judged (A0044, 4/4, 0 overrides). Accepted 2 criticals: (1) OmpSlot._syncApproval compares _skips vs isApprovalYolo (now same callback!), disabling live tightening -> expose isHostApprovalYolo and compare against host/run state; (2) sendPrompt captures allowYolo once before awaits -> recheck _effectiveYolo immediately before each write/launch. Accepted warnings: ompWriteScript tail->chunk measured advance; stale recovery via _stopIfSettled; idle lastEntryId refresh even when !hasFile; lastEntryId post-await guard; isSafeFormPattern (cap variable quantifiers <=4 and clear endsUnbounded after \\d/\\w/\\S excluded literals so \\d+-\\d+ works). Skipped speculative _ranLocally suppression."
+    },
+    {
+      "at": "2026-12-29T08:54:17Z",
+      "text": "#761 r5 fixes committed at 75f243a2b (pushed check/761, rev-761 updated). Pre-launch anchor for r6 targeted confirmation: key codewalk-review-761-20261229T073035Z-feaf, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-761, dir /home/ubuntu/cw/rev-761, boundary c177ea7f3..75f243a2b, resuming 4 frontier helpers (sonnet-5.6-low-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F); DeepSeek skipped peak."
+    },
+    {
+      "at": "2026-12-29T08:56:20Z",
+      "text": "#761 r6 judged (A0045, 4/4, 0 overrides). Both r5 criticals verified resolved across all 4 helpers. Accepted 1 critical (GPT-6.2-sol-high-F): setApproval(yolo: false) queues behind watch.serial (10s selection wait) and OmpSlot swallows error with no retry -> dispatch tightening outside watch.serial (matching urgent stop) and keep liveNeedsTighten true + schedule 2s retry on transient error. Accepted warnings: add 'stale' to OmpPromptPort.provesUnsent; isSafeFormPattern skips unescaped '.', excludes \\b/\\B/\\A/\\Z/\\z assertions as delimiters, and caps alternations <=4 (blocks (a|aa)x30). Will run quick r7 confirmation of the critical fix."
+    },
+    {
+      "at": "2026-12-29T08:58:01Z",
+      "text": "#761 r6 fixes committed at d39cdeab8 (pushed check/761, rev-761 updated). Pre-launch anchor for r7 confirmation: key codewalk-review-761-20261229T073035Z-feaf, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-761, dir /home/ubuntu/cw/rev-761, boundary c177ea7f3..d39cdeab8, resuming 4 frontier helpers (sonnet-5.6-low-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, Gemini-helium-xhigh-F); DeepSeek skipped peak."
+    },
+    {
+      "at": "2026-12-29T09:03:42Z",
+      "text": "#761 r7 judged (A0046+A0047, 3/4 ok, astra failed after Resume, 0 overrides). sonnet-5.6-low-F and Gemini-helium-xhigh-F approved (0 critical/warning). Accepted GPT-6.2-sol-high-F critical: ompApprovalScript(always-ask) still waits on $rd writer lock held up to 30s by FIFO deliver -> write monotonic $rd/approval.yml atomically without writer lock and serialize $sd/approval.yml with its own lock ($sd/.approval.lock). Accepted warning: forms.dart escape branch clears only non-word literal chars (!isWordChar). Accepted Gemini suggestion: re-trigger _syncApproval on success when replacement run is still yolo."
+    },
+    {
+      "at": "2026-12-29T09:05:00Z",
+      "text": "#761 r7 fixes committed at e7e329407 (pushed check/761, rev-761 updated). Pre-launch anchor for r8 sign-off: key codewalk-review-761-20261229T073035Z-feaf, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=codewalk-review-761, dir /home/ubuntu/cw/rev-761, boundary c177ea7f3..e7e329407, resuming sonnet-5.6-low-F, GPT-6.2-sol-high-F, Gemini-helium-xhigh-F, and GPT-6.3-astra-low-F (rejoin check)."
+    },
+    {
+      "at": "2026-12-29T09:06:27Z",
+      "text": "#761 r8 judged (A0048, 4/4 delivered, 0 criticals, 0 overrides). CONVERGED — no further round (round cap, 0 criticals). Applying 3 small polish fixes + re-validating on coolify before squash: (1) drop .approval.lock in ompApprovalScript (atomic mktemp+mv for both $rd and $sd); (2) reject uninterpreted escapes (\\x,\\u,\\c,\\p,\\P,\\0) and inherit endsUnbounded across '(' in forms.dart; (3) fix held-writer-lock test in omp_runtime_test.dart to hold the real $sd/lock/owner."
     }
   ],
-  "generation": 387,
-  "next_action": "Wait for task-802 (DRY_ID 52438700671 + CI_ID 52438629966); if both pass, commit release-notes/v2.123.0.md from clean clone, cut v2.123.0, start make watch-release, update #249/#763 comments, evaluate helpers, retire #249 artifacts, resume #761 OMP C3.",
+  "generation": 433,
+  "next_action": "Apply 3 polish fixes, validate on coolify, close #761 helper sessions, squash and push origin/main.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1926,7 +2145,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T03:47:59Z",
+  "updated_at": "2026-12-29T09:07:45Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -2052,6 +2271,69 @@
       "check": "Main CI (52438629966) + release.yml dry run v2.123.0 (52438700671) on 0b150aeef",
       "criterion": null,
       "evidence": "Main CI 52438629966 ALL GREEN (quality, v2_native_checks, v2_web_checks, coverage, v2_foundations, android/linux native builds). Dry run 52438700671 verify=SUCCESS: Linux x64/arm64, Windows x64, Android, and macos-26 fallback ALL SUCCESS (incl. login_keychain_test.dart real keychain and xcodebuild RunnerTests ContainerMigration); macos-15 cancelled with 0 steps (runner capacity).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T07:30:02Z",
+      "check": "Focused #761 C4+C5 checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "flutter analyze 22 targets 0 issues; 8 Flutter test files 93/93 pass (incl. omp_wiring_test, session_form_cards_test, connect_options_test, ssh_harness_routing_test, antigravity_attachments/outbox/routing, session_composer); harness_omp analyze 0 issues & 33/33 pass; harness_antigravity pass; codewalk_ssh 58/59 + detached_scripts_test fixed (atomic meta.tmp+mv inside setsid) 15/15 pass; gen-l10n --check 15/15 OK; import_rules 1319 files OK.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:24:17Z",
+      "check": "Focused #761 r1-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "harness_omp analyze 0 issues & 36/36 pass; codewalk_core 587/587 pass; codewalk_ssh detached_scripts_test 5/5 pass; flutter analyze 4 targets 0 issues; 4 Flutter test files pass (omp_wiring_test, hosts_page_test, antigravity_outbox_test, session_form_cards_test); import_rules_test 152/153 then 9-workspace-packages test passed; dart format 0 changed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:31:29Z",
+      "check": "Focused #761 r2-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "harness_omp analyze 0 issues & 37/37 pass; codewalk_core analyze 0 issues & 587/587 pass; flutter analyze 3 targets 0 issues; 4 Flutter test files 74/74 pass (omp_wiring_test, session_composer_test, session_form_cards_test, antigravity_outbox_test); dart format clean.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:42:10Z",
+      "check": "Focused #761 r3-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format applied on 12 touched files; harness_omp analyze 0 issues & 49/49 pass (omp761-084050-OiRI.log); codewalk_core analyze 0 issues & 587/587 pass + session_form_cards/antigravity_outbox 27/27 pass (omp761-084101-2euU.log); flutter analyze 2 files 0 issues & omp_wiring_test 9/9 pass (omp761-084149-wxWS.log). All files <= 1,216L.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:49:39Z",
+      "check": "Focused #761 r4-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean on touched files; omp761-084829-1Um4.log: harness_omp analyze 0 issues & 51/51 pass; codewalk_core analyze 0 issues & 587/587 pass; flutter analyze 2 files 0 issues; 3 Flutter test files 36/36 pass. All authored files <= 1,319L.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:54:11Z",
+      "check": "Focused #761 r5-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean on 6 touched files; omp761-085319-skZH.log: harness_omp analyze 0 issues & 52/52 pass; codewalk_core analyze 0 issues & 587/587 pass; flutter analyze 2 files 0 issues; 3 Flutter test files 36/36 pass. All authored files <= 1,351L.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T08:57:52Z",
+      "check": "Focused #761 r6-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean on 7 touched files; omp761-085654-z4sK.log: harness_omp analyze 0 issues & 53/53 pass; codewalk_core analyze 0 issues & 587/587 pass; flutter analyze 2 files 0 issues; 3 Flutter test files 36/36 pass. All authored files <= 1,365L.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T09:04:53Z",
+      "check": "Focused #761 r7-fix checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean on 4 touched files; omp761-090405-p6Qn.log: harness_omp analyze 0 issues & 53/53 pass (incl. held writer-lock tighten test); codewalk_core analyze 0 issues & 587/587 pass; flutter analyze 0 issues; 2 Flutter test files 28/28 pass.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T09:07:45Z",
+      "check": "Focused #761 r8-polish checks on coolify (Flutter 3.50.1)",
+      "criterion": null,
+      "evidence": "dart format clean on 3 touched files; omp761-090659-MbfE.log: harness_omp analyze 0 issues & 53/53 pass (real $sd/lock/owner held-lock test); codewalk_core analyze 0 issues & 587/587 pass; session_form_cards_test 19/19 pass.",
       "outcome": "pass"
     }
   ]

@@ -3991,5 +3991,11 @@
   "oldDataSkipBody": "CodeWalk öffnet sich wie neu installiert. Die alten Daten bleiben, wo sie sind, und du kannst es unter Einstellungen > Version und Updates erneut versuchen.",
   "oldDataWaitingTitle": "Daten der vorherigen Version wurden nicht kopiert",
   "oldDataWaitingBody": "Sie sind noch auf diesem Mac. Ein neuer Versuch kopiert sie und behält, was du seitdem geändert hast.",
-  "oldDataReopen": "Beende CodeWalk und öffne es erneut, um die Daten zu kopieren."
+  "oldDataReopen": "Beende CodeWalk und öffne es erneut, um die Daten zu kopieren.",
+  "liveFormMinValue": "Gib mindestens {value} ein.",
+  "liveFormMaxValue": "Gib höchstens {value} ein.",
+  "liveFormMinLength": "Gib mindestens {count} Zeichen ein.",
+  "liveFormMaxLength": "Gib höchstens {count} Zeichen ein.",
+  "liveFormInvalidFormat": "Gib einen Wert im erforderlichen Format ein.",
+  "composerAttachUnsupported": "Diese Datei oder dieses Bild wird hier nicht unterstützt"
 }

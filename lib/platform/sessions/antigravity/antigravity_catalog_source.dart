@@ -8,15 +8,17 @@ import 'package:harness_antigravity/harness_antigravity.dart';
 import '../../../shared/sessions/session_activity.dart';
 import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
+import '../host/host_directory_browser.dart';
+import '../host/host_failures.dart';
+import '../host/host_files.dart';
+import '../host/host_mentions.dart';
+import '../host/host_project_files.dart';
+import '../host/host_servers.dart';
+import '../host/host_workspace.dart';
 import 'antigravity_composer_catalog.dart';
-import 'antigravity_files.dart';
 import 'antigravity_live_data.dart';
-import 'antigravity_mentions.dart';
 import 'antigravity_models.dart';
-import 'antigravity_project_files.dart';
 import 'antigravity_servers.dart';
-import 'antigravity_support.dart';
-import 'antigravity_workspace.dart';
 
 /// The conversations, projects and directories of one Antigravity server.
 ///
@@ -35,11 +37,11 @@ final class AntigravityCatalogSource
     AntigravityServers? servers,
     DateTime Function()? now,
     this.refreshInterval = const Duration(seconds: 30),
-    AntigravityFilesOpener? files,
-    AntigravityServerWorkspaceOpener? workspace,
+    HostPickerOpener? files,
+    HostServerWorkspaceOpener? workspace,
   }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
        _now = now ?? DateTime.now,
-       _files = files ?? openAntigravitySftpFiles,
+       _picker = files,
        _workspace = workspace {
     if (refreshInterval.isNegative) {
       throw ArgumentError.value(
@@ -64,8 +66,8 @@ final class AntigravityCatalogSource
   final HarnessRef harness;
   final DateTime Function() _now;
   final Duration refreshInterval;
-  final AntigravityFilesOpener _files;
-  final AntigravityServerWorkspaceOpener? _workspace;
+  final HostPickerOpener? _picker;
+  final HostServerWorkspaceOpener? _workspace;
   late final AntigravityLease? _lease;
   AntigravitySessions? _sessionsInstance;
   ({
@@ -110,30 +112,40 @@ final class AntigravityCatalogSource
 
   void _ensureLive(AntigravityServer server) {
     switch (server.phase) {
-      case AntigravityServerPhase.live:
+      case HostServerPhase.live:
         if (server.connection == null) {
-          throw antigravityServerUnavailable(server);
+          throw hostServerUnavailable(server);
         }
-      case AntigravityServerPhase.connecting:
+      case HostServerPhase.connecting:
         break;
-      case AntigravityServerPhase.waiting:
-      case AntigravityServerPhase.refused:
-        throw antigravityServerUnavailable(server);
-      case AntigravityServerPhase.closed:
+      case HostServerPhase.waiting:
+      case HostServerPhase.refused:
+        throw hostServerUnavailable(server);
+      case HostServerPhase.closed:
         throw const SessionCatalogException(SessionCatalogFailure.cancelled);
     }
   }
 
   Future<void> _ensureReady(AntigravityServer server) async {
-    if (server.phase == AntigravityServerPhase.connecting) {
+    if (server.phase == HostServerPhase.connecting) {
       try {
         await server.ready();
       } on Object catch (error) {
-        throw antigravityCatalogException(error, server);
+        throw hostCatalogException(error, server);
       }
     }
     _ensureLive(server);
   }
+
+  late final _browser = HostDirectoryBrowser(
+    harness: harness,
+    open: () async {
+      final server = _server();
+      await _ensureReady(server);
+      return (_picker ?? openHostPicker)(server);
+    },
+    guard: <T>(run) => _guard(_server(), run),
+  );
 
   Future<T> _guard<T>(
     AntigravityServer server,
@@ -148,10 +160,7 @@ final class AntigravityCatalogSource
     } on SessionCatalogException {
       rethrow;
     } on Object catch (error, stack) {
-      Error.throwWithStackTrace(
-        antigravityCatalogException(error, server),
-        stack,
-      );
+      Error.throwWithStackTrace(hostCatalogException(error, server), stack);
     }
   }
 
@@ -169,7 +178,7 @@ final class AntigravityCatalogSource
       runs: server.runs,
       harness: server.harness,
       agyPath: path,
-      version: antigravityVersion(server),
+      version: server.version,
       // The catalog reads history and lists sessions; it never starts a run.
       resolveLaunchDirectory: (_) async => null,
       now: _now,
@@ -252,7 +261,7 @@ final class AntigravityCatalogSource
   }
 
   @override
-  SessionCatalogTask list(SessionQuery query) => _Task(() async {
+  SessionCatalogTask list(SessionQuery query) => HostListTask(() async {
     final server = _server();
     return _guard(server, () async {
       final offset = query.cursor == null ? 0 : int.tryParse(query.cursor!);
@@ -282,7 +291,7 @@ final class AntigravityCatalogSource
   });
 
   @override
-  SessionReadTask read(SessionRef ref) => _Read(() async {
+  SessionReadTask read(SessionRef ref) => HostReadTask(() async {
     final server = _server();
     return _guard(server, () async {
       if (ref.harnessRef != harness) {
@@ -329,7 +338,7 @@ final class AntigravityCatalogSource
   }
 
   @override
-  SessionCatalogRead<List<ProjectInfo>> projects() => _Job(() async {
+  SessionCatalogRead<List<ProjectInfo>> projects() => HostJob(() async {
     final server = _server();
     return _guard(server, () async {
       final rows = await _load(null);
@@ -363,237 +372,26 @@ final class AntigravityCatalogSource
   });
 
   @override
-  SessionCatalogRead<ProjectRef> location({
-    String? directory,
-  }) => _Job(() async {
-    final server = _server();
-    return _guard(server, () async {
-      await _ensureReady(server);
-      final files = await _files(server);
-      try {
-        if (directory != null) {
-          final clean = antigravityCleanAbsolute(directory);
-          if (clean == null) {
-            throw const SessionCatalogException(SessionCatalogFailure.notFound);
-          }
-          final real = await files.canonical(clean);
-          if (real == null || await files.isDirectory(real) != true) {
-            throw const SessionCatalogException(SessionCatalogFailure.notFound);
-          }
-          return ProjectRef(harness.host, clean);
-        }
-        final home = await files.home();
-        final clean = home == null ? null : antigravityCleanAbsolute(home);
-        if (clean == null) {
-          throw const SessionCatalogException(SessionCatalogFailure.notFound);
-        }
-        return ProjectRef(harness.host, clean);
-      } finally {
-        await files.close();
-      }
-    });
-  });
+  SessionCatalogRead<ProjectRef> location({String? directory}) =>
+      _browser.location(directory: directory);
 
   @override
   SessionCatalogRead<List<FileEntry>> listDirectory(
     String directory, {
     String? path,
-  }) => _Job(() async {
-    final server = _server();
-    return _guard(server, () async {
-      await _ensureReady(server);
-      final base = antigravityCleanAbsolute(directory);
-      if (base == null) {
-        throw const SessionCatalogException(SessionCatalogFailure.notFound);
-      }
-      final files = await _files(server);
-      try {
-        return await _listDirectory(files, base, path);
-      } finally {
-        await files.close();
-      }
-    });
-  });
-
-  Future<List<FileEntry>> _listDirectory(
-    AntigravityRemoteFiles files,
-    String base,
-    String? path,
-  ) async {
-    final realBase = await files.canonical(base);
-    if (realBase == null) {
-      throw const SessionCatalogException(SessionCatalogFailure.notFound);
-    }
-    final target = _resolveBrowse(base, path);
-    if (target == null) {
-      throw const SessionCatalogException(SessionCatalogFailure.notFound);
-    }
-    final realAt = await files.canonical(target.at);
-    if (realAt == null ||
-        (!target.absolute && !antigravityPathInside(realBase, realAt)) ||
-        await files.isDirectory(realAt) != true) {
-      throw const SessionCatalogException(SessionCatalogFailure.notFound);
-    }
-    final entries = await files.list(realAt);
-    if (entries == null) {
-      throw const SessionCatalogException(SessionCatalogFailure.notFound);
-    }
-    final prefix = antigravityEntryPrefix(base, target.at);
-    final project = ProjectRef(harness.host, base);
-    final rows = <FileEntry>[];
-    for (final entry in entries) {
-      final name = entry.name;
-      if (name.isEmpty ||
-          name.contains('/') ||
-          name.startsWith('.') ||
-          entry.isSymbolicLink) {
-        continue;
-      }
-      rows.add(
-        FileEntry(
-          ref: FileRef(project: project, path: '$prefix$name'),
-          kind: OpenValue.known(
-            entry.isDirectory ? FileKind.directory : FileKind.file,
-          ),
-        ),
-      );
-    }
-    rows.sort(
-      (a, b) => a.ref.path.toLowerCase().compareTo(b.ref.path.toLowerCase()),
-    );
-    return rows;
-  }
-
-  ({String at, bool absolute})? _resolveBrowse(String base, String? path) {
-    if (path == null || path.isEmpty) {
-      return (at: base, absolute: false);
-    }
-    if (path.startsWith('/')) {
-      final clean = antigravityCleanAbsolute(path);
-      return clean == null ? null : (at: clean, absolute: true);
-    }
-    final relative = antigravityCleanRelative(path);
-    if (relative == null) return null;
-    if (relative.isEmpty) return (at: base, absolute: false);
-    return (
-      at: base == '/' ? '/$relative' : '$base/$relative',
-      absolute: false,
-    );
-  }
+  }) => _browser.listDirectory(directory, path: path);
 
   @override
   SessionCatalogRead<List<FileEntry>> findDirectories(
     String directory,
     String query,
-  ) => _Job.cancellable((cancelled) async {
-    final server = _server();
-    return _guard(server, () async {
-      await _ensureReady(server);
-      final base = antigravityCleanAbsolute(directory);
-      if (base == null) {
-        throw const SessionCatalogException(SessionCatalogFailure.notFound);
-      }
-      final needle = query.trim().toLowerCase();
-      if (needle.isEmpty) return const <FileEntry>[];
-      final files = await _files(server);
-      try {
-        return await _findDirectories(files, base, needle, cancelled);
-      } finally {
-        await files.close();
-      }
-    });
-  });
-
-  Future<List<FileEntry>> _findDirectories(
-    AntigravityRemoteFiles files,
-    String base,
-    String needle,
-    bool Function() cancelled,
-  ) async {
-    final realBase = await files.canonical(base);
-    if (realBase == null || await files.isDirectory(realBase) != true) {
-      throw const SessionCatalogException(SessionCatalogFailure.notFound);
-    }
-    final queue = <({String absolute, String relative, int depth})>[
-      (absolute: realBase, relative: '', depth: 0),
-    ];
-    final found = <({String path, String name})>[];
-    var scanned = 0;
-    const maxDepth = 8;
-    const maxScanned = 4000;
-    const maxFound = 200;
-    while (queue.isNotEmpty &&
-        found.length < maxFound &&
-        scanned < maxScanned &&
-        !cancelled()) {
-      final current = queue.removeAt(0);
-      final entries = await files.list(current.absolute);
-      if (entries == null) continue;
-      if (cancelled()) break;
-      final sorted = [...entries]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      for (final entry in sorted) {
-        if (scanned >= maxScanned || found.length >= maxFound || cancelled()) {
-          break;
-        }
-        final name = entry.name;
-        if (name.isEmpty ||
-            name.contains('/') ||
-            name.startsWith('.') ||
-            entry.isSymbolicLink ||
-            !entry.isDirectory) {
-          continue;
-        }
-        scanned++;
-        final relative = current.relative.isEmpty
-            ? name
-            : '${current.relative}/$name';
-        final absolute = current.absolute == '/'
-            ? '/$name'
-            : '${current.absolute}/$name';
-        if (name.toLowerCase().contains(needle) ||
-            relative.toLowerCase().contains(needle)) {
-          found.add((path: relative, name: name));
-        }
-        if (current.depth < maxDepth) {
-          queue.add((
-            absolute: absolute,
-            relative: relative,
-            depth: current.depth + 1,
-          ));
-        }
-      }
-    }
-    int rank(String name, String path) {
-      final lowerName = name.toLowerCase();
-      final lowerPath = path.toLowerCase();
-      if (lowerName == needle) return 0;
-      if (lowerName.startsWith(needle)) return 1;
-      if (lowerPath.startsWith(needle)) return 2;
-      if (lowerName.contains(needle)) return 3;
-      return 4;
-    }
-
-    final matching = [...found]
-      ..sort((a, b) {
-        final byRank = rank(a.name, a.path).compareTo(rank(b.name, b.path));
-        return byRank != 0 ? byRank : a.path.compareTo(b.path);
-      });
-    final project = ProjectRef(harness.host, base);
-    return [
-      for (final entry in matching.take(50))
-        FileEntry(
-          ref: FileRef(project: project, path: entry.path),
-          kind: const OpenValue.known(FileKind.directory),
-        ),
-    ];
-  }
+  ) => _browser.findDirectories(directory, query);
 
   @override
   Future<DraftDefaults> draftDefaults({required String directory}) async {
     if (_closed) return const DraftDefaults(supportsAgents: false);
     final server = _lease?.server;
-    if (server != null && server.phase == AntigravityServerPhase.connecting) {
+    if (server != null && server.phase == HostServerPhase.connecting) {
       final last = await server.data.lastCatalog();
       if (!_closed && last != null && last.models.isNotEmpty) {
         // A server that did not answer says nothing about its models.
@@ -609,11 +407,11 @@ final class AntigravityCatalogSource
   Future<DraftDefaults> _currentDefaults(AntigravityServer? server) async {
     AntigravityCatalog? catalog;
     if (server != null &&
-        (server.phase == AntigravityServerPhase.connecting ||
-            server.phase == AntigravityServerPhase.live)) {
+        (server.phase == HostServerPhase.connecting ||
+            server.phase == HostServerPhase.live)) {
       try {
         final connection = await server.ready();
-        final version = antigravityVersion(server);
+        final version = server.version;
         catalog = await server.data.loadCatalog(version);
         final path = server.agyPath;
         if (!_closed &&
@@ -628,7 +426,7 @@ final class AntigravityCatalogSource
           );
           if (!_closed &&
               identical(server.connection, connection) &&
-              version == antigravityVersion(server)) {
+              version == server.version) {
             // A session may have reported its richer ACP catalog meanwhile.
             catalog = server.data.catalog(version);
             if (discovered != null && (catalog?.models.isEmpty ?? true)) {
@@ -642,7 +440,7 @@ final class AntigravityCatalogSource
             }
           }
         }
-        if (version != antigravityVersion(server)) catalog = null;
+        if (version != server.version) catalog = null;
       } on Object {
         // A draft can still be shown without an available catalog.
       }
@@ -719,24 +517,23 @@ final class AntigravityCatalogSource
   List<CatalogEntry> _commands() {
     final server = _lease?.server;
     if (_closed || server == null) return const [];
-    return server.data.catalog(antigravityVersion(server))?.commandEntries ??
-        const [];
+    return server.data.catalog(server.version)?.commandEntries ?? const [];
   }
 
-  AntigravityProjectFiles? _mentionFiles(String directory) {
+  HostProjectFiles? _mentionFiles(String directory) {
     final lease = _lease;
     if (lease == null || _closed) return null;
-    final clean = antigravityCleanAbsolute(directory);
+    final clean = hostCleanAbsolute(directory);
     if (clean == null) return null;
-    return antigravityProjectFilesFor(
+    return hostProjectFilesFor(
       lease.server,
       ProjectRef(harness.host, clean),
-      () => !_closed && lease.server.phase != AntigravityServerPhase.closed,
+      () => !_closed && lease.server.phase != HostServerPhase.closed,
       openSftp: _workspace,
     );
   }
 
-  late final _mentions = AntigravityFileMentions(_mentionFiles);
+  late final _mentions = HostFileMentions(_mentionFiles);
   late final _composerCatalog = AntigravityComposerCatalog(
     _commands,
     mentions: _mentions,
@@ -756,53 +553,4 @@ final class AntigravityCatalogSource
     if (sessions != null) unawaited(sessions.close());
     _lease?.release();
   }
-}
-
-/// A read whose result no longer matters once cancelled; the scripts finish
-/// their one shot on the server.
-final class _Job<T> implements SessionCatalogRead<T> {
-  _Job(Future<T> Function() run) : this._((_) => run());
-
-  _Job.cancellable(Future<T> Function(bool Function() cancelled) run)
-    : this._(run);
-
-  _Job._(Future<T> Function(bool Function() cancelled) run) {
-    unawaited(
-      run(() => _done.isCompleted).then(
-        (value) {
-          if (!_done.isCompleted) _done.complete(value);
-        },
-        onError: (Object error, StackTrace stack) {
-          if (_done.isCompleted) return;
-          _done.completeError(
-            error is SessionCatalogException
-                ? error
-                : const SessionCatalogException(
-                    SessionCatalogFailure.incompatibleResponse,
-                  ),
-            stack,
-          );
-        },
-      ),
-    );
-  }
-  final _done = Completer<T>();
-  @override
-  Future<T> get result => _done.future;
-  @override
-  void cancel() {
-    if (_done.isCompleted) return;
-    _done.completeError(
-      const SessionCatalogException(SessionCatalogFailure.cancelled),
-    );
-  }
-}
-
-final class _Task extends _Job<Page<SessionSummary>>
-    implements SessionCatalogTask {
-  _Task(super.run);
-}
-
-final class _Read extends _Job<SessionSummary> implements SessionReadTask {
-  _Read(super.run);
 }

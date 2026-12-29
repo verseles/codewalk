@@ -7,6 +7,7 @@ import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
+import 'omp/omp_entry.dart';
 import 'session_history_factory_connected.dart' as platform;
 
 SessionHistorySource createSessionHistorySource(
@@ -27,6 +28,12 @@ SessionHistorySource createSessionHistorySource(
               blobs: blobs,
             ),
             SshHarness.antigravity => antigravityHistorySource(
+              profile,
+              credential,
+              session,
+              blobs: blobs,
+            ),
+            SshHarness.omp => ompHistorySource(
               profile,
               credential,
               session,

@@ -9,33 +9,33 @@ import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
-import 'antigravity_action_source.dart';
-import 'antigravity_files.dart';
+import '../host/host_failures.dart';
+import '../host/host_files.dart';
+import '../host/host_servers.dart';
+import '../host/host_workspace.dart';
 import 'antigravity_servers.dart';
 import 'antigravity_slot.dart';
-import 'antigravity_support.dart';
-import 'antigravity_workspace.dart';
 
 /// One mutable session coordinator per saved Antigravity server.
 final class AntigravityLiveDirectory
     implements SessionLiveDirectory, SessionCreationDirectory {
   AntigravityLiveDirectory({
     AntigravityServers? servers,
-    this.files = openAntigravitySftpFiles,
+    this.files = openHostPicker,
     this.payloads,
     this.blobs,
     this.permissionModes,
     DateTime Function()? now,
-    this.workspace = const AntigravityWorkspaceHooks(),
+    this.workspace = const HostWorkspaceHooks(),
   }) : _servers = servers ?? AntigravityServers.shared,
        _now = now ?? DateTime.now;
 
   final AntigravityServers _servers;
-  final AntigravityFilesOpener files;
+  final HostPickerOpener files;
   final PayloadStore? payloads;
   final AttachmentBlobRepository? blobs;
   final PermissionModePolicy? permissionModes;
-  final AntigravityWorkspaceHooks workspace;
+  final HostWorkspaceHooks workspace;
   final DateTime Function() _now;
   final _queue = KeySerialExecutor();
   final _slots = <String, AntigravitySlot>{};
@@ -168,11 +168,9 @@ final class AntigravityLiveDirectory
     } on Object catch (error) {
       if (onFailure != null) throw onFailure(slot.server, error);
       throw SessionLiveException(
-        slot.server.phase == AntigravityServerPhase.refused
-            ? antigravityLiveRefusal(slot.server)
-            : antigravityLiveFailure(
-                antigravityFailureKind(error, slot.server),
-              ),
+        slot.server.phase == HostServerPhase.refused
+            ? hostLiveRefusal(slot.server)
+            : hostLiveFailure(hostFailureKind(error, slot.server)),
       );
     } finally {
       --slot.opening;
@@ -231,11 +229,11 @@ final class AntigravityLiveDirectory
         credential,
         (_) {},
         onFailure: (server, error) => _AntigravityCreationFailure(
-          antigravityCreationReason(
+          hostCreationReason(
             server.assessment?.status,
-            server.phase == AntigravityServerPhase.refused
-                ? antigravityLiveRefusal(server)
-                : antigravityLiveFailure(antigravityFailureKind(error, server)),
+            server.phase == HostServerPhase.refused
+                ? hostLiveRefusal(server)
+                : hostLiveFailure(hostFailureKind(error, server)),
           ),
         ),
       );
@@ -243,7 +241,7 @@ final class AntigravityLiveDirectory
     } on _AntigravityCreationFailure catch (failure) {
       return failure.reason;
     } on SessionLiveException catch (error) {
-      return antigravityCreationReason(null, error.failure);
+      return hostCreationReason(null, error.failure);
     }
   }
 

@@ -32,6 +32,7 @@ workspace:
   - packages/harness_codex
   - packages/harness_claude
   - packages/harness_antigravity
+  - packages/harness_omp
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -48,6 +49,7 @@ dependencies:
   harness_codex: ^0.0.0
   harness_claude: ^0.0.0
   harness_antigravity: ^0.0.0
+  harness_omp: ^0.0.0
   flutter:
     sdk: flutter
   flutter_localizations:

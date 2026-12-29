@@ -59,6 +59,7 @@ void main() {
         'harness_codex',
         'harness_claude',
         'harness_antigravity',
+        'harness_omp',
       ];
       write('pubspec.yaml', '''
 name: codewalk
@@ -155,7 +156,7 @@ abstract class State<T> {}
   test('real CLI accepts explicit workspace and pure foundation', () async {
     final result = await run();
     expect(result.exitCode, 0, reason: result.stderr.toString());
-    expect(result.stdout.toString(), contains('8 workspace packages'));
+    expect(result.stdout.toString(), contains('9 workspace packages'));
   });
 
   for (final uri in [

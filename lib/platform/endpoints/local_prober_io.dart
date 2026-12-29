@@ -6,10 +6,12 @@ import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_codex/harness_codex.dart';
+import 'package:harness_omp/harness_omp.dart';
 
 import '../sessions/antigravity/antigravity_servers.dart';
 import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
+import '../sessions/omp/omp_servers.dart';
 import 'local_host_io.dart';
 import 'local_opencode_io.dart';
 import 'ssh_harness.dart';
@@ -61,6 +63,7 @@ final class _LocalProber implements EndpointProber {
       SshHarness.codex => _codex(endpoint, secret),
       SshHarness.claude => _claude(endpoint, secret, cancelled),
       SshHarness.antigravity => _antigravity(endpoint, secret, cancelled),
+      SshHarness.omp => _omp(endpoint, secret, cancelled),
       null => Future.value(
         const EndpointAssessment(EndpointStatus.unrecognized),
       ),
@@ -140,6 +143,34 @@ final class _LocalProber implements EndpointProber {
     HostConnection? host;
     AntigravityProbe? details;
     final found = await AntigravityEndpointProber(
+      connector: (_, _) => _open(refresh: _fresh),
+      adopt: (connection, _, probe) {
+        host = connection;
+        details = probe;
+      },
+    ).start(endpoint, secret).result;
+    if (host case final host?) {
+      if (cancelled()) {
+        await host.close();
+      } else {
+        servers.recovered(endpoint, secret, host, found, probe: details);
+      }
+    }
+    return found;
+  }
+
+  Future<EndpointAssessment> _omp(
+    Uri endpoint,
+    String secret,
+    bool Function() cancelled,
+  ) async {
+    final servers = OmpServers.shared;
+    if (!_fresh) {
+      if (servers.known(endpoint, secret) case final known?) return known;
+    }
+    HostConnection? host;
+    OmpProbe? details;
+    final found = await OmpEndpointProber(
       connector: (_, _) => _open(refresh: _fresh),
       adopt: (connection, _, probe) {
         host = connection;

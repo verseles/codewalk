@@ -14,6 +14,7 @@ import '../endpoints/ssh_harness.dart';
 import '../sessions/antigravity/antigravity_entry.dart';
 import '../sessions/claude/claude_entry.dart';
 import '../sessions/codex/codex_entry.dart';
+import '../sessions/omp/omp_entry.dart';
 import 'provider_quota_readers.dart';
 
 typedef QuotaTransportFactory =
@@ -30,7 +31,12 @@ bool providerQuotaSupported(EndpointProfile profile) =>
     (_handsOutLogins(profile) ||
         (!kIsWeb &&
             runsOnHost(profile) &&
-            sshHarnessOf(profile.harnessKind) != null));
+            switch (sshHarnessOf(profile.harnessKind)) {
+              SshHarness.codex ||
+              SshHarness.claude ||
+              SshHarness.antigravity => true,
+              SshHarness.omp || null => false,
+            }));
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each
@@ -45,6 +51,7 @@ ProviderQuotaSource? createProviderQuotaSource(
     ? switch (sshHarnessOf(profile.harnessKind)) {
         SshHarness.claude => claudeQuotaSource(profile, credential),
         SshHarness.antigravity => antigravityQuotaSource(profile, credential),
+        SshHarness.omp => ompQuotaSource(profile, credential),
         SshHarness.codex => codexQuotaSource(profile, credential),
         null => null,
       }

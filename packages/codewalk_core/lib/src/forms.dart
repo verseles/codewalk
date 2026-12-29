@@ -402,3 +402,340 @@ bool _isComparable(FormAnswer? answer, CanonicalValue value) {
       (actual is num && expected is num) ||
       (actual is bool && expected is bool);
 }
+
+/// Whether [pattern] fits a bounded subset that cannot trigger catastrophic
+/// backtracking on a UI isolate: <= 256 chars, no backreferences (numbered or
+/// named) or lookarounds, no quantified group containing alternation or
+/// another quantifier, no adjacent unbounded quantifiers (except negated
+/// single-char classes separated by that excluded char), and at most one
+/// unbounded wildcard repetition (`.*` / `.+`) per branch.
+bool isSafeFormPattern(String pattern) {
+  if (pattern.length > 256) return false;
+  final stack =
+      <
+        ({
+          bool hasQuant,
+          bool hasAlt,
+          int curWild,
+          int maxWild,
+          bool endsUnbounded,
+          bool anyBranchUnbounded,
+          String? lastNegatedChars,
+          String? lastShorthand,
+        })
+      >[];
+  var curWild = 0;
+  var variableQuants = 0;
+  var alternations = 0;
+  var endsUnbounded = false;
+  String? lastNegatedChars;
+  String? lastShorthand;
+  var escaped = false;
+  var inClass = false;
+  var classStart = -1;
+  String? atomNegatedChars;
+  String? atomShorthand;
+  var atomIsDot = false;
+
+  bool excludedByShorthand(String shorthand, String ch) {
+    final code = ch.codeUnitAt(0);
+    final isDigit = code >= 0x30 && code <= 0x39;
+    final isWord =
+        isDigit ||
+        (code >= 0x41 && code <= 0x5A) ||
+        (code >= 0x61 && code <= 0x7A) ||
+        ch == '_';
+    final isSpace = ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
+    return switch (shorthand) {
+      'd' => !isDigit,
+      'D' => isDigit,
+      'w' => !isWord,
+      'W' => isWord,
+      's' => !isSpace,
+      'S' => isSpace,
+      _ => false,
+    };
+  }
+
+  void clearIfDelimited(String ch) {
+    final clearedByClass =
+        lastNegatedChars != null && lastNegatedChars!.contains(ch);
+    final clearedByShorthand =
+        lastShorthand != null && excludedByShorthand(lastShorthand!, ch);
+    if (clearedByClass || clearedByShorthand) {
+      lastNegatedChars = null;
+      lastShorthand = null;
+      endsUnbounded = false;
+    }
+  }
+
+  ({bool unbounded, bool variable}) classifyBrace(int start, int close) {
+    final body = pattern.substring(start + 1, close);
+    final parts = body.split(',');
+    if (parts.length == 1) {
+      final n = int.tryParse(parts[0]);
+      final bad = n == null || n > 16;
+      return (unbounded: bad, variable: bad);
+    }
+    if (parts.length == 2) {
+      final n = int.tryParse(parts[0]);
+      if (parts[1].isEmpty) return (unbounded: true, variable: true);
+      final m = int.tryParse(parts[1]);
+      final bad = n == null || m == null || m > 16 || m < n;
+      return (unbounded: bad, variable: bad || n != m);
+    }
+    return (unbounded: true, variable: true);
+  }
+
+  for (var i = 0; i < pattern.length; i++) {
+    final c = pattern[i];
+    if (escaped) {
+      escaped = false;
+      if (!inClass) {
+        final code = c.codeUnitAt(0);
+        if (code >= 0x31 && code <= 0x39) return false;
+        if (c == 'k' && i + 1 < pattern.length && pattern[i + 1] == '<') {
+          return false;
+        }
+        if (c == 'x' ||
+            c == 'u' ||
+            c == 'c' ||
+            c == 'p' ||
+            c == 'P' ||
+            c == '0') {
+          return false;
+        }
+        if (c == 'd' ||
+            c == 'D' ||
+            c == 'w' ||
+            c == 'W' ||
+            c == 's' ||
+            c == 'S') {
+          atomShorthand = c;
+          atomNegatedChars = null;
+          atomIsDot = false;
+          continue;
+        }
+        final isWord =
+            (code >= 0x30 && code <= 0x39) ||
+            (code >= 0x41 && code <= 0x5A) ||
+            (code >= 0x61 && code <= 0x7A) ||
+            c == '_';
+        if (!isWord) {
+          clearIfDelimited(c);
+        }
+        atomIsDot = false;
+        atomNegatedChars = null;
+        atomShorthand = null;
+      }
+      continue;
+    }
+    if (c == r'\') {
+      escaped = true;
+      continue;
+    }
+    if (inClass) {
+      if (c == ']') {
+        inClass = false;
+        final content = pattern.substring(classStart + 1, i);
+        atomNegatedChars =
+            content.length >= 2 &&
+                content[0] == '^' &&
+                !content.contains('-') &&
+                !content.contains(r'\')
+            ? content.substring(1)
+            : null;
+        atomShorthand = null;
+        atomIsDot = false;
+      }
+      continue;
+    }
+    if (c == '[') {
+      inClass = true;
+      classStart = i;
+      lastNegatedChars = null;
+      lastShorthand = null;
+      continue;
+    }
+    if (c == '(') {
+      if (i + 2 < pattern.length && pattern[i + 1] == '?') {
+        final next = pattern[i + 2];
+        if (next == '=' || next == '!') return false;
+        if (next == '<' && i + 3 < pattern.length) {
+          final after = pattern[i + 3];
+          if (after == '=' || after == '!') return false;
+        }
+      }
+      stack.add((
+        hasQuant: false,
+        hasAlt: false,
+        curWild: curWild,
+        maxWild: 0,
+        endsUnbounded: endsUnbounded,
+        anyBranchUnbounded: false,
+        lastNegatedChars: lastNegatedChars,
+        lastShorthand: lastShorthand,
+      ));
+      curWild = 0;
+      atomIsDot = false;
+      atomNegatedChars = null;
+      atomShorthand = null;
+      continue;
+    }
+    if (c == '|') {
+      if (++alternations > 4) return false;
+      if (stack.isNotEmpty) {
+        final top = stack.removeLast();
+        final mw = curWild > top.maxWild ? curWild : top.maxWild;
+        stack.add((
+          hasQuant: top.hasQuant,
+          hasAlt: true,
+          curWild: top.curWild,
+          maxWild: mw,
+          endsUnbounded: top.endsUnbounded,
+          anyBranchUnbounded: top.anyBranchUnbounded || endsUnbounded,
+          lastNegatedChars: top.lastNegatedChars,
+          lastShorthand: top.lastShorthand,
+        ));
+        endsUnbounded = top.endsUnbounded;
+        lastNegatedChars = top.lastNegatedChars;
+        lastShorthand = top.lastShorthand;
+      } else {
+        endsUnbounded = false;
+        lastNegatedChars = null;
+        lastShorthand = null;
+      }
+      curWild = 0;
+      atomIsDot = false;
+      atomNegatedChars = null;
+      atomShorthand = null;
+      continue;
+    }
+    if (c == ')') {
+      if (stack.isEmpty) continue;
+      final group = stack.removeLast();
+      final groupMaxWild = curWild > group.maxWild ? curWild : group.maxWild;
+      final next = i + 1 < pattern.length ? pattern[i + 1] : '';
+      final quantified =
+          next == '+' || next == '*' || next == '?' || next == '{';
+      if (quantified && (group.hasQuant || group.hasAlt)) return false;
+      final groupEndedUnbounded = endsUnbounded || group.anyBranchUnbounded;
+      curWild = group.curWild + groupMaxWild;
+      if (curWild > 1) return false;
+      endsUnbounded = group.endsUnbounded || groupEndedUnbounded;
+      lastNegatedChars = null;
+      lastShorthand = null;
+      atomIsDot = false;
+      atomNegatedChars = null;
+      atomShorthand = null;
+      if (stack.isNotEmpty) {
+        final parent = stack.removeLast();
+        stack.add((
+          hasQuant: parent.hasQuant || group.hasQuant || quantified,
+          hasAlt: parent.hasAlt || group.hasAlt,
+          curWild: parent.curWild,
+          maxWild: parent.maxWild,
+          endsUnbounded: parent.endsUnbounded,
+          anyBranchUnbounded: parent.anyBranchUnbounded,
+          lastNegatedChars: parent.lastNegatedChars,
+          lastShorthand: parent.lastShorthand,
+        ));
+      }
+      continue;
+    }
+    if (c == '+' || c == '*' || c == '?' || c == '{') {
+      if (c == '?' && i > 0 && pattern[i - 1] == '(') continue;
+      var unbounded = c == '+' || c == '*';
+      var variable = c == '+' || c == '*' || c == '?';
+      if (c == '{') {
+        final close = pattern.indexOf('}', i + 1);
+        if (close < 0) return false;
+        final brace = classifyBrace(i, close);
+        unbounded = brace.unbounded;
+        variable = brace.variable;
+        i = close;
+      }
+      if (variable && ++variableQuants > 4) return false;
+      if (unbounded) {
+        if (endsUnbounded) return false;
+        if (atomIsDot) {
+          curWild++;
+          if (curWild > 1) return false;
+        }
+        endsUnbounded = true;
+        lastNegatedChars = atomNegatedChars;
+        lastShorthand = atomShorthand;
+      }
+      if (stack.isNotEmpty) {
+        final top = stack.removeLast();
+        stack.add((
+          hasQuant: true,
+          hasAlt: top.hasAlt,
+          curWild: top.curWild,
+          maxWild: top.maxWild,
+          endsUnbounded: top.endsUnbounded,
+          anyBranchUnbounded: top.anyBranchUnbounded,
+          lastNegatedChars: top.lastNegatedChars,
+          lastShorthand: top.lastShorthand,
+        ));
+      }
+      atomIsDot = false;
+      atomNegatedChars = null;
+      atomShorthand = null;
+      continue;
+    }
+    if (c != '.') clearIfDelimited(c);
+    atomIsDot = c == '.';
+    atomNegatedChars = null;
+    atomShorthand = null;
+  }
+  return true;
+}
+
+/// The rule of [field] that [answer] breaks, by its name in
+/// [FormField.constraints], or null. `required` also covers a text of spaces
+/// alone. An empty optional text breaks no rule, as in an HTML form.
+String? brokenFormRule(FormField field, FormAnswer? answer) {
+  final rules = switch (field.constraints?.value) {
+    final Map<String, Object?> rules => rules,
+    _ => const <String, Object?>{},
+  };
+  num? limit(String name) => switch (rules[name]) {
+    final num value => value,
+    _ => null,
+  };
+  bool under(num value, String name) => value < (limit(name) ?? value);
+  bool over(num value, String name) => value > (limit(name) ?? value);
+  switch (answer) {
+    case BooleanAnswer(:final value):
+      return rules['const'] is bool && rules['const'] != value ? 'const' : null;
+    case NumberAnswer(value: final num value) ||
+        IntegerAnswer(value: final num value):
+      if (under(value, 'minimum')) return 'minimum';
+      return over(value, 'maximum') ? 'maximum' : null;
+    case StringAnswer(value: final text) || SecretAnswer(value: final text):
+      if (text.trim().isEmpty && field.required) return 'required';
+      if (text.isEmpty) return null;
+      if (under(text.length, 'minLength')) return 'minLength';
+      if (over(text.length, 'maxLength')) return 'maxLength';
+      if (rules['pattern'] case final String pattern) {
+        if (isSafeFormPattern(pattern)) {
+          try {
+            if (!RegExp('^(?:$pattern)\$', unicode: true).hasMatch(text)) {
+              return 'pattern';
+            }
+          } on FormatException {
+            // Not a readable pattern: the harness has the last word.
+          }
+        }
+      }
+      final formatted = switch (rules['format']) {
+        'email' => RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(text),
+        'url' => Uri.tryParse(text)?.hasScheme ?? false,
+        _ => true,
+      };
+      return formatted ? null : 'format';
+    default:
+      return null;
+  }
+}

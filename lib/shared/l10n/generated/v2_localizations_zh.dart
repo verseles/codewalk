@@ -5780,4 +5780,30 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get oldDataReopen => '退出并重新打开 CodeWalk 即可复制数据。';
+
+  @override
+  String liveFormMinValue(String value) {
+    return '请输入不小于 $value 的值。';
+  }
+
+  @override
+  String liveFormMaxValue(String value) {
+    return '请输入不大于 $value 的值。';
+  }
+
+  @override
+  String liveFormMinLength(String count) {
+    return '请至少输入 $count 个字符。';
+  }
+
+  @override
+  String liveFormMaxLength(String count) {
+    return '最多输入 $count 个字符。';
+  }
+
+  @override
+  String get liveFormInvalidFormat => '请按要求的格式输入。';
+
+  @override
+  String get composerAttachUnsupported => '此处不支持此文件或图片';
 }

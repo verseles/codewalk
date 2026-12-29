@@ -5331,3 +5331,35 @@ Up to v2.122.0, CodeWalk's macOS release builds enabled the App Sandbox (`com.ap
 - ⚠️ Any program running as the same user can read secrets stored via `/usr/bin/security` while the login keychain is unlocked; stricter isolation and notarization require a Developer ID signature.
 - ⚠️ Real-Mac validation with SIP enabled (container TCC prompt, microphone, location, file saving, `install.sh` update, and optional Desktop/Documents/Downloads usage descriptions) remains pending owner testing.
 - **Rollback:** restore sandbox entitlements and remove `TargetPlatform.macOS` from `_localSystems`; the container remains untouched for older builds, though data written after migration lives in unsandboxed locations (`Application Support/<bundle>`, unsandboxed `NSUserDefaults`, login keychain) and is not visible to older sandboxed builds without copying it back.
+
+---
+
+## ADR-091: Oh My Pi (OMP) Adapter over RPC, File-Scanned Listing, and On-Device Form/Attachment Guards (2026-12-29)
+
+**Status**: Accepted
+
+**Related**: ADR-058 (Canonical Model), ADR-074 (Antigravity Detached Runs), ADR-088 (SSH Connection Pool), ADR-089 (Local Host Seam)
+
+### Context
+
+Issue #761 adds support for Oh My Pi (`omp` >= 19.8.15). Recordings against the v19.8.15 Linux binary showed four critical behaviors:
+1. Opening a session over RPC (`--resume`, `switch_session`, `open_session`) appends `session_activation` and claims the write lease immediately, even for read-only inspection; a second opener is silently moved to a sibling session id.
+2. `omp` exposes no read-only daemon health check; `omp ps --json` answers identically with no daemon or a broken daemon, while in-process `get_session_lease` claims `held` even when the daemon is missing.
+3. `ask` HTML forms ignore `min`/`max`/`required` on the server, and PDFs or corrupt images are silently replaced with `[image omitted: undecodable ...]` with no error frame.
+4. Turning `approvalMode` from `yolo` to `always-ask` via `--config` takes up to ~1 s to apply live, so turning Allow all off must replace an idle run before the next message.
+
+### Decision
+
+1. **File-scanned listing and history:** `ompListScript` (`awk`) and `ompReadScript` scan saved session JSONL files directly; listing, projects, and history never start `omp` or claim its lease.
+2. **Detached RPC runs with lease fencing:** writing runs launch `omp --mode rpc-ui --config <overlay>` using shared `codewalk_ssh` detached helpers and `lib/platform/sessions/host/`. Launch pre-writes `negotiate_protocol` (2), `set_event_filter`, and `get_state`, checks `sessionId` matches (else stops as held elsewhere), and polls `omp session lease --json -- <id>` for ~3 s (else stops as `ompDaemonUnavailable`).
+3. **Shared host hooks:** `HostAttachments` gains an optional `reject` callback so OMP refuses PDFs and undecodable images (decoded in `Isolate.run` with `package:image`) before sending. `HostOutbox` gains an optional `fate` callback so `abort_and_restore_queue` (`returned`) and `success: false` (`refused`) settle outbox rows without a timeline echo.
+4. **On-device form validation and unsupported dialogs:** `SessionFormCard` validates active fields with `brokenFormRule` (`required` including whitespace-only, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `format`, `const`) and renders unsupported null-spec forms with title and Dismiss only.
+5. **Scope limits:** Linux-only locally (and SSH on Android/desktop; unavailable in browsers), no quota source, no rename/delete, and `omp`'s sub-agents run in `yolo` without asking.
+
+### Consequences
+
+- ✅ Reading and listing never mutate session files or collide with terminal `omp` runs.
+- ✅ Broken daemons, held sessions, invalid form answers, and silently dropped PDFs/corrupt images fail visibly instead of silently diverging.
+- ⚠️ Opening a session over RPC for writing still appends a small `session_activation` entry (and `session_exit` on stop) even if a subsequent action is refused.
+- ⚠️ `omp` has no read-only daemon health check prior to launch, and versions newer than 19.8.15 have breaking-change risk.
+- **Rollback:** remove `HarnessOption(kind: 'omp', ...)` from `connect_options.dart` and return `null` from `omp_entry_io.dart`.

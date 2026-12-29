@@ -826,6 +826,7 @@ class _SessionComposerState extends State<SessionComposer> {
     ComposerNotice.sourceUnknown => l10n.composerSourceUnknown,
     ComposerNotice.attachmentTooLarge => l10n.composerAttachTooLarge,
     ComposerNotice.attachmentMissing => l10n.composerAttachReadFailed,
+    ComposerNotice.unsupportedAttachment => l10n.composerAttachUnsupported,
     ComposerNotice.uploadFailed => l10n.composerAttachUploadFailed,
     ComposerNotice.uploadUnavailable => l10n.composerAttachUploadUnavailable,
     ComposerNotice.shellNotFound => l10n.composerShellNotFound,

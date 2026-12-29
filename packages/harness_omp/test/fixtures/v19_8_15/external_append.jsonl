@@ -1,0 +1,23 @@
+{"c": "a", "dir": "in", "msg": {"type": "ready", "protocolVersion": 1, "supportedProtocolVersions": [1, 2], "maxFrameBytes": 1048576, "maxReassembledFrameBytes": 67108864, "supportsBashExcludeFromContext": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606ead329a1c23c", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "out", "msg": {"id": "a1", "type": "negotiate_protocol", "protocolVersion": 2}}
+{"c": "a", "dir": "in", "msg": {"type": "advisor_cost_changed"}}
+{"c": "a", "dir": "in", "msg": {"type": "available_commands_update", "commands": [{"name": "security", "description": "Plan, run, inspect, import, and compare OMP-native security scans", "input": {"hint": "<plan|scan|status|cancel|scans|show|import|export|validate|compare|disposition>"}, "subcommands": [{"name": "plan", "description": "Create an immutable security scan plan"}, {"name": "scan", "description": "Start a planned or newly planned native scan"}, {"name": "status", "description": "Show native scan operation status"}, {"name": "cancel", "description": "Cancel a running native scan"}, {"name": "scans", "description": "List stored project security scans"}, {"name": "show", "description": "Render a scan or security:// resource"}, {"name": "import", "description": "Import SARIF or a Codex Security bundle"}, {"name": "export", "description": "Export a canonical bundle, SARIF, or report"}, {"name": "validate", "description": "Validate one finding with OMP-native tools"}, {"name": "compare", "description": "Compare finding lineage across two scans"}, {"name": "disposition", "description": "Set a finding disposition with rationale"}], "source": "builtin"}]}}
+{"c": "a", "dir": "in", "msg": {"id": "a1", "type": "response", "command": "negotiate_protocol", "success": true, "data": {"protocolVersion": 2}}}
+{"c": "a", "dir": "out", "msg": {"id": "a2", "type": "set_event_filter", "events": ["notice"]}}
+{"c": "a", "dir": "in", "msg": {"id": "a2", "type": "response", "command": "set_event_filter", "success": true, "data": {"events": ["notice"], "messageUpdates": "full"}}}
+{"c": "a", "dir": "out", "msg": {"id": "a3", "type": "prompt", "message": "script:hello"}}
+{"c": "a", "dir": "in", "msg": {"id": "a3", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606ead371a1c23e", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a3", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "a", "dir": "out", "msg": {"id": "a4", "type": "get_entries", "since": "5ae9852e"}}
+{"c": "a", "dir": "in", "msg": {"id": "a4", "type": "response", "command": "get_entries", "success": true, "data": {"entries": [], "leafId": "5ae9852e"}}}
+{"c": "a", "dir": "in", "msg": {"type": "session_settled"}}
+{"c": "a", "dir": "out", "msg": {"id": "a5", "type": "get_entries", "since": "feedf00d"}}
+{"c": "a", "dir": "in", "msg": {"id": "a5", "type": "response", "command": "get_entries", "success": false, "error": "Unknown entries cursor: feedf00d", "code": "unknown_since"}}
+{"c": "a", "dir": "out", "msg": {"id": "a6", "type": "prompt", "message": "script:hello again"}}
+{"c": "a", "dir": "in", "msg": {"id": "a6", "type": "response", "command": "prompt", "success": true}}
+{"c": "a", "dir": "in", "msg": {"type": "extension_ui_request", "id": "1606ead3bd61c23f", "method": "setWidget", "widgetKey": "autoresearch"}}
+{"c": "a", "dir": "in", "msg": {"type": "prompt_result", "id": "a6", "agentInvoked": true, "status": "completed", "sessionSettled": true}}
+{"c": "-", "dir": "note", "msg": {"files": [{"file": "2026-12-28T21-02-12-919Z_01a2be75-fbb7-7736-8646-bb1ecf93fe54.jsonl", "id": "01a2be75-fbb7-7736-8646-bb1ecf93fe54", "parentSession": null, "messages": ["user: script:hello", "assistant: Hello.", "user: from another program", "user: script:hello again", "assistant: Hello."]}]}}
+{"c": "a", "dir": "note", "msg": {"exit": 143}}

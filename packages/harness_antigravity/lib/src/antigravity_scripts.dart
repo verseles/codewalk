@@ -4,6 +4,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:codewalk_ssh/detached.dart';
+
 import 'antigravity_acp.dart';
 import 'antigravity_shell.dart';
 
@@ -13,63 +15,17 @@ export 'antigravity_write_script.dart';
 const antigravityMinimumVersion = '1.6.1';
 const antigravityMaxLineBytes = 16 * 1024 * 1024;
 
-const antigravityShPolicy = r'''
-killup=null
-linger=null
-case "$(loginctl show-user "$(id -un)" -p Linger 2>/dev/null)" in
-  Linger=yes|Linger=true|Linger=1) linger=true ;;
-  Linger=no|Linger=false|Linger=0) linger=false ;;
-esac
-case "$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager KillUserProcesses 2>/dev/null)" in
-  'b true') killup=true ;;
-  'b false') killup=false ;;
-esac
-''';
-
 /// No arguments. Never reads authentication files or emits environment values
 /// other than the paths required to start a run.
 const antigravityProbeScript =
-    'set -u\numask 077\n$antigravityShPolicy'
+    'harness=antigravity\n$runShFacts'
     r'''
-pick() {
-  while IFS= read -r p; do
-    case "$p" in /*) [ -f "$p" ] && [ -x "$p" ] && { printf %s "$p"; return; } ;; esac
-  done
-  return 1
-}
-locate() {
-  if [ -x "${SHELL:-}" ]; then
-    "$SHELL" -lc 'command -v agy' 2>/dev/null | pick && return
-  fi
-  bash -lc 'command -v agy' 2>/dev/null | pick && return
-  PATH="$PATH:$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin" sh -c 'command -v agy' | pick
-}
-quote() {
-  printf '%s\n' "$1" | LC_ALL=C awk '
-    BEGIN { printf "\""; for(i=1;i<32;i++) code[sprintf("%c",i)]=i }
-    NR>1 {printf "\\n"}
-    { for(i=1;i<=length;i++){
-      c=substr($0,i,1)
-      if(c in code) printf "\\u%04x",code[c]
-      else if(c=="\"" || c=="\\") printf "\\%s",c
-      else printf "%s",c
-    }}
-    END {printf "\""}'
-}
-has() { command -v "$1" >/dev/null 2>&1 && printf true || printf false; }
-agy=$(locate)
+agy=$(locate agy "$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin")
 version=
 if [ -n "$agy" ]; then version=$("$agy" --version 2>/dev/null | head -n 1); fi
-ssh=false
-[ -z "${SSH_CONNECTION:-}" ] || ssh=true
-printf '{"os":%s,"arch":%s,"home":%s,"stateRoot":%s,"agy":%s,"version":%s,' \
-  "$(quote "$(uname -s)")" "$(quote "$(uname -m)")" "$(quote "$HOME")" \
-  "$(quote "${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/antigravity")" \
-  "$(quote "$agy")" "$(quote "$version")"
-[ -z "${CODEWALK_LOCAL:-}" ] || printf '"local":true,'
-printf '"killUserProcesses":%s,"linger":%s,"sshConnectionSet":%s,"helpers":{' "$killup" "$linger" "$ssh"
-for name in setsid perl systemd-run tail timeout flock; do printf '"%s":%s,' "$name" "$(has "$name")"; done
-printf '"mkfifo":%s},"apiKeyEnv":[' "$(has mkfifo)"
+printf '{'
+facts
+printf ',"agy":%s,"version":%s,"apiKeyEnv":[' "$(quote "$agy")" "$(quote "$version")"
 sep=
 for name in GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI; do
   if printenv "$name" >/dev/null 2>&1; then

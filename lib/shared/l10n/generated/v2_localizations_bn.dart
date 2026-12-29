@@ -6122,4 +6122,30 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get oldDataReopen => 'ডেটা কপি করতে CodeWalk বন্ধ করে আবার খুলুন।';
+
+  @override
+  String liveFormMinValue(String value) {
+    return 'অন্তত $value লিখুন।';
+  }
+
+  @override
+  String liveFormMaxValue(String value) {
+    return 'সর্বোচ্চ $value লিখুন।';
+  }
+
+  @override
+  String liveFormMinLength(String count) {
+    return 'অন্তত $countটি অক্ষর লিখুন।';
+  }
+
+  @override
+  String liveFormMaxLength(String count) {
+    return 'সর্বোচ্চ $countটি অক্ষর লিখুন।';
+  }
+
+  @override
+  String get liveFormInvalidFormat => 'প্রয়োজনীয় ফরম্যাটে মান লিখুন।';
+
+  @override
+  String get composerAttachUnsupported => 'এই ফাইল বা ছবি এখানে সমর্থিত নয়';
 }

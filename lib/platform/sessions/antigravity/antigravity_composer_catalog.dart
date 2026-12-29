@@ -1,18 +1,18 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
-import 'antigravity_mentions.dart';
+import '../host/host_mentions.dart';
 import 'antigravity_models.dart';
 
 final class AntigravityComposerCatalog implements SessionComposerCatalog {
   const AntigravityComposerCatalog(
     this._read, {
-    AntigravityFileMentions? mentions,
+    HostFileMentions? mentions,
     bool Function()? mentionFilesAvailable,
   }) : _mentions = mentions,
        _mentionFilesAvailable = mentionFilesAvailable;
 
   final List<CatalogEntry> Function() _read;
-  final AntigravityFileMentions? _mentions;
+  final HostFileMentions? _mentions;
   final bool Function()? _mentionFilesAvailable;
 
   @override
@@ -22,7 +22,7 @@ final class AntigravityComposerCatalog implements SessionComposerCatalog {
       if (commands.isNotEmpty)
         ComposerCapabilities.commands: antigravityNativeCapability,
       if (_mentions != null)
-        ...AntigravityFileMentions.capabilities(
+        ...HostFileMentions.capabilities(
           available: _mentionFilesAvailable?.call() ?? true,
         ),
     };

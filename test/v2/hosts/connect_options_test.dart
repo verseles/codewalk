@@ -5,9 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_codex/harness_codex.dart';
+import 'package:harness_omp/harness_omp.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
-const _onLinux = {'opencode', 'codex', 'claude', 'antigravity'};
+const _onLinux = {'opencode', 'codex', 'claude', 'antigravity', 'omp'};
 
 void main() {
   test('Claude Code is available outside a browser and offers SSH', () {
@@ -65,6 +66,7 @@ void main() {
         'codex': '$codexMinimumVersion',
         'claude': claudeMinimumVersion,
         'antigravity': antigravityMinimumVersion,
+        'omp': ompMinimumVersion,
       },
     );
     for (final option in options.options) {
@@ -105,6 +107,17 @@ void main() {
     expect(desktop.methods, {HarnessConnectMethod.ssh});
     expect(desktop.selectable, isTrue);
     final browser = createConnectOptions(browser: true).resolve('antigravity')!;
+    expect(browser.availability, HarnessAvailability.notInBrowser);
+    expect(browser.selectable, isFalse);
+  });
+
+  test('OMP is available outside a browser and offers SSH', () {
+    final desktop = createConnectOptions(browser: false).resolve('omp')!;
+    expect(desktop.displayName, 'OMP');
+    expect(desktop.availability, HarnessAvailability.available);
+    expect(desktop.methods, {HarnessConnectMethod.ssh});
+    expect(desktop.selectable, isTrue);
+    final browser = createConnectOptions(browser: true).resolve('omp')!;
     expect(browser.availability, HarnessAvailability.notInBrowser);
     expect(browser.selectable, isFalse);
   });

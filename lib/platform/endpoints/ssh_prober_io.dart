@@ -3,11 +3,13 @@ import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_codex/harness_codex.dart';
+import 'package:harness_omp/harness_omp.dart';
 
 import '../../shared/diagnostics/diagnostics_controller.dart';
 import '../sessions/antigravity/antigravity_servers.dart';
 import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
+import '../sessions/omp/omp_servers.dart';
 import '../ssh/ssh_diagnostics_bridge.dart';
 import 'ssh_harness.dart';
 
@@ -41,6 +43,7 @@ final class _SshProber implements EndpointProber {
       secret,
       connectionTimeout,
     ),
+    SshHarness.omp => _startOmp(endpoint, secret, connectionTimeout),
     SshHarness.codex => _startCodex(
       endpoint,
       secret,
@@ -200,6 +203,53 @@ final class _SshProber implements EndpointProber {
       details: () => details,
     );
   }
+
+  EndpointProbeTask _startOmp(
+    Uri endpoint,
+    String secret,
+    Duration? connectionTimeout,
+  ) {
+    if (!fresh) {
+      final known = OmpServers.shared.known(endpoint, secret);
+      if (known != null) return _Known(known);
+    }
+    final watch = _startWatch(diagnostics);
+    HostConnection? connection;
+    OmpProbe? details;
+    final probe = OmpEndpointProber(
+      connector: (uri, access) => fresh
+          ? SshConnection.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access!,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              observer: SshConnectionPool.shared.observer,
+            )
+          : SshConnectionPool.shared.connect(
+              host: uri.host,
+              port: uri.hasPort ? uri.port : 22,
+              login: access!,
+              timeout: connectionTimeout ?? const Duration(seconds: 15),
+              probe: true,
+            ),
+      adopt: fresh
+          ? null
+          : (ssh, assessment, found) {
+              connection = ssh;
+              details = found;
+            },
+    ).start(endpoint, secret, connectionTimeout: connectionTimeout);
+    return _CheckOmp(
+      endpoint,
+      secret,
+      probe,
+      fresh: fresh,
+      diagnostics: diagnostics,
+      watch: watch,
+      connection: () => connection,
+      details: () => details,
+    );
+  }
 }
 
 Stopwatch? _startWatch(DiagnosticsController? diagnostics) =>
@@ -315,6 +365,42 @@ final class _CheckAntigravity implements EndpointProbeTask {
       final ssh = connection();
       if (!fresh && found.canUse && ssh != null) {
         AntigravityServers.shared.recovered(
+          endpoint,
+          secret,
+          ssh,
+          found,
+          probe: details(),
+        );
+      }
+      return found;
+    });
+  }
+
+  final EndpointProbeTask _probe;
+  @override
+  late final Future<EndpointAssessment> result;
+  @override
+  void cancel() => _probe.cancel();
+}
+
+/// An OMP probe that hands its compatible connection to the pool.
+final class _CheckOmp implements EndpointProbeTask {
+  _CheckOmp(
+    Uri endpoint,
+    String secret,
+    this._probe, {
+    required bool fresh,
+    DiagnosticsController? diagnostics,
+    Stopwatch? watch,
+    required HostConnection? Function() connection,
+    required OmpProbe? Function() details,
+  }) {
+    result = _probe.result.then((found) {
+      _finishWatch(watch, diagnostics, found);
+      if (fresh) _evictIfIdentityChanged(endpoint, found);
+      final ssh = connection();
+      if (!fresh && found.canUse && ssh != null) {
+        OmpServers.shared.recovered(
           endpoint,
           secret,
           ssh,

@@ -4,7 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 /// the same way on this computer, without SSH (#763). Routers
 /// switch over it exhaustively, so a new one cannot fall into another's
 /// adapter unnoticed.
-enum SshHarness { codex, claude, antigravity }
+enum SshHarness { codex, claude, antigravity, omp }
 
 /// The harness an SSH server's saved [kind] speaks. Profiles without a kind
 /// predate the choice and are Codex's, the first harness reached over SSH;
@@ -13,6 +13,7 @@ enum SshHarness { codex, claude, antigravity }
 SshHarness? sshHarnessOf(String? kind) => switch (kind) {
   'claude' => SshHarness.claude,
   'antigravity' => SshHarness.antigravity,
+  'omp' => SshHarness.omp,
   'codex' || null => SshHarness.codex,
   _ => null,
 };

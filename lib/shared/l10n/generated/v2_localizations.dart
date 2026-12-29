@@ -10548,6 +10548,42 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Quit CodeWalk and open it again to copy the data.'**
   String get oldDataReopen;
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least {value}.'**
+  String liveFormMinValue(String value);
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at most {value}.'**
+  String liveFormMaxValue(String value);
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least {count} characters.'**
+  String liveFormMinLength(String count);
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at most {count} characters.'**
+  String liveFormMaxLength(String count);
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value matching the required format.'**
+  String get liveFormInvalidFormat;
+
+  /// Notice when a harness refuses an attachment type or undecodable image
+  ///
+  /// In en, this message translates to:
+  /// **'This file or image isn’t supported here'**
+  String get composerAttachUnsupported;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

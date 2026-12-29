@@ -8,6 +8,7 @@ import '../storage/payload_store.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
+import 'omp/omp_entry.dart';
 import 'routed_live_directory.dart';
 import 'session_live_factory_connected.dart' as platform;
 import 'session_snapshot_store.dart';
@@ -48,6 +49,12 @@ SessionLiveDirectory? createSessionLiveDirectory({
     permissionModes: permissionModes,
     now: now,
   );
+  final omp = ompLiveDirectory(
+    payloads: payloads,
+    blobs: blobs,
+    permissionModes: permissionModes,
+    now: now,
+  );
   return web == null
       ? null
       : RoutedLiveDirectory(
@@ -55,5 +62,6 @@ SessionLiveDirectory? createSessionLiveDirectory({
           ssh: ssh ?? const NoSshDirectory(),
           claude: claude ?? const NoSshDirectory(),
           antigravity: antigravity ?? const NoSshDirectory(),
+          omp: omp ?? const NoSshDirectory(),
         );
 }

@@ -20,12 +20,14 @@ final class RoutedLiveDirectory
     required this.ssh,
     this.claude = const NoSshDirectory(),
     this.antigravity = const NoSshDirectory(),
+    this.omp = const NoSshDirectory(),
   });
 
   final SessionLiveDirectory web;
   final SessionLiveDirectory ssh;
   final SessionLiveDirectory claude;
   final SessionLiveDirectory antigravity;
+  final SessionLiveDirectory omp;
 
   /// An SSH server of a harness this build does not know reaches none.
   static const SessionLiveDirectory _unknown = NoSshDirectory();
@@ -38,6 +40,7 @@ final class RoutedLiveDirectory
       : switch (sshHarnessOf(profile.harnessKind)) {
           SshHarness.claude => claude,
           SshHarness.antigravity => antigravity,
+          SshHarness.omp => omp,
           SshHarness.codex => ssh,
           null => _unknown,
         };
@@ -64,7 +67,7 @@ final class RoutedLiveDirectory
     bool complete = true,
     String? changingProfile,
   }) {
-    for (final side in [web, ssh, claude, antigravity]) {
+    for (final side in [web, ssh, claude, antigravity, omp]) {
       side.reconcileProfiles(
         profiles: [
           for (final profile in profiles)
@@ -115,6 +118,7 @@ final class RoutedLiveDirectory
     ssh.wake(resumed: resumed);
     claude.wake(resumed: resumed);
     antigravity.wake(resumed: resumed);
+    omp.wake(resumed: resumed);
   }
 
   @override
@@ -123,6 +127,7 @@ final class RoutedLiveDirectory
     ssh.close(),
     claude.close(),
     antigravity.close(),
+    omp.close(),
   ]);
 }
 

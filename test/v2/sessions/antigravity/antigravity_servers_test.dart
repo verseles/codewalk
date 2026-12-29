@@ -1,4 +1,5 @@
 import 'package:codewalk/platform/sessions/antigravity/antigravity_servers.dart';
+import 'package:codewalk/platform/sessions/host/host_servers.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,7 +41,7 @@ void main() {
         EndpointStatus.compatible,
       );
       final lease = servers.acquire(antigravityProfile, antigravityCredential);
-      expect(lease.server.phase, AntigravityServerPhase.live);
+      expect(lease.server.phase, HostServerPhase.live);
       expect(lease.server.connection, same(connection));
       expect(lease.server.assessment?.version, '1.6.1');
       lease.release();
@@ -56,7 +57,7 @@ void main() {
       final servers = serversFor(harness);
       final lease = servers.acquire(antigravityProfile, antigravityCredential);
       final connection = await lease.server.ready();
-      expect(lease.server.phase, AntigravityServerPhase.live);
+      expect(lease.server.phase, HostServerPhase.live);
       expect(lease.server.probe?.agyPath, harness.agy);
       expect(lease.server.assessment?.version, '1.6.1');
       expect(
@@ -111,8 +112,8 @@ void main() {
     addTearDown(harness.dispose);
     final servers = serversFor(harness);
     final lease = servers.acquire(antigravityProfile, antigravityCredential);
-    expect(lease.server.phase, AntigravityServerPhase.connecting);
-    await _until(() => lease.server.phase == AntigravityServerPhase.refused);
+    expect(lease.server.phase, HostServerPhase.connecting);
+    await _until(() => lease.server.phase == HostServerPhase.refused);
     expect(lease.server.assessment?.status, EndpointStatus.belowMinimum);
     lease.release();
   });

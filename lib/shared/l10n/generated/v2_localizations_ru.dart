@@ -6181,4 +6181,31 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get oldDataReopen =>
       'Завершите CodeWalk и откройте его снова, чтобы скопировать данные.';
+
+  @override
+  String liveFormMinValue(String value) {
+    return 'Введите значение не меньше $value.';
+  }
+
+  @override
+  String liveFormMaxValue(String value) {
+    return 'Введите значение не больше $value.';
+  }
+
+  @override
+  String liveFormMinLength(String count) {
+    return 'Введите не менее $count символов.';
+  }
+
+  @override
+  String liveFormMaxLength(String count) {
+    return 'Введите не более $count символов.';
+  }
+
+  @override
+  String get liveFormInvalidFormat => 'Введите значение в требуемом формате.';
+
+  @override
+  String get composerAttachUnsupported =>
+      'Этот файл или изображение здесь не поддерживается';
 }
