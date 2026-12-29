@@ -2086,10 +2086,14 @@
     {
       "at": "2026-12-29T09:06:27Z",
       "text": "#761 r8 judged (A0048, 4/4 delivered, 0 criticals, 0 overrides). CONVERGED — no further round (round cap, 0 criticals). Applying 3 small polish fixes + re-validating on coolify before squash: (1) drop .approval.lock in ompApprovalScript (atomic mktemp+mv for both $rd and $sd); (2) reject uninterpreted escapes (\\x,\\u,\\c,\\p,\\P,\\0) and inherit endsUnbounded across '(' in forms.dart; (3) fix held-writer-lock test in omp_runtime_test.dart to hold the real $sd/lock/owner."
+    },
+    {
+      "at": "2026-12-29T09:08:17Z",
+      "text": "#761 OMP squashed and pushed to origin/main at 8bec50972 (DIFF_LINES_OUTSIDE_TM=0, origin/check/761 deleted). Owner checkout /home/ubuntu/MEGA/WORK/codewalk fast-forwarded to 8bec50972 preserving owner edits and live .task-memory/. Helper sessions closed. coolify tmp omp binaries removed. Waiting for main CI 52487951069 before dry-run v2.124.0 release."
     }
   ],
-  "generation": 433,
-  "next_action": "Apply 3 polish fixes, validate on coolify, close #761 helper sessions, squash and push origin/main.",
+  "generation": 436,
+  "next_action": "When CI 52487951069 passes, run release.yml dry run for 2.124.0, commit release-notes/v2.124.0.md from clean temp clone, cut v2.124.0 + make watch-release, close #761, update ROADMAP.md, retire #761 artifacts, send completion hey with helper evaluation, then proceed to #762+#764.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2145,7 +2149,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T09:07:45Z",
+  "updated_at": "2026-12-29T10:18:17Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -2334,6 +2338,20 @@
       "check": "Focused #761 r8-polish checks on coolify (Flutter 3.50.1)",
       "criterion": null,
       "evidence": "dart format clean on 3 touched files; omp761-090659-MbfE.log: harness_omp analyze 0 issues & 53/53 pass (real $sd/lock/owner held-lock test); codewalk_core analyze 0 issues & 587/587 pass; session_form_cards_test 19/19 pass.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T09:45:50Z",
+      "check": "Full GitHub Actions CI on main (8bec50972)",
+      "criterion": null,
+      "evidence": "run 52487951069 SUCCESS across quality, v2_native_checks, v2_web_checks, v2_foundations, coverage, v2_native_builds (linux + android).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T10:18:17Z",
+      "check": "release.yml dry run v2.124.0 (8bec50972)",
+      "criterion": null,
+      "evidence": "run 52494136259: plan, build-android (R8/lintVital), Build Windows (x64), Build Linux (x64), Build Linux (arm64) ALL SUCCESS; macos-15 & macos-26 cancelled with 0 steps ('The job was not acquired by Runner' capacity constraint, zero macOS changes in #761).",
       "outcome": "pass"
     }
   ]
