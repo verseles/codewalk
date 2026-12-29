@@ -2,6 +2,27 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.126.0 - 2026-12-29
+
+> 📣 Missing an agent? CodeWalk now shows the vendor's command and checks again when you are done. On Linux, it can also install OpenCode for you, after showing exactly what it will download and create.
+
+### Setup Guidance for Missing Agents (#765)
+
+- **Commands to copy:** when an agent is missing or outdated, the add screen, the saved server and the connection recovery show the vendor's command and a link to its official help. Claude Code and Antigravity also show how to sign in. CodeWalk never runs these commands.
+- **Check again on this computer:** after installing an agent, look for it again without closing the form. It starts no service and saves nothing; Save still makes the connection check.
+- **OpenCode 1:** the upgrade instructions stay available from the add form when an older OpenCode is found.
+
+### Install OpenCode on Linux (#765, ADR-092)
+
+- **Review first:** on a Linux desktop (x64 or arm64) without OpenCode, tap Install to see the computer, the version, the download address, its size and the program file. Nothing is written before you confirm.
+- **Only that program:** CodeWalk downloads OpenCode's own published file, checks its size and SHA-256, tries the program in a temporary home and puts it in `~/.opencode/bin`. It replaces no file, runs no vendor script, edits no shell file and starts no service. If your terminal would not find the program, it shows the line to add.
+- **When it steps aside:** an existing OpenCode, or data left by an earlier one, refuses the installation and changes nothing; the vendor's command stays there to copy. Canceling removes the download.
+- **For now:** updates, other agents, macOS, Windows and SSH servers keep the manual commands. The arm64 program was tested by us; the x64 one was checked by digest and structure, and is tried on your computer before it is installed.
+
+### Tests
+
+- The keychain write test no longer fails by chance when a random name starts with 1 (#768).
+
 ## v2.125.0 - 2026-12-29
 
 > 📣 Track prompt cache hit rates and per-provider quota rings right from the toolbar, with uncapped downgrade-safe pinning, anchored wide popovers, and locale-aware inline turn cache readouts.
