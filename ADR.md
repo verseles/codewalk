@@ -87,6 +87,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-087: A `mediaPlayback` Foreground Service for Audio and Read Aloud in Both Android Builds
 - ADR-088: Shared SSH Connection Pool and Default-Off SSH/Switch Diagnostics
 - ADR-092: Installing a Harness from the App, from the Vendor's Published File
+- ADR-093: A First-Run Assistant that Looks without Starting or Saving
 
 ---
 
@@ -5109,7 +5110,7 @@ Files dragged from other apps must reach the composer on Android, Linux, Windows
 
 **Status**: Accepted (product owner request in #744)
 
-**Related**: #744, #702 (the request in About), #447 (the tour, which shares the gate); ADR-058 (capabilities), ADR-059 (permission modes). Files: `lib/features/agent_rules/`, `lib/platform/agent/agent_rules_store.dart`, `lib/shared/agent/agent_instructions.dart`, `packages/codewalk_core/lib/src/light_model.dart`, `packages/harness_*/lib/src/light_models.dart`.
+**Related**: #744, #702 (the request in About), #766 (the assistant and tour, which share the gate; it replaced #447); ADR-058 (capabilities), ADR-059 (permission modes). Files: `lib/features/agent_rules/`, `lib/platform/agent/agent_rules_store.dart`, `lib/shared/agent/agent_instructions.dart`, `packages/codewalk_core/lib/src/light_model.dart`, `packages/harness_*/lib/src/light_models.dart`.
 
 ### Context
 
@@ -5402,3 +5403,39 @@ Issue #761 adds support for Oh My Pi (`omp` >= 19.8.15). Recordings against the 
 - ⚠️ The user adds the `PATH` line by hand; CodeWalk finds the program without it.
 - ❌ A compromised vendor origin is not detected.
 - **Rollback:** make `createHarnessInstaller()` return `null`; the manual guidance remains.
+
+---
+
+## ADR-093: A First-Run Assistant that Looks without Starting or Saving (2026-12-29)
+
+**Status**: Accepted ✅  
+**Related**: #766 (replaces #447), #763 (ADR-089, This computer), #765 (ADR-092, installation), #744 (ADR-085, the invite that waits), #310 (managed service, out of scope), ADR-058 (harness-neutral architecture), ADR-072 (SSH access). Files: `lib/features/setup/`, `lib/app/{app_shell,app_router,composition_root}.dart`, `lib/features/hosts/{hosts_controller,add_server_panel}.dart`, `lib/platform/endpoints/{probe_factory_connected,ssh_prober_io}.dart`, `packages/harness_codex/lib/src/codex_ssh.dart`.
+
+### Context
+
+A new user met an empty workspace, then an empty server list, then a form that asks for one harness at a time. Nothing said what CodeWalk or an agent is, nor which agents a computer already has. The app must not bother people who already use it, and the existing footprint check misses whoever opened v2 and never saved a server. Looking for agents must also be harmless, while the usual Codex check over SSH starts its daemon.
+
+### Decision
+
+1. **New means storage created in this run.** The mark `cw2.setup.assistant` becomes `pending` only when the schema marker was absent, no server or update choice existed and no old data waits. It is prepared in `loadAppDependencies`, before the first frame. Any doubt or read error counts as an installation in use.
+2. **Only a mark is kept**: `pending`, `skipped` or `done`. An unfinished assistant starts over; nothing typed is stored.
+3. **One route, reusing what exists**: `/setup` holds the steps. The add form, the connection check and save, the reviewed installation, the vendor guidance and the first draft are the ones the app already had.
+4. **Looking is its own kind of check**: `HostsController.look` uses the prober that starts no service, touches no saved server and authorizes no save. Over SSH, Codex answers with `codex --version` there. Saving still needs a full check, started by a tap on Use.
+5. **One sign-in first**: over SSH the first agent's check settles identity and sign-in, and only then are the others checked, each over its own connection.
+6. **The tour only starts when asked**, so no "seen" mark exists. It finds its targets by anchors that widgets register, and passes over the missing ones.
+
+### Rationale
+
+- The schema marker is the one trace every v2 run leaves, so an update can never look like a new installation.
+- Separate connections reuse each harness's own check unchanged. One shared connection would need a second path for each harness to save a few handshakes.
+- Rejected: opening whenever there is no server, which would bother those who removed theirs; adding every ready agent at once; starting the tour by itself.
+
+### Consequences
+
+- ✅ A new user reaches the first conversation without passing by Servers, and nothing is installed, started or saved without a tap.
+- ✅ A new harness appears in the assistant by declaring its connection methods.
+- ⚠️ If the app dies between creating its storage and writing the mark, the assistant does not open by itself; Set up server still opens it.
+- ⚠️ A look runs the vendor's own version and status commands with the user's home, since version managers find the program through it. Such a command may create the agent's folders (observed with `opencode --version`); CodeWalk itself writes nothing.
+- ⚠️ A search over SSH opens one connection for each harness, up to three at once.
+- ⚠️ Clearing the site data in a browser counts as a new installation.
+- **Rollback:** do not call `prepare`, so it never opens by itself; Set up server and Settings can point back to `/hosts`.

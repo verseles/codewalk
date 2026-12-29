@@ -18,6 +18,8 @@ import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
+import '../features/setup/setup_assistant_controller.dart';
+import '../features/setup/tour.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../features/voice/voice_mode_controller.dart';
 import '../platform/pairing/native_pairing_links.dart';
@@ -72,6 +74,8 @@ class AppDependencies {
     this.endpointHealth,
     this.workspaceChrome,
     this.agentRules,
+    this.setup,
+    this.tour,
     this.pairing,
     this.diagnostics,
     this.sshRuntime,
@@ -186,6 +190,13 @@ class AppDependencies {
 
   /// The invite to teach the user's agent about CodeWalk (#744).
   final AgentRulesController? agentRules;
+
+  /// The first-run assistant and the optional tour (#766).
+  final SetupAssistantController? setup;
+  final TourController? tour;
+
+  /// Whether v2 was used here before this run; known to the graph alone.
+  Future<bool>? existingInstallation;
   final SessionsController? sessions;
   final SessionHistoryFactory? historyFactory;
   final SessionLiveDirectory? liveDirectory;
@@ -315,6 +326,8 @@ class AppDependencies {
     router.routerDelegate.removeListener(_routeConfigChanged);
     // It listens to the chrome, so it leaves first.
     agentRules?.dispose();
+    setup?.dispose();
+    tour?.dispose();
     workspaceChrome?.dispose();
     // It listens to the tabs, the list and the preferences.
     push?.dispose();

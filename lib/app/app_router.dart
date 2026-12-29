@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../features/hosts/add_server_panel.dart';
 import '../features/hosts/hosts_filter_target.dart';
 import '../features/hosts/hosts_page.dart';
 import '../features/pairing/pairing_page.dart';
 import '../features/sessions/session_route_page.dart';
 import '../features/settings/settings_shell_page.dart';
+import '../features/setup/setup_page.dart';
 import '../shared/l10n/l10n_context.dart';
 import 'app_navigation_controller.dart';
 import 'app_shell.dart';
@@ -69,8 +71,15 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/pair',
+            pageBuilder: (context, state) => PairingRoutePage(
+              key: state.pageKey,
+              byLink: state.extra == addServerByLink,
+            ),
+          ),
+          GoRoute(
+            path: '/setup',
             pageBuilder: (context, state) =>
-                PairingRoutePage(key: state.pageKey),
+                _noTransition(state, const SetupPage()),
           ),
           GoRoute(
             path: '/s/:host/:session',

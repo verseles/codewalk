@@ -5,11 +5,11 @@ import 'probe_factory_connected.dart' as implementation;
 
 EndpointProber createEndpointProber({
   bool fresh = false,
-  bool startLocalServices = true,
+  bool startServices = true,
   DiagnosticsController? diagnostics,
 }) => implementation.createEndpointProber(
   fresh: fresh,
-  startLocalServices: startLocalServices,
+  startServices: startServices,
   diagnostics: diagnostics,
 );
 

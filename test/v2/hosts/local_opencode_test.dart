@@ -164,7 +164,7 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final result = await createEndpointProber(
       fresh: true,
-      startLocalServices: false,
+      startServices: false,
       createLocal: ({bool fresh = false, bool startServices = true}) =>
           createLocalProber(
             fresh: fresh,

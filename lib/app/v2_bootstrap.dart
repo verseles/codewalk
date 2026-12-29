@@ -21,6 +21,8 @@ import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
+import '../features/setup/setup_assistant_controller.dart';
+import '../features/setup/tour.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../features/voice/voice_mode_controller.dart';
 import '../platform/appearance/dynamic_color_adapter.dart';
@@ -209,6 +211,10 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ListenableProvider<AgentRulesController?>.value(
           value: dependencies.agentRules,
         ),
+        ListenableProvider<SetupAssistantController?>.value(
+          value: dependencies.setup,
+        ),
+        ListenableProvider<TourController?>.value(value: dependencies.tour),
         ListenableProvider<AttentionController?>.value(
           value: dependencies.attention,
         ),

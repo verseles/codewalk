@@ -6253,4 +6253,158 @@ class V2LocalizationsUr extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: کوٹے پڑھے جا رہے ہیں…';
   }
+
+  @override
+  String get setupTitle => 'CodeWalk سیٹ اپ کریں';
+
+  @override
+  String get setupIntro =>
+      'CodeWalk میں آپ اپنے ایجنٹس سے بات کرتے ہیں۔ کام ایجنٹس کرتے ہیں، آپ کے کمپیوٹر پر یا کسی سرور پر۔';
+
+  @override
+  String get setupWhere => 'آپ کے ایجنٹس کہاں ہیں؟';
+
+  @override
+  String get setupLocalBody => 'CodeWalk یہاں انسٹال شدہ ایجنٹس تلاش کرتا ہے۔';
+
+  @override
+  String get setupRemote => 'دوسرا کمپیوٹر یا سرور';
+
+  @override
+  String get setupRemoteBody => 'کہیں اور چلنے والے ایجنٹس سے جڑیں۔';
+
+  @override
+  String get setupHow => 'آپ کیسے جڑتے ہیں؟';
+
+  @override
+  String get setupLink => 'پیئرنگ لنک، QR کوڈ یا پاس ورڈ';
+
+  @override
+  String setupWorksWith(String agents) {
+    return '$agents کے ساتھ کام کرتا ہے۔';
+  }
+
+  @override
+  String get setupSearch => 'ایجنٹس تلاش کریں';
+
+  @override
+  String get setupFound => 'کیا ملا';
+
+  @override
+  String get setupSearching => 'ایجنٹس تلاش ہو رہے ہیں…';
+
+  @override
+  String get setupNoneReady =>
+      'ابھی کوئی ایجنٹ تیار نہیں۔ نیچے ایک سیٹ اپ کریں۔';
+
+  @override
+  String setupSomeReady(int count) {
+    return 'استعمال کے لیے تیار ایجنٹس: $count';
+  }
+
+  @override
+  String get setupUse => 'استعمال کریں';
+
+  @override
+  String get setupSignIn => 'سائن ان کریں';
+
+  @override
+  String get setupUpdate => 'اپ ڈیٹ کریں';
+
+  @override
+  String get setupStateSignedOut => 'سائن ان نہیں ہے';
+
+  @override
+  String get setupStateOutdated => 'پرانا ورژن';
+
+  @override
+  String get setupStateMissing => 'انسٹال نہیں ہے';
+
+  @override
+  String get setupStateCannotRun => 'یہاں نہیں چلتا';
+
+  @override
+  String get setupStateUnknown => 'جانچ نہیں ہو سکی';
+
+  @override
+  String get setupStateAdded => 'شامل کر دیا گیا';
+
+  @override
+  String get setupStateLooking => 'جانچ ہو رہی ہے…';
+
+  @override
+  String get setupContinue => 'جاری رکھیں';
+
+  @override
+  String get setupReadyTitle => 'سب تیار ہے';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server تیار ہے۔ اپنا پہلا پیغام لکھیں۔';
+  }
+
+  @override
+  String get setupStart => 'گفتگو شروع کریں';
+
+  @override
+  String get setupTour => 'مختصر ٹور دیکھیں';
+
+  @override
+  String get setupAnother => 'دوسرا ایجنٹ سیٹ اپ کریں';
+
+  @override
+  String get setupAdvanced => 'ایڈوانسڈ سیٹ اپ';
+
+  @override
+  String get setupSkip => 'ابھی چھوڑیں';
+
+  @override
+  String get setupHelpTitle => 'کنکشن میں مدد';
+
+  @override
+  String get setupHelpBody =>
+      'دیکھیں کہ دوسرا کمپیوٹر آن ہے اور یہ آلہ اس تک پہنچ سکتا ہے: اسی نیٹ ورک پر، یا Tailscale جیسے VPN کے ذریعے۔ پیئرنگ لنک کے لیے ایجنٹ کا سرور چلنا ضروری ہے۔ SSH کے لیے وہی پتہ، صارف اور پاس ورڈ یا کلید استعمال کریں جو ٹرمینل میں کام کرتے ہیں۔';
+
+  @override
+  String get setupAssistant => 'سیٹ اپ معاون';
+
+  @override
+  String get setupAssistantDescription =>
+      'اپنے ایجنٹس قدم بہ قدم تلاش کریں یا جوڑیں۔';
+
+  @override
+  String get tourTitle => 'مختصر ٹور';
+
+  @override
+  String get tourDescription => 'دیکھیں کہ اہم چیزیں کہاں ہیں۔';
+
+  @override
+  String get tourConversations => 'آپ کے پروجیکٹس اور گفتگو یہاں ہیں۔';
+
+  @override
+  String get tourNewChat => 'یہاں نئی گفتگو شروع کریں۔';
+
+  @override
+  String get tourFolder => 'وہ پروجیکٹ فولڈر چنیں جس میں ایجنٹ کام کرے گا۔';
+
+  @override
+  String get tourMessage => 'یہاں لکھیں کہ آپ ایجنٹ سے کیا کروانا چاہتے ہیں۔';
+
+  @override
+  String get tourSend =>
+      'اپنا پیغام یہاں سے بھیجیں۔ جواب لکھے جانے کے ساتھ ظاہر ہوتا ہے۔';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$count میں سے $step';
+  }
+
+  @override
+  String get tourNext => 'اگلا';
+
+  @override
+  String get tourDone => 'مکمل';
+
+  @override
+  String get tourSkip => 'ٹور چھوڑیں';
 }

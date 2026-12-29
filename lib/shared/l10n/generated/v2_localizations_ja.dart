@@ -5994,4 +5994,155 @@ class V2LocalizationsJa extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: クォータを読み込み中…';
   }
+
+  @override
+  String get setupTitle => 'CodeWalk のセットアップ';
+
+  @override
+  String get setupIntro =>
+      'CodeWalk はエージェントと会話する場所です。作業はお使いのコンピューターまたはサーバー上のエージェントが行います。';
+
+  @override
+  String get setupWhere => 'エージェントはどこにありますか？';
+
+  @override
+  String get setupLocalBody => 'ここにインストールされているエージェントを探します。';
+
+  @override
+  String get setupRemote => '別のコンピューターまたはサーバー';
+
+  @override
+  String get setupRemoteBody => 'ほかの場所で動いているエージェントに接続します。';
+
+  @override
+  String get setupHow => 'どのように接続しますか？';
+
+  @override
+  String get setupLink => 'ペアリングリンク、QR コード、またはパスワード';
+
+  @override
+  String setupWorksWith(String agents) {
+    return '$agents で使えます。';
+  }
+
+  @override
+  String get setupSearch => 'エージェントを探す';
+
+  @override
+  String get setupFound => '見つかったもの';
+
+  @override
+  String get setupSearching => 'エージェントを探しています…';
+
+  @override
+  String get setupNoneReady => '使えるエージェントはまだありません。下で設定してください。';
+
+  @override
+  String setupSomeReady(int count) {
+    return '使えるエージェント: $count';
+  }
+
+  @override
+  String get setupUse => '使う';
+
+  @override
+  String get setupSignIn => 'サインイン';
+
+  @override
+  String get setupUpdate => '更新';
+
+  @override
+  String get setupStateSignedOut => '未サインイン';
+
+  @override
+  String get setupStateOutdated => '古いバージョン';
+
+  @override
+  String get setupStateMissing => '未インストール';
+
+  @override
+  String get setupStateCannotRun => 'ここでは動作しません';
+
+  @override
+  String get setupStateUnknown => '確認できませんでした';
+
+  @override
+  String get setupStateAdded => '追加済み';
+
+  @override
+  String get setupStateLooking => '確認中…';
+
+  @override
+  String get setupContinue => '続ける';
+
+  @override
+  String get setupReadyTitle => '準備完了';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server の準備ができました。最初のメッセージを書きましょう。';
+  }
+
+  @override
+  String get setupStart => '会話を始める';
+
+  @override
+  String get setupTour => 'クイックツアーを見る';
+
+  @override
+  String get setupAnother => '別のエージェントを設定';
+
+  @override
+  String get setupAdvanced => '詳細セットアップ';
+
+  @override
+  String get setupSkip => '今はスキップ';
+
+  @override
+  String get setupHelpTitle => '接続のヘルプ';
+
+  @override
+  String get setupHelpBody =>
+      '相手のコンピューターの電源が入っていて、このデバイスから届くことを確認してください。同じネットワークか、Tailscale などの VPN が必要です。ペアリングリンクの場合は、エージェントのサーバーが動いている必要があります。SSH の場合は、ターミナルで使えるものと同じアドレス、ユーザー、パスワードまたは鍵を入力してください。';
+
+  @override
+  String get setupAssistant => 'セットアップアシスタント';
+
+  @override
+  String get setupAssistantDescription => 'エージェントを順を追って探すか接続します。';
+
+  @override
+  String get tourTitle => 'クイックツアー';
+
+  @override
+  String get tourDescription => '主な機能の場所を確認します。';
+
+  @override
+  String get tourConversations => 'プロジェクトと会話はここにあります。';
+
+  @override
+  String get tourNewChat => '新しい会話はここから始めます。';
+
+  @override
+  String get tourFolder => 'エージェントが作業するプロジェクトのフォルダーを選びます。';
+
+  @override
+  String get tourMessage => 'エージェントにしてほしいことをここに書きます。';
+
+  @override
+  String get tourSend => 'ここでメッセージを送信します。回答は書かれるそばから表示されます。';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step / $count';
+  }
+
+  @override
+  String get tourNext => '次へ';
+
+  @override
+  String get tourDone => '完了';
+
+  @override
+  String get tourSkip => 'ツアーをスキップ';
 }

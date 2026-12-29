@@ -16,7 +16,7 @@ class HostsController extends ChangeNotifier {
     required this.repository,
     required this.prober,
     this.verificationProber,
-    this.localSetupProber,
+    this.setupProber,
     String Function()? createId,
     DateTime Function()? now,
     DiagnosticsController? diagnostics,
@@ -36,7 +36,7 @@ class HostsController extends ChangeNotifier {
   final EndpointProber? verificationProber;
 
   /// Refreshes the local login environment without starting the service.
-  final EndpointProber? localSetupProber;
+  final EndpointProber? setupProber;
 
   /// Finds which harnesses are installed on this computer; null where none can
   /// run on it.
@@ -304,6 +304,19 @@ class HostsController extends ChangeNotifier {
     }
   }
 
+  /// What stands for a sign-in on this computer, where there is none. Every
+  /// saved server has one, and this is never sent.
+  static const localSecret = 'local';
+
+  /// Looks for a harness and nothing else: no service starts, and neither the
+  /// saved servers nor what a check may save know of it.
+  EndpointProbeTask look(
+    Uri endpoint,
+    String secret, {
+    required String harnessKind,
+  }) =>
+      (setupProber ?? prober).start(endpoint, secret, harnessKind: harnessKind);
+
   void cancelProbe() => _cancelProbe(clearChecking: true);
 
   /// Identifies the latest check; read right after a check returns, it lets
@@ -371,7 +384,7 @@ class HostsController extends ChangeNotifier {
         return const EndpointAssessment(EndpointStatus.authenticationRequired);
       }
       final activeProber = switch (mode) {
-        _ProbeMode.localSetup => localSetupProber ?? prober,
+        _ProbeMode.localSetup => setupProber ?? prober,
         _ProbeMode.add => verificationProber ?? prober,
         _ProbeMode.saved when validated == EndpointProfile.localEndpoint =>
           verificationProber ?? prober,
@@ -514,6 +527,7 @@ class HostsController extends ChangeNotifier {
               storedSecret == secret) {
             if (!_disposed && revision == _catalogRevision) {
               _profiles = loaded;
+              _partial = _isPartial;
               _assessments[pending.id] = assessment;
               // The reconciled save holds this verified credential too.
               _credentials[pending.id] = credential;
@@ -553,6 +567,7 @@ class HostsController extends ChangeNotifier {
         final loaded = await repository.load();
         if (!_disposed && revision == _catalogRevision) {
           _profiles = loaded;
+          _partial = _isPartial;
           _assessments[profile.id] = assessment;
           _credentials[profile.id] = credential;
         }

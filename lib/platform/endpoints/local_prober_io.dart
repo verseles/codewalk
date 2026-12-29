@@ -53,6 +53,10 @@ final class _LocalProber implements EndpointProber {
 
   final bool _fresh;
   final bool _starts;
+
+  /// Only sees what is installed: its connection is its own, and closing the
+  /// one a conversation uses would end it.
+  bool get _looks => _fresh && !_starts;
   final LocalHostOpener _open;
   final LocalOpenCode _openCode;
 
@@ -134,10 +138,12 @@ final class _LocalProber implements EndpointProber {
     ClaudeProbe? details;
     final found = await ClaudeEndpointProber(
       connector: (_, _) => _open(refresh: _fresh),
-      adopt: (connection, _, probe) {
-        host = connection;
-        details = probe;
-      },
+      adopt: _looks
+          ? null
+          : (connection, _, probe) {
+              host = connection;
+              details = probe;
+            },
     ).start(endpoint, secret).result;
     if (host case final host?) {
       if (cancelled()) {
@@ -162,10 +168,12 @@ final class _LocalProber implements EndpointProber {
     AntigravityProbe? details;
     final found = await AntigravityEndpointProber(
       connector: (_, _) => _open(refresh: _fresh),
-      adopt: (connection, _, probe) {
-        host = connection;
-        details = probe;
-      },
+      adopt: _looks
+          ? null
+          : (connection, _, probe) {
+              host = connection;
+              details = probe;
+            },
     ).start(endpoint, secret).result;
     if (host case final host?) {
       if (cancelled()) {
@@ -190,10 +198,12 @@ final class _LocalProber implements EndpointProber {
     OmpProbe? details;
     final found = await OmpEndpointProber(
       connector: (_, _) => _open(refresh: _fresh),
-      adopt: (connection, _, probe) {
-        host = connection;
-        details = probe;
-      },
+      adopt: _looks
+          ? null
+          : (connection, _, probe) {
+              host = connection;
+              details = probe;
+            },
     ).start(endpoint, secret).result;
     if (host case final host?) {
       if (cancelled()) {

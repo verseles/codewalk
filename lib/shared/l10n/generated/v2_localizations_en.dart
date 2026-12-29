@@ -6270,4 +6270,157 @@ class V2LocalizationsEn extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: reading quotas…';
   }
+
+  @override
+  String get setupTitle => 'Set up CodeWalk';
+
+  @override
+  String get setupIntro =>
+      'CodeWalk is where you talk to your agents. The agents do the work, on your computer or on a server.';
+
+  @override
+  String get setupWhere => 'Where are your agents?';
+
+  @override
+  String get setupLocalBody => 'CodeWalk looks for the agents installed here.';
+
+  @override
+  String get setupRemote => 'Another computer or server';
+
+  @override
+  String get setupRemoteBody => 'Connect to agents that run somewhere else.';
+
+  @override
+  String get setupHow => 'How do you connect?';
+
+  @override
+  String get setupLink => 'Pairing link, QR code or password';
+
+  @override
+  String setupWorksWith(String agents) {
+    return 'Works with $agents.';
+  }
+
+  @override
+  String get setupSearch => 'Look for agents';
+
+  @override
+  String get setupFound => 'What I found';
+
+  @override
+  String get setupSearching => 'Looking for agents…';
+
+  @override
+  String get setupNoneReady => 'No agent is ready yet. Set one up below.';
+
+  @override
+  String setupSomeReady(int count) {
+    return 'Agents ready to use: $count';
+  }
+
+  @override
+  String get setupUse => 'Use';
+
+  @override
+  String get setupSignIn => 'Sign in';
+
+  @override
+  String get setupUpdate => 'Update';
+
+  @override
+  String get setupStateSignedOut => 'Not signed in';
+
+  @override
+  String get setupStateOutdated => 'Outdated';
+
+  @override
+  String get setupStateMissing => 'Not installed';
+
+  @override
+  String get setupStateCannotRun => 'Does not run here';
+
+  @override
+  String get setupStateUnknown => 'Could not check';
+
+  @override
+  String get setupStateAdded => 'Added';
+
+  @override
+  String get setupStateLooking => 'Checking…';
+
+  @override
+  String get setupContinue => 'Continue';
+
+  @override
+  String get setupReadyTitle => 'All set';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server is ready. Write your first message.';
+  }
+
+  @override
+  String get setupStart => 'Start chatting';
+
+  @override
+  String get setupTour => 'Take a quick tour';
+
+  @override
+  String get setupAnother => 'Set up another agent';
+
+  @override
+  String get setupAdvanced => 'Advanced setup';
+
+  @override
+  String get setupSkip => 'Skip for now';
+
+  @override
+  String get setupHelpTitle => 'Connection help';
+
+  @override
+  String get setupHelpBody =>
+      'Check that the other computer is on and that this device can reach it: on the same network, or through a VPN such as Tailscale. For a pairing link, the agent’s server must be running. For SSH, use the same address, user and password or key that work in a terminal.';
+
+  @override
+  String get setupAssistant => 'Setup assistant';
+
+  @override
+  String get setupAssistantDescription =>
+      'Find or connect your agents, step by step.';
+
+  @override
+  String get tourTitle => 'Quick tour';
+
+  @override
+  String get tourDescription => 'See where the main things are.';
+
+  @override
+  String get tourConversations => 'Your projects and conversations are here.';
+
+  @override
+  String get tourNewChat => 'Start a new conversation here.';
+
+  @override
+  String get tourFolder => 'Choose the project folder the agent will work in.';
+
+  @override
+  String get tourMessage => 'Write here what you want the agent to do.';
+
+  @override
+  String get tourSend =>
+      'Send your message here. The answer appears as it is written.';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step of $count';
+  }
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourDone => 'Done';
+
+  @override
+  String get tourSkip => 'Skip tour';
 }

@@ -5901,4 +5901,154 @@ class V2LocalizationsZh extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service：正在读取额度…';
   }
+
+  @override
+  String get setupTitle => '设置 CodeWalk';
+
+  @override
+  String get setupIntro => '您在 CodeWalk 中与代理对话。代理在您的电脑或服务器上完成工作。';
+
+  @override
+  String get setupWhere => '您的代理在哪里？';
+
+  @override
+  String get setupLocalBody => 'CodeWalk 会查找安装在此处的代理。';
+
+  @override
+  String get setupRemote => '另一台电脑或服务器';
+
+  @override
+  String get setupRemoteBody => '连接到在其他地方运行的代理。';
+
+  @override
+  String get setupHow => '您如何连接？';
+
+  @override
+  String get setupLink => '配对链接、二维码或密码';
+
+  @override
+  String setupWorksWith(String agents) {
+    return '适用于 $agents。';
+  }
+
+  @override
+  String get setupSearch => '查找代理';
+
+  @override
+  String get setupFound => '查找结果';
+
+  @override
+  String get setupSearching => '正在查找代理…';
+
+  @override
+  String get setupNoneReady => '还没有可用的代理。请在下方设置一个。';
+
+  @override
+  String setupSomeReady(int count) {
+    return '可以使用的代理：$count';
+  }
+
+  @override
+  String get setupUse => '使用';
+
+  @override
+  String get setupSignIn => '登录';
+
+  @override
+  String get setupUpdate => '更新';
+
+  @override
+  String get setupStateSignedOut => '未登录';
+
+  @override
+  String get setupStateOutdated => '版本过旧';
+
+  @override
+  String get setupStateMissing => '未安装';
+
+  @override
+  String get setupStateCannotRun => '无法在此运行';
+
+  @override
+  String get setupStateUnknown => '无法检查';
+
+  @override
+  String get setupStateAdded => '已添加';
+
+  @override
+  String get setupStateLooking => '正在检查…';
+
+  @override
+  String get setupContinue => '继续';
+
+  @override
+  String get setupReadyTitle => '一切就绪';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server 已就绪。写下您的第一条消息。';
+  }
+
+  @override
+  String get setupStart => '开始聊天';
+
+  @override
+  String get setupTour => '快速导览';
+
+  @override
+  String get setupAnother => '设置另一个代理';
+
+  @override
+  String get setupAdvanced => '高级设置';
+
+  @override
+  String get setupSkip => '暂时跳过';
+
+  @override
+  String get setupHelpTitle => '连接帮助';
+
+  @override
+  String get setupHelpBody =>
+      '请确认另一台电脑已开机，并且此设备可以访问它：处于同一网络，或通过 Tailscale 等 VPN。使用配对链接时，代理的服务器必须正在运行。使用 SSH 时，请填写在终端中可用的地址、用户以及密码或密钥。';
+
+  @override
+  String get setupAssistant => '设置助手';
+
+  @override
+  String get setupAssistantDescription => '一步步查找或连接您的代理。';
+
+  @override
+  String get tourTitle => '快速导览';
+
+  @override
+  String get tourDescription => '了解主要功能的位置。';
+
+  @override
+  String get tourConversations => '您的项目和对话都在这里。';
+
+  @override
+  String get tourNewChat => '在这里开始新对话。';
+
+  @override
+  String get tourFolder => '选择代理要工作的项目文件夹。';
+
+  @override
+  String get tourMessage => '在这里写下您希望代理做什么。';
+
+  @override
+  String get tourSend => '在这里发送消息。回答会边写边显示。';
+
+  @override
+  String tourStep(int step, int count) {
+    return '第 $step 步，共 $count 步';
+  }
+
+  @override
+  String get tourNext => '下一步';
+
+  @override
+  String get tourDone => '完成';
+
+  @override
+  String get tourSkip => '跳过导览';
 }

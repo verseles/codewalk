@@ -17,7 +17,9 @@ EndpointProfile profile(String id) => EndpointProfile(
   endpoint: Uri.parse('http://127.0.0.1:4096/proxy/'),
 );
 
-class GatedProfiles extends MemoryProfiles {
+class GatedProfiles extends MemoryProfiles implements PartialProfileRepository {
+  @override
+  bool partial = false;
   Completer<EndpointCredential?>? credentialGate;
   String? unreadable;
   @override

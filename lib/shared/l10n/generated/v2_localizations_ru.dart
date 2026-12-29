@@ -6306,4 +6306,160 @@ class V2LocalizationsRu extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: чтение квот…';
   }
+
+  @override
+  String get setupTitle => 'Настройка CodeWalk';
+
+  @override
+  String get setupIntro =>
+      'В CodeWalk вы общаетесь со своими агентами. Они выполняют работу на вашем компьютере или на сервере.';
+
+  @override
+  String get setupWhere => 'Где находятся ваши агенты?';
+
+  @override
+  String get setupLocalBody => 'CodeWalk ищет агентов, установленных здесь.';
+
+  @override
+  String get setupRemote => 'Другой компьютер или сервер';
+
+  @override
+  String get setupRemoteBody =>
+      'Подключитесь к агентам, которые работают в другом месте.';
+
+  @override
+  String get setupHow => 'Как вы подключаетесь?';
+
+  @override
+  String get setupLink => 'Ссылка для сопряжения, QR-код или пароль';
+
+  @override
+  String setupWorksWith(String agents) {
+    return 'Работает с $agents.';
+  }
+
+  @override
+  String get setupSearch => 'Найти агентов';
+
+  @override
+  String get setupFound => 'Что найдено';
+
+  @override
+  String get setupSearching => 'Поиск агентов…';
+
+  @override
+  String get setupNoneReady =>
+      'Пока ни один агент не готов. Настройте его ниже.';
+
+  @override
+  String setupSomeReady(int count) {
+    return 'Готовых агентов: $count';
+  }
+
+  @override
+  String get setupUse => 'Использовать';
+
+  @override
+  String get setupSignIn => 'Войти';
+
+  @override
+  String get setupUpdate => 'Обновить';
+
+  @override
+  String get setupStateSignedOut => 'Вход не выполнен';
+
+  @override
+  String get setupStateOutdated => 'Устарел';
+
+  @override
+  String get setupStateMissing => 'Не установлен';
+
+  @override
+  String get setupStateCannotRun => 'Здесь не работает';
+
+  @override
+  String get setupStateUnknown => 'Не удалось проверить';
+
+  @override
+  String get setupStateAdded => 'Добавлен';
+
+  @override
+  String get setupStateLooking => 'Проверка…';
+
+  @override
+  String get setupContinue => 'Продолжить';
+
+  @override
+  String get setupReadyTitle => 'Всё готово';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server: готово. Напишите первое сообщение.';
+  }
+
+  @override
+  String get setupStart => 'Начать общение';
+
+  @override
+  String get setupTour => 'Краткий обзор';
+
+  @override
+  String get setupAnother => 'Настроить другого агента';
+
+  @override
+  String get setupAdvanced => 'Расширенная настройка';
+
+  @override
+  String get setupSkip => 'Пропустить пока';
+
+  @override
+  String get setupHelpTitle => 'Помощь с подключением';
+
+  @override
+  String get setupHelpBody =>
+      'Проверьте, что другой компьютер включён и доступен с этого устройства: в той же сети или через VPN, например Tailscale. Для ссылки сопряжения сервер агента должен быть запущен. Для SSH используйте те же адрес, пользователя и пароль или ключ, что работают в терминале.';
+
+  @override
+  String get setupAssistant => 'Помощник по настройке';
+
+  @override
+  String get setupAssistantDescription =>
+      'Найдите или подключите агентов шаг за шагом.';
+
+  @override
+  String get tourTitle => 'Краткий обзор';
+
+  @override
+  String get tourDescription => 'Узнайте, где находится самое важное.';
+
+  @override
+  String get tourConversations => 'Здесь ваши проекты и беседы.';
+
+  @override
+  String get tourNewChat => 'Начните новую беседу здесь.';
+
+  @override
+  String get tourFolder =>
+      'Выберите папку проекта, в которой будет работать агент.';
+
+  @override
+  String get tourMessage => 'Напишите здесь, что должен сделать агент.';
+
+  @override
+  String get tourSend =>
+      'Отправьте сообщение здесь. Ответ появляется по мере написания.';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step из $count';
+  }
+
+  @override
+  String get tourNext => 'Далее';
+
+  @override
+  String get tourDone => 'Готово';
+
+  @override
+  String get tourSkip => 'Пропустить обзор';
 }

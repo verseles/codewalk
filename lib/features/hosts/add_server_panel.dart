@@ -17,11 +17,15 @@ import 'harness_install_dialog.dart';
 import 'hosts_controller.dart';
 import 'ssh_access_fields.dart';
 
+/// Asks the `/pair` route to open on the link instead of this computer.
+const addServerByLink = 'link';
+
 /// Opens the one add-server screen (#506), the `/pair` page on every width.
 /// [prepare] sets up pairing for an existing server (Pair again, Renew);
-/// without it a new server is added.
+/// without it a new server is added, with a link first when [byLink].
 Future<void> showAddServer(
   BuildContext context, {
+  bool byLink = false,
   void Function(PairingController pairing)? prepare,
 }) async {
   final pairing = context.read<PairingController>();
@@ -30,7 +34,7 @@ Future<void> showAddServer(
   } else {
     prepare(pairing);
   }
-  await context.push('/pair');
+  await context.push('/pair', extra: byLink ? addServerByLink : null);
 }
 
 /// The harness, then a pairing link or QR, or a manual URL and password
@@ -38,7 +42,15 @@ Future<void> showAddServer(
 /// else on the pairing link, as it does for a link that arrives; a server
 /// already saved (Pair again, Renew) only pairs. It never shows the server version.
 class AddServerPanel extends StatefulWidget {
-  const AddServerPanel({super.key, required this.onDone, this.linkRevision});
+  const AddServerPanel({
+    super.key,
+    required this.onDone,
+    this.linkRevision,
+    this.byLink = false,
+  });
+
+  /// Opens on the pairing link where this computer would come first.
+  final bool byLink;
 
   /// Called once the server is saved while this screen is current.
   final VoidCallback onDone;
@@ -114,8 +126,10 @@ class _AddServerPanelState extends State<AddServerPanel> {
     }
     _navigation = context.read<AppNavigationController?>();
     final hasCandidate = pairing.candidate != null;
-    if (_ownedRevision == null && hasCandidate && pairing.target == null) {
-      // Opened by a link, not to choose a way.
+    if (_ownedRevision == null &&
+        (hasCandidate || widget.byLink) &&
+        pairing.target == null) {
+      // Opened by a link, or for one, not to choose a way.
       _showLink(_hosts!);
     }
     _hadCandidate = hasCandidate;
@@ -287,7 +301,10 @@ class _AddServerPanelState extends State<AddServerPanel> {
           EndpointProfile.localEndpoint,
           // Every saved server has a sign-in; here there is nothing to sign
           // in to, and nothing of this is ever sent.
-          EndpointCredential(kind: EndpointAuthKind.password, secret: 'local'),
+          EndpointCredential(
+            kind: EndpointAuthKind.password,
+            secret: HostsController.localSecret,
+          ),
         )
       : _overSsh
       ? (_ssh.endpoint, _ssh.credential)

@@ -7569,5 +7569,216 @@
         "type": "String"
       }
     }
+  },
+  "setupTitle": "Set up CodeWalk",
+  "@setupTitle": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupIntro": "CodeWalk is where you talk to your agents. The agents do the work, on your computer or on a server.",
+  "@setupIntro": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupWhere": "Where are your agents?",
+  "@setupWhere": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupLocalBody": "CodeWalk looks for the agents installed here.",
+  "@setupLocalBody": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupRemote": "Another computer or server",
+  "@setupRemote": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupRemoteBody": "Connect to agents that run somewhere else.",
+  "@setupRemoteBody": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupHow": "How do you connect?",
+  "@setupHow": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupLink": "Pairing link, QR code or password",
+  "@setupLink": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupWorksWith": "Works with {agents}.",
+  "@setupWorksWith": {
+    "description": "First-run assistant and optional tour (#766)",
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
+  "setupSearch": "Look for agents",
+  "@setupSearch": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupFound": "What I found",
+  "@setupFound": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupSearching": "Looking for agents…",
+  "@setupSearching": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupNoneReady": "No agent is ready yet. Set one up below.",
+  "@setupNoneReady": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupSomeReady": "Agents ready to use: {count}",
+  "@setupSomeReady": {
+    "description": "First-run assistant and optional tour (#766)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setupUse": "Use",
+  "@setupUse": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupSignIn": "Sign in",
+  "@setupSignIn": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupUpdate": "Update",
+  "@setupUpdate": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateSignedOut": "Not signed in",
+  "@setupStateSignedOut": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateOutdated": "Outdated",
+  "@setupStateOutdated": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateMissing": "Not installed",
+  "@setupStateMissing": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateCannotRun": "Does not run here",
+  "@setupStateCannotRun": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateUnknown": "Could not check",
+  "@setupStateUnknown": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateAdded": "Added",
+  "@setupStateAdded": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupStateLooking": "Checking…",
+  "@setupStateLooking": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupContinue": "Continue",
+  "@setupContinue": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupReadyTitle": "All set",
+  "@setupReadyTitle": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupReadyBody": "{server} is ready. Write your first message.",
+  "@setupReadyBody": {
+    "description": "First-run assistant and optional tour (#766)",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "setupStart": "Start chatting",
+  "@setupStart": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupTour": "Take a quick tour",
+  "@setupTour": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupAnother": "Set up another agent",
+  "@setupAnother": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupAdvanced": "Advanced setup",
+  "@setupAdvanced": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupSkip": "Skip for now",
+  "@setupSkip": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupHelpTitle": "Connection help",
+  "@setupHelpTitle": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupHelpBody": "Check that the other computer is on and that this device can reach it: on the same network, or through a VPN such as Tailscale. For a pairing link, the agent’s server must be running. For SSH, use the same address, user and password or key that work in a terminal.",
+  "@setupHelpBody": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupAssistant": "Setup assistant",
+  "@setupAssistant": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "setupAssistantDescription": "Find or connect your agents, step by step.",
+  "@setupAssistantDescription": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourTitle": "Quick tour",
+  "@tourTitle": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourDescription": "See where the main things are.",
+  "@tourDescription": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourConversations": "Your projects and conversations are here.",
+  "@tourConversations": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourNewChat": "Start a new conversation here.",
+  "@tourNewChat": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourFolder": "Choose the project folder the agent will work in.",
+  "@tourFolder": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourMessage": "Write here what you want the agent to do.",
+  "@tourMessage": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourSend": "Send your message here. The answer appears as it is written.",
+  "@tourSend": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourStep": "{step} of {count}",
+  "@tourStep": {
+    "description": "First-run assistant and optional tour (#766)",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tourNext": "Next",
+  "@tourNext": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourDone": "Done",
+  "@tourDone": {
+    "description": "First-run assistant and optional tour (#766)"
+  },
+  "tourSkip": "Skip tour",
+  "@tourSkip": {
+    "description": "First-run assistant and optional tour (#766)"
   }
 }

@@ -623,7 +623,7 @@ void main() {
     expect(rig.sources, isEmpty);
     await tester.tap(find.byKey(const ValueKey('workspace-set-up-server')));
     await tester.pumpAndSettle();
-    expect(dependencies.router.state.uri.path, '/hosts');
+    expect(dependencies.router.state.uri.path, '/setup');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

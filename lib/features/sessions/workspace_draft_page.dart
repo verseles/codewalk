@@ -18,6 +18,7 @@ import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../hosts/endpoint_health_view.dart';
+import '../setup/tour.dart';
 import '../voice/voice_mode_button.dart';
 import '../voice/voice_mode_controller.dart';
 import 'composer_attach_button.dart';
@@ -173,13 +174,16 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     WorkspaceDraftController c,
     VoidCallback press, {
     double size = composerActionSize,
-  }) => ComposerSendButton(
-    buttonKey: const ValueKey('workspace-draft-send'),
-    size: size,
-    tooltip: c.sending
-        ? context.v2L10n.composerSending
-        : context.v2L10n.composerSend,
-    onPressed: _canSend(c) ? press : null,
+  }) => TourAnchor(
+    TourTarget.send,
+    child: ComposerSendButton(
+      buttonKey: const ValueKey('workspace-draft-send'),
+      size: size,
+      tooltip: c.sending
+          ? context.v2L10n.composerSending
+          : context.v2L10n.composerSend,
+      onPressed: _canSend(c) ? press : null,
+    ),
   );
 
   /// The live composer's one large button (#667).
@@ -513,20 +517,23 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                             ),
                             const SizedBox(height: 12),
                             if (c.needsDirectory) ...[
-                              TextField(
-                                key: const ValueKey(
-                                  'workspace-draft-directory',
+                              TourAnchor(
+                                TourTarget.folder,
+                                child: TextField(
+                                  key: const ValueKey(
+                                    'workspace-draft-directory',
+                                  ),
+                                  controller: _directory,
+                                  textDirection: TextDirection.ltr,
+                                  decoration: InputDecoration(
+                                    labelText: l10n.sessionsCreateProject,
+                                    hintText: l10n.sessionsCreateDirectoryHint,
+                                    errorText: _invalidPath
+                                        ? l10n.sessionsCreateDirectoryAbsolute
+                                        : null,
+                                  ),
+                                  onSubmitted: (_) => _chooseDirectory(),
                                 ),
-                                controller: _directory,
-                                textDirection: TextDirection.ltr,
-                                decoration: InputDecoration(
-                                  labelText: l10n.sessionsCreateProject,
-                                  hintText: l10n.sessionsCreateDirectoryHint,
-                                  errorText: _invalidPath
-                                      ? l10n.sessionsCreateDirectoryAbsolute
-                                      : null,
-                                ),
-                                onSubmitted: (_) => _chooseDirectory(),
                               ),
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
@@ -668,143 +675,146 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                               ComposerSendCountdownBar(countdown: _countdown),
                               SessionFieldHeightReporter(
                                 onHeight: _fieldMeasured,
-                                child: ComposerFrame(
-                                  attachTooltip: l10n.composerAttach,
-                                  anchor: (bubble) => ComposerDropZone(
-                                    attachments: c.attachments,
-                                    accepts: attaches,
-                                    child: _quick.anchor(
-                                      bubble,
+                                child: TourAnchor(
+                                  TourTarget.message,
+                                  child: ComposerFrame(
+                                    attachTooltip: l10n.composerAttach,
+                                    anchor: (bubble) => ComposerDropZone(
                                       attachments: c.attachments,
-                                      fieldFocus: _composerFocus,
+                                      accepts: attaches,
+                                      child: _quick.anchor(
+                                        bubble,
+                                        attachments: c.attachments,
+                                        fieldFocus: _composerFocus,
+                                      ),
                                     ),
-                                  ),
-                                  attach: ComposerAttachButton(
-                                    extras: _quick.extras,
-                                    attachments: c.attachments,
-                                    enabled: attaches,
-                                  ),
-                                  attachmentsStrip: ComposerAttachmentStrip(
-                                    attachments: c.attachments,
-                                    enabled: !c.sending,
-                                  ),
-                                  voiceTooltip: l10n.composerVoiceUnavailable,
-                                  voice: _mic(c),
-                                  largeActions:
-                                      context
-                                              .watch<VoiceModeController?>()
-                                              ?.largeMic ??
-                                          false
-                                      ? _largeActions(context, c)
-                                      : null,
-                                  listening: _dictating,
-                                  hasText: c.draft.text.isNotEmpty,
-                                  chipBuilder: (_, open) => SessionModelChip(
-                                    live: c.selection,
-                                    active: open,
-                                  ),
-                                  field: (context, open) => Focus(
-                                    // A physical Enter sends; Shift+Enter
-                                    // breaks the line (#174).
-                                    onKeyEvent: (_, event) {
-                                      if (_quick.extras.handleKey(event) ==
-                                          KeyEventResult.handled) {
+                                    attach: ComposerAttachButton(
+                                      extras: _quick.extras,
+                                      attachments: c.attachments,
+                                      enabled: attaches,
+                                    ),
+                                    attachmentsStrip: ComposerAttachmentStrip(
+                                      attachments: c.attachments,
+                                      enabled: !c.sending,
+                                    ),
+                                    voiceTooltip: l10n.composerVoiceUnavailable,
+                                    voice: _mic(c),
+                                    largeActions:
+                                        context
+                                                .watch<VoiceModeController?>()
+                                                ?.largeMic ??
+                                            false
+                                        ? _largeActions(context, c)
+                                        : null,
+                                    listening: _dictating,
+                                    hasText: c.draft.text.isNotEmpty,
+                                    chipBuilder: (_, open) => SessionModelChip(
+                                      live: c.selection,
+                                      active: open,
+                                    ),
+                                    field: (context, open) => Focus(
+                                      // A physical Enter sends; Shift+Enter
+                                      // breaks the line (#174).
+                                      onKeyEvent: (_, event) {
+                                        if (_quick.extras.handleKey(event) ==
+                                            KeyEventResult.handled) {
+                                          return KeyEventResult.handled;
+                                        }
+                                        if (_commands.handleKey(
+                                              event,
+                                              l10n,
+                                              _run,
+                                              onServerCommand:
+                                                  _pickServerCommand,
+                                              shown:
+                                                  sessionCommandPickerHeight(
+                                                    context,
+                                                    pickerRoom,
+                                                  ) >
+                                                  0,
+                                            ) ==
+                                            KeyEventResult.handled) {
+                                          return KeyEventResult.handled;
+                                        }
+                                        if (_completion.handleMentionKey(
+                                              event,
+                                              shown:
+                                                  sessionCommandPickerHeight(
+                                                    context,
+                                                    pickerRoom,
+                                                  ) >
+                                                  0,
+                                            ) ==
+                                            KeyEventResult.handled) {
+                                          return KeyEventResult.handled;
+                                        }
+                                        if (!isComposerSendKey(
+                                          event,
+                                          c.draft.value,
+                                        )) {
+                                          return KeyEventResult.ignored;
+                                        }
+                                        if (_canSend(c)) _send(c);
                                         return KeyEventResult.handled;
-                                      }
-                                      if (_commands.handleKey(
-                                            event,
-                                            l10n,
-                                            _run,
-                                            onServerCommand: _pickServerCommand,
-                                            shown:
-                                                sessionCommandPickerHeight(
-                                                  context,
-                                                  pickerRoom,
-                                                ) >
-                                                0,
-                                          ) ==
-                                          KeyEventResult.handled) {
-                                        return KeyEventResult.handled;
-                                      }
-                                      if (_completion.handleMentionKey(
-                                            event,
-                                            shown:
-                                                sessionCommandPickerHeight(
-                                                  context,
-                                                  pickerRoom,
-                                                ) >
-                                                0,
-                                          ) ==
-                                          KeyEventResult.handled) {
-                                        return KeyEventResult.handled;
-                                      }
-                                      if (!isComposerSendKey(
-                                        event,
-                                        c.draft.value,
-                                      )) {
-                                        return KeyEventResult.ignored;
-                                      }
-                                      if (_canSend(c)) _send(c);
-                                      return KeyEventResult.handled;
-                                    },
-                                    child: ConversationTextScale(
-                                      child: ComposerMentionPaint(
-                                        controller: c.draft,
-                                        child: ComposerPaste(
-                                          attachments: c.attachments,
-                                          accepts: attaches,
-                                          focusNode: _composerFocus,
-                                          builder: (context, menu) => TextField(
-                                            key: const ValueKey(
-                                              'workspace-draft-text',
-                                            ),
-                                            controller: c.draft,
+                                      },
+                                      child: ConversationTextScale(
+                                        child: ComposerMentionPaint(
+                                          controller: c.draft,
+                                          child: ComposerPaste(
+                                            attachments: c.attachments,
+                                            accepts: attaches,
                                             focusNode: _composerFocus,
-                                            enabled: !c.sending,
-                                            readOnly: c.endpointOffline,
-                                            minLines: 1,
-                                            // A closed phone composer stays
-                                            // one line; dictated words show up
-                                            // to three lines as they come, the
-                                            // field keeping its focus limit
-                                            // where it has the focus (#546).
-                                            maxLines: !open
-                                                ? 1
-                                                : _dictating &&
-                                                      !_composerFocus.hasFocus
-                                                ? 3
-                                                : 6,
-                                            keyboardType:
-                                                TextInputType.multiline,
-                                            textCapitalization:
-                                                TextCapitalization.sentences,
-                                            autocorrect: composerSuggests(
-                                              context,
+                                            builder: (context, menu) => TextField(
+                                              key: const ValueKey(
+                                                'workspace-draft-text',
+                                              ),
+                                              controller: c.draft,
+                                              focusNode: _composerFocus,
+                                              enabled: !c.sending,
+                                              readOnly: c.endpointOffline,
+                                              minLines: 1,
+                                              // A closed phone composer stays
+                                              // one line; dictated words show up
+                                              // to three lines as they come, the
+                                              // field keeping its focus limit
+                                              // where it has the focus (#546).
+                                              maxLines: !open
+                                                  ? 1
+                                                  : _dictating &&
+                                                        !_composerFocus.hasFocus
+                                                  ? 3
+                                                  : 6,
+                                              keyboardType:
+                                                  TextInputType.multiline,
+                                              textCapitalization:
+                                                  TextCapitalization.sentences,
+                                              autocorrect: composerSuggests(
+                                                context,
+                                              ),
+                                              enableSuggestions:
+                                                  composerSuggests(context),
+                                              spellCheckConfiguration:
+                                                  composerSpellCheckConfiguration(
+                                                    context,
+                                                    field: c.draft,
+                                                  ),
+                                              decoration: composerDecoration(
+                                                context,
+                                                open
+                                                    ? l10n.composerHintCommands
+                                                    : l10n.composerHint,
+                                              ),
+                                              contextMenuBuilder: menu,
                                             ),
-                                            enableSuggestions: composerSuggests(
-                                              context,
-                                            ),
-                                            spellCheckConfiguration:
-                                                composerSpellCheckConfiguration(
-                                                  context,
-                                                  field: c.draft,
-                                                ),
-                                            decoration: composerDecoration(
-                                              context,
-                                              open
-                                                  ? l10n.composerHintCommands
-                                                  : l10n.composerHint,
-                                            ),
-                                            contextMenuBuilder: menu,
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  action: _sendButton(
-                                    context,
-                                    c,
-                                    () => _send(c),
+                                    action: _sendButton(
+                                      context,
+                                      c,
+                                      () => _send(c),
+                                    ),
                                   ),
                                 ),
                               ),

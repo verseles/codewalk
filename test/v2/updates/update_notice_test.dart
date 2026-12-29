@@ -45,12 +45,16 @@ class _Source implements ReleaseSource, ReleaseSourceTask {
   );
 }
 
-Future<UpdateCheckController> _mount(WidgetTester tester) async {
+Future<UpdateCheckController> _mount(
+  WidgetTester tester, {
+  String installed = '2.1.0',
+  ValueNotifier<bool>? enabled,
+}) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final checks = UpdateCheckController(
     source: _Source(),
     store: V2MetadataStore(backend: FakeMetadataBackend()),
-    installedVersion: () async => '2.1.0',
+    installedVersion: () async => installed,
     target: UpdateTarget.androidArm64,
   );
   addTearDown(checks.dispose);
@@ -58,12 +62,17 @@ Future<UpdateCheckController> _mount(WidgetTester tester) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<UpdateCheckController>.value(
       value: checks,
-      child: const MaterialApp(
+      child: MaterialApp(
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
-        locale: Locale('en'),
+        locale: const Locale('en'),
         home: Scaffold(
-          body: UpdateDiscoveryHost(enabled: true, child: Text('Workspace')),
+          body: ValueListenableBuilder(
+            valueListenable: enabled ?? ValueNotifier(true),
+            builder: (_, on, child) =>
+                UpdateDiscoveryHost(enabled: on, child: child!),
+            child: const Text('Workspace'),
+          ),
         ),
       ),
     ),
@@ -101,6 +110,31 @@ void main() {
     expect(find.textContaining('News 2.3.0'), findsOneWidget);
     expect(find.textContaining('News 2.2.0'), findsOneWidget);
     expect(find.textContaining('News 2.1.0'), findsNothing);
+  });
+  testWidgets('news taken away by the assistant comes back after it (#766)', (
+    tester,
+  ) async {
+    final enabled = ValueNotifier(true);
+    addTearDown(enabled.dispose);
+    await _mount(tester, installed: '2.3.0', enabled: enabled);
+    final news = find.textContaining('News 2.3.0');
+    expect(news, findsOneWidget);
+    enabled.value = false;
+    await tester.pump();
+    ScaffoldMessenger.of(
+      tester.element(find.text('Workspace')),
+    ).clearSnackBars();
+    await tester.pumpAndSettle();
+    expect(news, findsNothing);
+    enabled.value = true;
+    await tester.pumpAndSettle();
+    expect(news, findsOneWidget);
+    // On the workspace itself, once taken away it stays so.
+    ScaffoldMessenger.of(
+      tester.element(find.text('Workspace')),
+    ).clearSnackBars();
+    await tester.pumpAndSettle();
+    expect(news, findsNothing);
   });
   testWidgets('the notice goes with the update it offers (#721)', (
     tester,

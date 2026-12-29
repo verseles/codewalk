@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:codewalk/app/v2_bootstrap.dart';
+import 'package:codewalk/features/setup/setup_page.dart';
 import 'package:codewalk/main_v2.dart' as entry_point;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -49,8 +50,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(MaterialApp), findsOneWidget);
-        expect(find.byType(Scaffold), findsOneWidget);
-        expect(find.text('CodeWalk'), findsOneWidget);
+        // Empty storage is a new installation, which starts with the
+        // assistant (#766).
+        expect(find.byType(SetupPage), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (Platform.isLinux) {
           expect(windowCalls, [

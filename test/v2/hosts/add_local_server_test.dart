@@ -87,6 +87,7 @@ void main() {
     void Function(PairingController pairing)? prepare,
     Future<Set<String>> Function()? detect,
     HarnessInstaller? installer,
+    bool byLink = false,
     List<EndpointProfile> saved = const [],
   }) async {
     tester.view.physicalSize = size;
@@ -105,7 +106,7 @@ void main() {
       repository: profiles,
       prober: passive,
       verificationProber: asked,
-      localSetupProber: setup,
+      setupProber: setup,
       localHarnesses: detect,
       installer: installer,
       harnesses: HarnessOptions([
@@ -153,7 +154,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: AddServerPanel(onDone: () => done++),
+              child: AddServerPanel(byLink: byLink, onDone: () => done++),
             ),
           ),
         ),
@@ -630,5 +631,13 @@ void main() {
     expect(opened, ['local_desk']);
     expect(result, failed);
     expect(hosts.assessments[here.id], failed);
+  });
+
+  testWidgets('asked for a link, it opens there instead of on this computer', (
+    tester,
+  ) async {
+    await open(tester, byLink: true);
+    expect(key('pairing-link'), findsOneWidget);
+    expect(key('add-method-local'), findsOneWidget);
   });
 }

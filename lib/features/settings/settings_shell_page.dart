@@ -25,6 +25,10 @@ import '../push/push_controller.dart';
 import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
 import '../sessions/session_timeline_width.dart';
+import '../sessions/sessions_controller.dart';
+import '../sessions/workspace_draft_page.dart';
+import '../setup/setup_assistant_controller.dart';
+import '../setup/tour.dart';
 import '../voice/read_aloud_controller.dart';
 import '../voice/voice_mode_button.dart';
 import '../voice/voice_mode_controller.dart';
@@ -440,6 +444,17 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.agentInstructionsTitle}',
       l.settingsGroupHelp,
     );
+    final assistant =
+        context.watch<SetupAssistantController?>() != null &&
+        matches(
+          l.setupAssistant,
+          l.setupAssistantDescription,
+          l.settingsGroupHelp,
+        );
+    final tour =
+        context.watch<TourController?>() != null &&
+        matches(l.tourTitle, l.tourDescription, l.settingsGroupHelp);
+    final sessions = context.watch<SessionsController?>();
     final experimental = matches(
       l.settingsExperimentalTitle,
       '${l.settingsExperimentalDescription} '
@@ -497,6 +512,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             !logs &&
             !updates &&
             !about &&
+            !assistant &&
+            !tour &&
             !experimental)
           Padding(
             padding: const EdgeInsets.all(16),
@@ -578,7 +595,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             Symbols.keyboard,
           ),
         ],
-        if (logs || updates || about) _group(context, l.settingsGroupHelp),
+        if (logs || updates || about || assistant || tour)
+          _group(context, l.settingsGroupHelp),
         if (logs)
           _destination(
             SettingsSection.logs,
@@ -599,6 +617,27 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.settingsAboutTitle,
             l.settingsAboutDescription,
             Symbols.info,
+          ),
+        if (assistant)
+          ListTile(
+            key: const ValueKey('settings_setup_assistant'),
+            leading: const Icon(Symbols.assistant_navigation),
+            title: Text(l.setupAssistant),
+            subtitle: Text(l.setupAssistantDescription),
+            onTap: () => context.push('/setup'),
+          ),
+        if (tour)
+          ListTile(
+            key: const ValueKey('settings_tour'),
+            leading: const Icon(Symbols.tour),
+            title: Text(l.tourTitle),
+            subtitle: Text(l.tourDescription),
+            // It shows itself on a new chat, which needs a server.
+            enabled: sessions != null && canOpenWorkspaceDraft(sessions),
+            onTap: () {
+              context.read<TourController>().request();
+              openWorkspaceDraft(context);
+            },
           ),
         // Placed at the end so existing top-of-list destinations (Appearance,
         // Shortcuts, App Logs) never shift across compact viewports (#290).

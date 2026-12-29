@@ -115,7 +115,13 @@ class AppNavigationController extends ChangeNotifier {
     }
 
     if (local &&
-        const ['/', '/hosts', '/sessions', '/settings'].contains(link.path) &&
+        const [
+          '/',
+          '/hosts',
+          '/sessions',
+          '/settings',
+          '/setup',
+        ].contains(link.path) &&
         !link.hasQuery &&
         !link.hasFragment) {
       if (_pending is! SessionNavigationIntent) _pending = null;

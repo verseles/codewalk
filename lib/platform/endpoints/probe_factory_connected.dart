@@ -15,7 +15,7 @@ import 'ssh_prober_stub.dart' if (dart.library.io) 'ssh_prober_io.dart' as ssh;
 EndpointProber createEndpointProber({
   bool Function(Uri endpoint) blockedByBrowser = endpointBlockedByBrowser,
   bool fresh = false,
-  bool startLocalServices = true,
+  bool startServices = true,
   EndpointProber? Function({bool fresh, bool startServices}) createLocal =
       local.createLocalProber,
   DiagnosticsController? diagnostics,
@@ -23,7 +23,7 @@ EndpointProber createEndpointProber({
   blockedByBrowser,
   createLocal,
   fresh: fresh,
-  startLocalServices: startLocalServices,
+  startServices: startServices,
   diagnostics: diagnostics,
 );
 
@@ -43,13 +43,13 @@ final class _Prober implements EndpointProber {
     this.blockedByBrowser,
     this.createLocal, {
     required this.fresh,
-    required this.startLocalServices,
+    required this.startServices,
     this.diagnostics,
   });
   final bool Function(Uri endpoint) blockedByBrowser;
   final EndpointProber? Function({bool fresh, bool startServices}) createLocal;
   final bool fresh;
-  final bool startLocalServices;
+  final bool startServices;
   final DiagnosticsController? diagnostics;
   @override
   EndpointProbeTask start(
@@ -67,7 +67,7 @@ final class _Prober implements EndpointProber {
           ),
         )
       : endpoint == EndpointProfile.localEndpoint
-      ? createLocal(fresh: fresh, startServices: startLocalServices)?.start(
+      ? createLocal(fresh: fresh, startServices: startServices)?.start(
               endpoint,
               secret,
               connectionTimeout: connectionTimeout,
@@ -77,7 +77,11 @@ final class _Prober implements EndpointProber {
       : endpoint.scheme == 'ssh'
       // A browser opens no SSH connection.
       ? ssh
-                .createSshProber(fresh: fresh, diagnostics: diagnostics)
+                .createSshProber(
+                  fresh: fresh,
+                  startServices: startServices,
+                  diagnostics: diagnostics,
+                )
                 ?.start(
                   endpoint,
                   secret,
@@ -119,8 +123,9 @@ final class _ProbeTask implements EndpointProbeTask {
   late final Future<EndpointAssessment> result;
   Future<EndpointAssessment> _detect() async {
     try {
-      return await OpenCodeEndpointProbe(_transport)
-          .detect(cancellation: _cancellation);
+      return await OpenCodeEndpointProbe(
+        _transport,
+      ).detect(cancellation: _cancellation);
     } finally {
       _transport.close();
     }

@@ -99,6 +99,10 @@ final class CodexSsh {
   static const daemonStart =
       r'''"$SHELL" -lc 'exec /bin/sh -c "PATH=\"\$PATH:\$HOME/.local/bin:\$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin\"; exec codex app-server daemon start"' ''';
 
+  /// Reports the version of the server's CLI and starts nothing.
+  static const cliVersion =
+      r'''"$SHELL" -lc 'exec /bin/sh -c "PATH=\"\$PATH:\$HOME/.local/bin:\$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin\"; exec codex --version"' ''';
+
   /// The same on this computer, whose connection already has the environment
   /// of the login shell. The daemon outlives the app, so it leaves the app's
   /// control group, and knows nothing of what CodeWalk tells its scripts.

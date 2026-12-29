@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../setup/tour.dart';
 import 'project_contexts_controller.dart';
 
 /// The header row of the session list: its title, or the inline search that
@@ -141,11 +142,14 @@ class _SessionDrawerHeaderState extends State<SessionDrawerHeader> {
         ),
       // The create is a compact control, so the header does not push the
       // rows out of a small viewport.
-      IconButton(
-        key: const ValueKey('sessions-create'),
-        tooltip: l10n.sessionsCreateNew,
-        onPressed: widget.onCreate,
-        icon: const Icon(Symbols.add_comment),
+      TourAnchor(
+        TourTarget.newChat,
+        child: IconButton(
+          key: const ValueKey('sessions-create'),
+          tooltip: l10n.sessionsCreateNew,
+          onPressed: widget.onCreate,
+          icon: const Icon(Symbols.add_comment),
+        ),
       ),
     ];
     // At large text scales the controls wrap under the title; at normal scale

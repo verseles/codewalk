@@ -27,7 +27,7 @@ description of this code.
 - **Given** the v2 workspace opens on its home
 - **When** saved servers and their credentials have loaded
 - **Then** it selects the server of the restored launch tab, else the last saved selection if it still exists, else the first saved server; one saved server needs no manual selection, and removing the active server selects another saved one
-- **Then** no saved server shows a stable setup action leading to Servers; an unreadable server store offers Servers, and a saved server whose catalog fails keeps its failure reason, Retry and Servers
+- **Then** no saved server shows a stable setup action that opens the setup assistant (#766); an unreadable server store offers Servers, and a saved server whose catalog fails keeps its failure reason, Retry and Servers
 - **Then** a selected server with no open session shows the select-or-create chat state; New Chat opens its local draft without requiring verified endpoint commands
 - **Then** each server remembers its last explicitly chosen real project, restoring it once when the first successful catalog contains it; the placeholder root and a temporary fallback when the chosen project leaves the rows never overwrite that choice
 - **Then** rapid server or project choices save the last choice in order, and unreadable workspace state is kept untouched
@@ -55,6 +55,29 @@ description of this code.
 - **Then** manual pagination requests 50 items per page, retaining at most 200 rows or ten accepted pages; empty or short pages with a continuation remain pageable and a local limit is explicitly identified
 - **Then** refresh invalidates the old continuation, while transient failures can retain clearly marked previous results; authentication failure or a changed server/credential clears the catalog
 - **Then** superseded, cancelled or disposed reads cannot publish old rows, errors or loading state; retries and pagination remain manual
+
+### V2 setup assistant and tour (#766, ADR-093)
+
+- **Given** a new installation: storage this run created, no server or old data found before it, a server list read without error and empty, and an assistant neither finished nor skipped
+- **When** the workspace home shows
+- **Then** the assistant opens over it, once in each run; a pairing or conversation link, an unreadable or incomplete server list, and any installation used before, an update of one included, never open it. A v1 user counts as new, since v2 imports nothing of v1
+- **Then** it is a full page on compact windows, one step at a time, and a centered panel from 600 dp. Every step offers Advanced setup, which opens the whole add form (`/pair`) and goes on to the last step once a server is saved there; Skip shows until it is over
+- **Then** skipping leaves the empty workspace and is final; closing it, or going back from the first step, is not skipping: with no server saved it starts over at the next run, also after an update. Only the mark `pending`, `skipped` or `done` is stored, never a step, an address, a link or a sign-in
+- **Then** Set up server on the empty workspace and Setup assistant in Settings > Help open it at any time; it only adds servers
+
+- **When** some harness runs beside the app
+- **Then** the first step explains that CodeWalk is the client and asks where the agents are, This computer first and Another computer or server beside it; on phones, in browsers and on Windows it starts at how to connect: by pairing link, QR code or password, which opens the add form on the link, or by SSH, absent in browsers. Each way names the harnesses that offer it, and a short connection help stays apart from App Logs
+
+- **When** the user picks This computer, or gives one SSH access
+- **Then** it looks for every harness offered there and shows each answer as it comes, in its place, those ready first once all are in; CodeWalk starts no service and saves nothing. It runs only the agent's own version and sign-in status commands, which may create that agent's own folders. Over SSH one sign-in is tried first: its identity is confirmed once, and a refusal is told where it was typed
+- **Then** each agent says in an icon and words whether it is ready, added, signed out, outdated, not installed, unable to run there or could not be checked, with one action: Use, Sign in, Update, Install or Check again. Sign in, Update and Install show the vendor's command and help, and Install also offers the app's own reviewed installation where there is one (ADR-092)
+- **Then** a check that takes longer than 45 seconds counts as not checked; Cancel keeps what was found, and an answer that comes after a cancel, a step back or a new search is dropped; an SSH access refused on a new search is told where it was typed
+- **Then** Use alone checks the connection, which may start that agent's service, and saves the server; a failure shows its reason and saves nothing. When another page came over the assistant meanwhile, it neither saves nor moves the user, even after coming back. While the server list cannot be read whole, Use waits for Retry, so no server is saved twice. Several can be used one at a time, and saving does not close the assistant: Continue leads to the last step
+- **Then** the last step names the server and offers Start chatting, which opens the first draft on it without passing by Servers, a quick tour, and another agent. A pairing link that saved the first server of a new installation leads there too
+
+- **When** the user asks for the tour, there or in Settings > Help, where it needs a selected server
+- **Then** it opens a draft and points, one at a time, at the conversations button, New chat, the project folder, the message field and Send, passing over what is not on the screen; Next, Back, Skip, Escape and the system back move through it or end it. It never starts by itself, sends nothing and changes no server, and another page takes it away; with no draft to show within 15 seconds it gives up
+- **Then** under reduced motion it appears without animation. While the assistant or the tour is on, release and update notices and the invite of the agent's rules wait; one it took away unanswered comes back
 
 ### V2 workspace panes and shortcuts
 

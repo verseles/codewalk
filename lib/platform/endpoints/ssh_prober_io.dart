@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
@@ -19,15 +21,28 @@ import 'ssh_harness.dart';
 /// When [fresh] is true (manual Add/Edit/Renew verification), bypasses cached
 /// `known()` assessments and the connection pool so a stale transport never
 /// hides a rejected credential or changed host key.
+///
+/// Fresh checks can start the service a harness keeps on its server; a look at
+/// what is installed opts out with [startServices].
 EndpointProber? createSshProber({
   bool fresh = false,
+  bool startServices = true,
   DiagnosticsController? diagnostics,
-}) => _SshProber(fresh: fresh, diagnostics: diagnostics);
+}) => _SshProber(
+  fresh: fresh,
+  startServices: startServices,
+  diagnostics: diagnostics,
+);
 
 final class _SshProber implements EndpointProber {
-  const _SshProber({required this.fresh, this.diagnostics});
+  const _SshProber({
+    required this.fresh,
+    required this.startServices,
+    this.diagnostics,
+  });
 
   final bool fresh;
+  final bool startServices;
   final DiagnosticsController? diagnostics;
 
   @override
@@ -44,6 +59,11 @@ final class _SshProber implements EndpointProber {
       connectionTimeout,
     ),
     SshHarness.omp => _startOmp(endpoint, secret, connectionTimeout),
+    SshHarness.codex when fresh && !startServices => CodexInstallationLook(
+      endpoint,
+      secret,
+      timeout: connectionTimeout ?? const Duration(seconds: 15),
+    ),
     SshHarness.codex => _startCodex(
       endpoint,
       secret,
@@ -249,6 +269,110 @@ final class _SshProber implements EndpointProber {
       connection: () => connection,
       details: () => details,
     );
+  }
+}
+
+/// Looks at the installed Codex alone: its own check starts the daemon.
+final class CodexInstallationLook implements EndpointProbeTask {
+  /// [open] is replaceable so tests can stand in for the server.
+  CodexInstallationLook(
+    Uri endpoint,
+    String secret, {
+    Duration timeout = const Duration(seconds: 15),
+    this.open = _connect,
+  }) {
+    result = _look(endpoint, secret, timeout).then((found) {
+      _evictIfIdentityChanged(endpoint, found);
+      return found;
+    });
+  }
+
+  final Future<HostConnection> Function({
+    required String host,
+    required int port,
+    required SshAccess login,
+    required Duration timeout,
+  })
+  open;
+
+  static Future<HostConnection> _connect({
+    required String host,
+    required int port,
+    required SshAccess login,
+    required Duration timeout,
+  }) => SshConnection.connect(
+    host: host,
+    port: port,
+    login: login,
+    timeout: timeout,
+    observer: SshConnectionPool.shared.observer,
+  );
+
+  HostConnection? _connection;
+  bool _cancelled = false;
+
+  @override
+  late final Future<EndpointAssessment> result;
+
+  Future<EndpointAssessment> _look(
+    Uri endpoint,
+    String secret,
+    Duration timeout,
+  ) async {
+    const cancelled = EndpointAssessment(EndpointStatus.cancelled);
+    var signedIn = false;
+    try {
+      final connection = _connection = await open(
+        host: endpoint.host,
+        port: endpoint.hasPort ? endpoint.port : 22,
+        login: SshAccess.decode(secret),
+        timeout: timeout,
+      );
+      signedIn = true;
+      if (_cancelled) return cancelled;
+      final answer = await connection.run(
+        CodexSsh.cliVersion,
+        timeout: timeout,
+      );
+      if (_cancelled) return cancelled;
+      if (answer.exitCode == 127) {
+        return const EndpointAssessment(EndpointStatus.harnessMissing);
+      }
+      return codexAssessment(
+        answer.exitCode == 0
+            ? codexCliVersion(utf8.decode(answer.stdout, allowMalformed: true))
+            : null,
+      );
+    } on SshException catch (error) {
+      return _cancelled
+          ? cancelled
+          : signedIn
+          ? const EndpointAssessment(EndpointStatus.unrecognized)
+          : sshAssessment(error);
+    } on FormatException {
+      return EndpointAssessment(
+        signedIn
+            ? EndpointStatus.unrecognized
+            : EndpointStatus.credentialUnusable,
+      );
+    } on Object {
+      // Past the sign-in only this harness failed to answer.
+      return _cancelled
+          ? cancelled
+          : EndpointAssessment(
+              signedIn
+                  ? EndpointStatus.unrecognized
+                  : EndpointStatus.unreachable,
+            );
+    } finally {
+      await _connection?.close();
+    }
+  }
+
+  @override
+  void cancel() {
+    _cancelled = true;
+    _connection?.close().ignore();
   }
 }
 

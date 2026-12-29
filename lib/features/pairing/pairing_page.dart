@@ -7,20 +7,28 @@ import '../../app/app_navigation_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../hosts/add_server_panel.dart';
+import '../setup/setup_assistant_controller.dart';
 import 'pairing_controller.dart';
 
 /// The `/pair` route (#506): a full page on compact windows and, from 600 dp,
 /// a dialog over the page beneath it (owner decision Q5). It stays one route
 /// on every width, so links, Back and saving never hand off between screens.
 class PairingRoutePage extends Page<void> {
-  const PairingRoutePage({super.key});
+  const PairingRoutePage({super.key, this.byLink = false});
+
+  /// Opens on the pairing link where this computer would come first.
+  final bool byLink;
 
   @override
   Route<void> createRoute(BuildContext context) => _AddServerRoute(this);
 }
 
 class _AddServerRoute extends PageRoute<void> {
-  _AddServerRoute(PairingRoutePage page) : super(settings: page);
+  _AddServerRoute(PairingRoutePage page)
+    : _byLink = page.byLink,
+      super(settings: page);
+
+  final bool _byLink;
 
   // Keeps the form's state when a resize switches page and dialog.
   final _content = GlobalKey();
@@ -76,7 +84,10 @@ class _AddServerRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final content = KeyedSubtree(key: _content, child: const PairingPage());
+    final content = KeyedSubtree(
+      key: _content,
+      child: PairingPage(byLink: _byLink),
+    );
     final scheme = Theme.of(context).colorScheme;
     if (context.windowSizeClass.isCompact) {
       return Material(color: scheme.surface, child: content);
@@ -129,7 +140,10 @@ class _AddServerRoute extends PageRoute<void> {
 /// returns to where it opened, or to the server list when a link opened it
 /// directly.
 class PairingPage extends StatefulWidget {
-  const PairingPage({super.key});
+  const PairingPage({super.key, this.byLink = false});
+
+  final bool byLink;
+
   @override
   State<PairingPage> createState() => _PairingPageState();
 }
@@ -150,7 +164,9 @@ class _PairingPageState extends State<PairingPage> {
     if (navigator.canPop()) {
       navigator.pop();
     } else {
-      context.go('/hosts');
+      // The first server of a new installation goes on to its first chat.
+      final setup = context.read<SetupAssistantController?>();
+      context.go(setup?.pending ?? false ? '/setup' : '/hosts');
     }
   }
 
@@ -183,6 +199,7 @@ class _PairingPageState extends State<PairingPage> {
               if (profile != null) Text(profile.label),
               const SizedBox(height: 16),
               AddServerPanel(
+                byLink: widget.byLink,
                 onDone: _done,
                 linkRevision: navigation.pairingRevision,
               ),

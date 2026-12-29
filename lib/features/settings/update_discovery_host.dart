@@ -144,7 +144,19 @@ class _UpdateDiscoveryHostState extends State<UpdateDiscoveryHost>
         update?.tag ?? news!.tag,
         news: update == null,
       );
-      if (update == null) return;
+      if (update == null) {
+        unawaited(
+          shown.closed.then((reason) {
+            if (mounted &&
+                !widget.enabled &&
+                (reason == SnackBarClosedReason.hide ||
+                    reason == SnackBarClosedReason.remove)) {
+              checks.rearmNewsNotice(news!.tag);
+            }
+          }),
+        );
+        return;
+      }
       unawaited(
         shown.closed.then((reason) {
           if (!answered) _rearm(reason, checks, apk, linux, update.tag);

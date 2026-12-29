@@ -29,12 +29,15 @@ import '../features/sessions/workspace_draft_page.dart';
 import '../features/settings/release_announcements_host.dart';
 import '../features/settings/update_activity_host.dart';
 import '../features/settings/update_discovery_host.dart';
+import '../features/setup/setup_assistant_controller.dart';
+import '../features/setup/tour.dart';
 import '../shared/l10n/l10n_context.dart';
 import '../shared/layout/window_size_class.dart';
 import '../shared/sessions/session_live_source.dart';
 import '../shared/shortcuts/shortcut_action.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/theme_preferences.dart';
+import '../shared/widgets/route_covered.dart';
 import 'app_keyboard_shortcuts.dart';
 import 'app_preferences_controller.dart';
 import 'desktop_window_band.dart';
@@ -67,13 +70,18 @@ class AppShell extends StatelessWidget {
       location == '/' || location == '/sessions' || location.startsWith('/s/');
 
   @override
-  Widget build(BuildContext context) => ReleaseAnnouncementsHost(
-    enabled: isWorkspace(location),
-    child: UpdateDiscoveryHost(
-      enabled: isWorkspace(location),
-      child: UpdateActivityHost(child: _build(context)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final notices =
+        isWorkspace(location) &&
+        !(context.watch<TourController?>()?.busy ?? false);
+    return ReleaseAnnouncementsHost(
+      enabled: notices,
+      child: UpdateDiscoveryHost(
+        enabled: notices,
+        child: UpdateActivityHost(child: _build(context)),
+      ),
+    );
+  }
 
   Widget _build(BuildContext context) {
     final l10n = context.v2L10n;
@@ -84,6 +92,11 @@ class AppShell extends StatelessWidget {
       // A launch on another page spends the return to the last tab, so a
       // later visit to the list stays there.
       context.read<SessionTabsController?>()?.takeLaunchTab();
+      // The add form is a dialog there, over the assistant and its bar.
+      final overSetup =
+          location == '/pair' &&
+          !context.windowSizeClass.isCompact &&
+          (context.watch<SetupAssistantController?>()?.active ?? false);
       final title = switch (location) {
         '/hosts' || '/pair' => l10n.settingsServersTitle,
         _ => 'CodeWalk',
@@ -92,8 +105,8 @@ class AppShell extends StatelessWidget {
         band,
         Scaffold(
           // Settings bring their own bar, which knows the open section
-          // (#551).
-          appBar: location == '/settings'
+          // (#551), and so does the assistant, which knows its step.
+          appBar: location == '/settings' || location == '/setup' || overSetup
               ? null
               : AppBar(
                   // A page opened from the list returns to it; one opened by
@@ -153,8 +166,11 @@ class AppShell extends StatelessWidget {
                         leadingWidth: 42,
                         titleSpacing: 0,
                         leading: Builder(
-                          builder: (context) => WorkspaceMenuButton(
-                            openDrawer: Scaffold.of(context).openDrawer,
+                          builder: (context) => TourAnchor(
+                            TourTarget.conversations,
+                            child: WorkspaceMenuButton(
+                              openDrawer: Scaffold.of(context).openDrawer,
+                            ),
                           ),
                         ),
                         title: hasServer
@@ -229,15 +245,18 @@ class AppShell extends StatelessWidget {
                     : null,
                 toolbarHeight: _toolbarHeight(density, compact: false),
                 titleSpacing: AppDensitySpacing.appBarTitleSpacing(density),
-                leading: IconButton(
-                  key: const ValueKey('workspace-pane-toggle'),
-                  tooltip: hidden
-                      ? l10n.chatOpenSidebar
-                      : l10n.chatHideConversationsSidebar,
-                  icon: Icon(hidden ? Symbols.menu : Symbols.menu_open),
-                  onPressed: preferences == null
-                      ? null
-                      : () => preferences.setSessionPaneHidden(!hidden),
+                leading: TourAnchor(
+                  TourTarget.conversations,
+                  child: IconButton(
+                    key: const ValueKey('workspace-pane-toggle'),
+                    tooltip: hidden
+                        ? l10n.chatOpenSidebar
+                        : l10n.chatHideConversationsSidebar,
+                    icon: Icon(hidden ? Symbols.menu : Symbols.menu_open),
+                    onPressed: preferences == null
+                        ? null
+                        : () => preferences.setSessionPaneHidden(!hidden),
+                  ),
                 ),
                 title: hasServer
                     ? const _ToolbarProjectTitle(compact: false)
@@ -821,7 +840,10 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
     final health = context.watch<EndpointHealthController?>();
     final drafts = context.watch<WorkspaceDraftController?>();
     if (drafts != null && drafts.isDraftActive) {
-      return WorkspaceDraftPage(controller: drafts);
+      return TourHost(
+        ready: !drafts.loading,
+        child: WorkspaceDraftPage(controller: drafts),
+      );
     }
     if (catalog == null) {
       return _HomeState(
@@ -831,7 +853,12 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
     }
     final hosts = catalog.hosts;
     void openServers() => context.push('/hosts');
-    if (hosts.storageError) {
+    // Nor is a list with parts unread one without servers.
+    if (hosts.storageError ||
+        (hosts.loaded &&
+            !hosts.loading &&
+            !hosts.complete &&
+            hosts.profiles.isEmpty)) {
       return _HomeState(
         icon: Symbols.error_outline,
         title: l10n.hostsProfileStorageError,
@@ -846,7 +873,23 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
     }
     if (hosts.loading || !hosts.loaded) return const _HomeLoading();
     // No server, no chat: the home says so and leads to the setup.
+    final setup = context.watch<SetupAssistantController?>();
     if (hosts.profiles.isEmpty) {
+      // A new installation starts with the assistant, once in each run.
+      if (setup != null &&
+          setup.offers &&
+          hosts.complete &&
+          (ModalRoute.isCurrentOf(context) ?? true) &&
+          !routeCovered(context)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !setup.offers) return;
+          // Covered meanwhile: the empty workspace waits under it.
+          if (routeCovered(context)) return setState(() {});
+          setup.offered();
+          unawaited(context.push('/setup'));
+        });
+        return const _HomeLoading();
+      }
       return _HomeState(
         icon: Symbols.dns,
         title: l10n.chatNoServerYet,
@@ -854,12 +897,16 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
         actions: [
           FilledButton.icon(
             key: const ValueKey('workspace-set-up-server'),
-            onPressed: openServers,
+            onPressed: () => context.push('/setup'),
             icon: const Icon(Symbols.add),
             label: Text(l10n.chatSetUpServer),
           ),
         ],
       );
+    }
+    if (setup != null && setup.pending && hosts.complete) {
+      // A server is there: nothing is left to assist with.
+      WidgetsBinding.instance.addPostFrameCallback((_) => setup.done());
     }
     final profile = catalog.selectedProfile;
     if (profile == null) return const _HomeLoading();

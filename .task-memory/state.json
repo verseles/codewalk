@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 68,
+  "artifact_seq": 71,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1140,6 +1140,54 @@
       "stage": "CONT2",
       "supersedes": null,
       "title": "#765 full gate green on f2142647e"
+    },
+    "A0069": {
+      "active": true,
+      "bytes": 482,
+      "created_at": "2026-12-29T22:07:14Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-plan-766-20261229T215638Z-05e9/*/001.md",
+      "id": "A0069",
+      "impact": "Verify those two in code, then implement",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0069.md",
+      "purpose": "Independent plans",
+      "rerun_when": "Scope changes",
+      "sha256": "deb4ce412f4229bf3f1babeb347cf784f8f53ebec13de786c9fe34f1363d74ce",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#766 plans: 4 of 6 delivered"
+    },
+    "A0070": {
+      "active": true,
+      "bytes": 857,
+      "created_at": "2026-12-29T23:15:54Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-review-766-20261229T225917Z-fad9/*/001.md",
+      "id": "A0070",
+      "impact": "Fix, then re-review (concurrency)",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0070.md",
+      "purpose": "Review of d21722eb6",
+      "rerun_when": "Fixes committed",
+      "sha256": "54cd0520819180a7efcdd48e18e75f0ac66a10344b02504af0e79c6f7ee93487",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#766 review r1: 6 of 6 reports"
+    },
+    "A0071": {
+      "active": true,
+      "bytes": 422,
+      "created_at": "2026-12-29T23:32:04Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-review-766-20261229T225917Z-fad9/*/00[23].md",
+      "id": "A0071",
+      "impact": "Fix, r3 is the last round, new gate",
+      "origin": "helper_batch w003",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0071.md",
+      "purpose": "Re-review of dd41d5e00",
+      "rerun_when": "Fixes committed",
+      "sha256": "639fd4d502fa982f2ffaa20f997e709d1ce041acab8acb971b7b50c144f28adc",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#766 review r2: 13 fixes confirmed, gaps left"
     }
   },
   "checklist": [
@@ -1204,16 +1252,16 @@
       "depends": [],
       "id": "CONT2",
       "label": "#765 Instalar os agentes: planejar, implementar, revisar e lançar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "v2.126.0 tagged; Release run 52615961584 failed on an unrelated dictation test (Linux arm64), rerun on the same tag. #765 open for later qualifications",
+      "status": "done",
+      "validation": "gate green on f2142647e"
     },
     {
       "depends": [],
       "id": "CONT3",
       "label": "#766 Assistente de abertura: planejar, implementar, revisar e lançar",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -2580,11 +2628,78 @@
     {
       "at": "2026-12-29T20:21:47Z",
       "text": "Installer platform files renamed local_installer* in f2142647e (name only; no re-review). Architecture guard, no-branch test, 28 installer tests and analyze green. Full gate relaunched on f2142647e, coolify log full-gate-native3.log."
+    },
+    {
+      "at": "2026-12-29T21:18:59Z",
+      "text": "v2.126.0 cut with #765 guidance + OpenCode Linux install and #768. Owner checkout fast-forwarded with edits intact. Scratch cleaned; worktree /home/ubuntu/cw/install765 kept. Planner sessions codewalk-plan-765-20261229T170748Z-4636 still to close."
+    },
+    {
+      "at": "2026-12-29T21:55:38Z",
+      "text": "Owner ordered: continue with #766 (Assistente de abertura). Proposed harness_ path learning withdrawn as not evergreen; nothing to add to AGENTS.md."
+    },
+    {
+      "at": "2026-12-29T22:01:02Z",
+      "text": "#766: adopted the 7 recommended product decisions; v1 discards need owner approval, asked at the end, non-blocking. #769 (Estabilizar o teste de ditado que bloqueou a v2.126.0) filed and fixed test-only on lane-wizard766: old test fails under CPU load on coolify, new passes 4/4. Close #769 when pushed. Coolify checkout ~/cw/w766 ready (pub get done). Release rerun on same tag in progress."
+    },
+    {
+      "at": "2026-12-29T22:07:15Z",
+      "text": "v2.126.0 Release run 52615961584 succeeded on the second attempt. #766 plans captured; planner job key in /tmp/opencode/plan-766/key, sessions still open."
+    },
+    {
+      "at": "2026-12-29T22:08:54Z",
+      "text": "#766 handoff: features/setup/{setup_assistant_controller,agent_search,setup_page,tour}.dart; marker cw2.setup.assistant pending|skipped|done, pending only if metadata.createdThisRun && !existingV2 && no waiting old data, prepared in loadAppDependencies; route /setup inside ShellRoute (own app bar), pushed once by WorkspaceHome; remote link/password reuses /pair with link preset; HostsController.look via setupProber (renamed localSetupProber) never starts services, Codex over SSH gets a version-only check (its normal probe starts the daemon); Use = probe+addCredential; Ready = selectServer+openWorkspaceDraft; tour only by tap, no seen flag, anchors + root dialog from the draft page; notices and rules invite blocked meanwhile; Settings > Help gets Setup assistant and Tour."
+    },
+    {
+      "at": "2026-12-29T22:59:18Z",
+      "text": "#766 implemented on lane-wizard766 d21722eb66359501795f038f350e3cab5ef1022e (docs, ADR-093, 14 locales, smoke). Review r1 job key codewalk-review-766-20261229T225917Z-fad9, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-review-766, metrics rvw_20261229T225917Z_1e57cf42, dir /home/ubuntu/cw/wizard766, payload /tmp/opencode/review-766/r1.md. Full gate on coolify ~/cw/w766 log ~/cw/w766-gate.log."
+    },
+    {
+      "at": "2026-12-29T23:24:04Z",
+      "text": "#766 r1 judged and fixed at dd41d5e00ceebd67c0cc7b4f15353cec02e49af6. Sol dissent: agreed on pending-across-update and tour folder; news re-arm accepted and implemented; opencode --version keeps the user's HOME, documented in ADR-093/BEHAVIOR (tell owner). r2 same job key codewalk-review-766-20261229T225917Z-fad9, payload /tmp/opencode/review-766/r2.md. Gate on coolify ~/cw/w766 log ~/cw/w766-gate2.log."
+    },
+    {
+      "at": "2026-12-29T23:35:33Z",
+      "text": "#766 r2 judged and fixed at 0eb97064e63453a0c2e4843a6d88be8afa96271a. r3 (last) same job key, payload /tmp/opencode/review-766/r3.md. Gate runs on neo WSL2: checkout ~/cw/w766, Flutter copy ~/cw/flutter-3.50.1, log ~/cw/w766-gate3.log; coolify as fallback (~/cw/w766r2). Delete ~/cw/w766 on neo afterwards."
+    },
+    {
+      "at": "2026-12-29T23:37:02Z",
+      "text": "#766 at 0eb97064e (lane-wizard766, not pushed). r3 (last round) relaunched as shell sh_2c429d6ec001pNqo2HP8N34OWc, reports in /tmp/opencode/helper-out/<job key>/*/ (newest file each); gate on neo WSL shell sh_2c429e3b1001Jv65a6ywR3KEk0, log neo:~/cw/w766-gate3.log. Release notes draft: /tmp/opencode/review-766/v2.127.0.md."
+    },
+    {
+      "at": "2026-12-29T23:39:24Z",
+      "text": "Owner rule: every ~/flutter on every machine is updated to the CI-pinned version, no side copies; saved in owner checkout AGENTS.md (uncommitted, commit with #766 delivery is allowed). neo WSL ~/flutter is 3.50.4, pin is 3.50.1; gate3 uses a side copy ~/cw/flutter-3.50.1."
+    },
+    {
+      "at": "2026-12-29T23:39:57Z",
+      "text": "Owner said decide and advance: keep every Flutter at the CI-pinned 3.50.1, no SDK upgrade inside #766. Continue the v2.127.0 delivery without asking."
+    },
+    {
+      "at": "2026-12-29T23:40:07Z",
+      "text": "#766 r3 (last round) judged except Haiku (still running): no criticals. To fix in /home/ubuntu/cw/wizard766/lib/features/setup/setup_page.dart: (1) always release the verification when _use does not call addCredential (capture hosts.checkGeneration after probe; Astra, Gemini); (2) a root dialog opened and closed during Use must latch _interrupted and cancel the check (Sol, Astra, Gemini): e.g. re-check routeCovered on a post-frame/periodic watch or root NavigatorObserver, with a test that dismisses the dialog before the probe ends. No further review round after these; verify with test/v2/setup."
+    },
+    {
+      "at": "2026-12-29T23:40:18Z",
+      "text": "r3 fix (1) applied uncommitted in wizard766 setup_page.dart (forgetVerification on every non-save path)."
+    },
+    {
+      "at": "2026-12-29T23:41:46Z",
+      "text": "Both r3 fixes committed at 3720de15125e9bf7b0ccb56ec596091c898eb71b on lane-wizard766 (38 setup tests and analyze pass on coolify). Haiku r3 still running in sh_2c429d6ec001pNqo2HP8N34OWc; gate3 on neo still runs on the older 0eb97064e, kept only as an early signal."
+    },
+    {
+      "at": "2026-12-29T23:42:23Z",
+      "text": "Owner ordered a new issue, to do right after #766: fix the Windows script (install.ps1) and allow in-app update on Windows, which v1 had. pleno subagent is creating the issue (issue-creator)."
     }
   ],
-  "generation": 521,
-  "next_action": "When green: squash lane-install765 commits over 53dc8e771 (keep #768 separate), check origin/main, push, comment #765/#768, remove #768 roadmap line.",
-  "pending_operation": null,
+  "generation": 545,
+  "next_action": "When the issue number arrives, add its line at the top of ROADMAP.md (first open item), preserving owner edits. Continue #766 delivery (Haiku r3, gate, squash, v2.127.0), then start this Windows issue.",
+  "pending_operation": {
+    "expected_bytes": 15000,
+    "expected_seconds": 3000,
+    "id": "op_6130e9f7cf6f",
+    "kind": "subagent",
+    "prepared_at": "2026-12-29T23:35:33Z",
+    "purpose": "#766 review r3 and exact gate 0eb97064e63453a0c2e4843a6d88be8afa96271a"
+  },
   "queued_followups": [
     {
       "at": "2026-12-26T23:22:59Z",
@@ -2639,7 +2754,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T21:17:55Z",
+  "updated_at": "2026-12-29T23:42:23Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -2857,6 +2972,13 @@
       "criterion": null,
       "evidence": "rings762-150309-Dsuh.log: make check TEST_JOBS=4 TEST_TIMEOUT=35m 100% green (deps, analyze 4/4, test-coverage/v2/release tools, all Flutter tests incl. goldens & session_activity_test). import_rules 1323 files/9 pkgs ok; all 9 pkgs analyze --fatal-infos + dart test ok (592+130+59+139+625+71+1+54+1056); import_rules_test+dep_graph 187/187; l10n check 15 files; v2 analyze 0 issues. Trailing redundant single-threaded test/v2 re-run hit cwt 3000s cap at +3256 with 0 failures.",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-29T21:18:59Z",
+      "check": "#765 first slice released",
+      "criterion": null,
+      "evidence": "main 0b9d70854, tag v2.126.0, gate green on f2142647e (same code tree), watchers running. #768 closed; #765 open for x64 real check, updates, other agents, macOS/Windows/SSH.",
+      "outcome": "info"
     }
   ]
 }

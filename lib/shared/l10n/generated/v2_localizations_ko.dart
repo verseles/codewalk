@@ -5996,4 +5996,155 @@ class V2LocalizationsKo extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: 할당량 읽는 중…';
   }
+
+  @override
+  String get setupTitle => 'CodeWalk 설정';
+
+  @override
+  String get setupIntro =>
+      'CodeWalk는 에이전트와 대화하는 곳입니다. 작업은 내 컴퓨터나 서버에 있는 에이전트가 합니다.';
+
+  @override
+  String get setupWhere => '에이전트가 어디에 있나요?';
+
+  @override
+  String get setupLocalBody => '여기에 설치된 에이전트를 찾습니다.';
+
+  @override
+  String get setupRemote => '다른 컴퓨터 또는 서버';
+
+  @override
+  String get setupRemoteBody => '다른 곳에서 실행되는 에이전트에 연결합니다.';
+
+  @override
+  String get setupHow => '어떻게 연결하나요?';
+
+  @override
+  String get setupLink => '페어링 링크, QR 코드 또는 비밀번호';
+
+  @override
+  String setupWorksWith(String agents) {
+    return '$agents에서 사용할 수 있습니다.';
+  }
+
+  @override
+  String get setupSearch => '에이전트 찾기';
+
+  @override
+  String get setupFound => '찾은 항목';
+
+  @override
+  String get setupSearching => '에이전트를 찾는 중…';
+
+  @override
+  String get setupNoneReady => '아직 준비된 에이전트가 없습니다. 아래에서 설정하세요.';
+
+  @override
+  String setupSomeReady(int count) {
+    return '사용할 수 있는 에이전트: $count';
+  }
+
+  @override
+  String get setupUse => '사용';
+
+  @override
+  String get setupSignIn => '로그인';
+
+  @override
+  String get setupUpdate => '업데이트';
+
+  @override
+  String get setupStateSignedOut => '로그인 안 됨';
+
+  @override
+  String get setupStateOutdated => '오래된 버전';
+
+  @override
+  String get setupStateMissing => '설치되지 않음';
+
+  @override
+  String get setupStateCannotRun => '여기서 실행되지 않음';
+
+  @override
+  String get setupStateUnknown => '확인할 수 없음';
+
+  @override
+  String get setupStateAdded => '추가됨';
+
+  @override
+  String get setupStateLooking => '확인 중…';
+
+  @override
+  String get setupContinue => '계속';
+
+  @override
+  String get setupReadyTitle => '준비 완료';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server 준비가 끝났습니다. 첫 메시지를 써 보세요.';
+  }
+
+  @override
+  String get setupStart => '대화 시작';
+
+  @override
+  String get setupTour => '빠른 둘러보기';
+
+  @override
+  String get setupAnother => '다른 에이전트 설정';
+
+  @override
+  String get setupAdvanced => '고급 설정';
+
+  @override
+  String get setupSkip => '지금은 건너뛰기';
+
+  @override
+  String get setupHelpTitle => '연결 도움말';
+
+  @override
+  String get setupHelpBody =>
+      '다른 컴퓨터가 켜져 있고 이 기기에서 접근할 수 있는지 확인하세요. 같은 네트워크에 있거나 Tailscale 같은 VPN을 사용해야 합니다. 페어링 링크를 쓰려면 에이전트의 서버가 실행 중이어야 합니다. SSH는 터미널에서 되는 것과 같은 주소, 사용자, 비밀번호 또는 키를 사용하세요.';
+
+  @override
+  String get setupAssistant => '설정 도우미';
+
+  @override
+  String get setupAssistantDescription => '에이전트를 단계별로 찾거나 연결합니다.';
+
+  @override
+  String get tourTitle => '빠른 둘러보기';
+
+  @override
+  String get tourDescription => '주요 기능의 위치를 확인하세요.';
+
+  @override
+  String get tourConversations => '프로젝트와 대화가 여기에 있습니다.';
+
+  @override
+  String get tourNewChat => '여기서 새 대화를 시작하세요.';
+
+  @override
+  String get tourFolder => '에이전트가 작업할 프로젝트 폴더를 선택하세요.';
+
+  @override
+  String get tourMessage => '에이전트에게 시킬 일을 여기에 쓰세요.';
+
+  @override
+  String get tourSend => '여기서 메시지를 보내세요. 답변은 작성되는 대로 나타납니다.';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step/$count';
+  }
+
+  @override
+  String get tourNext => '다음';
+
+  @override
+  String get tourDone => '완료';
+
+  @override
+  String get tourSkip => '둘러보기 건너뛰기';
 }

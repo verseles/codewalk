@@ -83,7 +83,7 @@ final class AgentRulesController extends ChangeNotifier {
   final L10nBridge localizations;
 
   /// Whether something else has the user's attention, such as a notice or a
-  /// tour (#447); [gates] tell when that may have changed.
+  /// tour (#766); [gates] tell when that may have changed.
   final bool Function()? blocked;
   final List<Listenable> gates;
   final int revision;

@@ -278,29 +278,34 @@ def smoke(archive_path, evidence):
 
         try:
             window = start()
-            # The app opens into the workspace: the list beside the actionable
-            # no-server chat state.
-            expect(window, ["CodeWalk", "Conversations", "No server configured yet"], "01-initial")
-            # The empty workspace's setup action ("Set up server", 3f27b60e) opens the same Servers page.
-            click(window, "Set up server")
-            expect(window, ["Servers", "No servers found"], "02-hosts", clicking="Set up server")
-            # One Add Server action opens the add screen (#506), a dialog at
-            # this width. Its filled button can
-            # escape OCR, so it opens by keyboard order when OCR misses it.
-            if locate(capture(window, snapshot), "Add Server") is not None:
-                click(window, "Add Server")
-            else:
-                run(["xdotool", "key", "--clearmodifiers", "Tab"])
-                time.sleep(0.5)
-                run(["xdotool", "key", "--clearmodifiers", "Return"])
-            # The list's "Add Server" stays visible under the dialog, so only
-            # labels unique to the add screen prove it opened.
-            # On Linux it opens on this computer (#763), with the remote ways
-            # beside it.
-            expect(window, ["Harness", "Pairing link", "Only on this computer"], "03-local", clicking="Add Server")
+            # A new profile starts with the assistant (#766), over the empty
+            # workspace. It looks for no agent here: what it would find, and
+            # install, depends on this machine.
+            expect(window, ["Where are your agents", "Another computer or server", "Advanced setup"],
+                   "01-assistant")
+            # The whole form is one step away. On Linux it opens on this
+            # computer (#763), with the remote ways beside it.
+            click(window, "Advanced setup")
+            expect(window, ["Harness", "Pairing link", "Only on this computer"], "02-local",
+                   clicking="Advanced setup")
             click(window, "Pairing link")
             expect(window, ["Harness", "Confirm and pair"], "03-pairing", clicking="Pairing link")
+            run(["xdotool", "key", "--clearmodifiers", "Escape"])
+            expect(window, ["Where are your agents", "Skip for now"], "03b-assistant")
+            # Skipping leaves the list beside the actionable no-server chat,
+            # whose action opens the assistant again.
+            click(window, "Skip for now")
+            expect(window, ["CodeWalk", "Conversations", "No server configured yet"], "03c-empty",
+                   clicking="Skip for now")
+            click(window, "Set up server")
+            expect(window, ["Where are your agents", "Advanced setup"], "03d-reopened",
+                   absent=["Skip for now"], clicking="Set up server")
+            # Without a compositor the last frame drawn can wait for the next
+            # one, so the pointer goes where the settings rail reacts to it.
+            run(["xdotool", "mousemove", "--window", window, "640", "690"])
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
+            time.sleep(1)
+            run(["xdotool", "mousemove", "--window", window, "160", "500"])
             # A fresh release's What's new card tops the rail and pushes
             # Shortcuts below the window, so the page is awaited first and the
             # rail scrolled before both are checked.
@@ -328,6 +333,8 @@ def smoke(archive_path, evidence):
             expect(window, ["Appearance", "Dark"], "05-dark")
             preview.stop_owned(process, timeout=30)
             window = start()
+            # Skipped once, the assistant stays away.
+            expect(window, ["No server configured yet"], "05b-restarted", absent=["Where are your agents"])
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
             expect(window, ["Appearance", "Dark"], "06-restarted-dark")
             if json.loads(preference.read_text()).get("cw2.settings.themeMode") != "dark":

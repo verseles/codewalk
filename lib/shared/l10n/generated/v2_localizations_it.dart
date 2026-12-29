@@ -6357,4 +6357,160 @@ class V2LocalizationsIt extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: lettura quote…';
   }
+
+  @override
+  String get setupTitle => 'Configura CodeWalk';
+
+  @override
+  String get setupIntro =>
+      'CodeWalk è dove parli con i tuoi agenti. Loro fanno il lavoro sul tuo computer o su un server.';
+
+  @override
+  String get setupWhere => 'Dove sono i tuoi agenti?';
+
+  @override
+  String get setupLocalBody => 'CodeWalk cerca gli agenti installati qui.';
+
+  @override
+  String get setupRemote => 'Un altro computer o server';
+
+  @override
+  String get setupRemoteBody => 'Connettiti ad agenti in esecuzione altrove.';
+
+  @override
+  String get setupHow => 'Come ti connetti?';
+
+  @override
+  String get setupLink => 'Link di associazione, codice QR o password';
+
+  @override
+  String setupWorksWith(String agents) {
+    return 'Funziona con $agents.';
+  }
+
+  @override
+  String get setupSearch => 'Cerca agenti';
+
+  @override
+  String get setupFound => 'Cosa ho trovato';
+
+  @override
+  String get setupSearching => 'Ricerca degli agenti…';
+
+  @override
+  String get setupNoneReady =>
+      'Nessun agente è ancora pronto. Configurane uno qui sotto.';
+
+  @override
+  String setupSomeReady(int count) {
+    return 'Agenti pronti all’uso: $count';
+  }
+
+  @override
+  String get setupUse => 'Usa';
+
+  @override
+  String get setupSignIn => 'Accedi';
+
+  @override
+  String get setupUpdate => 'Aggiorna';
+
+  @override
+  String get setupStateSignedOut => 'Accesso non effettuato';
+
+  @override
+  String get setupStateOutdated => 'Non aggiornato';
+
+  @override
+  String get setupStateMissing => 'Non installato';
+
+  @override
+  String get setupStateCannotRun => 'Non funziona qui';
+
+  @override
+  String get setupStateUnknown => 'Impossibile verificare';
+
+  @override
+  String get setupStateAdded => 'Aggiunto';
+
+  @override
+  String get setupStateLooking => 'Verifica…';
+
+  @override
+  String get setupContinue => 'Continua';
+
+  @override
+  String get setupReadyTitle => 'Tutto pronto';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server è pronto. Scrivi il tuo primo messaggio.';
+  }
+
+  @override
+  String get setupStart => 'Inizia a chattare';
+
+  @override
+  String get setupTour => 'Fai un tour rapido';
+
+  @override
+  String get setupAnother => 'Configura un altro agente';
+
+  @override
+  String get setupAdvanced => 'Configurazione avanzata';
+
+  @override
+  String get setupSkip => 'Salta per ora';
+
+  @override
+  String get setupHelpTitle => 'Aiuto per la connessione';
+
+  @override
+  String get setupHelpBody =>
+      'Controlla che l’altro computer sia acceso e che questo dispositivo possa raggiungerlo: sulla stessa rete o tramite una VPN come Tailscale. Per un link di associazione, il server dell’agente deve essere in esecuzione. Per SSH, usa lo stesso indirizzo, utente e password o chiave che funzionano in un terminale.';
+
+  @override
+  String get setupAssistant => 'Assistente di configurazione';
+
+  @override
+  String get setupAssistantDescription =>
+      'Trova o connetti i tuoi agenti, passo dopo passo.';
+
+  @override
+  String get tourTitle => 'Tour rapido';
+
+  @override
+  String get tourDescription => 'Scopri dove si trovano le cose principali.';
+
+  @override
+  String get tourConversations =>
+      'I tuoi progetti e le tue conversazioni sono qui.';
+
+  @override
+  String get tourNewChat => 'Inizia qui una nuova conversazione.';
+
+  @override
+  String get tourFolder =>
+      'Scegli la cartella del progetto in cui lavorerà l’agente.';
+
+  @override
+  String get tourMessage => 'Scrivi qui cosa vuoi che faccia l’agente.';
+
+  @override
+  String get tourSend =>
+      'Invia qui il tuo messaggio. La risposta appare mentre viene scritta.';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step di $count';
+  }
+
+  @override
+  String get tourNext => 'Avanti';
+
+  @override
+  String get tourDone => 'Fine';
+
+  @override
+  String get tourSkip => 'Salta il tour';
 }

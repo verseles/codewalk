@@ -10722,6 +10722,288 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'{service}: reading quotas…'**
   String providerQuotaRingPending(String service);
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Set up CodeWalk'**
+  String get setupTitle;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk is where you talk to your agents. The agents do the work, on your computer or on a server.'**
+  String get setupIntro;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Where are your agents?'**
+  String get setupWhere;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk looks for the agents installed here.'**
+  String get setupLocalBody;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Another computer or server'**
+  String get setupRemote;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to agents that run somewhere else.'**
+  String get setupRemoteBody;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'How do you connect?'**
+  String get setupHow;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing link, QR code or password'**
+  String get setupLink;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Works with {agents}.'**
+  String setupWorksWith(String agents);
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Look for agents'**
+  String get setupSearch;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'What I found'**
+  String get setupFound;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for agents…'**
+  String get setupSearching;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'No agent is ready yet. Set one up below.'**
+  String get setupNoneReady;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Agents ready to use: {count}'**
+  String setupSomeReady(int count);
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get setupUse;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get setupSignIn;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get setupUpdate;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get setupStateSignedOut;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated'**
+  String get setupStateOutdated;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get setupStateMissing;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Does not run here'**
+  String get setupStateCannotRun;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check'**
+  String get setupStateUnknown;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get setupStateAdded;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get setupStateLooking;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get setupContinue;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get setupReadyTitle;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'{server} is ready. Write your first message.'**
+  String setupReadyBody(String server);
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Start chatting'**
+  String get setupStart;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Take a quick tour'**
+  String get setupTour;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Set up another agent'**
+  String get setupAnother;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced setup'**
+  String get setupAdvanced;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get setupSkip;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Connection help'**
+  String get setupHelpTitle;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the other computer is on and that this device can reach it: on the same network, or through a VPN such as Tailscale. For a pairing link, the agent’s server must be running. For SSH, use the same address, user and password or key that work in a terminal.'**
+  String get setupHelpBody;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Setup assistant'**
+  String get setupAssistant;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Find or connect your agents, step by step.'**
+  String get setupAssistantDescription;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tour'**
+  String get tourTitle;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'See where the main things are.'**
+  String get tourDescription;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Your projects and conversations are here.'**
+  String get tourConversations;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new conversation here.'**
+  String get tourNewChat;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the project folder the agent will work in.'**
+  String get tourFolder;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Write here what you want the agent to do.'**
+  String get tourMessage;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Send your message here. The answer appears as it is written.'**
+  String get tourSend;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {count}'**
+  String tourStep(int step, int count);
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tourDone;
+
+  /// First-run assistant and optional tour (#766)
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get tourSkip;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

@@ -6208,4 +6208,156 @@ class V2LocalizationsAr extends V2Localizations {
   String providerQuotaRingPending(String service) {
     return '$service: جارٍ قراءة الحصص…';
   }
+
+  @override
+  String get setupTitle => 'إعداد CodeWalk';
+
+  @override
+  String get setupIntro =>
+      'في CodeWalk تتحدث مع وكلائك. ينجز الوكلاء العمل على حاسوبك أو على خادم.';
+
+  @override
+  String get setupWhere => 'أين يوجد وكلاؤك؟';
+
+  @override
+  String get setupLocalBody => 'يبحث CodeWalk عن الوكلاء المثبتين هنا.';
+
+  @override
+  String get setupRemote => 'حاسوب أو خادم آخر';
+
+  @override
+  String get setupRemoteBody => 'اتصل بوكلاء يعملون في مكان آخر.';
+
+  @override
+  String get setupHow => 'كيف تتصل؟';
+
+  @override
+  String get setupLink => 'رابط الاقتران أو رمز QR أو كلمة المرور';
+
+  @override
+  String setupWorksWith(String agents) {
+    return 'يعمل مع $agents.';
+  }
+
+  @override
+  String get setupSearch => 'البحث عن وكلاء';
+
+  @override
+  String get setupFound => 'ما تم العثور عليه';
+
+  @override
+  String get setupSearching => 'جارٍ البحث عن وكلاء…';
+
+  @override
+  String get setupNoneReady => 'لا يوجد وكيل جاهز بعد. قم بإعداد واحد أدناه.';
+
+  @override
+  String setupSomeReady(int count) {
+    return 'الوكلاء الجاهزون للاستخدام: $count';
+  }
+
+  @override
+  String get setupUse => 'استخدام';
+
+  @override
+  String get setupSignIn => 'تسجيل الدخول';
+
+  @override
+  String get setupUpdate => 'تحديث';
+
+  @override
+  String get setupStateSignedOut => 'لم يتم تسجيل الدخول';
+
+  @override
+  String get setupStateOutdated => 'إصدار قديم';
+
+  @override
+  String get setupStateMissing => 'غير مثبت';
+
+  @override
+  String get setupStateCannotRun => 'لا يعمل هنا';
+
+  @override
+  String get setupStateUnknown => 'تعذر التحقق';
+
+  @override
+  String get setupStateAdded => 'تمت الإضافة';
+
+  @override
+  String get setupStateLooking => 'جارٍ التحقق…';
+
+  @override
+  String get setupContinue => 'متابعة';
+
+  @override
+  String get setupReadyTitle => 'كل شيء جاهز';
+
+  @override
+  String setupReadyBody(String server) {
+    return '$server جاهز. اكتب رسالتك الأولى.';
+  }
+
+  @override
+  String get setupStart => 'بدء المحادثة';
+
+  @override
+  String get setupTour => 'جولة سريعة';
+
+  @override
+  String get setupAnother => 'إعداد وكيل آخر';
+
+  @override
+  String get setupAdvanced => 'إعداد متقدم';
+
+  @override
+  String get setupSkip => 'التخطي الآن';
+
+  @override
+  String get setupHelpTitle => 'مساعدة الاتصال';
+
+  @override
+  String get setupHelpBody =>
+      'تأكد من أن الحاسوب الآخر قيد التشغيل وأن هذا الجهاز يمكنه الوصول إليه: على الشبكة نفسها أو عبر VPN مثل Tailscale. لاستخدام رابط الاقتران يجب أن يكون خادم الوكيل قيد التشغيل. لاستخدام SSH أدخل العنوان والمستخدم وكلمة المرور أو المفتاح نفسها التي تعمل في الطرفية.';
+
+  @override
+  String get setupAssistant => 'مساعد الإعداد';
+
+  @override
+  String get setupAssistantDescription =>
+      'ابحث عن وكلائك أو اتصل بهم خطوة بخطوة.';
+
+  @override
+  String get tourTitle => 'جولة سريعة';
+
+  @override
+  String get tourDescription => 'تعرّف على أماكن الأشياء الرئيسية.';
+
+  @override
+  String get tourConversations => 'مشاريعك ومحادثاتك هنا.';
+
+  @override
+  String get tourNewChat => 'ابدأ محادثة جديدة هنا.';
+
+  @override
+  String get tourFolder => 'اختر مجلد المشروع الذي سيعمل فيه الوكيل.';
+
+  @override
+  String get tourMessage => 'اكتب هنا ما تريد من الوكيل أن يفعله.';
+
+  @override
+  String get tourSend => 'أرسل رسالتك من هنا. يظهر الرد أثناء كتابته.';
+
+  @override
+  String tourStep(int step, int count) {
+    return '$step من $count';
+  }
+
+  @override
+  String get tourNext => 'التالي';
+
+  @override
+  String get tourDone => 'تم';
+
+  @override
+  String get tourSkip => 'تخطي الجولة';
 }

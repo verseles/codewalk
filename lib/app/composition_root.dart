@@ -30,6 +30,8 @@ import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
+import '../features/setup/setup_assistant_controller.dart';
+import '../features/setup/tour.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../features/voice/voice_mode_controller.dart';
 import '../platform/agent/agent_rules_store.dart';
@@ -202,16 +204,17 @@ AppDependencies createAppDependencies({
   final metadata =
       metadataStore ?? V2MetadataStore(backend: PreferencesMetadataBackend());
   // Read the prior v2 footprint before graph initialization can create it.
-  final existingV2Installation =
+  final footprint =
       Future.wait([
         metadata.read('${EndpointProfileStore.openCodeCatalog}.index'),
         metadata.read('${EndpointProfileStore.otherHarnessesCatalog}.index'),
         metadata.read('${EndpointProfileStore.localCatalog}.index'),
         metadata.read(UpdateCheckController.channelKey),
-      ]).then(
+      ]).then<bool?>(
         (values) => values.any((value) => value != null),
-        onError: (Object _) => false,
+        onError: (Object _) => null,
       );
+  final existingV2Installation = footprint.then((found) => found ?? false);
   // The live slot consults this policy before answering anything on its own;
   // it is loaded before the graph is mounted (see loadAppDependencies).
   final permissionModes =
@@ -261,11 +264,11 @@ AppDependencies createAppDependencies({
           ),
       prober: prober,
       verificationProber: verificationProber,
-      localSetupProber:
+      setupProber:
           endpointProber ??
           createEndpointProber(
             fresh: true,
-            startLocalServices: false,
+            startServices: false,
             diagnostics: locator<DiagnosticsController>(),
           ),
       diagnostics: locator<DiagnosticsController>(),
@@ -736,6 +739,8 @@ AppDependencies createAppDependencies({
     apkUpdates: apkUpdates,
     updates: updates,
   );
+  final setup = SetupAssistantController(metadata);
+  final tour = TourController();
   final agentRules = AgentRulesController(
     catalog: locator<SessionsController>(),
     health: endpointHealth,
@@ -744,9 +749,11 @@ AppDependencies createAppDependencies({
     directory: liveDirectory,
     store: AgentRulesStore(metadata),
     localizations: l10nBridge,
-    gates: [updates, releaseAnnouncements, ?linuxUpdates],
+    gates: [updates, releaseAnnouncements, ?linuxUpdates, setup, tour],
     // The app's own notices come first, one thing at a time.
     blocked: () =>
+        setup.active ||
+        tour.busy ||
         !releaseAnnouncements.initialized ||
         (releaseAnnouncements.pendingAnnouncements?.isNotEmpty ?? false) ||
         updates.visibleCandidate != null ||
@@ -758,100 +765,105 @@ AppDependencies createAppDependencies({
   );
   final imageFetcher = externalImageFetcher ?? createExternalImageFetcher();
   return AppDependencies(
-    preferences: locator<AppPreferencesController>(),
-    navigation: navigation,
-    localizations: l10nBridge,
-    router: locator<GoRouter>(),
-    hosts: locator<HostsController>(),
-    endpointHealth: endpointHealth,
-    workspaceChrome: workspaceChrome,
-    agentRules: agentRules,
-    sessions: locator<SessionsController>(),
-    historyFactory:
-        sessionHistoryFactory ??
-        (profile, credential, session) => createSessionHistorySource(
-          profile,
-          credential,
-          session,
-          blobs: blobs,
-        ),
-    liveDirectory: liveDirectory,
-    disposeProfileBindings: disposeProfileBindings,
-    liveWake: liveWake,
-    liveRecovery: liveRecovery,
-    permissionModes: permissionModes,
-    sessionTabs: sessionTabs,
-    workspace: workspace,
-    workspaceDrafts: workspaceDrafts,
-    projectContexts: projectContexts,
-    desktopWindow: desktopWindow == null
-        ? null
-        : DesktopWindowController(
-            port: desktopWindow,
-            preferences: locator<AppPreferencesController>(),
-            quit: AppShell.closeApp,
-          ),
-    attention: attention,
-    push: push,
-    sessionDrafts: sessionDrafts,
-    modelPreferences: modelPreferences,
-    quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
-    goalsSeen: GoalSeenStore(store: metadata),
-    // The recognizer chosen in Settings > Voice input (#640).
-    speechDictation:
-        speechDictation ??
-        DictionarySpeechDictation(
-          createLocalSpeechDictation(metadata) ?? NativeSpeechDictation(),
-          voiceDictionary,
-        ),
-    voiceDictionary: voiceDictionary,
-    voiceDictionarySync: dictionaryRemote == null
-        ? null
-        : VoiceDictionarySync(
-            dictionary: voiceDictionary,
-            remote: dictionaryRemote,
-            metadata: metadata,
-          ),
-    voiceSendWords: VoiceSendWords(metadata: metadata),
-    localStt: speechDictation == null ? LocalSttController.instance : null,
-    attachmentBlobs: blobs,
-    attachmentStaging: staging,
-    attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),
-    incomingFiles: incomingFiles ?? createIncomingFilesPort(),
-    attachmentFileOpener: attachmentFileOpener ?? createAttachmentFileOpener(),
-    mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
-    audioPlayback: playback,
-    videoPlayback: videos,
-    mediaControls: mediaControls,
-    readAloud: readAloud,
-    voiceMode: voiceMode,
-    providerQuotas: ProviderQuotaController(
+      preferences: locator<AppPreferencesController>(),
+      navigation: navigation,
+      localizations: l10nBridge,
+      router: locator<GoRouter>(),
       hosts: locator<HostsController>(),
-      store: metadata,
-      factory: providerQuotaFactory ?? createProviderQuotaSource,
-      supportsProfile: providerQuotaSupported,
-    ),
-    serverManage: serverManage ?? createServerManage(),
-    locationFixSource: locationFixSource ?? createLocationFixSource(),
-    messageImages: messageImages ?? createMessageImageSink(),
-    fileExport: fileExport ?? createFileExportPort(),
-    conversationFonts: conversationFonts,
-    externalImageFetcher: imageFetcher,
-    linkFavicons:
-        linkFavicons ?? (kIsWeb ? null : LinkFavicons(fetcher: imageFetcher)),
-    markdownImages: markdownImages ?? MarkdownImageCache(),
-    unrestrictedOwnership: unrestrictedOwnership,
-    pairing: locator<PairingController>(),
-    diagnostics: locator<DiagnosticsController>(),
-    sshRuntime: sshRuntime,
-    performanceProbe: performanceProbe,
-    releaseHistory: locator<ReleaseHistoryController>(),
-    updates: updates,
-    updateScheduler: updateScheduler,
-    releaseAnnouncements: releaseAnnouncements,
-    apkUpdates: apkUpdates,
-    linuxUpdates: linuxUpdates,
-  );
+      endpointHealth: endpointHealth,
+      workspaceChrome: workspaceChrome,
+      agentRules: agentRules,
+      setup: setup,
+      tour: tour,
+      sessions: locator<SessionsController>(),
+      historyFactory:
+          sessionHistoryFactory ??
+          (profile, credential, session) => createSessionHistorySource(
+            profile,
+            credential,
+            session,
+            blobs: blobs,
+          ),
+      liveDirectory: liveDirectory,
+      disposeProfileBindings: disposeProfileBindings,
+      liveWake: liveWake,
+      liveRecovery: liveRecovery,
+      permissionModes: permissionModes,
+      sessionTabs: sessionTabs,
+      workspace: workspace,
+      workspaceDrafts: workspaceDrafts,
+      projectContexts: projectContexts,
+      desktopWindow: desktopWindow == null
+          ? null
+          : DesktopWindowController(
+              port: desktopWindow,
+              preferences: locator<AppPreferencesController>(),
+              quit: AppShell.closeApp,
+            ),
+      attention: attention,
+      push: push,
+      sessionDrafts: sessionDrafts,
+      modelPreferences: modelPreferences,
+      quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
+      goalsSeen: GoalSeenStore(store: metadata),
+      // The recognizer chosen in Settings > Voice input (#640).
+      speechDictation:
+          speechDictation ??
+          DictionarySpeechDictation(
+            createLocalSpeechDictation(metadata) ?? NativeSpeechDictation(),
+            voiceDictionary,
+          ),
+      voiceDictionary: voiceDictionary,
+      voiceDictionarySync: dictionaryRemote == null
+          ? null
+          : VoiceDictionarySync(
+              dictionary: voiceDictionary,
+              remote: dictionaryRemote,
+              metadata: metadata,
+            ),
+      voiceSendWords: VoiceSendWords(metadata: metadata),
+      localStt: speechDictation == null ? LocalSttController.instance : null,
+      attachmentBlobs: blobs,
+      attachmentStaging: staging,
+      attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),
+      incomingFiles: incomingFiles ?? createIncomingFilesPort(),
+      attachmentFileOpener:
+          attachmentFileOpener ?? createAttachmentFileOpener(),
+      mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
+      audioPlayback: playback,
+      videoPlayback: videos,
+      mediaControls: mediaControls,
+      readAloud: readAloud,
+      voiceMode: voiceMode,
+      providerQuotas: ProviderQuotaController(
+        hosts: locator<HostsController>(),
+        store: metadata,
+        factory: providerQuotaFactory ?? createProviderQuotaSource,
+        supportsProfile: providerQuotaSupported,
+      ),
+      serverManage: serverManage ?? createServerManage(),
+      locationFixSource: locationFixSource ?? createLocationFixSource(),
+      messageImages: messageImages ?? createMessageImageSink(),
+      fileExport: fileExport ?? createFileExportPort(),
+      conversationFonts: conversationFonts,
+      externalImageFetcher: imageFetcher,
+      linkFavicons:
+          linkFavicons ?? (kIsWeb ? null : LinkFavicons(fetcher: imageFetcher)),
+      markdownImages: markdownImages ?? MarkdownImageCache(),
+      unrestrictedOwnership: unrestrictedOwnership,
+      pairing: locator<PairingController>(),
+      diagnostics: locator<DiagnosticsController>(),
+      sshRuntime: sshRuntime,
+      performanceProbe: performanceProbe,
+      releaseHistory: locator<ReleaseHistoryController>(),
+      updates: updates,
+      updateScheduler: updateScheduler,
+      releaseAnnouncements: releaseAnnouncements,
+      apkUpdates: apkUpdates,
+      linuxUpdates: linuxUpdates,
+    )
+    // What cannot be read may well be there.
+    ..existingInstallation = footprint.then((found) => found ?? true);
 }
 
 /// Production hydrates appearance before mounting; tests can inject a store.
@@ -879,6 +891,12 @@ Future<AppDependencies> loadAppDependencies({
   dependencies.waitingOldData = waitingOldData;
   dependencies.preferences.skipFirstRunDefaults = waitingOldData != null;
   await dependencies.preferences.initialize();
+  // Only here, where the app itself starts: whether it is new is known before
+  // the first frame, so the empty workspace never flashes under the assistant.
+  await dependencies.setup?.prepare(
+    existing: dependencies.existingInstallation ?? Future.value(true),
+    oldDataWaiting: waitingOldData != null,
+  );
   // Ready at the first frame, read while the rest loads; the Web would have
   // to download them, so it starts with the system's.
   final fonts = kIsWeb

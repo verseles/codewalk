@@ -100,6 +100,15 @@ final class UpdateCheckController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the news of [tag] again: a page that lets nothing cover it took the
+  /// notice away before it was answered.
+  void rearmNewsNotice(String tag) {
+    if (_disposed || visibleNews?.tag != tag) return;
+    _presentedNotices.remove('news:$tag');
+    _automaticNews = tag;
+    notifyListeners();
+  }
+
   List<ReleaseCatalogEntry>? get catalog => _catalog;
   UpdateCandidate? get visibleCandidate =>
       _candidate?.tag == _dismissedTag ? null : _candidate;
