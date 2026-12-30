@@ -2,6 +2,18 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.131.0 - 2026-12-30
+
+> 📣 Copy and paste in the terminal: hold a finger on it, or right-click, for a menu. Links open with a tap, and two fingers change the text size.
+
+### Terminal (#773)
+
+- **Copy and paste:** hold a finger to select, adjust with the handles and pick Copy or Paste. On computers and the Web, right-click opens the same menu, or use Ctrl+Shift+C and Ctrl+Shift+V (⌘C and ⌘V on a Mac).
+- **Links:** tap one to open it, or use Ctrl or ⌘ with a click. The menu lists every link in the terminal.
+- **Text size:** pinch with two fingers, or press Ctrl or ⌘ with plus, minus or 0. CodeWalk remembers it.
+- **More keys on the phone:** Home, End, PgUp, PgDn, `/`, `-`, `|` and Paste. Hold Ctrl or Alt to keep it on.
+- Ctrl+A and, outside Windows, Ctrl+V now reach the shell.
+
 ## v2.130.0 - 2026-12-30
 
 > 📣 Full-screen programs such as vim, htop and btop now look right in CodeWalk's terminal.
