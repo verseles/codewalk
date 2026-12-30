@@ -2,6 +2,14 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.132.0 - 2026-12-30
+
+> 📣 Stopping Claude Code just as it finishes no longer leaves the conversation stuck.
+
+### Claude Code (#775)
+
+- **Stop at the last moment:** if the answer ended by itself right when you tapped Stop, the conversation could keep showing that it was stopping until you sent another message. Now it is simply done.
+
 ## v2.131.0 - 2026-12-30
 
 > 📣 Copy and paste in the terminal: hold a finger on it, or right-click, for a menu. Links open with a tap, and two fingers change the text size.
