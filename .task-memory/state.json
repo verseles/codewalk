@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 77,
+  "artifact_seq": 78,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1284,6 +1284,22 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#772 review r1"
+    },
+    "A0078": {
+      "active": true,
+      "bytes": 370,
+      "created_at": "2026-12-30T07:58:54Z",
+      "evidence": "/tmp/opencode/review-774",
+      "id": "A0078",
+      "impact": "Committed on lane-tui774",
+      "origin": "helper_batch codewalk-review-774",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0078.md",
+      "purpose": "Findings",
+      "rerun_when": "never",
+      "sha256": "779d924362423f55008593d2b2115fb6a7a936d957ed0b7afc6f568b856d9f79",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#774 review r1"
     }
   },
   "checklist": [
@@ -2884,10 +2900,22 @@
     {
       "at": "2026-12-30T06:33:43Z",
       "text": "#772 implemented and committed 96885ee63fee85f242c21fb706120f9c3ce25db2 in /home/ubuntu/cw/term772 (branch lane-term772, on top of #770 final): shared TerminalOutputLog with seen flag, controller mutes answers while redrawing, 1-based cursor report. 51 focused tests pass."
+    },
+    {
+      "at": "2026-12-30T07:29:51Z",
+      "text": "v2.128.0 cut and pushed (7cbef0196), watch-release running from clone /home/ubuntu/cw/rel.IQDoUC; #770 closed; owner checkout fast-forwarded with edits merged (backup /tmp/opencode/own.OzDn). #772 rebased as 2b35d3e2fef26be7eca5850388b7d496060cbf72 on lane-term772, gate on coolify ~/cw/w770 log ~/cw/w772-gate.log."
+    },
+    {
+      "at": "2026-12-30T07:40:00Z",
+      "text": "#774 implemented and committed 9ea822de6186ad5b066de35b6f2ebcd9da0b562c (branch lane-tui774 in /home/ubuntu/cw/tui774, over #772 final); notes v2.130.0 inside; 104 focused tests pass; real vim/htop/btop/tmux renders checked. Review r1 dispatched: payload /tmp/opencode/review-774/r1.md, key /tmp/opencode/review-774/key, metrics /tmp/opencode/review-774/rid."
+    },
+    {
+      "at": "2026-12-30T07:58:54Z",
+      "text": "#774 reviewed and fixed: tip e28e0330e51bcfcf5ecc1062ee398d2869d977d8 on lane-tui774 (commits: feature, Play build fix ba9b4bb8aef9f0277534f9b5828ee650daca779e, review fixes). v2.128.0 published."
     }
   ],
-  "generation": 581,
-  "next_action": "Finish #770 (gate on coolify + CI, push, v2.128.0); then review #772 with all helpers, gate, v2.129.0.",
+  "generation": 586,
+  "next_action": "#772 gate (sh_2c5dad1f7) then v2.129.0; rebase #774, squash feature+review, keep the Play commit, gate, push, dry-run play-bundle.yml from main to prove the Play fix, v2.130.0; then #773.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2943,7 +2971,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-30T06:45:43Z",
+  "updated_at": "2026-12-30T07:58:54Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
