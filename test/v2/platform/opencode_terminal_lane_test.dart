@@ -376,7 +376,7 @@ void main() {
 
       final session = await port.open();
       final outputs = <String>[];
-      final sub = session.output.listen(outputs.add);
+      final sub = session.output.listen((o) => outputs.add(o.text));
 
       // Replay text does not advance cursor; 0x00 frame sets cursor=10;
       // live emoji '😀' adds 2 UTF-16 code units -> cursor=12.
@@ -408,7 +408,7 @@ void main() {
       expect(session.phase, SessionTerminalPhase.exited);
       expect(ws.connects.length, 3);
       final endedHistory = <String>[];
-      final endedSub = session.output.listen(endedHistory.add);
+      final endedSub = session.output.listen((o) => endedHistory.add(o.text));
       await Future<void>.delayed(Duration.zero);
       expect(endedHistory, isEmpty);
       await endedSub.cancel();
@@ -748,7 +748,7 @@ void main() {
       final session = await port.open();
       await Future<void>.delayed(Duration.zero);
       final outputs = <String>[];
-      final sub = session.output.listen(outputs.add);
+      final sub = session.output.listen((o) => outputs.add(o.text));
       await Future<void>.delayed(Duration.zero);
       expect(outputs, ['fast-replay\n']);
 
@@ -769,7 +769,7 @@ void main() {
       expect(outputs, ['fast-replay\n', largeReplay, 'rest']);
 
       final restored = <String>[];
-      final newViewSub = session.output.listen(restored.add);
+      final newViewSub = session.output.listen((o) => restored.add(o.text));
       ws.sockets[2].emitText('live');
       await Future<void>.delayed(Duration.zero);
       expect(restored, ['fast-replay\n', largeReplay, 'rest', 'live']);
@@ -778,6 +778,53 @@ void main() {
       await newViewSub.cancel();
       await sub.cancel();
       lane.close();
+    },
+  );
+
+  test(
+    'only what a PTY found running repeats was seen before (#772)',
+    () async {
+      final store = _MemoryPayloadStore();
+      await store.writeJson(terminalStorageKey('prof-1', '/work/app'), {
+        'ptyId': 'pty-old',
+      });
+      final http = _FakeHttp(
+        (req) => req.uri.path.endsWith('/connect-token')
+            ? _jsonResponse({
+                'data': {'ticket': 'tok', 'expires_in': 60},
+              })
+            : _jsonResponse({
+                'data': {'id': 'pty-old', 'title': 'bash', 'status': 'running'},
+              }),
+      );
+      final ws = _FakeWsTransport();
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: ws),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      addTearDown(lane.close);
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+      final session = await port.open();
+      final got = <(String, bool)>[];
+      session.output.listen((o) => got.add((o.text, o.seen)));
+      ws.sockets[0].emitText('old');
+      ws.sockets[0].emitCursor(3);
+      ws.sockets[0].emitText('live');
+      await pumpEventQueue();
+
+      await session.detach();
+      await port.open();
+      ws.sockets[1].emitText('missed');
+      ws.sockets[1].emitCursor(13);
+      await pumpEventQueue();
+      expect(got, [('old', true), ('live', false), ('missed', false)]);
     },
   );
 

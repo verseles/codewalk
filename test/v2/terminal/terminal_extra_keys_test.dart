@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 final class _MockSession implements SessionTerminalSession {
   final sent = <String>[];
-  final _out = StreamController<String>.broadcast();
+  final _out = StreamController<SessionTerminalOutput>.broadcast();
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
 
   @override
@@ -23,7 +23,7 @@ final class _MockSession implements SessionTerminalSession {
   @override
   int? get exitCode => null;
   @override
-  Stream<String> get output => _out.stream;
+  Stream<SessionTerminalOutput> get output => _out.stream;
   @override
   Stream<SessionTerminalPhase> get phases => _phases.stream;
 

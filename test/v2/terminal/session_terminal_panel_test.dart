@@ -36,7 +36,7 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   @override
   int? exitCode;
 
-  final _out = StreamController<String>.broadcast();
+  final _out = StreamController<SessionTerminalOutput>.broadcast();
   final _phaseCtrl = StreamController<SessionTerminalPhase>.broadcast();
   final sentText = <String>[];
   final resizes = <(int, int)>[];
@@ -46,7 +46,7 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   Completer<void>? holdDetach;
 
   @override
-  Stream<String> get output {
+  Stream<SessionTerminalOutput> get output {
     outputReads++;
     return _out.stream;
   }
@@ -54,9 +54,9 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   @override
   Stream<SessionTerminalPhase> get phases => _phaseCtrl.stream;
 
-  void emitOutput(String chunk) {
+  void emitOutput(String chunk, {bool seen = false}) {
     cursor += chunk.length;
-    _out.add(chunk);
+    _out.add(SessionTerminalOutput(chunk, seen: seen));
   }
 
   void setPhase(SessionTerminalPhase next) {

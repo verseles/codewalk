@@ -76,7 +76,9 @@ final class SessionTerminalController extends ChangeNotifier {
   SessionTerminalController({
     required SessionTerminalPort? Function() portProvider,
   }) : _portProvider = portProvider {
-    terminal.onOutput = _onTerminalOutput;
+    terminal.onOutput = (data) {
+      if (!_redrawing) _onTerminalOutput(data);
+    };
     terminal.onResize = _onTerminalResize;
   }
 
@@ -88,7 +90,7 @@ final class SessionTerminalController extends ChangeNotifier {
 
   SessionTerminalPort? _attachedPort;
   SessionTerminalSession? _session;
-  StreamSubscription<String>? _outputSub;
+  StreamSubscription<SessionTerminalOutput>? _outputSub;
   StreamSubscription<SessionTerminalPhase>? _phaseSub;
 
   bool _panelOpen = false;
@@ -104,6 +106,10 @@ final class SessionTerminalController extends ChangeNotifier {
   int _openGeneration = 0;
   Future<void>? _pendingDetach;
   bool _disposed = false;
+
+  /// While old output is drawn again, the terminal answers nothing: the shell
+  /// would take a second answer for typing (#772).
+  bool _redrawing = false;
 
   bool get panelOpen => _panelOpen;
   bool get maximized => _maximized;
@@ -286,7 +292,12 @@ final class SessionTerminalController extends ChangeNotifier {
     _session = session;
     _outputSub = session.output.listen((chunk) {
       if (!_disposed && identical(_session, session)) {
-        terminal.write(chunk);
+        _redrawing = chunk.seen;
+        try {
+          terminal.write(chunk.text);
+        } finally {
+          _redrawing = false;
+        }
       }
     });
     _phaseSub = session.phases.listen((next) {

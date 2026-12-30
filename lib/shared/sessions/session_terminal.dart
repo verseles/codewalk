@@ -33,6 +33,19 @@ final class SessionTerminalException implements Exception {
   String toString() => 'SessionTerminalException(${failure.name})';
 }
 
+/// A piece of terminal output.
+final class SessionTerminalOutput {
+  const SessionTerminalOutput(this.text, {this.seen = false});
+  final String text;
+
+  /// Whether a view had it before: it is only drawn again, and the program
+  /// that asked something in it (`ESC[6n`) got its answer then (#772).
+  final bool seen;
+
+  @override
+  String toString() => text;
+}
+
 /// One live handle to a harness-hosted or connection-scoped interactive PTY.
 abstract interface class SessionTerminalSession {
   /// Opaque harness terminal identifier.
@@ -49,7 +62,7 @@ abstract interface class SessionTerminalSession {
 
   /// Broadcast stream of terminal output. New listeners may receive retained
   /// history before live chunks.
-  Stream<String> get output;
+  Stream<SessionTerminalOutput> get output;
 
   /// Broadcast stream fired whenever [phase] or [exitCode] changes.
   Stream<SessionTerminalPhase> get phases;

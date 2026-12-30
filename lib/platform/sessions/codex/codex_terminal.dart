@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +6,7 @@ import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/session_terminal.dart';
+import '../../../shared/sessions/terminal_output_log.dart';
 import 'codex_servers.dart';
 
 /// The terminals of one Codex server, one per project. Codex ends a process
@@ -186,11 +186,8 @@ final class CodexTerminal implements SessionTerminalSession {
   final String id;
   final _incoming = StreamController<List<int>>(sync: true);
 
-  static const _historyLimit = 2 * 1024 * 1024;
-  final _history = ListQueue<String>();
-  int _kept = 0;
   int _cursor = 0;
-  final _output = StreamController<String>.broadcast();
+  final _output = TerminalOutputLog();
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
   SessionTerminalPhase _phase = SessionTerminalPhase.connecting;
   int? _exitCode;
@@ -205,23 +202,11 @@ final class CodexTerminal implements SessionTerminalSession {
   @override
   Stream<SessionTerminalPhase> get phases => _phases.stream;
   @override
-  late final Stream<String> output = Stream.multi((listener) {
-    _history.forEach(listener.add);
-    final subscription = _output.stream.listen(
-      listener.add,
-      onDone: listener.close,
-    );
-    listener.onCancel = subscription.cancel;
-  }, isBroadcast: true);
+  Stream<SessionTerminalOutput> get output => _output.stream;
 
   void _deliver(String text) {
     if (text.isEmpty || _output.isClosed) return;
     _cursor += text.length;
-    _history.add(text);
-    _kept += text.length;
-    while (_kept > _historyLimit && _history.length > 1) {
-      _kept -= _history.removeFirst().length;
-    }
     _output.add(text);
   }
 

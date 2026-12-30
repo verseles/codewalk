@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 76,
+  "artifact_seq": 77,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1268,6 +1268,22 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#770 review r3, converged"
+    },
+    "A0077": {
+      "active": true,
+      "bytes": 311,
+      "created_at": "2026-12-30T06:45:43Z",
+      "evidence": "/tmp/opencode/helper-out (job key in /tmp/opencode/review-772/key)",
+      "id": "A0077",
+      "impact": "Fixed and committed; no r2 (simple fixes)",
+      "origin": "helper_batch codewalk-review-772",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0077.md",
+      "purpose": "Findings",
+      "rerun_when": "never",
+      "sha256": "1af5087366d96de6f9efd248a29ec7b6c30a6a7a7d61777d2ab937f3e8389b7c",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#772 review r1"
     }
   },
   "checklist": [
@@ -2860,10 +2876,18 @@
     {
       "at": "2026-12-30T06:15:22Z",
       "text": "Owner: do NOT use neo until they authorize it tomorrow (2026-12-31); use coolify. CI of f955743bf: linux preview smoke red since v2.127.0 (assistant screen not in the smoke), plus one failing test in shard 0."
+    },
+    {
+      "at": "2026-12-30T06:29:08Z",
+      "text": "#770 final = 2 commits on lane-windows770, tip 2816e0552dc9269bae823a5b70a9f1201148ec7d (CI smoke OCR + Antigravity test fix). Whole Linux smoke passed in CI. Final gate on coolify, log ~/cw/w770-gate.log."
+    },
+    {
+      "at": "2026-12-30T06:33:43Z",
+      "text": "#772 implemented and committed 96885ee63fee85f242c21fb706120f9c3ce25db2 in /home/ubuntu/cw/term772 (branch lane-term772, on top of #770 final): shared TerminalOutputLog with seen flag, controller mutes answers while redrawing, 1-based cursor report. 51 focused tests pass."
     }
   ],
-  "generation": 577,
-  "next_action": "Fix smoke_v2_linux_preview.py and the shard 0 test, recommit #770 squash, gate on coolify, release v2.128.0, then #772.",
+  "generation": 581,
+  "next_action": "Finish #770 (gate on coolify + CI, push, v2.128.0); then review #772 with all helpers, gate, v2.129.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2919,7 +2943,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-30T06:15:22Z",
+  "updated_at": "2026-12-30T06:45:43Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

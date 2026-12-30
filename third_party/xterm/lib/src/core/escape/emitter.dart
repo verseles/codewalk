@@ -19,8 +19,9 @@ class EscapeEmitter {
     return '\x1b[0n';
   }
 
+  /// [x] and [y] start from 0, the report from 1.
   String cursorPosition(int x, int y) {
-    return '\x1b[$y;${x}R';
+    return '\x1b[${y + 1};${x + 1}R';
   }
 
   String bracketedPaste(String text) {

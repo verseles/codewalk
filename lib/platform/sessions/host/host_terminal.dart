@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -7,6 +6,7 @@ import 'package:codewalk_ssh/codewalk_ssh.dart';
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/session_terminal.dart';
+import '../../../shared/sessions/terminal_output_log.dart';
 import 'host_files.dart';
 import 'host_servers.dart';
 
@@ -243,35 +243,17 @@ final class _HostTerminal implements SessionTerminalSession {
   @override
   Stream<SessionTerminalPhase> get phases => _phases.stream;
   @override
-  late final Stream<String> output = Stream.multi((listener) {
-    _history.forEach(listener.add);
-    final subscription = _output.stream.listen(
-      listener.add,
-      onDone: listener.close,
-    );
-    listener.onCancel = subscription.cancel;
-  }, isBroadcast: true);
+  Stream<SessionTerminalOutput> get output => _output.stream;
 
-  static const _historyLimit = 2 * 1024 * 1024;
-  final _history = ListQueue<String>();
-  int _kept = 0;
+  final _output = TerminalOutputLog();
   int _cursor = 0;
   int? _exitCode;
   SessionTerminalPhase _phase = SessionTerminalPhase.connecting;
-  final _output = StreamController<String>.broadcast();
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
 
   void _deliver(String text) {
     if (text.isEmpty || _ended) return;
     _cursor += text.length;
-    final kept = text.length > _historyLimit
-        ? text.substring(text.length - _historyLimit)
-        : text;
-    _history.add(kept);
-    _kept += kept.length;
-    while (_kept > _historyLimit) {
-      _kept -= _history.removeFirst().length;
-    }
     _output.add(text);
   }
 

@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/session_terminal.dart';
+import '../../shared/sessions/terminal_output_log.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
 
@@ -228,6 +229,7 @@ final class OpenCodeTerminalLane {
       initialCols: cols,
       initialRows: rows,
       initialCursor: created ? null : 0,
+      replaysSeen: !created,
     );
     _sessions[directory] = session;
     try {
@@ -421,7 +423,9 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     required int initialCols,
     required int initialRows,
     int? initialCursor,
-  }) : _cols = initialCols,
+    bool replaysSeen = false,
+  }) : _replaysSeen = replaysSeen,
+       _cols = initialCols,
        _rows = initialRows,
        _requestedCursor = initialCursor;
 
@@ -431,18 +435,20 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   final String id;
 
   // The server retains up to 2 Mi UTF-16 code units of terminal history.
-  static const int _maxBufferChars = 2 * 1024 * 1024;
+  static const int _maxBufferChars = TerminalOutputLog.limit;
 
-  final _output = StreamController<String>.broadcast();
+  final _output = TerminalOutputLog();
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
-  final _history = ListQueue<String>();
-  int _historyChars = 0;
   final _replayBuffer = ListQueue<String>();
   int _replayBufferChars = 0;
 
   SessionTerminalPhase _phase = SessionTerminalPhase.idle;
   int? _exitCode;
   int? _requestedCursor;
+
+  /// Whether the next replay is output that an earlier view had: that of a PTY
+  /// this object found running, until it was read once.
+  bool _replaysSeen;
   PtyCursorAssembler _assembler = PtyCursorAssembler();
   EndpointWebSocket? _socket;
   StreamSubscription<WebSocketMessage>? _socketSub;
@@ -468,16 +474,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   int? get exitCode => _exitCode;
 
   @override
-  late final Stream<String> output = Stream.multi((listener) {
-    for (final chunk in _history) {
-      listener.add(chunk);
-    }
-    final subscription = _output.stream.listen(
-      listener.add,
-      onDone: listener.close,
-    );
-    listener.onCancel = subscription.cancel;
-  }, isBroadcast: true);
+  Stream<SessionTerminalOutput> get output => _output.stream;
 
   @override
   Stream<SessionTerminalPhase> get phases => _phases.stream;
@@ -486,7 +483,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     if (_disposed) return;
     final changed = _phase != next || _exitCode != exitCode;
     _phase = next;
-    if (next == SessionTerminalPhase.exited) _clearHistory();
+    if (next == SessionTerminalPhase.exited) _output.clear();
     if (exitCode != null) _exitCode = exitCode;
     if (changed && !_phases.isClosed) {
       _phases.add(next);
@@ -587,27 +584,15 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _replayBufferChars = 0;
   }
 
-  void _deliverOutput(String text) {
-    if (_disposed || _output.isClosed || text.isEmpty) return;
-    if (_phase != SessionTerminalPhase.exited) {
-      _history.add(text);
-      _historyChars += text.length;
-      while (_historyChars > _maxBufferChars && _history.length > 1) {
-        _historyChars -= _history.removeFirst().length;
-      }
-    }
-    _output.add(text);
-  }
-
-  void _clearHistory() {
-    _history.clear();
-    _historyChars = 0;
+  void _deliverOutput(String text, {bool seen = false}) {
+    if (_disposed) return;
+    _output.add(text, seen: seen, keep: _phase != SessionTerminalPhase.exited);
   }
 
   void _flushReplayBuffer() {
     if (_replayBuffer.isEmpty) return;
     for (final chunk in _replayBuffer) {
-      _deliverOutput(chunk);
+      _deliverOutput(chunk, seen: _replaysSeen);
     }
     _replayBuffer.clear();
     _replayBufferChars = 0;
@@ -633,6 +618,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
         }
       case PtyCursorSynced():
         _flushReplayBuffer();
+        _replaysSeen = false;
       case PtyProtocolError():
         _clearReplayBuffer();
         // Detach and reconnect once from the last good cursor.
@@ -804,7 +790,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _reconnectTimer = null;
     _connectCancel?.cancel();
     _clearReplayBuffer();
-    _clearHistory();
+    _output.clear();
     await _closeSocketOnly();
     if (!_output.isClosed) await _output.close();
     if (!_phases.isClosed) await _phases.close();
