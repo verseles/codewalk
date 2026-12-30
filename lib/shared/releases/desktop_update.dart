@@ -4,7 +4,7 @@ import 'apk_download_policy.dart';
 import 'apk_integrity.dart';
 import 'update_selector.dart';
 
-({String sha256, int size})? parseLinuxAssetManifest(
+({String sha256, int size})? parseDesktopAssetManifest(
   String body,
   String sums, {
   required String tag,
@@ -13,6 +13,7 @@ import 'update_selector.dart';
   final architecture = switch (assetName) {
     'codewalk-linux-x64.tar.gz' => 'x64',
     'codewalk-linux-arm64.tar.gz' => 'arm64',
+    'codewalk-windows-x64.zip' => 'x64',
     _ => null,
   };
   if (architecture == null || !tag.startsWith('v2.')) return null;
@@ -42,7 +43,7 @@ import 'update_selector.dart';
   }
 }
 
-enum LinuxUpdateStatus {
+enum DesktopUpdateStatus {
   idle,
   downloading,
   verifying,
@@ -51,7 +52,7 @@ enum LinuxUpdateStatus {
   failed,
 }
 
-enum LinuxUpdateFailure {
+enum DesktopUpdateFailure {
   unavailable,
   network,
   http,
@@ -60,20 +61,35 @@ enum LinuxUpdateFailure {
   storage,
   install,
   restart,
+
+  /// Another CodeWalk window runs from the same installation.
+  otherWindow,
+
+  /// The update was not put in place after the app closed (Windows).
+  notApplied,
 }
 
-final class LinuxUpdateException implements Exception {
-  const LinuxUpdateException(this.failure);
-  final LinuxUpdateFailure failure;
+final class DesktopUpdateException implements Exception {
+  const DesktopUpdateException(this.failure);
+  final DesktopUpdateFailure failure;
 }
 
-abstract interface class LinuxUpdateInstaller {
+abstract interface class DesktopUpdateInstaller {
+  /// Whether [install] only prepares the update, which [restart] puts in place.
+  bool get appliesOnRestart;
+
+  /// The release the last restart could not put in place, told once.
+  Future<String?> takeFailedTag();
+
   Future<bool> available();
   Future<void> install(
     UpdateCandidate candidate, {
-    required void Function(LinuxUpdateStatus status, double progress)
+    required void Function(DesktopUpdateStatus status, double progress)
     onProgress,
   });
+
+  /// True when the app can close. Throws a [DesktopUpdateException] when it
+  /// knows why not.
   Future<bool> restart();
   void close();
 }

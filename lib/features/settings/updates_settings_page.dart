@@ -8,15 +8,15 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 import '../../shared/releases/play_build.dart';
 import '../../shared/releases/release_source.dart';
 import '../../shared/releases/update_selector.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
-import 'linux_update_panel.dart';
+import 'desktop_update_controller.dart';
+import 'desktop_update_panel.dart';
 import 'old_data_card.dart';
 import 'release_history_section.dart';
 import 'update_check_controller.dart';
@@ -144,7 +144,7 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
     final controller = context.watch<UpdateCheckController?>();
     final install = context.watch<ApkUpdateController?>();
     final scheduler = context.watch<UpdateScheduler?>();
-    final linux = context.watch<LinuxUpdateController?>();
+    final linux = context.watch<DesktopUpdateController?>();
     final l = context.v2L10n;
     final theme = Theme.of(context);
     final installed = switch (controller?.installedVersion) {
@@ -171,7 +171,7 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
       final candidate = controller.candidate;
       final installBusy =
           (linux?.busy ?? false) ||
-          linux?.status == LinuxUpdateStatus.ready ||
+          linux?.status == DesktopUpdateStatus.ready ||
           install != null &&
               (install.status == ApkUpdateStatus.downloading ||
                   install.status == ApkUpdateStatus.verifying ||
@@ -322,7 +322,7 @@ class UpdateCandidateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final checks = context.watch<UpdateCheckController?>();
-    final linux = context.watch<LinuxUpdateController?>();
+    final linux = context.watch<DesktopUpdateController?>();
     final activeAndroid =
         target == UpdateTarget.androidArm64 &&
         install != null &&
@@ -330,14 +330,14 @@ class UpdateCandidateCard extends StatelessWidget {
     final activeLinux =
         target != UpdateTarget.androidArm64 &&
         linux != null &&
-        (linux.busy || linux.status == LinuxUpdateStatus.ready);
+        (linux.busy || linux.status == DesktopUpdateStatus.ready);
     final displayed = activeAndroid
         ? install!.candidate ?? candidate
         : activeLinux
         ? linux.candidate ?? candidate
         : candidate;
     final theme = Theme.of(context);
-    final command = linuxInstallCommand(displayed);
+    final command = installCommand(displayed);
     return Card(
       key: const ValueKey('updates_available'),
       child: Padding(
@@ -368,12 +368,12 @@ class UpdateCandidateCard extends StatelessWidget {
             if (target == UpdateTarget.androidArm64)
               _androidInstall(context, displayed, install)
             else ...[
-              LinuxUpdatePanel(candidate: displayed),
+              DesktopUpdatePanel(candidate: displayed),
               Text(l.updatesLinuxInstallHint),
               const SizedBox(height: 8),
               SelectableText(
                 command,
-                key: const ValueKey('updates_linux_command'),
+                key: const ValueKey('updates_install_command'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontFamily: 'monospace',
                 ),

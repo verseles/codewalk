@@ -2755,6 +2755,18 @@
   "@updatesRestartFailed": {
     "description": "V2 update check"
   },
+  "updatesPrepared": "업데이트가 준비되었습니다. 설치하려면 CodeWalk를 다시 시작하세요.",
+  "@updatesPrepared": {
+    "description": "Windows update prepared; Restart puts it in place"
+  },
+  "updatesOtherWindow": "다른 CodeWalk 창이 열려 있습니다. 창을 닫고 다시 시작하세요.",
+  "@updatesOtherWindow": {
+    "description": "Restart refused on Windows: another window of the same installation is open"
+  },
+  "updatesNotApplied": "업데이트를 설치할 수 없어 이전 버전을 유지했습니다. 다시 시도하거나 아래 명령을 사용하세요.",
+  "@updatesNotApplied": {
+    "description": "Told by the first start after a Windows update that was not put in place"
+  },
   "updatesResume": "다운로드 재개",
   "@updatesResume": {
     "description": "V2 update check"

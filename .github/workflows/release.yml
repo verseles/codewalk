@@ -195,7 +195,10 @@ jobs:
 
       - name: Test the Windows installer script
         shell: pwsh
-        run: pwsh -File tool/release/test_install_ps1.ps1
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tool/release/test_install_ps1.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File tool/release/test_install_ps1.ps1
 
       # Runner image 20261207.335 dropped unzip from Git Bash, which
       # flutter-action's setup.sh needs (actions/runner-images#15504). Drop

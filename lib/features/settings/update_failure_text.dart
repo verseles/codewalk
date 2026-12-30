@@ -1,6 +1,6 @@
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/releases/apk_update.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 
 String apkUpdateFailureText(V2Localizations l, ApkUpdateFailure? failure) =>
     switch (failure) {
@@ -21,14 +21,18 @@ String apkUpdateFailureText(V2Localizations l, ApkUpdateFailure? failure) =>
       ApkUpdateFailure.cancelled || null => l.updatesUpdateFailed,
     };
 
-String linuxUpdateFailureText(V2Localizations l, LinuxUpdateFailure failure) =>
-    switch (failure) {
-      LinuxUpdateFailure.unavailable => l.updatesLinuxUnavailable,
-      LinuxUpdateFailure.network => l.updatesFailureNetwork,
-      LinuxUpdateFailure.http => l.updatesFailureHttp,
-      LinuxUpdateFailure.tooLarge => l.updatesFailureTooLarge,
-      LinuxUpdateFailure.integrity => l.updatesFailureIntegrity,
-      LinuxUpdateFailure.storage => l.updatesFailureStorage,
-      LinuxUpdateFailure.install => l.updatesFailureInstaller,
-      LinuxUpdateFailure.restart => l.updatesRestartFailed,
-    };
+String desktopUpdateFailureText(
+  V2Localizations l,
+  DesktopUpdateFailure failure,
+) => switch (failure) {
+  DesktopUpdateFailure.unavailable => l.updatesLinuxUnavailable,
+  DesktopUpdateFailure.network => l.updatesFailureNetwork,
+  DesktopUpdateFailure.http => l.updatesFailureHttp,
+  DesktopUpdateFailure.tooLarge => l.updatesFailureTooLarge,
+  DesktopUpdateFailure.integrity => l.updatesFailureIntegrity,
+  DesktopUpdateFailure.storage => l.updatesFailureStorage,
+  DesktopUpdateFailure.install => l.updatesFailureInstaller,
+  DesktopUpdateFailure.restart => l.updatesRestartFailed,
+  DesktopUpdateFailure.otherWindow => l.updatesOtherWindow,
+  DesktopUpdateFailure.notApplied => l.updatesNotApplied,
+};

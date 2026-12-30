@@ -261,7 +261,7 @@ void main() {
       installedVersion: () async => '2.106.0',
     );
     expect(graph.apkUpdates, isNull);
-    expect(graph.linuxUpdates, isNull);
+    expect(graph.desktopUpdates, isNull);
     expect(graph.updateScheduler, isNull);
     await graph.preferences.initialize();
     addTearDown(() async {

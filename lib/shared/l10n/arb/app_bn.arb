@@ -2717,6 +2717,18 @@
   "@updatesRestartFailed": {
     "description": "V2 update check"
   },
+  "updatesPrepared": "আপডেট প্রস্তুত। ইনস্টল করতে CodeWalk রিস্টার্ট করুন।",
+  "@updatesPrepared": {
+    "description": "Windows update prepared; Restart puts it in place"
+  },
+  "updatesOtherWindow": "CodeWalk-এর আরেকটি উইন্ডো খোলা আছে। সেটি বন্ধ করে আবার রিস্টার্ট করুন।",
+  "@updatesOtherWindow": {
+    "description": "Restart refused on Windows: another window of the same installation is open"
+  },
+  "updatesNotApplied": "আপডেট ইনস্টল করা যায়নি, আগের সংস্করণ রাখা হয়েছে। আবার চেষ্টা করুন অথবা নিচের কমান্ডটি ব্যবহার করুন।",
+  "@updatesNotApplied": {
+    "description": "Told by the first start after a Windows update that was not put in place"
+  },
   "updatesResume": "ডাউনলোড চালিয়ে যান",
   "@updatesResume": {
     "description": "V2 update check"

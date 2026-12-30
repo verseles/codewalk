@@ -13,6 +13,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Programs that the app opens inherit its folder. In the installation, they
+  // would keep it from being replaced by an update.
+  wchar_t home[MAX_PATH];
+  const DWORD length =
+      ::GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
+  if (length > 0 && length < MAX_PATH) ::SetCurrentDirectoryW(home);
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

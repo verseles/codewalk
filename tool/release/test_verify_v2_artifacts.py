@@ -112,6 +112,7 @@ class ArtifactFixture:
         files = {
             "codewalk.exe": pe_exe() if exe is None else exe,
             "flutter_windows.dll": b"engine",
+            "updater/codewalk_updater.exe": pe_exe(),
             "tinyasr.dll": pe_exe(),
             f"data{sep}flutter_assets{sep}NativeAssetsManifest.json": NATIVE_ASSETS,
             f"data{sep}icudtl.dat": b"icu",
@@ -264,6 +265,12 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Windows x64 PE"):
             self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(exe=pe_exe(machine=0x014C))}))
+        with self.assertRaisesRegex(ValueError, "updater missing"):
+            self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(
+                extra={"updater/codewalk_updater.exe": pe_exe(machine=0x014C)})}))
+        with self.assertRaisesRegex(ValueError, "runtime libraries"):
+            self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(
+                extra={"updater/codewalk_updater.exe": pe_exe() + b"VCRUNTIME140.dll"})}))
         with self.assertRaisesRegex(ValueError, "unsafe"):
             self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra={"../escape.dll": b"x"})}))
 

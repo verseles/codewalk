@@ -2717,6 +2717,18 @@
   "@updatesRestartFailed": {
     "description": "V2 update check"
   },
+  "updatesPrepared": "アップデートの準備ができました。CodeWalk を再起動してインストールしてください。",
+  "@updatesPrepared": {
+    "description": "Windows update prepared; Restart puts it in place"
+  },
+  "updatesOtherWindow": "別の CodeWalk ウィンドウが開いています。閉じてから、もう一度再起動してください。",
+  "@updatesOtherWindow": {
+    "description": "Restart refused on Windows: another window of the same installation is open"
+  },
+  "updatesNotApplied": "アップデートをインストールできなかったため、以前のバージョンを維持しました。もう一度試すか、下のコマンドを使用してください。",
+  "@updatesNotApplied": {
+    "description": "Told by the first start after a Windows update that was not put in place"
+  },
   "updatesResume": "ダウンロードを再開",
   "@updatesResume": {
     "description": "V2 update check"

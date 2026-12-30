@@ -16,7 +16,7 @@ import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_controller.dart';
 import '../features/settings/apk_update_controller.dart';
-import '../features/settings/linux_update_controller.dart';
+import '../features/settings/desktop_update_controller.dart';
 import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
@@ -322,9 +322,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
           ChangeNotifierProvider<UpdateScheduler>.value(value: scheduler),
         if (dependencies.apkUpdates case final apkUpdates?)
           ChangeNotifierProvider<ApkUpdateController>.value(value: apkUpdates),
-        if (dependencies.linuxUpdates case final linuxUpdates?)
-          ChangeNotifierProvider<LinuxUpdateController>.value(
-            value: linuxUpdates,
+        if (dependencies.desktopUpdates case final desktopUpdates?)
+          ChangeNotifierProvider<DesktopUpdateController>.value(
+            value: desktopUpdates,
           ),
         if (dependencies.pairing case final pairing?)
           ChangeNotifierProvider.value(value: pairing),

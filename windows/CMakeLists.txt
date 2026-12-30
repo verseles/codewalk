@@ -60,6 +60,10 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# Puts an update in place after the app closed; shipped in `updater`.
+add_subdirectory("updater")
+add_dependencies(${BINARY_NAME} codewalk_updater)
+
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
@@ -81,6 +85,9 @@ set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+
+install(TARGETS codewalk_updater RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/updater"
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

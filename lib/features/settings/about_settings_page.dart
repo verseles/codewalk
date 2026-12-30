@@ -10,13 +10,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../shared/agent/agent_instructions.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../agent_rules/agent_rules_controller.dart';
 import '../sessions/sessions_controller.dart';
 import '../sessions/workspace_draft_page.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
+import 'desktop_update_controller.dart';
 import 'release_news_card.dart';
 import 'update_check_controller.dart';
 import 'updates_settings_page.dart';
@@ -55,10 +55,10 @@ class AboutSettingsPage extends StatelessWidget {
     final l = context.v2L10n;
     final checks = context.watch<UpdateCheckController?>();
     final install = context.watch<ApkUpdateController?>();
-    final linux = context.watch<LinuxUpdateController?>();
+    final linux = context.watch<DesktopUpdateController?>();
     final busy =
         (linux?.busy ?? false) ||
-        linux?.status == LinuxUpdateStatus.ready ||
+        linux?.status == DesktopUpdateStatus.ready ||
         (install != null &&
             install.status != ApkUpdateStatus.idle &&
             (install.status != ApkUpdateStatus.failed ||

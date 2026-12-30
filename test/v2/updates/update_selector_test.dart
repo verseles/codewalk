@@ -199,12 +199,12 @@ void main() {
 
     test('the Linux command names the exact tag and channel', () {
       expect(
-        linuxInstallCommand(pick([release('v2.0.0-beta.4')])!),
+        installCommand(pick([release('v2.0.0-beta.4')])!),
         'curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | '
         'CODEWALK_CHANNEL=beta CODEWALK_VERSION=v2.0.0-beta.4 sh',
       );
       expect(
-        linuxInstallCommand(pick([release('v2.0.0')])!),
+        installCommand(pick([release('v2.0.0')])!),
         contains('CODEWALK_CHANNEL=stable CODEWALK_VERSION=v2.0.0 sh'),
       );
     });

@@ -60,6 +60,34 @@ jobs:
           name: analyze-log
           path: /tmp/flutter_analyze.log
 
+  windows_installer:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Windows PowerShell 5.1 is what a new Windows has; both must work.
+      - name: Test on Windows PowerShell 5.1
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tool/release/test_install_ps1.ps1
+
+      - name: Test on PowerShell 7
+        shell: cmd
+        run: pwsh -NoProfile -File tool/release/test_install_ps1.ps1
+
+      - name: Build the updater
+        shell: cmd
+        run: |
+          cmake -S windows/updater -B build/updater -A x64
+          cmake --build build/updater --config Release
+
+      - name: Test the updater
+        shell: pwsh
+        run: ./tool/release/test_windows_updater.ps1 -Updater "$PWD/build/updater/Release/codewalk_updater.exe"
+
   v2_foundations:
     needs: quality
     runs-on: ubuntu-latest

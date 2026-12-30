@@ -3387,6 +3387,18 @@ class V2LocalizationsIt extends V2Localizations {
       'Riavvio non riuscito. L\'app in esecuzione è ancora disponibile; riprova.';
 
   @override
+  String get updatesPrepared =>
+      'Aggiornamento pronto. Riavvia CodeWalk per installarlo.';
+
+  @override
+  String get updatesOtherWindow =>
+      'È aperta un’altra finestra di CodeWalk. Chiudila e riavvia di nuovo.';
+
+  @override
+  String get updatesNotApplied =>
+      'Impossibile installare l’aggiornamento; è stata mantenuta la versione precedente. Riprova o usa il comando qui sotto.';
+
+  @override
   String get updatesResume => 'Riprendi download.';
 
   @override

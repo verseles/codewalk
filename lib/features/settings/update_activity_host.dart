@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/releases/apk_update.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 import '../../shared/releases/update_selector.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
-import 'linux_update_panel.dart';
+import 'desktop_update_controller.dart';
+import 'desktop_update_panel.dart';
 import 'updates_settings_page.dart';
 
 /// App-level presentation: changing routes never hides an active transfer.
@@ -22,19 +22,19 @@ class UpdateActivityHost extends StatefulWidget {
 class _UpdateActivityHostState extends State<UpdateActivityHost> {
   ApkUpdateStatus? _hiddenStatus;
   String? _hiddenTag;
-  LinuxUpdateStatus? _hiddenLinuxStatus;
+  DesktopUpdateStatus? _hiddenLinuxStatus;
   String? _hiddenLinuxTag;
 
   @override
   Widget build(BuildContext context) {
     final install = context.watch<ApkUpdateController?>();
     final candidate = install?.candidate;
-    final linux = context.watch<LinuxUpdateController?>();
+    final linux = context.watch<DesktopUpdateController?>();
     final linuxCandidate = linux?.candidate;
     final linuxVisible =
         linux != null &&
         linuxCandidate != null &&
-        linux.status != LinuxUpdateStatus.idle &&
+        linux.status != DesktopUpdateStatus.idle &&
         !(_hiddenLinuxStatus == linux.status &&
             _hiddenLinuxTag == linuxCandidate.tag);
     final visible =
@@ -98,11 +98,13 @@ class _UpdateActivityHostState extends State<UpdateActivityHost> {
                                       '${linuxCandidate.version}',
                                     ),
                                   ),
-                                  LinuxUpdatePanel(candidate: linuxCandidate),
+                                  DesktopUpdatePanel(candidate: linuxCandidate),
                                   if (linux.failure ==
-                                      LinuxUpdateFailure.unavailable)
+                                          DesktopUpdateFailure.unavailable ||
+                                      linux.failure ==
+                                          DesktopUpdateFailure.notApplied)
                                     SelectableText(
-                                      linuxInstallCommand(linuxCandidate),
+                                      installCommand(linuxCandidate),
                                     ),
                                 ],
                               ),

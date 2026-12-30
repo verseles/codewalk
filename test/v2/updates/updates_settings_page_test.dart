@@ -259,7 +259,10 @@ void main() {
       await optInAndCheck(tester);
       expect(find.text('Update available: v2.0.0-beta.2'), findsOneWidget);
       expect(find.text('Installed version: 2.0.0-beta.1'), findsOneWidget);
-      expect(find.byKey(const ValueKey('updates_linux_command')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('updates_install_command')),
+        findsNothing,
+      );
       await tester.tap(find.byKey(const ValueKey('updates_download')));
       await tester.pumpAndSettle();
       expect(
@@ -327,41 +330,49 @@ void main() {
     },
   );
 
-  testWidgets('Linux shows and copies the exact-tag installer command', (
-    tester,
-  ) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map)['text'] as String;
-        }
-        return null;
+  for (final (target, command) in [
+    (
+      UpdateTarget.linuxArm64,
+      'curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | '
+          'CODEWALK_CHANNEL=beta CODEWALK_VERSION=v2.0.0-beta.3 sh',
+    ),
+    (
+      UpdateTarget.windowsX64,
+      "\$env:CODEWALK_CHANNEL='beta'; \$env:CODEWALK_VERSION='v2.0.0-beta.3'; "
+          'try { irm https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex } finally '
+          '{ Remove-Item Env:CODEWALK_CHANNEL, Env:CODEWALK_VERSION }',
+    ),
+  ]) {
+    testWidgets(
+      '${target.name} shows and copies the exact-tag installer command',
+      (tester) async {
+        String? copied;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied = (call.arguments as Map)['text'] as String;
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        await mount(tester, target: target, body: listing('v2.0.0-beta.3'));
+        await optInAndCheck(tester);
+        expect(find.text(command), findsOneWidget);
+        expect(find.byKey(const ValueKey('updates_download')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('updates_copy_command')));
+        await tester.pumpAndSettle();
+        expect(copied, command);
+        expect(find.text('Command copied'), findsOneWidget);
       },
     );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await mount(
-      tester,
-      target: UpdateTarget.linuxArm64,
-      body: listing('v2.0.0-beta.3'),
-    );
-    await optInAndCheck(tester);
-    const command =
-        'curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | '
-        'CODEWALK_CHANNEL=beta CODEWALK_VERSION=v2.0.0-beta.3 sh';
-    expect(find.text(command), findsOneWidget);
-    expect(find.byKey(const ValueKey('updates_download')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('updates_copy_command')));
-    await tester.pumpAndSettle();
-    expect(copied, command);
-    expect(find.text('Command copied'), findsOneWidget);
-  });
+  }
 
   testWidgets('stable reports up to date and a failure is shown', (
     tester,

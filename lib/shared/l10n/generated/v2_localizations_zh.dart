@@ -3122,6 +3122,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get updatesRestartFailed => '重启失败。当前运行的应用仍可使用；请重试。';
 
   @override
+  String get updatesPrepared => '更新已就绪。重启 CodeWalk 即可安装。';
+
+  @override
+  String get updatesOtherWindow => '另一个 CodeWalk 窗口仍处于打开状态。请将其关闭，然后重新启动。';
+
+  @override
+  String get updatesNotApplied => '无法安装更新，已保留先前的版本。请重试，或使用下面的命令。';
+
+  @override
   String get updatesResume => '继续下载';
 
   @override

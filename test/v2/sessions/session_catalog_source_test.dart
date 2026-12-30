@@ -515,9 +515,10 @@ void main() {
       for (final i in [0, 1, 3, 4, 5, 6]) 'ses_$i',
     });
     expect(ids(activity.asks!.keys.toSet()), ids(activity.waiting));
-    final ask = activity.asks!.entries.first.value.single;
+    // The locations answer in any order.
+    final MapEntry(key: asker, value: [ask]) = activity.asks!.entries.first;
     expect(ask.kind, InteractionKind.form);
-    expect(ask.directory, '/0');
+    expect('ses_${ask.directory!.substring(1)}', asker.nativeId);
     expect(most, 4);
     expect(paths.take(5).toSet(), {
       '/api/session/active',

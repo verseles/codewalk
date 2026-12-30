@@ -3182,6 +3182,17 @@ class V2LocalizationsJa extends V2Localizations {
       '再起動に失敗しました。実行中のアプリは引き続き利用できます。もう一度お試しください。';
 
   @override
+  String get updatesPrepared => 'アップデートの準備ができました。CodeWalk を再起動してインストールしてください。';
+
+  @override
+  String get updatesOtherWindow =>
+      '別の CodeWalk ウィンドウが開いています。閉じてから、もう一度再起動してください。';
+
+  @override
+  String get updatesNotApplied =>
+      'アップデートをインストールできなかったため、以前のバージョンを維持しました。もう一度試すか、下のコマンドを使用してください。';
+
+  @override
   String get updatesResume => 'ダウンロードを再開';
 
   @override

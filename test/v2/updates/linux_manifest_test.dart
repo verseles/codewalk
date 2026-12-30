@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:codewalk/shared/releases/linux_update.dart';
+import 'package:codewalk/shared/releases/desktop_update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,7 +16,7 @@ void main() {
     },
   };
   test('Linux metadata binds exact tag, architecture, size and checksum', () {
-    final result = parseLinuxAssetManifest(
+    final result = parseDesktopAssetManifest(
       jsonEncode(manifest()),
       '$digest  $name',
       tag: tag,
@@ -24,7 +24,7 @@ void main() {
     );
     expect(result, (sha256: digest, size: 123));
     expect(
-      parseLinuxAssetManifest(
+      parseDesktopAssetManifest(
         jsonEncode(manifest()),
         '${'b' * 64}  $name',
         tag: tag,
@@ -33,7 +33,7 @@ void main() {
       isNull,
     );
     expect(
-      parseLinuxAssetManifest(
+      parseDesktopAssetManifest(
         jsonEncode(manifest()),
         '$digest  $name',
         tag: 'v2.0.0-beta.8',
@@ -46,7 +46,7 @@ void main() {
         name: {'sha256': digest, 'size': 123, 'architecture': 'arm64'},
       };
     expect(
-      parseLinuxAssetManifest(
+      parseDesktopAssetManifest(
         jsonEncode(wrongArch),
         '$digest  $name',
         tag: tag,

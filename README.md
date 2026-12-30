@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/4dfe0228-66b0-42ac-acaf-4e89923d9831
 | Android | `arm64` | In the app |
 | Linux | `x64`, `arm64` | In the app |
 | macOS | Apple Silicon | Run the install command again |
-| Windows | `x64` (runs on ARM64 under emulation) | Run the install command again |
+| Windows | `x64` (runs on ARM64 under emulation) | In the app, or run the install command again |
 | Web | [codewalk.verseles.com](https://codewalk.verseles.com) | Automatic |
 
 **Linux and macOS**

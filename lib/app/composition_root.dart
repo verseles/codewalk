@@ -25,7 +25,7 @@ import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_controller.dart';
 import '../features/settings/apk_update_controller.dart';
-import '../features/settings/linux_update_controller.dart';
+import '../features/settings/desktop_update_controller.dart';
 import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
@@ -63,7 +63,7 @@ import '../platform/push/push_secrets.dart';
 import '../platform/push/push_store.dart';
 import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
-import '../platform/releases/linux_installer_factory.dart';
+import '../platform/releases/desktop_installer_factory.dart';
 import '../platform/releases/release_source_factory.dart';
 import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/goal_seen_store.dart';
@@ -116,7 +116,7 @@ import '../shared/media/message_image.dart';
 import '../shared/media/video_playback.dart';
 import '../shared/push/push_ports.dart';
 import '../shared/quotas/provider_quota_source.dart';
-import '../shared/releases/linux_update.dart';
+import '../shared/releases/desktop_update.dart';
 import '../shared/releases/play_build.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
@@ -715,10 +715,10 @@ AppDependencies createAppDependencies({
         () async => (await PackageInfo.fromPlatform()).version,
     existingInstallation: existingV2Installation,
   );
-  final linuxUpdates = kPlayBuild
+  final desktopUpdates = kPlayBuild
       ? null
-      : LinuxUpdateController(
-          createLinuxInstaller(),
+      : DesktopUpdateController(
+          createDesktopInstaller(),
           checks: updates,
           beforeRestart: () async {
             await sessionDrafts.flush();
@@ -732,6 +732,7 @@ AppDependencies createAppDependencies({
             );
           },
         );
+  unawaited(desktopUpdates?.restore());
   final workspaceChrome = WorkspaceChromeController(
     health: endpointHealth,
     catalog: locator<SessionsController>(),
@@ -749,7 +750,7 @@ AppDependencies createAppDependencies({
     directory: liveDirectory,
     store: AgentRulesStore(metadata),
     localizations: l10nBridge,
-    gates: [updates, releaseAnnouncements, ?linuxUpdates, setup, tour],
+    gates: [updates, releaseAnnouncements, ?desktopUpdates, setup, tour],
     // The app's own notices come first, one thing at a time.
     blocked: () =>
         setup.active ||
@@ -759,9 +760,9 @@ AppDependencies createAppDependencies({
         updates.visibleCandidate != null ||
         updates.automaticNewsNotice != null ||
         (apkUpdates?.blocksNotices ?? false) ||
-        (linuxUpdates != null &&
-            (linuxUpdates.busy ||
-                linuxUpdates.status == LinuxUpdateStatus.ready)),
+        (desktopUpdates != null &&
+            (desktopUpdates.busy ||
+                desktopUpdates.status == DesktopUpdateStatus.ready)),
   );
   final imageFetcher = externalImageFetcher ?? createExternalImageFetcher();
   return AppDependencies(
@@ -860,7 +861,7 @@ AppDependencies createAppDependencies({
       updateScheduler: updateScheduler,
       releaseAnnouncements: releaseAnnouncements,
       apkUpdates: apkUpdates,
-      linuxUpdates: linuxUpdates,
+      desktopUpdates: desktopUpdates,
     )
     // What cannot be read may well be there.
     ..existingInstallation = footprint.then((found) => found ?? true);

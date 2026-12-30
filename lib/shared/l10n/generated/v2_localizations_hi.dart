@@ -3332,6 +3332,18 @@ class V2LocalizationsHi extends V2Localizations {
       'रीस्टार्ट विफल हुआ। आपका चल रहा ऐप अभी भी उपलब्ध है; फिर कोशिश करें।';
 
   @override
+  String get updatesPrepared =>
+      'अपडेट तैयार है। इसे इंस्टॉल करने के लिए CodeWalk रीस्टार्ट करें।';
+
+  @override
+  String get updatesOtherWindow =>
+      'CodeWalk की एक और विंडो खुली है। उसे बंद करें, फिर दोबारा रीस्टार्ट करें।';
+
+  @override
+  String get updatesNotApplied =>
+      'अपडेट इंस्टॉल नहीं हो सका और पिछला संस्करण बनाए रखा गया। फिर से कोशिश करें या नीचे दिया गया कमांड इस्तेमाल करें।';
+
+  @override
   String get updatesResume => 'डाउनलोड जारी रखें';
 
   @override

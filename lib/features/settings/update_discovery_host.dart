@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
+import 'desktop_update_controller.dart';
 import 'release_announcements_controller.dart';
 import 'update_check_controller.dart';
 import 'update_news_dialog.dart';
@@ -51,7 +51,7 @@ class _UpdateDiscoveryHostState extends State<UpdateDiscoveryHost>
     final checks = context.watch<UpdateCheckController?>();
     context.watch<ReleaseAnnouncementsController?>();
     context.watch<ApkUpdateController?>();
-    context.watch<LinuxUpdateController?>();
+    context.watch<DesktopUpdateController?>();
     if (!_scheduled &&
         widget.enabled &&
         checks != null &&
@@ -73,12 +73,12 @@ class _UpdateDiscoveryHostState extends State<UpdateDiscoveryHost>
       return;
     }
     final apk = context.read<ApkUpdateController?>();
-    final linux = context.read<LinuxUpdateController?>();
+    final linux = context.read<DesktopUpdateController?>();
     final announcements = context.read<ReleaseAnnouncementsController?>();
     if (announcements != null && !announcements.initialized) return;
     if (apk?.blocksNotices == true ||
         (linux != null &&
-            (linux.busy || linux.status == LinuxUpdateStatus.ready)) ||
+            (linux.busy || linux.status == DesktopUpdateStatus.ready)) ||
         announcements?.pendingAnnouncements?.isNotEmpty == true) {
       return;
     }
@@ -171,7 +171,7 @@ class _UpdateDiscoveryHostState extends State<UpdateDiscoveryHost>
     SnackBarClosedReason reason,
     UpdateCheckController checks,
     ApkUpdateController? apk,
-    LinuxUpdateController? linux,
+    DesktopUpdateController? linux,
     String tag,
   ) {
     if (!mounted || apk?.blocksNotices == true || linux?.busy == true) return;

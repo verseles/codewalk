@@ -3297,6 +3297,17 @@ class V2LocalizationsAr extends V2Localizations {
       'فشلت إعادة التشغيل. لا يزال التطبيق قيد التشغيل ومتاحًا؛ حاول مرة أخرى.';
 
   @override
+  String get updatesPrepared => 'التحديث جاهز. أعد تشغيل CodeWalk لتثبيته.';
+
+  @override
+  String get updatesOtherWindow =>
+      'هناك نافذة أخرى من CodeWalk مفتوحة. أغلقها ثم أعد التشغيل مرة أخرى.';
+
+  @override
+  String get updatesNotApplied =>
+      'تعذّر تثبيت التحديث، وتم الاحتفاظ بالإصدار السابق. حاول مرة أخرى أو استخدم الأمر أدناه.';
+
+  @override
   String get updatesResume => 'استئناف التنزيل';
 
   @override

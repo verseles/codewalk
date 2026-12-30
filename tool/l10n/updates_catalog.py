@@ -366,3 +366,81 @@ PACKAGE_INSTALL_COPY = {
 NEW_KEYS += PACKAGE_INSTALL_KEYS
 for _locale in COPY:
     COPY[_locale] += tuple(_text.replace("'", "''") for _text in PACKAGE_INSTALL_COPY[_locale])
+
+# The Windows update, put in place by the restart (#770).
+WINDOWS_KEYS = ('updatesPrepared', 'updatesOtherWindow', 'updatesNotApplied')
+WINDOWS_COPY = {
+    'en': (
+        'Update ready. Restart CodeWalk to install it.',
+        'Another CodeWalk window is open. Close it, then restart again.',
+        'The update could not be installed, and the previous version was kept. Try again, or use the command below.',
+    ),
+    'pt': (
+        'Atualização pronta. Reinicie o CodeWalk para instalar.',
+        'Há outra janela do CodeWalk aberta. Feche-a e reinicie de novo.',
+        'Não foi possível instalar a atualização, e a versão anterior foi mantida. Tente novamente ou use o comando abaixo.',
+    ),
+    'es': (
+        'Actualización lista. Reinicia CodeWalk para instalarla.',
+        'Hay otra ventana de CodeWalk abierta. Ciérrala y reinicia de nuevo.',
+        'No se pudo instalar la actualización y se conservó la versión anterior. Inténtalo de nuevo o usa el comando de abajo.',
+    ),
+    'fr': (
+        'Mise à jour prête. Redémarrez CodeWalk pour l’installer.',
+        'Une autre fenêtre de CodeWalk est ouverte. Fermez-la, puis redémarrez.',
+        'La mise à jour n’a pas pu être installée et la version précédente a été conservée. Réessayez ou utilisez la commande ci-dessous.',
+    ),
+    'de': (
+        'Update bereit. Starten Sie CodeWalk neu, um es zu installieren.',
+        'Ein weiteres CodeWalk-Fenster ist geöffnet. Schließen Sie es und starten Sie dann erneut neu.',
+        'Das Update konnte nicht installiert werden, die vorherige Version wurde beibehalten. Versuchen Sie es erneut oder verwenden Sie den Befehl unten.',
+    ),
+    'it': (
+        'Aggiornamento pronto. Riavvia CodeWalk per installarlo.',
+        'È aperta un’altra finestra di CodeWalk. Chiudila e riavvia di nuovo.',
+        'Impossibile installare l’aggiornamento; è stata mantenuta la versione precedente. Riprova o usa il comando qui sotto.',
+    ),
+    'ru': (
+        'Обновление готово. Перезапустите CodeWalk, чтобы установить его.',
+        'Открыто другое окно CodeWalk. Закройте его и перезапустите снова.',
+        'Не удалось установить обновление, сохранена предыдущая версия. Попробуйте ещё раз или используйте команду ниже.',
+    ),
+    'ja': (
+        'アップデートの準備ができました。CodeWalk を再起動してインストールしてください。',
+        '別の CodeWalk ウィンドウが開いています。閉じてから、もう一度再起動してください。',
+        'アップデートをインストールできなかったため、以前のバージョンを維持しました。もう一度試すか、下のコマンドを使用してください。',
+    ),
+    'ko': (
+        '업데이트가 준비되었습니다. 설치하려면 CodeWalk를 다시 시작하세요.',
+        '다른 CodeWalk 창이 열려 있습니다. 창을 닫고 다시 시작하세요.',
+        '업데이트를 설치할 수 없어 이전 버전을 유지했습니다. 다시 시도하거나 아래 명령을 사용하세요.',
+    ),
+    'zh': (
+        '更新已就绪。重启 CodeWalk 即可安装。',
+        '另一个 CodeWalk 窗口仍处于打开状态。请将其关闭，然后重新启动。',
+        '无法安装更新，已保留先前的版本。请重试，或使用下面的命令。',
+    ),
+    'hi': (
+        'अपडेट तैयार है। इसे इंस्टॉल करने के लिए CodeWalk रीस्टार्ट करें।',
+        'CodeWalk की एक और विंडो खुली है। उसे बंद करें, फिर दोबारा रीस्टार्ट करें।',
+        'अपडेट इंस्टॉल नहीं हो सका और पिछला संस्करण बनाए रखा गया। फिर से कोशिश करें या नीचे दिया गया कमांड इस्तेमाल करें।',
+    ),
+    'bn': (
+        'আপডেট প্রস্তুত। ইনস্টল করতে CodeWalk রিস্টার্ট করুন।',
+        'CodeWalk-এর আরেকটি উইন্ডো খোলা আছে। সেটি বন্ধ করে আবার রিস্টার্ট করুন।',
+        'আপডেট ইনস্টল করা যায়নি, আগের সংস্করণ রাখা হয়েছে। আবার চেষ্টা করুন অথবা নিচের কমান্ডটি ব্যবহার করুন।',
+    ),
+    'ar': (
+        'التحديث جاهز. أعد تشغيل CodeWalk لتثبيته.',
+        'هناك نافذة أخرى من CodeWalk مفتوحة. أغلقها ثم أعد التشغيل مرة أخرى.',
+        'تعذّر تثبيت التحديث، وتم الاحتفاظ بالإصدار السابق. حاول مرة أخرى أو استخدم الأمر أدناه.',
+    ),
+    'ur': (
+        'اپڈیٹ تیار ہے۔ اسے انسٹال کرنے کے لیے CodeWalk ری اسٹارٹ کریں۔',
+        'CodeWalk کی ایک اور ونڈو کھلی ہے۔ اسے بند کریں، پھر دوبارہ ری اسٹارٹ کریں۔',
+        'اپڈیٹ انسٹال نہیں ہو سکی اور پچھلا ورژن برقرار رکھا گیا۔ دوبارہ کوشش کریں یا نیچے دی گئی کمانڈ استعمال کریں۔',
+    ),
+}
+NEW_KEYS += WINDOWS_KEYS
+for _locale in COPY:
+    COPY[_locale] += tuple(_text.replace("'", "''") for _text in WINDOWS_COPY[_locale])

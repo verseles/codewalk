@@ -214,6 +214,17 @@ class InstallPs1ContractTests(unittest.TestCase):
                 self.assertIn(required, text)
         # Keep Windows PowerShell 5.1 compatibility (no PowerShell 7-only null-coalescing).
         self.assertNotIn("??", text)
+        # Run through `irm | iex`: never closes the terminal, runs a second
+        # script from the web, or stops a CodeWalk that is open.
+        for script in ("install.ps1", "uninstall.ps1"):
+            code = "\n".join(
+                line
+                for line in (ROOT / script).read_text(encoding="utf-8").splitlines()
+                if not line.lstrip().startswith("#")
+            )
+            for refused in (r"(?m)^\s*exit\b", "Stop-Process", "EncodedCommand", "Bypass", r"\biex\b"):
+                with self.subTest(script=script, refused=refused):
+                    self.assertIsNone(re.search(refused, code))
         # Missing asset must fail rather than querying another release.
         missing_block = re.search(r"if \(-not \$match\) \{(.*?)\n  \}", text, re.S)
         self.assertIsNotNone(missing_block)

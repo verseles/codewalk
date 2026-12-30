@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
-import '../../shared/releases/linux_update.dart';
+import '../../shared/releases/desktop_update.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
+import 'desktop_update_controller.dart';
 import 'release_announcements_controller.dart';
 
 class ReleaseAnnouncementsHost extends StatefulWidget {
@@ -48,12 +48,12 @@ class _ReleaseAnnouncementsHostState extends State<ReleaseAnnouncementsHost>
   Widget build(BuildContext context) {
     final controller = context.watch<ReleaseAnnouncementsController?>();
     final install = context.watch<ApkUpdateController?>();
-    final linux = context.watch<LinuxUpdateController?>();
+    final linux = context.watch<DesktopUpdateController?>();
     if (!_showing &&
         widget.enabled &&
         controller != null &&
         (linux == null ||
-            (!linux.busy && linux.status != LinuxUpdateStatus.ready)) &&
+            (!linux.busy && linux.status != DesktopUpdateStatus.ready)) &&
         (install == null || !install.blocksNotices)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _present(controller));
     }
@@ -68,9 +68,9 @@ class _ReleaseAnnouncementsHostState extends State<ReleaseAnnouncementsHost>
       return;
     }
     final install = context.read<ApkUpdateController?>();
-    final linux = context.read<LinuxUpdateController?>();
+    final linux = context.read<DesktopUpdateController?>();
     if (linux != null &&
-        (linux.busy || linux.status == LinuxUpdateStatus.ready)) {
+        (linux.busy || linux.status == DesktopUpdateStatus.ready)) {
       return;
     }
     if (install?.blocksNotices == true) return;

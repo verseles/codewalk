@@ -3385,6 +3385,18 @@ class V2LocalizationsFr extends V2Localizations {
       'Le redémarrage a échoué. L’application en cours d’exécution reste disponible ; réessayez.';
 
   @override
+  String get updatesPrepared =>
+      'Mise à jour prête. Redémarrez CodeWalk pour l’installer.';
+
+  @override
+  String get updatesOtherWindow =>
+      'Une autre fenêtre de CodeWalk est ouverte. Fermez-la, puis redémarrez.';
+
+  @override
+  String get updatesNotApplied =>
+      'La mise à jour n’a pas pu être installée et la version précédente a été conservée. Réessayez ou utilisez la commande ci-dessous.';
+
+  @override
   String get updatesResume => 'Reprendre le téléchargement.';
 
   @override

@@ -3336,6 +3336,17 @@ class V2LocalizationsEn extends V2Localizations {
       'Restart failed. Your running app is still available; try again.';
 
   @override
+  String get updatesPrepared => 'Update ready. Restart CodeWalk to install it.';
+
+  @override
+  String get updatesOtherWindow =>
+      'Another CodeWalk window is open. Close it, then restart again.';
+
+  @override
+  String get updatesNotApplied =>
+      'The update could not be installed, and the previous version was kept. Try again, or use the command below.';
+
+  @override
   String get updatesResume => 'Resume download.';
 
   @override

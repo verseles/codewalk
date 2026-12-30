@@ -88,6 +88,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-088: Shared SSH Connection Pool and Default-Off SSH/Switch Diagnostics
 - ADR-092: Installing a Harness from the App, from the Vendor's Published File
 - ADR-093: A First-Run Assistant that Looks without Starting or Saving
+- ADR-094: Windows Updates Swap Two Folders after the App Closes
 
 ---
 
@@ -5439,3 +5440,37 @@ A new user met an empty workspace, then an empty server list, then a form that a
 - ⚠️ A search over SSH opens one connection for each harness, up to three at once.
 - ⚠️ Clearing the site data in a browser counts as a new installation.
 - **Rollback:** do not call `prepare`, so it never opens by itself; Set up server and Settings can point back to `/hosts`.
+
+---
+
+## ADR-094: Windows Updates Swap Two Folders after the App Closes (2026-12-30)
+
+**Status**: Accepted ✅  
+**Related**: #770, #312 (updater), #211 (v1's updater flagged by Defender), ADR-060 (release channels). Files: `windows/updater/`, `windows/runner/flutter_window.cpp`, `lib/platform/releases/{windows_installer_io,desktop_archive_io}.dart`, `lib/shared/releases/desktop_update.dart`, `install.ps1`, `uninstall.ps1`.
+
+### Context
+
+Windows does not let a running program's files be replaced. CodeWalk 1 updated itself with a hidden PowerShell that ran the web installer with `-ExecutionPolicy Bypass`, which Defender flagged as a trojan, and which deleted the installation before copying the new one. CodeWalk 2 had no update inside the app on Windows, only that script.
+
+### Decision
+
+1. **The app prepares, a small program swaps.** The app downloads the exact release, checks it against the manifest and `SHA256SUMS` and unpacks it to `CodeWalk.update\payload`, beside the installation. `codewalk_updater.exe`, a native program without window, network or library of the app, ships in the package; the app starts a copy of it from `CodeWalk.update` and closes.
+2. **Two renames in the same volume**: `CodeWalk` to `CodeWalk.old`, then the payload to `CodeWalk`. A rename happens whole or not at all, and fails while a file inside is in use.
+3. **The old folder stays until the new version shows its first frame.** The updater creates an event named after the new process, which the runner sets; if the process ends before that, the folders go back and the old version opens.
+4. **It waits for a process handle and never ends a process.** It answers the app before the app closes; another window of the same installation is a refusal.
+5. **A `RunOnce` entry exists only during the swap**, so that a power cut between the renames is undone at the next sign-in. `install.ps1` undoes it as well.
+6. **`install.ps1` uses the same folders, lock and order**, and keeps the `stage` and `apply` modes that installed CodeWalk 1 versions call.
+
+### Rationale
+
+- Every installation, shortcut and PATH entry that exists stays valid.
+- Rejected: a fixed launcher with one folder per version, which also covers the power cut but converts every installation and adds a permanent part that cannot update itself (the owner chose the flat folder on 2026-12-30); running the shipped script, which needs `Bypass` on a default Windows; the app's own executable, which locks the libraries it would replace.
+
+### Consequences
+
+- ✅ A failed update leaves the previous version working, and says so.
+- ⚠️ A power cut in the instant between the renames leaves nothing to open until the next sign-in or a run of the script; both versions stay on the disk. The same holds when a program keeps a folder in use for the whole time the updater tries to bring the old version back.
+- ⚠️ A new version that breaks after its first frame is not undone.
+- ⚠️ The updater is not signed, as the app is not: Defender or a policy may block it, and then the app stays open and shows the command.
+- ⚠️ The first update inside the app is from the first version that ships the updater to the next one.
+- **Rollback:** remove `Abi.windowsX64` from `currentUpdateTarget()`; the script keeps working.

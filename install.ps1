@@ -1,6 +1,3 @@
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
-
 # CodeWalk installer (Windows)
 # Usage: irm https://raw.githubusercontent.com/<owner>/<repo>/main/install.ps1 | iex
 #
@@ -9,14 +6,20 @@ $ErrorActionPreference = "Stop"
 #   CODEWALK_VERSION          exact release tag to install instead of the newest one
 #   CODEWALK_MIGRATION        none | accept-v2: consent to move CodeWalk 1 to 2
 #   CODEWALK_UPDATE_CONTRACT  1 for app handoff (requires channel, version, migration)
+#
+# `iex` runs this in the session of whoever typed it: nothing here may call
+# `exit`, which closes their terminal, or change the session's preferences.
 
 $Repo = if ($env:CODEWALK_REPO) { $env:CODEWALK_REPO } else { "verseles/codewalk" }
 $InstallDir = Join-Path $env:LOCALAPPDATA "CodeWalk"
+$BackupDir = "$InstallDir.old"
 $BinaryPath = Join-Path $InstallDir "codewalk.exe"
 $VersionFile = Join-Path $InstallDir ".installed-version"
 $ChannelFile = Join-Path $InstallDir ".installed-channel"
 $StartMenuShortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\CodeWalk.lnk"
 $StageRoot = Join-Path $env:LOCALAPPDATA "CodeWalk.update"
+$LockFile = "$StageRoot.lock"
+$RunOnceKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce"
 $StagePayloadDir = Join-Path $StageRoot "payload"
 $PendingVersionFile = Join-Path $StageRoot ".pending-version"
 $PendingChannelFile = Join-Path $StageRoot ".pending-channel"
@@ -225,6 +228,10 @@ function Read-InstallState($Request) {
     if ($installedVersion -match "^v?([0-9]+)\.") {
       $installedMajor = $Matches[1]
     }
+    elseif ((Get-BinaryMajor) -ge 2) {
+      # An earlier installer could stop between the files and their marker.
+      $installedMajor = [string](Get-BinaryMajor)
+    }
     else {
       Warn "The installed CodeWalk version is unknown; treating it as CodeWalk 1"
       $installedMajor = "1"
@@ -352,17 +359,36 @@ function Assert-MajorPolicy($State, $Target, [string]$Migration) {
   Fail "CodeWalk $($Target.Tag) cannot replace the installed CodeWalk $($State.InstalledMajor) ($($State.InstalledVersion)); your installation was not changed."
 }
 
-function Add-ToUserPath([string]$PathEntry) {
-  $current = [Environment]::GetEnvironmentVariable("Path", "User")
-  $parts = @()
-  if ($current) {
-    $parts = $current.Split(";") | Where-Object { $_ -and $_.Trim() -ne "" }
+# The user PATH as stored: reading it expanded would freeze every %VARIABLE%.
+function Get-UserPath {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")
+  if ($null -eq $key) { return "" }
+  try {
+    return [string]$key.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
   }
-  if ($parts -contains $PathEntry) {
+  finally { $key.Close() }
+}
+
+function Set-UserPath([string]$Value) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Environment")
+  try {
+    $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+    if (@($key.GetValueNames()) -contains "Path") { $kind = $key.GetValueKind("Path") }
+    $key.SetValue("Path", $Value, $kind)
+  }
+  finally { $key.Close() }
+  # Writes nothing, but tells the open programs that the environment changed.
+  [Environment]::SetEnvironmentVariable("CODEWALK_PATH_REFRESH", $null, "User")
+}
+
+function Add-ToUserPath([string]$PathEntry) {
+  $current = Get-UserPath
+  $wanted = $PathEntry.Trim().TrimEnd("\")
+  $parts = @($current.Split(";") | Where-Object { $_.Trim() })
+  if (@($parts | ForEach-Object { $_.Trim().TrimEnd("\") }) -contains $wanted) {
     return
   }
-  $updated = if ($parts.Count -eq 0) { $PathEntry } else { ($parts + $PathEntry) -join ";" }
-  [Environment]::SetEnvironmentVariable("Path", $updated, "User")
+  Set-UserPath -Value ((@($parts) + $PathEntry) -join ";")
 }
 
 function New-StartMenuShortcut([string]$TargetExePath) {
@@ -372,7 +398,8 @@ function New-StartMenuShortcut([string]$TargetExePath) {
   $shell = New-Object -ComObject WScript.Shell
   $shortcut = $shell.CreateShortcut($StartMenuShortcutPath)
   $shortcut.TargetPath = $TargetExePath
-  $shortcut.WorkingDirectory = Split-Path -Parent $TargetExePath
+  # Not the installation: a program opened from there would hold its folder.
+  $shortcut.WorkingDirectory = $HOME
   $shortcut.IconLocation = "$TargetExePath,0"
   $shortcut.Description = "CodeWalk"
   $shortcut.Save()
@@ -391,6 +418,11 @@ function Get-InstalledVersion {
   }
 }
 
+function Get-BinaryMajor {
+  if (-not (Test-Path $BinaryPath)) { return 0 }
+  try { return [int](Get-Item $BinaryPath).VersionInfo.FileMajorPart } catch { return 0 }
+}
+
 function Get-PendingVersion {
   if (-not (Test-Path $PendingVersionFile)) {
     return ""
@@ -404,114 +436,140 @@ function Get-PendingVersion {
   }
 }
 
-function Get-PendingChannel {
-  if (-not (Test-Path $PendingChannelFile)) {
-    return "stable"
-  }
+# The CodeWalk processes that run from the install directory. One whose path
+# cannot be read, as an elevated one, counts: it may be there.
+function Get-RunningCodeWalk {
+  $prefix = "$InstallDir\"
+  return @(Get-Process -Name "codewalk" -ErrorAction SilentlyContinue | Where-Object {
+      $path = $null
+      try { $path = $_.Path } catch { $path = $null }
+      (-not $path) -or $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+    })
+}
 
-  try {
-    $value = (Get-Content -Path $PendingChannelFile -Raw).Trim().ToLowerInvariant()
-    if (@("stable", "v1", "beta") -contains $value) {
-      return $value
+function Assert-NotRunning {
+  if (@(Get-RunningCodeWalk).Count -gt 0) {
+    Fail "CodeWalk is open. Close every CodeWalk window and run this command again; nothing was changed."
+  }
+}
+
+# Waits for the CodeWalk that asked for the update, then for any other one.
+# None is ever stopped: it may hold work that was not sent.
+function Wait-ForCodeWalkExit([int]$ProcessId, [int]$Seconds = 60) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  if ($ProcessId -gt 0) {
+    Info "Waiting for CodeWalk process $ProcessId to exit before applying update"
+    Wait-Process -Id $ProcessId -Timeout $Seconds -ErrorAction SilentlyContinue
+  }
+  while (@(Get-RunningCodeWalk).Count -gt 0) {
+    if ((Get-Date) -ge $deadline) {
+      Fail "CodeWalk is still open; nothing was changed."
     }
-    return "stable"
+    Start-Sleep -Milliseconds 500
+  }
+}
+
+# One installer or updater at a time.
+function Enter-InstallLock {
+  try {
+    return [IO.File]::Open($LockFile, "OpenOrCreate", "ReadWrite", "None")
   }
   catch {
-    return "stable"
+    Fail "Another CodeWalk installation or update is running."
   }
 }
 
-function Test-CodeWalkRunning {
-  $proc = Get-Process -Name 'codewalk' -ErrorAction SilentlyContinue
-  return $null -ne $proc
+# A swap that was cut short left the previous version beside its place.
+function Restore-InterruptedInstall {
+  # With the mark still there and its payload moved into place, that version
+  # never showed itself. A mark beside its payload is an update not applied yet.
+  $unconfirmed = (Test-Path $PendingVersionFile) -and
+    (-not (Test-Path $StagePayloadDir)) -and @(Get-RunningCodeWalk).Count -eq 0
+  if ((Test-Path (Join-Path $BackupDir "codewalk.exe")) -and
+    ((-not (Test-Path $InstallDir)) -or $unconfirmed)) {
+    Info "Restoring the CodeWalk an interrupted update moved aside"
+    if (Test-Path $InstallDir) {
+      $rejected = Join-Path $StageRoot "rejected"
+      if (Test-Path $rejected) { Remove-Item -Recurse -Force -Path $rejected }
+      Move-Directory -From $InstallDir -To $rejected
+    }
+    Move-Directory -From $BackupDir -To $InstallDir
+  }
+  Remove-ItemProperty -Path $RunOnceKey -Name "CodeWalkUpdate" -ErrorAction SilentlyContinue
 }
 
-function Stop-CodeWalkProcess {
-  $procs = @()
-  try {
-    $found = Get-Process -Name 'codewalk' -ErrorAction Stop
-    if ($found -is [array]) { $procs = $found } else { $procs = @($found) }
-  } catch { return }
-  if ($procs.Count -eq 0) { return }
-
-  Info "Stopping $($procs.Count) running CodeWalk process(es) before applying update"
-  foreach ($proc in $procs) {
+# A rename: it happens whole or not at all. Antivirus and the search index
+# may hold a new file for a moment.
+function Move-Directory([string]$From, [string]$To, [int]$Seconds = 15) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while ($true) {
     try {
-      Stop-Process -Id $proc.Id -Force -ErrorAction Stop
-    } catch {
-      Warn "Could not stop CodeWalk process (PID $($proc.Id)): $($_.Exception.Message)"
+      [IO.Directory]::Move($From, $To)
+      return
     }
-  }
-  foreach ($proc in $procs) {
-    $proc | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
-  }
-  Start-Sleep -Milliseconds 500
-
-  $survivors = Get-Process -Name 'codewalk' -ErrorAction SilentlyContinue
-  if ($survivors) {
-    Warn "CodeWalk process(es) still running after first stop attempt; retrying"
-    foreach ($proc in @($survivors)) {
-      try {
-        Stop-Process -Id $proc.Id -Force -ErrorAction Stop
-      } catch {
-        Warn "Could not stop CodeWalk process (PID $($proc.Id)): $($_.Exception.Message)"
-      }
+    catch {
+      if ((Get-Date) -ge $deadline) { throw }
+      Start-Sleep -Milliseconds 250
     }
-    Start-Sleep -Seconds 2
   }
 }
 
-function Get-ParentProcessId {
+function Save-Url([string]$Uri, [string]$Path) {
+  if ($Uri -notmatch "^https://") { Fail "Refusing to download over an unprotected address: $Uri" }
+  Invoke-WebRequest -Uri $Uri -OutFile $Path -UseBasicParsing
+}
+
+function Get-ReleaseAsset($Release, [string]$Name) {
+  $assets = Get-PropertyValue $Release "assets"
+  if ($null -eq $assets) { return $null }
+  $found = @(@($assets) | Where-Object { (Get-PropertyValue $_ "name") -ceq $Name })
+  if ($found.Count -ne 1) { return $null }
+  return $found[0]
+}
+
+# The SHA-256 the release publishes for [Asset]. CodeWalk 2 releases carry a
+# manifest and a checksum list, which must agree; CodeWalk 1 ones have neither,
+# and GitHub's own digest of the file stands in.
+function Get-ExpectedSha256($Target, [string]$Asset, [string]$TempDir) {
+  $sha = "[0-9a-f]{64}"
+  if ($Target.TargetMajor -eq "1") {
+    $digest = [string](Get-PropertyValue (Get-ReleaseAsset $Target.Release $Asset) "digest")
+    if ($digest -cnotmatch "^sha256:($sha)$") {
+      Fail "$($Target.Tag) publishes no checksum for $Asset; it was not installed."
+    }
+    return $Matches[1]
+  }
+  $texts = @{}
+  foreach ($name in @("release-manifest.json", "SHA256SUMS")) {
+    $file = Get-ReleaseAsset $Target.Release $name
+    if ($null -eq $file) { Fail "$($Target.Tag) has no $name; it was not installed." }
+    $path = Join-Path $TempDir $name
+    Save-Url -Uri (Get-PropertyValue $file "browser_download_url") -Path $path
+    $texts[$name] = [IO.File]::ReadAllText($path)
+  }
+  $listed = @($texts["SHA256SUMS"] -split "`n" | ForEach-Object {
+      if ($_.Trim() -cmatch "^($sha) [ *](.+)$" -and $Matches[2] -ceq $Asset) { $Matches[1] }
+    })
+  $manifest = $texts["release-manifest.json"] | ConvertFrom-Json
+  $entry = Get-PropertyValue (Get-PropertyValue $manifest "assets") $Asset
+  if ($listed.Count -ne 1 -or
+    (Get-PropertyValue $manifest "schema") -ne 1 -or
+    (Get-PropertyValue $manifest "tag") -cne $Target.Tag -or
+    $null -eq $entry -or
+    (Get-PropertyValue $entry "sha256") -cne $listed[0]) {
+    Fail "The checksums of $($Target.Tag) do not agree; it was not installed."
+  }
+  return $listed[0]
+}
+
+function Complete-InstallIntegration {
+  # CodeWalk works without either: a failure here is told, not fatal.
   try {
-    $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $PID" -ErrorAction Stop
-    if ($proc.ParentProcessId) { return [int]$proc.ParentProcessId }
-  } catch {
-    try {
-      $proc = Get-WmiObject Win32_Process -Filter "ProcessId = $PID" -ErrorAction Stop
-      if ($proc.ParentProcessId) { return [int]$proc.ParentProcessId }
-    } catch {}
+    Add-ToUserPath -PathEntry $InstallDir
   }
-
-  return 0
-}
-
-function Get-CodeWalkParentProcessId {
-  $parentPid = Get-ParentProcessId
-  if ($parentPid -le 0) { return 0 }
-
-  try {
-    $parent = Get-Process -Id $parentPid -ErrorAction Stop
-    if ($parent.ProcessName -eq 'codewalk') {
-      return $parentPid
-    }
-  } catch {}
-
-  return 0
-}
-
-function Wait-ForParentExit([int]$ProcessId) {
-  if ($ProcessId -le 0) { return }
-
-  try {
-    Info "Waiting for CodeWalk process $ProcessId to exit before applying update"
-    Wait-Process -Id $ProcessId -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
-  } catch {}
-}
-
-function Complete-InstallIntegration([string]$Version, [string]$Channel = "stable") {
-  Get-ChildItem -Path $InstallDir -Recurse | Unblock-File -ErrorAction SilentlyContinue
-
-  if (-not (Test-Path $BinaryPath)) {
-    $nested = Join-Path $InstallDir "bin\codewalk.exe"
-    if (Test-Path $nested) {
-      Copy-Item -Force $nested $BinaryPath
-    } else {
-      Fail "codewalk.exe not found in staged package."
-    }
+  catch {
+    Warn "Could not add $InstallDir to your PATH: $($_.Exception.Message)"
   }
-
-  Add-ToUserPath -PathEntry $InstallDir
 
   try {
     New-StartMenuShortcut -TargetExePath $BinaryPath
@@ -520,9 +578,6 @@ function Complete-InstallIntegration([string]$Version, [string]$Channel = "stabl
   catch {
     Warn "Could not create Start Menu shortcut: $($_.Exception.Message)"
   }
-
-  Set-Content -Path $VersionFile -Value $Version -NoNewline
-  Set-Content -Path $ChannelFile -Value $Channel -NoNewline
 }
 
 function Save-StagedPackage([string]$ZipPath, [string]$Version, [string]$Channel = "stable") {
@@ -536,12 +591,18 @@ function Save-StagedPackage([string]$ZipPath, [string]$Version, [string]$Channel
 
   $stagedBinary = Join-Path $StagePayloadDir "codewalk.exe"
   $nestedBinary = Join-Path $StagePayloadDir "bin\codewalk.exe"
-  if (-not (Test-Path $stagedBinary) -and -not (Test-Path $nestedBinary)) {
-    Fail "codewalk.exe not found in archive."
+  if (-not (Test-Path $stagedBinary)) {
+    if (-not (Test-Path $nestedBinary)) { Fail "codewalk.exe not found in archive." }
+    Copy-Item -Force $nestedBinary $stagedBinary
   }
+  Get-ChildItem -Path $StagePayloadDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 
-  Set-Content -Path $PendingVersionFile -Value $Version -NoNewline
+  # The markers travel with the files they describe.
+  Set-Content -Path (Join-Path $StagePayloadDir ".installed-version") -Value $Version -NoNewline
+  Set-Content -Path (Join-Path $StagePayloadDir ".installed-channel") -Value $Channel -NoNewline
   Set-Content -Path $PendingChannelFile -Value $Channel -NoNewline
+  # Last: it says that the rest is whole.
+  Set-Content -Path $PendingVersionFile -Value $Version -NoNewline
 }
 
 function Apply-StagedInstall {
@@ -552,71 +613,96 @@ function Apply-StagedInstall {
   if (-not (Test-Path $StagePayloadDir)) {
     Fail "Staged CodeWalk payload not found."
   }
-  $pendingChannel = Get-PendingChannel
-
-  Stop-CodeWalkProcess
-
-  if (Test-Path $InstallDir) {
-    $removed = $false
-    for ($attempt = 1; $attempt -le 3; $attempt++) {
-      try {
-        Remove-Item -Recurse -Force -Path $InstallDir -ErrorAction Stop
-        $removed = $true
-        break
-      } catch {
-        if ($attempt -lt 3) {
-          Warn "Install directory is still locked; retrying removal ($attempt/3)"
-          Start-Sleep -Seconds 2
-        }
-      }
-    }
-    if (-not $removed) {
-      Fail "Cannot remove $InstallDir after closing CodeWalk. Staged update remains at $StageRoot."
-    }
-  }
-  New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-
-  Get-ChildItem -Path $StagePayloadDir -Force | ForEach-Object {
-    Copy-Item -Path $_.FullName -Destination $InstallDir -Recurse -Force
+  if ((Get-Content -Path (Join-Path $StagePayloadDir ".installed-version") -Raw -ErrorAction SilentlyContinue) -ne $pendingVersion) {
+    Fail "The staged CodeWalk update is not whole; run the installer again."
   }
 
-  Complete-InstallIntegration -Version $pendingVersion -Channel $pendingChannel
-  Remove-Item -Recurse -Force -Path $StageRoot -ErrorAction SilentlyContinue
+  $replaces = Test-Path $InstallDir
+  if ($replaces) {
+    if (Test-Path $BackupDir) { Remove-Item -Recurse -Force -Path $BackupDir -ErrorAction Stop }
+    try {
+      Move-Directory -From $InstallDir -To $BackupDir
+    }
+    catch {
+      Fail "A program is using $InstallDir. Close CodeWalk and any terminal open there, then try again; nothing was changed."
+    }
+  }
+  try {
+    Move-Directory -From $StagePayloadDir -To $InstallDir
+  }
+  catch {
+    $reason = $_.Exception.Message
+    if ($replaces) { Move-Directory -From $BackupDir -To $InstallDir }
+    Fail "Could not put CodeWalk $pendingVersion in place, and the previous version was kept: $reason"
+  }
+
+  # First: with it, the backup would be taken for an unfinished update.
+  Remove-Item -Force -Path $PendingVersionFile -ErrorAction SilentlyContinue
+  Complete-InstallIntegration
+  foreach ($leftover in @($BackupDir, $StageRoot)) {
+    if (Test-Path $leftover) {
+      Remove-Item -Recurse -Force -Path $leftover -ErrorAction SilentlyContinue
+    }
+  }
   Info "CodeWalk update applied at $InstallDir ($pendingVersion)"
 }
 
-function Start-ApplyHelper([int]$ParentPid, [bool]$Relaunch) {
-  $repoValue = $Repo.Replace("'", "''")
-  $relaunchValue = if ($Relaunch) { "1" } else { "0" }
-  $command = "`$env:CODEWALK_REPO='$repoValue'; `$env:CODEWALK_INSTALL_MODE='apply'; `$env:CODEWALK_PARENT_PID='$ParentPid'; `$env:CODEWALK_RELAUNCH='$relaunchValue'; irm raw.githubusercontent.com/$repoValue/HEAD/install.ps1 | iex"
-  $encoded = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($command))
-  Start-Process -FilePath "powershell" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", $encoded) -WindowStyle Hidden
+function Open-AfterApply {
+  if ($env:CODEWALK_RELAUNCH -eq "1" -and (Test-Path $BinaryPath) -and @(Get-RunningCodeWalk).Count -eq 0) {
+    Start-Process -FilePath $BinaryPath -WorkingDirectory $HOME
+  }
+}
+
+# CodeWalk 1 asks for this after a `stage`, as it closes.
+function Invoke-ApplyMode {
+  $parentPid = 0
+  if ($env:CODEWALK_PARENT_PID) {
+    try { $parentPid = [int]$env:CODEWALK_PARENT_PID } catch { $parentPid = 0 }
+  }
+  try {
+    Wait-ForCodeWalkExit -ProcessId $parentPid
+    Apply-StagedInstall
+  }
+  finally {
+    Open-AfterApply
+  }
 }
 
 function Invoke-CodeWalkInstallMain {
-  if ($InstallMode -eq "apply") {
-    $parentPid = 0
-    if ($env:CODEWALK_PARENT_PID) {
-      try { $parentPid = [int]$env:CODEWALK_PARENT_PID } catch { $parentPid = 0 }
-    }
-    try {
-      Wait-ForParentExit -ProcessId $parentPid
-      Apply-StagedInstall
-      if ($env:CODEWALK_RELAUNCH -eq "1" -and (Test-Path $BinaryPath)) {
-        Start-Process -FilePath $BinaryPath -WorkingDirectory $InstallDir
-      }
-    } catch {
-      Warn "CodeWalk update apply failed: $($_.Exception.Message)"
-      $canRelaunch = (Test-Path $BinaryPath) -and (Test-Path $VersionFile)
-      if ($env:CODEWALK_RELAUNCH -eq "1" -and $canRelaunch) {
-        Start-Process -FilePath $BinaryPath -WorkingDirectory $InstallDir
-      } elseif ($env:CODEWALK_RELAUNCH -eq "1") {
-        Warn "CodeWalk was not relaunched because the install directory is incomplete. Staged update remains at $StageRoot."
-      }
-      exit 1
-    }
-    exit 0
+  Set-StrictMode -Version Latest
+  $ErrorActionPreference = "Stop"
+  # Windows PowerShell draws its bar so often that downloads crawl.
+  $ProgressPreference = "SilentlyContinue"
+  $protocols = [Net.ServicePointManager]::SecurityProtocol
+  try {
+    $lock = Enter-InstallLock
   }
+  catch {
+    # CodeWalk 1 closed for this: it is opened again, as it was.
+    if ($InstallMode -eq "apply") { Open-AfterApply }
+    throw
+  }
+  try {
+    if ($PSVersionTable.PSVersion.Major -lt 6) {
+      [Net.ServicePointManager]::SecurityProtocol = $protocols -bor [Net.SecurityProtocolType]::Tls12
+    }
+    Restore-InterruptedInstall
+    if ($InstallMode -eq "apply") {
+      Invoke-ApplyMode
+    }
+    else {
+      Invoke-InstallMode
+    }
+  }
+  finally {
+    [Net.ServicePointManager]::SecurityProtocol = $protocols
+    $lock.Dispose()
+    Remove-Item -Force -Path $LockFile -ErrorAction SilentlyContinue
+  }
+}
+
+function Invoke-InstallMode {
+  if ($InstallMode -ne "stage") { Assert-NotRunning }
 
   $assetCandidates = Get-WindowsAssetCandidates
   $request = Read-InstallRequest
@@ -667,26 +753,24 @@ function Invoke-CodeWalkInstallMain {
     New-Item -ItemType Directory -Force -Path $tmpRoot | Out-Null
 
     Info "Downloading $asset from $Repo ($($target.Tag))"
-    Invoke-WebRequest -Uri (Get-PropertyValue $match "browser_download_url") -OutFile $zipPath
+    $expected = Get-ExpectedSha256 -Target $target -Asset $asset -TempDir $tmpRoot
+    Save-Url -Uri (Get-PropertyValue $match "browser_download_url") -Path $zipPath
+    if ((Get-FileHash -Path $zipPath -Algorithm SHA256).Hash -ne $expected) {
+      Fail "$asset does not match the checksum of $($target.Tag); nothing was changed."
+    }
 
+    # It may have been opened during the download.
+    if ($InstallMode -ne "stage") { Assert-NotRunning }
     Save-StagedPackage -ZipPath $zipPath -Version $target.Tag -Channel $target.Channel
 
     if ($InstallMode -eq "stage") {
       Write-Host ""
       Write-Host "CodeWalk update staged at $StageRoot ($($target.Tag))" -ForegroundColor Green
       Write-Host "Restart CodeWalk to apply the update."
-      exit 0
+      return
     }
 
-    if (Test-CodeWalkRunning) {
-      $parentPid = Get-CodeWalkParentProcessId
-      Start-ApplyHelper -ParentPid $parentPid -Relaunch $true
-      Write-Host ""
-      Write-Host "CodeWalk update staged at $StageRoot ($($target.Tag))" -ForegroundColor Green
-      Write-Host "Restart CodeWalk to apply the update."
-      exit 0
-    }
-
+    Assert-NotRunning
     Apply-StagedInstall
 
     Write-Host ""

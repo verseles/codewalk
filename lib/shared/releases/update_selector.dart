@@ -8,7 +8,8 @@ enum UpdateChannel { stable, beta }
 enum UpdateTarget {
   androidArm64('codewalk-android-arm64.apk'),
   linuxX64('codewalk-linux-x64.tar.gz'),
-  linuxArm64('codewalk-linux-arm64.tar.gz');
+  linuxArm64('codewalk-linux-arm64.tar.gz'),
+  windowsX64('codewalk-windows-x64.zip');
 
   const UpdateTarget(this.assetName);
   final String assetName;
@@ -102,8 +103,32 @@ UpdateCandidate? _candidate(
   return null;
 }
 
-/// The installer command that installs exactly [candidate] on Linux.
-String linuxInstallCommand(UpdateCandidate candidate) =>
-    'curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | '
-    'CODEWALK_CHANNEL=${candidate.version.isPrerelease ? 'beta' : 'stable'} '
-    'CODEWALK_VERSION=${candidate.tag} sh';
+UpdateCandidate? updateCandidateFor(String tag, UpdateTarget target) {
+  if (!tag.startsWith('v')) return null;
+  final version = AppVersion.tryParse(tag.substring(1));
+  if (version == null || 'v$version' != tag) return null;
+  return UpdateCandidate(
+    tag: tag,
+    version: version,
+    assetUrl: Uri.parse(
+      '$_repository/releases/download/$tag/${target.assetName}',
+    ),
+  );
+}
+
+/// The command that installs exactly [candidate], for the system its package
+/// is made for.
+String installCommand(UpdateCandidate candidate) {
+  const scripts =
+      'https://raw.githubusercontent.com/verseles/codewalk/HEAD/install';
+  final channel = candidate.version.isPrerelease ? 'beta' : 'stable';
+  if (candidate.assetUrl.path.endsWith('.zip')) {
+    return "\$env:CODEWALK_CHANNEL='$channel'; "
+        "\$env:CODEWALK_VERSION='${candidate.tag}'; "
+        // The terminal does not stay tied to this version.
+        'try { irm $scripts.ps1 | iex } finally '
+        '{ Remove-Item Env:CODEWALK_CHANNEL, Env:CODEWALK_VERSION }';
+  }
+  return 'curl -fsSL $scripts.sh | '
+      'CODEWALK_CHANNEL=$channel CODEWALK_VERSION=${candidate.tag} sh';
+}

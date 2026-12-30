@@ -3327,6 +3327,18 @@ class V2LocalizationsBn extends V2Localizations {
       'রিস্টার্ট ব্যর্থ হয়েছে। চালু থাকা অ্যাপটি এখনও ব্যবহার করা যাচ্ছে; আবার চেষ্টা করুন।';
 
   @override
+  String get updatesPrepared =>
+      'আপডেট প্রস্তুত। ইনস্টল করতে CodeWalk রিস্টার্ট করুন।';
+
+  @override
+  String get updatesOtherWindow =>
+      'CodeWalk-এর আরেকটি উইন্ডো খোলা আছে। সেটি বন্ধ করে আবার রিস্টার্ট করুন।';
+
+  @override
+  String get updatesNotApplied =>
+      'আপডেট ইনস্টল করা যায়নি, আগের সংস্করণ রাখা হয়েছে। আবার চেষ্টা করুন অথবা নিচের কমান্ডটি ব্যবহার করুন।';
+
+  @override
   String get updatesResume => 'ডাউনলোড চালিয়ে যান';
 
   @override

@@ -1,11 +1,28 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "incoming_files.h"
 #include "media_controls.h"
 #include "windows_microphone_plugin.h"
+
+namespace {
+
+// An update keeps the previous version until this one shows itself: tells the
+// updater that opened it (windows/updater/updater.cpp), when there is one.
+void TellFirstFrame() {
+  const std::wstring name = L"Local\\CodeWalkFirstFrame-" +
+                            std::to_wstring(::GetCurrentProcessId());
+  if (const HANDLE event =
+          ::OpenEventW(EVENT_MODIFY_STATE, FALSE, name.c_str())) {
+    ::SetEvent(event);
+    ::CloseHandle(event);
+  }
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -39,6 +56,7 @@ bool FlutterWindow::OnCreate() {
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
+    TellFirstFrame();
   });
 
   // Flutter can complete the first frame before the "show window" callback is

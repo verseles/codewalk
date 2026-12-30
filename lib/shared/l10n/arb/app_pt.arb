@@ -2717,6 +2717,18 @@
   "@updatesRestartFailed": {
     "description": "V2 update check"
   },
+  "updatesPrepared": "Atualização pronta. Reinicie o CodeWalk para instalar.",
+  "@updatesPrepared": {
+    "description": "Windows update prepared; Restart puts it in place"
+  },
+  "updatesOtherWindow": "Há outra janela do CodeWalk aberta. Feche-a e reinicie de novo.",
+  "@updatesOtherWindow": {
+    "description": "Restart refused on Windows: another window of the same installation is open"
+  },
+  "updatesNotApplied": "Não foi possível instalar a atualização, e a versão anterior foi mantida. Tente novamente ou use o comando abaixo.",
+  "@updatesNotApplied": {
+    "description": "Told by the first start after a Windows update that was not put in place"
+  },
   "updatesResume": "Retomar download.",
   "@updatesResume": {
     "description": "V2 update check"

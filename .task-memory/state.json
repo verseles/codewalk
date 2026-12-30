@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 71,
+  "artifact_seq": 75,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1188,6 +1188,70 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#766 review r2: 13 fixes confirmed, gaps left"
+    },
+    "A0072": {
+      "active": true,
+      "bytes": 295,
+      "created_at": "2026-12-30T03:21:23Z",
+      "evidence": "/tmp/opencode/helper-out/<job key>; GitHub tag v2.127.0",
+      "id": "A0072",
+      "impact": "#766 done",
+      "origin": "helper_batch w004; gates",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0072.md",
+      "purpose": "Close #766",
+      "rerun_when": "never",
+      "sha256": "0ab17a647de32492278b0c3087842f29d0b8519278774648873c10c8e6ce9034",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#766 review r3 and final gate"
+    },
+    "A0073": {
+      "active": true,
+      "bytes": 627,
+      "created_at": "2026-12-30T03:39:05Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-plan-770-20261230T032119Z-573b/*/001.md",
+      "id": "A0073",
+      "impact": "Decides architecture",
+      "origin": "helper_batch w001 key codewalk-plan-770-20261230T032119Z-573b",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0073.md",
+      "purpose": "Synthesis",
+      "rerun_when": "Never",
+      "sha256": "cb9423b7cca87f3595add3a67c47ccc5c1a8ed2743b2b5b4516dcbeaffca3094",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#770 candidate plans (5 helpers)"
+    },
+    "A0074": {
+      "active": true,
+      "bytes": 142,
+      "created_at": "2026-12-30T04:46:14Z",
+      "evidence": "/tmp/opencode/review-770/judgment.md",
+      "id": "A0074",
+      "impact": "Fix, r2, rebuild, e2e, gate",
+      "origin": "helper_batch codewalk-review-770",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0074.md",
+      "purpose": "Fix list",
+      "rerun_when": "Fixes committed",
+      "sha256": "53b2a33d64c97cbb7a6e7d20c4d5ae7d6dc44e367b97913cc4e6ef4486b94350",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#770 review r1 judgment"
+    },
+    "A0075": {
+      "active": true,
+      "bytes": 318,
+      "created_at": "2026-12-30T05:09:05Z",
+      "evidence": "/tmp/opencode/review-770/judgment.md",
+      "id": "A0075",
+      "impact": "Fixed and committed",
+      "origin": "helper_batch codewalk-review-770",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0075.md",
+      "purpose": "Fix list",
+      "rerun_when": "never",
+      "sha256": "424b6a4f229d813ac8b77052b728ba2a2d3363ff5b22ac13d0969d4afdecc42a",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#770 review r2"
     }
   },
   "checklist": [
@@ -2692,17 +2756,89 @@
     {
       "at": "2026-12-29T23:51:06Z",
       "text": "#766 review closed (r3, no criticals; metrics and hey done). Final squashed SHA 32fea227ac906522ec61aa16b94fe512c299c3fc (lane-wizard766, includes release-notes/v2.127.0.md, not pushed). Final gate running on neo WSL, log neo:~/cw/w766-gate4.log; neo WSL ~/flutter now 3.50.1, side copy deleted. Issue #770 (Windows install.ps1 + in-app update) created and placed first in ROADMAP.md (owner checkout, uncommitted); install.ps1 defects are listed in it."
+    },
+    {
+      "at": "2026-12-30T00:29:59Z",
+      "text": "Final gate on 32fea227a failed only on the Claude redo test: not caused by #766; the simulated failure also refused the permission write of a slow run, so the app resent the prompt later as designed. Test-only fix committed; new final SHA 8c81f3951ce3678fd0ceb9e256f67913f2caf985. Owner noticed my CPU stress loops on neo (40-60 busy loops in WSL): stopped; never stress neo again, gates there use TEST_JOBS=4."
+    },
+    {
+      "at": "2026-12-30T01:09:04Z",
+      "text": "Owner ordered new issues, now in ROADMAP.md: #770 Windows script + in-app update (first), #772 terminal stray ;0R;21R (second), #773 terminal copy/paste menu + Termux ideas (third; Termux GPLv3 = UX reference only). #771 Claude MCP test-shell broken pipe is in Robustez, no urgency. Owner allowed the gate to stay on neo."
+    },
+    {
+      "at": "2026-12-30T01:09:53Z",
+      "text": "Owner: #773 includes the three extra ideas (open URLs, font size pinch/Ctrl +/- persisted, more extra keys with Ctrl/Alt lock) in the same delivery; commented on the issue."
+    },
+    {
+      "at": "2026-12-30T01:18:24Z",
+      "text": "#774 created (TUIs garbled in terminal): main suspect PTY stays 80x24 because the size measured before the PTY opens is lost; also SGR 22, DCS/APC printed, CSI >4;1m, autowrap/cursor. Queue: #770, #772, #774, #773. #772 and #774 touch the same vendored xterm."
+    },
+    {
+      "at": "2026-12-30T02:22:18Z",
+      "text": "neo stopped answering SSH during gate5 (connection reset, then timeout; result there unknown). Same SHA 8c81f3951 gate now on coolify, log ~/cw/w766-gate5.log. A gate process may remain on neo WSL in ~/cw/w766: check and clean when it answers."
+    },
+    {
+      "at": "2026-12-30T03:20:08Z",
+      "text": "v2.127.0 cut: main 8d00b16cb, tag v2.127.0 pushed after green gate on 8c81f3951 (coolify). Owner checkout fast-forwarded with edits kept; #766 dropped from ROADMAP."
+    },
+    {
+      "at": "2026-12-30T03:21:19Z",
+      "text": "#770 started: worktree /home/ubuntu/cw/windows770 (lane-windows770 from v2.127.0). Planning wave: ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-plan-770, job key codewalk-plan-770-20261230T032119Z-573b, dir /home/ubuntu/cw/windows770, payload /tmp/opencode/plan-770/payload.md, metrics id in /tmp/opencode/plan-770/begin. neo is back after a reboot, #766 leftovers cleaned there. Owner's installed CodeWalk v2.120.0 on neo must never be touched by tests; no stress loads on neo."
+    },
+    {
+      "at": "2026-12-30T03:41:20Z",
+      "text": "#770 plan: A) fix install.ps1/uninstall.ps1 (checksums, no kill, rename swap with CodeWalk.old, raw PATH, no exit, keep v1 stage/apply) + PS 5.1/7 CI tests. B) native GUI helper codewalk_updater.exe in zip updater/, two directory renames, rollback if new process ends before first frame, RunOnce during swap if Defender test is clean; shared desktop updater; UpdateTarget.windowsX64; keep linux_installer_io.dart path. One release. Dissent: Astra, Gemini agree (Gemini: test RunOnce with Defender); Sol residual: power cut between renames leaves no entry point until sign-in or script rerun, acceptable only if owner accepts: ASK OWNER. Plans in artifact A0073 and /tmp/opencode/helper-out/<plan-770 key>."
+    },
+    {
+      "at": "2026-12-30T03:47:49Z",
+      "text": "#770 slice A committed on lane-windows770: f9b5250fa. install.ps1/uninstall.ps1 tests pass on neo with PS 5.1 and 7.7; real v2.126.0 and v1.265.1 installs verified in a redirected profile. Planning metrics recorded."
+    },
+    {
+      "at": "2026-12-30T04:14:36Z",
+      "text": "Owner chose A: flat folder, two renames; accepted the power-cut gap (RunOnce or script rerun recovers)."
+    },
+    {
+      "at": "2026-12-30T04:28:51Z",
+      "text": "#770 slice B committed e6d5437c602b8429f058bfeb258161a1ef8fb5b6 on lane-windows770, pushed as a branch (delete later). Updater swap tests pass on neo with Defender on; Dart update tests pass on coolify (~/cw/w770). release.yml dry run 2.128.0 dispatched on the branch for a real Windows zip and MSVC build; branch CI has the new Windows installer job."
+    },
+    {
+      "at": "2026-12-30T04:30:10Z",
+      "text": "#770 review r1: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-review-770, job key codewalk-review-770-20261230T043010Z-914f, dir /home/ubuntu/cw/windows770, payload /tmp/opencode/review-770/r1.md, metrics id /tmp/opencode/review-770/rid, boundary 8d00b16cb..e6d5437c602b8429f058bfeb258161a1ef8fb5b6. Gate of the same SHA on neo WSL ~/cw/w770 log ~/cw/w770-gate.log (TEST_JOBS=4)."
+    },
+    {
+      "at": "2026-12-30T04:46:14Z",
+      "text": "#770 r1 judged: 11 accepted fixes listed in /tmp/opencode/review-770/judgment.md with all following steps. Real update e2e passed on a disposable GitHub Windows runner. Early full suite running on neo (sh_2c53cf16b001Ecc5NhXwubviue, log neo:~/cw/w770-early.log)."
+    },
+    {
+      "at": "2026-12-30T04:48:38Z",
+      "text": "#770 r1 complete: Sol, Astra, Sonnet, DeepSeek, Haiku delivered, Gemini failed handshake. All findings accepted. Fixes 2,3,4,5,7,9 applied uncommitted in /home/ubuntu/cw/windows770 and passing on neo; the rest (1,6,8,10,11, H1-H6) listed in /tmp/opencode/review-770/judgment.md."
+    },
+    {
+      "at": "2026-12-30T04:50:06Z",
+      "text": "#770: fix1, fix2, fix3 applied uncommitted and passing (161 Dart update tests, updater and PS 5.1/7 tests on neo)."
+    },
+    {
+      "at": "2026-12-30T04:51:24Z",
+      "text": "#770 r1 fixes all applied uncommitted in /home/ubuntu/cw/windows770 (fix1-3, H6); updater rebuilt and passing on neo; PS 5.1/7 and 161 Dart tests pass."
+    },
+    {
+      "at": "2026-12-30T04:52:56Z",
+      "text": "#770 r1 fixes committed c0bb8e893ff3a8190162c20a9369404c8df9f67c; metrics r1 and hey done; r2 payload /tmp/opencode/review-770/r2.md, manifest /tmp/opencode/review-770/mr2.json, job key codewalk-review-770-20261230T043010Z-914f. Real build + e2e of this commit on branch test-windows770-build, run id in /tmp/opencode/review-770/e2e2."
+    },
+    {
+      "at": "2026-12-30T05:09:06Z",
+      "text": "#770 r2 fixes committed 9e4cccfbbd89a9f414bb1b66aaac0f7f34829ae2 (branch lane-windows770). Real e2e passed at previous commit; repeats at this one (/tmp/opencode/review-770/e2e3). r3 is the last round, payload /tmp/opencode/review-770/r3.md."
     }
   ],
-  "generation": 546,
-  "next_action": "Gate green: push that SHA to main, cut minor v2.127.0 from a clean clone, ff owner checkout, watch-release, close #766/#769, drop #766 from ROADMAP, clean temp checkouts (neo ~/cw/w766, coolify ~/cw/w766*, ~/cw/smoke766), ask v1 discards. Then start #770.",
+  "generation": 572,
+  "next_action": "Capture r3 and e2e3; gate of 9e4cccfbbd89a9f414bb1b66aaac0f7f34829ae2 on neo ~/cw/w770; squash, push main, release v2.128.0, cleanup in /tmp/opencode/review-770/judgment.md.",
   "pending_operation": {
-    "expected_bytes": 15000,
-    "expected_seconds": 3000,
-    "id": "op_6130e9f7cf6f",
+    "expected_bytes": 20000,
+    "expected_seconds": 2700,
+    "id": "op_e60f2ff584c4",
     "kind": "subagent",
-    "prepared_at": "2026-12-29T23:35:33Z",
-    "purpose": "#766 review r3 and exact gate 0eb97064e63453a0c2e4843a6d88be8afa96271a"
+    "prepared_at": "2026-12-30T05:09:06Z",
+    "purpose": "#770 review r3"
   },
   "queued_followups": [
     {
@@ -2758,7 +2894,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T23:51:06Z",
+  "updated_at": "2026-12-30T05:09:06Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

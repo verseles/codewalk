@@ -3352,6 +3352,18 @@ class V2LocalizationsRu extends V2Localizations {
       'Не удалось перезапустить приложение. Оно продолжает работать; попробуйте ещё раз.';
 
   @override
+  String get updatesPrepared =>
+      'Обновление готово. Перезапустите CodeWalk, чтобы установить его.';
+
+  @override
+  String get updatesOtherWindow =>
+      'Открыто другое окно CodeWalk. Закройте его и перезапустите снова.';
+
+  @override
+  String get updatesNotApplied =>
+      'Не удалось установить обновление, сохранена предыдущая версия. Попробуйте ещё раз или используйте команду ниже.';
+
+  @override
   String get updatesResume => 'Возобновить загрузку.';
 
   @override

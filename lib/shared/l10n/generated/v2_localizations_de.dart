@@ -3389,6 +3389,18 @@ class V2LocalizationsDe extends V2Localizations {
       'Neustart fehlgeschlagen. Die laufende App ist weiterhin verfügbar; versuchen Sie es erneut.';
 
   @override
+  String get updatesPrepared =>
+      'Update bereit. Starten Sie CodeWalk neu, um es zu installieren.';
+
+  @override
+  String get updatesOtherWindow =>
+      'Ein weiteres CodeWalk-Fenster ist geöffnet. Schließen Sie es und starten Sie dann erneut neu.';
+
+  @override
+  String get updatesNotApplied =>
+      'Das Update konnte nicht installiert werden, die vorherige Version wurde beibehalten. Versuchen Sie es erneut oder verwenden Sie den Befehl unten.';
+
+  @override
   String get updatesResume => 'Download fortsetzen.';
 
   @override

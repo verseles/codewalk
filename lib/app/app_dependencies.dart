@@ -13,7 +13,7 @@ import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_controller.dart';
 import '../features/settings/apk_update_controller.dart';
-import '../features/settings/linux_update_controller.dart';
+import '../features/settings/desktop_update_controller.dart';
 import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
@@ -85,7 +85,7 @@ class AppDependencies {
     this.updates,
     this.updateScheduler,
     this.apkUpdates,
-    this.linuxUpdates,
+    this.desktopUpdates,
     this.sessions,
     this.historyFactory,
     this.liveDirectory,
@@ -303,7 +303,7 @@ class AppDependencies {
   final UpdateCheckController? updates;
   final UpdateScheduler? updateScheduler;
   final ApkUpdateController? apkUpdates;
-  final LinuxUpdateController? linuxUpdates;
+  final DesktopUpdateController? desktopUpdates;
   NativePairingLinks? links;
 
   /// Data of an older build the user started without (#249).
@@ -375,7 +375,7 @@ class AppDependencies {
     updateScheduler?.dispose();
     updates?.dispose();
     apkUpdates?.dispose();
-    linuxUpdates?.dispose();
+    desktopUpdates?.dispose();
     performanceProbe?.dispose();
     sshRuntime?.dispose();
     diagnostics?.dispose();

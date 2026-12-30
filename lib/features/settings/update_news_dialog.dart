@@ -9,7 +9,7 @@ import '../../shared/releases/app_version.dart';
 import '../../shared/releases/release_catalog.dart';
 import '../../shared/releases/update_selector.dart';
 import 'apk_update_controller.dart';
-import 'linux_update_controller.dart';
+import 'desktop_update_controller.dart';
 import 'update_check_controller.dart';
 
 /// Downloads and installs [candidate]; its progress shows over any page.
@@ -17,7 +17,7 @@ void installUpdate(BuildContext context, UpdateCandidate candidate) {
   final apk = context.read<ApkUpdateController?>();
   if (apk != null) {
     unawaited(apk.start(candidate));
-  } else if (context.read<LinuxUpdateController?>() case final linux?) {
+  } else if (context.read<DesktopUpdateController?>() case final linux?) {
     unawaited(linux.install(candidate));
   }
 }

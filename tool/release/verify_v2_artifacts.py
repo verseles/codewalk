@@ -356,6 +356,12 @@ def inspect_windows(path: Path) -> dict:
             or not any(name.startswith("data/flutter_assets/") for name in entries)
         ):
             raise ValueError(f"{path.name}: incomplete Windows bundle (engine, ICU data, or Flutter assets missing)")
+        updater = read("updater/codewalk_updater.exe")
+        if not _is_pe_amd64(updater):
+            raise ValueError(f"{path.name}: updater missing, or not a Windows x64 PE executable")
+        # It runs away from the app's folder, so it must bring its runtime.
+        if b"VCRUNTIME140" in updater or b"MSVCP140" in updater:
+            raise ValueError(f"{path.name}: the updater needs runtime libraries it does not carry")
         require_v2_aot(path.name, read("data/app.so"))
         require_tinyasr(path.name, read("tinyasr.dll"), _is_pe_amd64,
                         read("data/flutter_assets/NativeAssetsManifest.json"), "windows_x64", "tinyasr.dll")

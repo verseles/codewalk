@@ -1,10 +1,8 @@
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
-
 # CodeWalk uninstaller (Windows)
 # Usage: irm https://raw.githubusercontent.com/<owner>/<repo>/main/uninstall.ps1 | iex
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "CodeWalk"
+$RunOnceKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce"
 $StartMenuShortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\CodeWalk.lnk"
 
 function Info([string]$Message) {
@@ -15,32 +13,13 @@ function Warn([string]$Message) {
   Write-Host ":: $Message" -ForegroundColor Yellow
 }
 
-function Stop-CodeWalkProcess {
-  $procs = @()
-  try {
-    $found = Get-Process -Name 'codewalk' -ErrorAction Stop
-    if ($found -is [array]) { $procs = $found } else { $procs = @($found) }
-  } catch { return }
-  if ($procs.Count -eq 0) { return }
-
-  Info "Stopping $($procs.Count) running CodeWalk process(es)"
-  foreach ($proc in $procs) {
-    try {
-      Stop-Process -Id $proc.Id -Force -ErrorAction Stop
-    } catch {
-      Warn "Could not stop CodeWalk process (PID $($proc.Id)): $($_.Exception.Message)"
-    }
-  }
-  foreach ($proc in $procs) {
-    $proc | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
-  }
-  # Brief pause to let the OS release file handles after process exit.
-  Start-Sleep -Milliseconds 500
-
-  $survivors = Get-Process -Name 'codewalk' -ErrorAction SilentlyContinue
-  if ($survivors) {
-    Warn "CodeWalk process(es) still running after stop attempt"
-  }
+function Test-CodeWalkRunning {
+  $prefix = "$InstallDir\"
+  return @(Get-Process -Name "codewalk" -ErrorAction SilentlyContinue | Where-Object {
+      $path = $null
+      try { $path = $_.Path } catch { $path = $null }
+      (-not $path) -or $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+    }).Count -gt 0
 }
 
 function Register-RebootDelete([string]$Path) {
@@ -68,86 +47,106 @@ function Register-RebootDelete([string]$Path) {
   }
 }
 
+# Moved aside first, which happens whole or not at all: a file in use never
+# leaves half an installation.
 function Remove-InstallDir {
-  if (-not (Test-Path $InstallDir)) { return $true }
-
+  $oldDir = "$InstallDir.old"
+  if (Test-Path $oldDir) { Remove-Item -Recurse -Force -Path $oldDir -ErrorAction Stop }
   try {
-    Remove-Item -Recurse -Force -Path $InstallDir -ErrorAction Stop
-    Info "Removed install directory: $InstallDir"
-    return $true
-  } catch {}
-
-  Stop-CodeWalkProcess
-  try {
-    Remove-Item -Recurse -Force -Path $InstallDir -ErrorAction Stop
-    Info "Removed install directory: $InstallDir"
-    return $true
-  } catch {}
-
-  $oldDir = "${InstallDir}.old"
-  if (Test-Path $oldDir) {
-    try {
-      Remove-Item -Recurse -Force -Path $oldDir -ErrorAction SilentlyContinue
-    } catch {
-      Register-RebootDelete -Path $oldDir
-    }
+    [IO.Directory]::Move($InstallDir, $oldDir)
   }
-
+  catch {
+    throw "A program is using $InstallDir. Close CodeWalk and any terminal open there, then try again; nothing was removed."
+  }
   try {
-    Rename-Item -Path $InstallDir -NewName 'CodeWalk.old' -ErrorAction Stop
-    Info "Renamed locked directory to $oldDir"
+    Remove-Item -Recurse -Force -Path $oldDir -ErrorAction Stop
+  }
+  catch {
     Register-RebootDelete -Path $oldDir
-    Info "Install directory will be removed on next reboot."
-    return $true
-  } catch {
-    Warn "Cannot remove or rename $InstallDir. Close CodeWalk and retry uninstall."
-    return $false
   }
+  Info "Removed install directory: $InstallDir"
+}
+
+# The user PATH as stored: reading it expanded would freeze every %VARIABLE%.
+function Get-UserPath {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")
+  if ($null -eq $key) { return "" }
+  try {
+    return [string]$key.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+  }
+  finally { $key.Close() }
+}
+
+function Set-UserPath([string]$Value) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Environment")
+  try {
+    $key.SetValue("Path", $Value, $key.GetValueKind("Path"))
+  }
+  finally { $key.Close() }
+  # Writes nothing, but tells the open programs that the environment changed.
+  [Environment]::SetEnvironmentVariable("CODEWALK_PATH_REFRESH", $null, "User")
 }
 
 function Remove-FromUserPath([string]$PathEntry) {
-  $current = [Environment]::GetEnvironmentVariable("Path", "User")
-  if (-not $current) {
-    return
-  }
+  $current = Get-UserPath
+  $target = $PathEntry.Trim().TrimEnd("\")
+  $parts = @($current.Split(";") | Where-Object { $_.Trim() })
+  $kept = @($parts | Where-Object { $_.Trim().TrimEnd("\") -ne $target })
+  if ($kept.Count -ne $parts.Count) { Set-UserPath -Value ($kept -join ";") }
+}
 
-  $normalizedTarget = $PathEntry.Trim().TrimEnd('\').ToLowerInvariant()
-  $parts = $current.Split(";") | Where-Object {
-    $candidate = $_.Trim()
-    if (-not $candidate) {
-      return $false
+function Invoke-CodeWalkUninstallMain {
+  Set-StrictMode -Version Latest
+  $ErrorActionPreference = "Stop"
+
+  # The same lock as the installer and the updater.
+  $lockFile = "$InstallDir.update.lock"
+  try {
+    $lock = [IO.File]::Open($lockFile, "OpenOrCreate", "ReadWrite", "None")
+  }
+  catch {
+    throw "A CodeWalk installation or update is running. Try again when it ends; nothing was removed."
+  }
+  try {
+    if (Test-CodeWalkRunning) {
+      throw "CodeWalk is open. Close every CodeWalk window and run this command again; nothing was removed."
     }
-    $candidate.TrimEnd('\').ToLowerInvariant() -ne $normalizedTarget
+
+    $removedAny = $false
+    if (Test-Path $InstallDir) {
+      Remove-InstallDir
+      $removedAny = $true
+    }
+    # What an update may have left beside it, and at the next sign-in.
+    Remove-ItemProperty -Path $RunOnceKey -Name "CodeWalkUpdate" -ErrorAction SilentlyContinue
+    foreach ($leftover in @("$InstallDir.old", "$InstallDir.update")) {
+      if (Test-Path $leftover) {
+        Remove-Item -Recurse -Force -Path $leftover -ErrorAction SilentlyContinue
+      }
+    }
+
+    if (Test-Path $StartMenuShortcutPath) {
+      Remove-Item -Force -Path $StartMenuShortcutPath
+      Info "Removed Start Menu shortcut: $StartMenuShortcutPath"
+      $removedAny = $true
+    }
+
+    Remove-FromUserPath -PathEntry $InstallDir
+    Info "Removed CodeWalk install path from user PATH (if present)."
+
+    if (-not $removedAny) {
+      Warn "No CodeWalk installation artifacts found."
+    }
+
+    Write-Host ""
+    Write-Host "CodeWalk uninstall finished." -ForegroundColor Green
   }
-
-  $updated = $parts -join ";"
-  [Environment]::SetEnvironmentVariable("Path", $updated, "User")
-}
-
-$removedAny = $false
-
-if (Test-Path $StartMenuShortcutPath) {
-  Remove-Item -Force -Path $StartMenuShortcutPath
-  Info "Removed Start Menu shortcut: $StartMenuShortcutPath"
-  $removedAny = $true
-}
-
-if (Test-Path $InstallDir) {
-  if (Remove-InstallDir) {
-    $removedAny = $true
-  } else {
-    Write-Host "" -ForegroundColor Yellow
-    Write-Host "CodeWalk uninstall finished with errors." -ForegroundColor Yellow
-    exit 1
+  finally {
+    $lock.Dispose()
+    Remove-Item -Force -Path $lockFile -ErrorAction SilentlyContinue
   }
 }
 
-Remove-FromUserPath -PathEntry $InstallDir
-Info "Removed CodeWalk install path from user PATH (if present)."
-
-if (-not $removedAny) {
-  Warn "No CodeWalk installation artifacts found."
+if ($env:CODEWALK_INSTALLER_SOURCE_ONLY -ne "1") {
+  Invoke-CodeWalkUninstallMain
 }
-
-Write-Host ""
-Write-Host "CodeWalk uninstall finished." -ForegroundColor Green

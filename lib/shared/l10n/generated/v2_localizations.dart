@@ -5920,6 +5920,24 @@ abstract class V2Localizations {
   /// **'Restart failed. Your running app is still available; try again.'**
   String get updatesRestartFailed;
 
+  /// Windows update prepared; Restart puts it in place
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready. Restart CodeWalk to install it.'**
+  String get updatesPrepared;
+
+  /// Restart refused on Windows: another window of the same installation is open
+  ///
+  /// In en, this message translates to:
+  /// **'Another CodeWalk window is open. Close it, then restart again.'**
+  String get updatesOtherWindow;
+
+  /// Told by the first start after a Windows update that was not put in place
+  ///
+  /// In en, this message translates to:
+  /// **'The update could not be installed, and the previous version was kept. Try again, or use the command below.'**
+  String get updatesNotApplied;
+
   /// V2 update check
   ///
   /// In en, this message translates to:

@@ -15,6 +15,8 @@ UpdateTarget? currentUpdateTarget() => switch (Abi.current()) {
   Abi.androidArm64 => UpdateTarget.androidArm64,
   Abi.linuxX64 => UpdateTarget.linuxX64,
   Abi.linuxArm64 => UpdateTarget.linuxArm64,
+  // Also on ARM64 Windows, which runs this same package.
+  Abi.windowsX64 => UpdateTarget.windowsX64,
   _ => null,
 };
 
