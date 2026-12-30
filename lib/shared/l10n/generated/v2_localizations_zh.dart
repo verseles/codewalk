@@ -5714,6 +5714,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get diagnosticsUiStall => '界面卡顿';
 
   @override
+  String get diagnosticsAppUpdate => '更新应用';
+
+  @override
   String get hostsThisComputer => '此计算机';
 
   @override

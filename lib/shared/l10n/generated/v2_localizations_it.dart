@@ -6167,6 +6167,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get diagnosticsUiStall => 'Blocco UI';
 
   @override
+  String get diagnosticsAppUpdate => 'Aggiorna app';
+
+  @override
   String get hostsThisComputer => 'Questo computer';
 
   @override

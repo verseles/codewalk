@@ -6065,6 +6065,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get diagnosticsUiStall => 'UI تعطل';
 
   @override
+  String get diagnosticsAppUpdate => 'ایپ اپ ڈیٹ کریں';
+
+  @override
   String get hostsThisComputer => 'یہ کمپیوٹر';
 
   @override

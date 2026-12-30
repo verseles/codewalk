@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "切换项目",
   "diagnosticsAppResume": "恢复应用",
   "diagnosticsUiStall": "界面卡顿",
+  "diagnosticsAppUpdate": "更新应用",
   "hostsThisComputer": "此计算机",
   "hostsMethodLocalHint": "仅在此计算机上使用。",
   "hostsMethodRemoteHint": "也可从手机使用。",

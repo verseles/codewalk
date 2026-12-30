@@ -5809,6 +5809,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get diagnosticsUiStall => 'UI 지연';
 
   @override
+  String get diagnosticsAppUpdate => '앱 업데이트';
+
+  @override
   String get hostsThisComputer => '이 컴퓨터';
 
   @override

@@ -4023,6 +4023,7 @@
   "diagnosticsProjectSwitch": "프로젝트 전환",
   "diagnosticsAppResume": "앱 복귀",
   "diagnosticsUiStall": "UI 지연",
+  "diagnosticsAppUpdate": "앱 업데이트",
   "hostsThisComputer": "이 컴퓨터",
   "hostsMethodLocalHint": "이 컴퓨터에서만 사용합니다.",
   "hostsMethodRemoteHint": "휴대전화에서도 사용합니다.",

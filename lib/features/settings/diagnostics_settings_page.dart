@@ -241,6 +241,7 @@ String diagnosticOperationLabel(
   DiagnosticOperation.projectSwitch => l.diagnosticsProjectSwitch,
   DiagnosticOperation.appResume => l.diagnosticsAppResume,
   DiagnosticOperation.uiStall => l.diagnosticsUiStall,
+  DiagnosticOperation.appUpdate => l.diagnosticsAppUpdate,
 };
 
 String diagnosticOutcomeLabel(V2Localizations l, DiagnosticOutcome outcome) =>

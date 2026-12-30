@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "プロジェクト切替",
   "diagnosticsAppResume": "アプリ復帰",
   "diagnosticsUiStall": "UI停滞",
+  "diagnosticsAppUpdate": "アプリを更新",
   "hostsThisComputer": "このコンピューター",
   "hostsMethodLocalHint": "このコンピューターでのみ使えます。",
   "hostsMethodRemoteHint": "スマートフォンからも使えます。",

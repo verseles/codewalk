@@ -6117,6 +6117,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get diagnosticsUiStall => 'Зависание UI';
 
   @override
+  String get diagnosticsAppUpdate => 'Обновление приложения';
+
+  @override
   String get hostsThisComputer => 'Этот компьютер';
 
   @override

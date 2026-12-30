@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:codewalk/platform/releases/windows_installer_io.dart';
@@ -51,6 +52,9 @@ class _Fetcher implements ApkAssetFetcher {
   bool closed = false;
   String? sums;
 
+  /// Not sendable to another isolate, as the connections of the real one.
+  final connection = ReceivePort();
+
   String get _sha => sha256.convert(package).toString();
   @override
   Future<String> fetchText(Uri uri, {int maxBytes = 256 * 1024}) async =>
@@ -82,7 +86,11 @@ class _Fetcher implements ApkAssetFetcher {
   }
 
   @override
-  void close() => closed = true;
+  void close() {
+    closed = true;
+    connection.close();
+  }
+
   @override
   void cancelActive() {}
 }

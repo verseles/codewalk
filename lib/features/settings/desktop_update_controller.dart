@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../shared/diagnostics/diagnostics_controller.dart';
 import '../../shared/releases/desktop_update.dart';
 import '../../shared/releases/update_selector.dart';
 import 'update_check_controller.dart';
@@ -8,9 +9,11 @@ final class DesktopUpdateController extends ChangeNotifier {
   DesktopUpdateController(
     this._installer, {
     UpdateCheckController? checks,
+    DiagnosticsController? diagnostics,
     Future<void> Function()? beforeRestart,
     Future<void> Function()? afterRestart,
   }) : _checks = checks,
+       _diagnostics = diagnostics,
        _lastChannel = checks?.channel,
        _beforeRestart = beforeRestart,
        _afterRestart = afterRestart {
@@ -18,6 +21,7 @@ final class DesktopUpdateController extends ChangeNotifier {
   }
   final DesktopUpdateInstaller _installer;
   final UpdateCheckController? _checks;
+  final DiagnosticsController? _diagnostics;
   UpdateChannel? _lastChannel;
   final Future<void> Function()? _beforeRestart;
   final Future<void> Function()? _afterRestart;
@@ -41,6 +45,28 @@ final class DesktopUpdateController extends ChangeNotifier {
     DesktopUpdateStatus.verifying,
     DesktopUpdateStatus.installing,
   }.contains(_status);
+
+  /// App Logs tell why an update failed, as the card does.
+  void _record(DesktopUpdateFailure? failure) => _diagnostics?.record(
+    DiagnosticOperation.appUpdate,
+    failure == null ? DiagnosticOutcome.success : DiagnosticOutcome.failure,
+    severity: failure == null
+        ? DiagnosticSeverity.info
+        : DiagnosticSeverity.error,
+    detail: switch (failure) {
+      null => null,
+      DesktopUpdateFailure.unavailable => DiagnosticDetail.updateUnavailable,
+      DesktopUpdateFailure.network => DiagnosticDetail.updateNetwork,
+      DesktopUpdateFailure.http => DiagnosticDetail.updateHttp,
+      DesktopUpdateFailure.tooLarge => DiagnosticDetail.updateTooLarge,
+      DesktopUpdateFailure.integrity => DiagnosticDetail.updateIntegrity,
+      DesktopUpdateFailure.storage => DiagnosticDetail.updateStorage,
+      DesktopUpdateFailure.install => DiagnosticDetail.updateInstall,
+      DesktopUpdateFailure.restart => DiagnosticDetail.updateRestart,
+      DesktopUpdateFailure.otherWindow => DiagnosticDetail.updateOtherWindow,
+      DesktopUpdateFailure.notApplied => DiagnosticDetail.updateNotApplied,
+    },
+  );
 
   void _onCheckChanged() {
     final checks = _checks;
@@ -77,6 +103,7 @@ final class DesktopUpdateController extends ChangeNotifier {
     _failure = DesktopUpdateFailure.notApplied;
     _status = DesktopUpdateStatus.failed;
     _fromLastRun = true;
+    _record(_failure);
     notifyListeners();
   }
 
@@ -112,6 +139,8 @@ final class DesktopUpdateController extends ChangeNotifier {
       _failure = DesktopUpdateFailure.install;
       _status = DesktopUpdateStatus.failed;
     }
+    // One that was only prepared is not installed yet.
+    if (_failure != null || !appliesOnRestart) _record(_failure);
     notifyListeners();
   }
 
@@ -134,6 +163,7 @@ final class DesktopUpdateController extends ChangeNotifier {
     if (!_disposed) {
       _restarting = false;
       _failure = success ? null : failure;
+      if (!success) _record(failure);
       // What was prepared is gone: Install is offered again.
       if (_failure == DesktopUpdateFailure.notApplied) {
         _status = DesktopUpdateStatus.failed;

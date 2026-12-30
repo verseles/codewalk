@@ -6170,6 +6170,9 @@ class V2LocalizationsFr extends V2Localizations {
   String get diagnosticsUiStall => 'Blocage UI';
 
   @override
+  String get diagnosticsAppUpdate => 'Mettre à jour l’app';
+
+  @override
   String get hostsThisComputer => 'Cet ordinateur';
 
   @override

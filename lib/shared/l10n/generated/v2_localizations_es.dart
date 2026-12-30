@@ -6146,6 +6146,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get diagnosticsUiStall => 'Bloqueo de UI';
 
   @override
+  String get diagnosticsAppUpdate => 'Actualizar app';
+
+  @override
   String get hostsThisComputer => 'Este equipo';
 
   @override

@@ -6189,6 +6189,9 @@ class V2LocalizationsDe extends V2Localizations {
   String get diagnosticsUiStall => 'UI-Hänger';
 
   @override
+  String get diagnosticsAppUpdate => 'App aktualisieren';
+
+  @override
   String get hostsThisComputer => 'Dieser Computer';
 
   @override

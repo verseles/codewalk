@@ -10453,6 +10453,12 @@ abstract class V2Localizations {
   /// **'UI stall'**
   String get diagnosticsUiStall;
 
+  /// V2 finite diagnostics and archive UI
+  ///
+  /// In en, this message translates to:
+  /// **'Update app'**
+  String get diagnosticsAppUpdate;
+
   /// A harness on this computer (#763)
   ///
   /// In en, this message translates to:

@@ -6020,6 +6020,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get diagnosticsUiStall => 'تعثر الواجهة';
 
   @override
+  String get diagnosticsAppUpdate => 'تحديث التطبيق';
+
+  @override
   String get hostsThisComputer => 'هذا الحاسوب';
 
   @override

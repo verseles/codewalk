@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "Переключение проекта",
   "diagnosticsAppResume": "Возобновление app",
   "diagnosticsUiStall": "Зависание UI",
+  "diagnosticsAppUpdate": "Обновление приложения",
   "hostsThisComputer": "Этот компьютер",
   "hostsMethodLocalHint": "Только на этом компьютере.",
   "hostsMethodRemoteHint": "Также с телефона.",

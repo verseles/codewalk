@@ -98,7 +98,7 @@ final class WindowsInstallerIo implements DesktopUpdateInstaller {
       onProgress(DesktopUpdateStatus.installing, 1);
       final payload = _payload;
       final archive = fetched.path;
-      await Isolate.run(() => unpackWindowsBundle(archive, payload));
+      await _unpack(archive, payload);
       if (_closed) return;
       await File(
         '$payload${Platform.pathSeparator}.installed-version',
@@ -128,6 +128,11 @@ final class WindowsInstallerIo implements DesktopUpdateInstaller {
       await lock?.close();
     }
   }
+
+  /// Apart from [install], whose closures hold this object: the open
+  /// connections of its fetcher cannot go to another isolate.
+  static Future<void> _unpack(String archive, String folder) =>
+      Isolate.run(() => unpackWindowsBundle(archive, folder));
 
   /// The lock of the script and the updater, which open it for themselves
   /// alone: an open handle here keeps them out, and the range lock keeps out

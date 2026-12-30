@@ -6071,6 +6071,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get diagnosticsUiStall => 'UI रुकावट';
 
   @override
+  String get diagnosticsAppUpdate => 'ऐप अपडेट करें';
+
+  @override
   String get hostsThisComputer => 'यह कंप्यूटर';
 
   @override

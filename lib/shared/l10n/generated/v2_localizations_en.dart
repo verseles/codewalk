@@ -6078,6 +6078,9 @@ class V2LocalizationsEn extends V2Localizations {
   String get diagnosticsUiStall => 'UI stall';
 
   @override
+  String get diagnosticsAppUpdate => 'Update app';
+
+  @override
   String get hostsThisComputer => 'This computer';
 
   @override

@@ -6059,6 +6059,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get diagnosticsUiStall => 'UI স্থবিরতা';
 
   @override
+  String get diagnosticsAppUpdate => 'অ্যাপ আপডেট করুন';
+
+  @override
   String get hostsThisComputer => 'এই কম্পিউটার';
 
   @override

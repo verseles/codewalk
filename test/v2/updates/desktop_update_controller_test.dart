@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk/features/settings/desktop_update_controller.dart';
 import 'package:codewalk/features/settings/update_check_controller.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/diagnostics/diagnostics_controller.dart';
 import 'package:codewalk/shared/releases/app_version.dart';
 import 'package:codewalk/shared/releases/desktop_update.dart';
 import 'package:codewalk/shared/releases/update_selector.dart';
@@ -147,12 +148,86 @@ void main() {
     expect(await controller.restart(), isTrue);
     expect(installer.events, ['flush', 'spawn', 'exit']);
   });
+  test('App Logs tell how each update ended, and none before it did', () async {
+    final diagnostics = DiagnosticsController()..setEnabled(true);
+    addTearDown(diagnostics.dispose);
+    Future<List<(DiagnosticOutcome, DiagnosticDetail?)>> told(
+      Installer installer,
+      Future<void> Function(DesktopUpdateController) act,
+    ) async {
+      diagnostics.clear();
+      final checks = UpdateCheckController(
+        source: Source(),
+        store: V2MetadataStore(backend: FakeMetadataBackend()),
+        installedVersion: () async => '2.0.0',
+        target: UpdateTarget.windowsX64,
+      );
+      final controller = DesktopUpdateController(
+        installer,
+        checks: checks,
+        diagnostics: diagnostics,
+      );
+      await act(controller);
+      controller.dispose();
+      checks.dispose();
+      return [for (final e in diagnostics.events) (e.outcome, e.detail)];
+    }
+
+    Future<void> install(DesktopUpdateController c) => c.install(candidate);
+    const failure = DiagnosticOutcome.failure;
+    expect(await told(Installer()..completion.complete(), install), [
+      (DiagnosticOutcome.success, null),
+    ]);
+    expect(
+      await told(
+        Installer()
+          ..appliesOnRestart = true
+          ..completion.complete(),
+        install,
+      ),
+      isEmpty,
+    );
+    final broken = Installer();
+    expect(
+      await told(broken, (controller) async {
+        final done = controller.install(candidate);
+        broken.completion.completeError(ArgumentError('unsendable'));
+        await done;
+      }),
+      [(failure, DiagnosticDetail.updateInstall)],
+    );
+    expect(
+      await told(
+        Installer()
+          ..appliesOnRestart = true
+          ..refusal = DesktopUpdateFailure.otherWindow
+          ..completion.complete(),
+        (controller) async {
+          await install(controller);
+          await controller.restart();
+        },
+      ),
+      [(failure, DiagnosticDetail.updateOtherWindow)],
+    );
+    expect(await told(Installer()..failedTag = 'v2.9.0', (c) => c.restore()), [
+      (failure, DiagnosticDetail.updateNotApplied),
+    ]);
+  });
   test('unsupported installation never starts a process', () async {
     final installer = Installer()..supported = false;
-    final controller = DesktopUpdateController(installer);
+    final diagnostics = DiagnosticsController()..setEnabled(true);
+    addTearDown(diagnostics.dispose);
+    final controller = DesktopUpdateController(
+      installer,
+      diagnostics: diagnostics,
+    );
     addTearDown(controller.dispose);
     await controller.install(candidate);
     expect(installer.installs, 0);
     expect(controller.failure, DesktopUpdateFailure.unavailable);
+    final event = diagnostics.events.single;
+    expect(event.operation, DiagnosticOperation.appUpdate);
+    expect(event.outcome, DiagnosticOutcome.failure);
+    expect(event.detail, DiagnosticDetail.updateUnavailable);
   });
 }

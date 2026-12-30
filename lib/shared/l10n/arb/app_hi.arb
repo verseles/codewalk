@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "प्रोजेक्ट बदलें",
   "diagnosticsAppResume": "ऐप फिर चालू",
   "diagnosticsUiStall": "UI रुकावट",
+  "diagnosticsAppUpdate": "ऐप अपडेट करें",
   "hostsThisComputer": "यह कंप्यूटर",
   "hostsMethodLocalHint": "सिर्फ़ इस कंप्यूटर पर।",
   "hostsMethodRemoteHint": "आपके फ़ोन से भी।",

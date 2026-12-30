@@ -6127,6 +6127,9 @@ class V2LocalizationsPt extends V2Localizations {
   String get diagnosticsUiStall => 'Travamento da UI';
 
   @override
+  String get diagnosticsAppUpdate => 'Atualizar app';
+
+  @override
   String get hostsThisComputer => 'Este computador';
 
   @override

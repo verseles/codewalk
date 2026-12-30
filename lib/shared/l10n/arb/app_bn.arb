@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "প্রজেক্ট পরিবর্তন",
   "diagnosticsAppResume": "অ্যাপ পুনরায় চালু",
   "diagnosticsUiStall": "UI স্থবিরতা",
+  "diagnosticsAppUpdate": "অ্যাপ আপডেট করুন",
   "hostsThisComputer": "এই কম্পিউটার",
   "hostsMethodLocalHint": "শুধু এই কম্পিউটারে।",
   "hostsMethodRemoteHint": "আপনার ফোন থেকেও।",

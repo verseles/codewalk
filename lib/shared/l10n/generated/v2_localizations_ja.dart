@@ -5808,6 +5808,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get diagnosticsUiStall => 'UI停滞';
 
   @override
+  String get diagnosticsAppUpdate => 'アプリを更新';
+
+  @override
   String get hostsThisComputer => 'このコンピューター';
 
   @override

@@ -720,6 +720,7 @@ AppDependencies createAppDependencies({
       : DesktopUpdateController(
           createDesktopInstaller(),
           checks: updates,
+          diagnostics: locator<DiagnosticsController>(),
           beforeRestart: () async {
             await sessionDrafts.flush();
             await workspaceDrafts.flush();
@@ -732,7 +733,6 @@ AppDependencies createAppDependencies({
             );
           },
         );
-  unawaited(desktopUpdates?.restore());
   final workspaceChrome = WorkspaceChromeController(
     health: endpointHealth,
     catalog: locator<SessionsController>(),
@@ -892,6 +892,8 @@ Future<AppDependencies> loadAppDependencies({
   dependencies.waitingOldData = waitingOldData;
   dependencies.preferences.skipFirstRunDefaults = waitingOldData != null;
   await dependencies.preferences.initialize();
+  // After the preferences: App Logs, when on, take what it tells only once.
+  unawaited(dependencies.desktopUpdates?.restore());
   // Only here, where the app itself starts: whether it is new is known before
   // the first frame, so the empty workspace never flashes under the assistant.
   await dependencies.setup?.prepare(

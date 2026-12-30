@@ -24,6 +24,7 @@ enum DiagnosticOperation {
   projectSwitch,
   appResume,
   uiStall,
+  appUpdate,
 }
 
 enum DiagnosticDetail {
@@ -53,6 +54,16 @@ enum DiagnosticDetail {
   cold,
   slowFrames,
   eventLoopLag,
+  updateUnavailable,
+  updateNetwork,
+  updateHttp,
+  updateTooLarge,
+  updateIntegrity,
+  updateStorage,
+  updateInstall,
+  updateRestart,
+  updateOtherWindow,
+  updateNotApplied,
 }
 
 enum DiagnosticOutcome { success, failure, cancelled }

@@ -3984,6 +3984,7 @@
   "diagnosticsProjectSwitch": "تبديل المشروع",
   "diagnosticsAppResume": "استئناف التطبيق",
   "diagnosticsUiStall": "تعثر الواجهة",
+  "diagnosticsAppUpdate": "تحديث التطبيق",
   "hostsThisComputer": "هذا الحاسوب",
   "hostsMethodLocalHint": "على هذا الحاسوب فقط.",
   "hostsMethodRemoteHint": "ومن هاتفك أيضًا.",

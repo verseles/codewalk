@@ -7296,6 +7296,10 @@
   "@diagnosticsUiStall": {
     "description": "V2 finite diagnostics and archive UI"
   },
+  "diagnosticsAppUpdate": "Update app",
+  "@diagnosticsAppUpdate": {
+    "description": "V2 finite diagnostics and archive UI"
+  },
   "hostsThisComputer": "This computer",
   "@hostsThisComputer": {
     "description": "A harness on this computer (#763)"

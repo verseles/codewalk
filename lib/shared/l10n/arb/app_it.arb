@@ -3985,6 +3985,7 @@
   "diagnosticsProjectSwitch": "Cambia progetto",
   "diagnosticsAppResume": "Riprendi app",
   "diagnosticsUiStall": "Blocco UI",
+  "diagnosticsAppUpdate": "Aggiorna app",
   "hostsThisComputer": "Questo computer",
   "hostsMethodLocalHint": "Solo su questo computer.",
   "hostsMethodRemoteHint": "Anche dal telefono.",
