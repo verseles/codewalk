@@ -83,6 +83,13 @@ def recognize_screenshot(filename, evidence, command_runner=run):
         text = command_runner(["tesseract", str(processed), "stdout", "--psm", "6", "tsv"], timeout=15)
         (evidence / f"ocr-{name}.tsv").write_text(text)
         words.extend(parse_ocr(text, scale=2, pass_id=name))
+    # Labels between the thin borders of a segmented button (the ways to add a
+    # server) are read only without gray, and as sparse text.
+    processed = evidence / "ocr-threshold-2x.png"
+    command_runner(["convert", str(filename), "-colorspace", "Gray", "-threshold", "60%", "-resize", "200%", str(processed)])
+    text = command_runner(["tesseract", str(processed), "stdout", "--psm", "11", "tsv"], timeout=15)
+    (evidence / "ocr-threshold-2x.tsv").write_text(text)
+    words.extend(parse_ocr(text, scale=2, pass_id="threshold-2x"))
     # White labels on a filled button (the empty-workspace setup action) are missed at 2x; psm 4 reads them at 4x.
     processed = evidence / "ocr-gray-4x.png"
     command_runner(["convert", str(filename), "-colorspace", "Gray", "-resize", "400%", str(processed)])

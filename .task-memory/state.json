@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 75,
+  "artifact_seq": 76,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1252,6 +1252,22 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#770 review r2"
+    },
+    "A0076": {
+      "active": true,
+      "bytes": 162,
+      "created_at": "2026-12-30T05:19:14Z",
+      "evidence": "/tmp/opencode/review-770/judgment.md",
+      "id": "A0076",
+      "impact": "Squashed; final gate",
+      "origin": "helper_batch codewalk-review-770",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0076.md",
+      "purpose": "Last round",
+      "rerun_when": "never",
+      "sha256": "f6d71a8639f82c47f7fdd404068c9ae2c5f9aa39ee7f0fe307288910599b0ea2",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#770 review r3, converged"
     }
   },
   "checklist": [
@@ -2828,18 +2844,27 @@
     {
       "at": "2026-12-30T05:09:06Z",
       "text": "#770 r2 fixes committed 9e4cccfbbd89a9f414bb1b66aaac0f7f34829ae2 (branch lane-windows770). Real e2e passed at previous commit; repeats at this one (/tmp/opencode/review-770/e2e3). r3 is the last round, payload /tmp/opencode/review-770/r3.md."
+    },
+    {
+      "at": "2026-12-30T05:19:14Z",
+      "text": "#770 converged and squashed as f955743bfe3bb2c36ec26f8ec59a6e8bc01c0ee1 on lane-windows770 over 8d00b16cb. Final gate on neo, log ~/cw/w770-gate4.log."
+    },
+    {
+      "at": "2026-12-30T05:24:52Z",
+      "text": "#770 real e2e passed at 9e4cccfbb, updater carries its runtime. #772 investigated, design in /tmp/opencode/plan-772/design.md (not started)."
+    },
+    {
+      "at": "2026-12-30T06:14:50Z",
+      "text": "Owner is stopping neo: heavy work goes to coolify (cwcool, TEST_JOBS=4) until neo is back. All gate processes on neo stopped. #770 final gate runs on coolify ~/cw/w770, log ~/cw/w770-gate.log."
+    },
+    {
+      "at": "2026-12-30T06:15:22Z",
+      "text": "Owner: do NOT use neo until they authorize it tomorrow (2026-12-31); use coolify. CI of f955743bf: linux preview smoke red since v2.127.0 (assistant screen not in the smoke), plus one failing test in shard 0."
     }
   ],
-  "generation": 572,
-  "next_action": "Capture r3 and e2e3; gate of 9e4cccfbbd89a9f414bb1b66aaac0f7f34829ae2 on neo ~/cw/w770; squash, push main, release v2.128.0, cleanup in /tmp/opencode/review-770/judgment.md.",
-  "pending_operation": {
-    "expected_bytes": 20000,
-    "expected_seconds": 2700,
-    "id": "op_e60f2ff584c4",
-    "kind": "subagent",
-    "prepared_at": "2026-12-30T05:09:06Z",
-    "purpose": "#770 review r3"
-  },
+  "generation": 577,
+  "next_action": "Fix smoke_v2_linux_preview.py and the shard 0 test, recommit #770 squash, gate on coolify, release v2.128.0, then #772.",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-26T23:22:59Z",
@@ -2894,7 +2919,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-30T05:09:06Z",
+  "updated_at": "2026-12-30T06:15:22Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

@@ -123,7 +123,18 @@ void main() {
 
     await handle.stop(id: mintCommandId());
     await until(() => !handle.canStop, 'stopped');
-    await send('hello');
+    // Until the stopped run settled, a message is refused rather than given to
+    // a run that skips the requests.
+    var sent = await send('hello');
+    for (
+      var i = 0;
+      i < 50 && sent.entry?.state == SubmissionKind.rejected;
+      i++
+    ) {
+      expect(sent.entry?.reason, 'permissionsUnsettled');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      sent = await send('hello');
+    }
     expect(await skips(), isFalse);
     expect(handle.accessNotice, SessionAccessNotice.none);
   });

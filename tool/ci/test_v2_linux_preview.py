@@ -349,8 +349,8 @@ class LinuxPreviewTests(unittest.TestCase):
         words = smoke.recognize_screenshot(self.root / "screenshot.png", self.root, runner)
         self.assertIsNotNone(smoke.locate(words, "Pair"))
         self.assertIsNone(smoke.locate(words, "Missing control"))
-        self.assertEqual(sum(command[0] == "tesseract" for command in calls), 5)
-        self.assertEqual(sum(command[0] == "convert" for command in calls), 4)
+        self.assertEqual(sum(command[0] == "tesseract" for command in calls), 6)
+        self.assertEqual(sum(command[0] == "convert" for command in calls), 5)
 
     @unittest.skipUnless(shutil.which("convert") and shutil.which("tesseract"), "native OCR runtime required")
     def test_pairing_screen_with_disabled_button_and_release_notice(self):
