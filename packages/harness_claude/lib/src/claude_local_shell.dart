@@ -108,7 +108,11 @@ final class _LocalClaudeProcess implements ClaudeProcess {
 }
 
 final class _LocalClaudeStdin implements ClaudeStdin {
-  _LocalClaudeStdin(this._sink);
+  _LocalClaudeStdin(this._sink) {
+    // The process may end without reading its input; a failed write is told
+    // only here, and the exit code says why.
+    unawaited(_sink.done.then<void>((_) {}, onError: (Object _) {}));
+  }
 
   final IOSink _sink;
   bool _closed = false;
@@ -123,14 +127,10 @@ final class _LocalClaudeStdin implements ClaudeStdin {
     if (_closed) return;
     _closed = true;
     try {
-      await _sink.flush();
-    } on Object {
-      // The process may have closed its input early.
-    }
-    try {
+      // Writes what is left first. A flush would never end after a failed write.
       await _sink.close();
     } on Object {
-      // Same.
+      // The process may have closed its input early.
     }
   }
 }
