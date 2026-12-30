@@ -11,6 +11,7 @@ dependencies:
   codewalk_core: ^0.0.0
   crypto: ^3.0.7
   dartssh2: ^4.5.0
+  ffi: ^2.2.0
 
 dev_dependencies:
   lints: ^6.1.0

@@ -88,6 +88,25 @@ jobs:
         shell: pwsh
         run: ./tool/release/test_windows_updater.ps1 -Updater "$PWD/build/updater/Release/codewalk_updater.exe"
 
+  windows_host:
+    name: This computer on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # Only Windows itself can tell whether its own calls are used right.
+      - name: Find programs and processes
+        working-directory: packages/codewalk_ssh
+        run: dart test test/windows_host_test.dart
+
   v2_foundations:
     needs: quality
     runs-on: ubuntu-latest

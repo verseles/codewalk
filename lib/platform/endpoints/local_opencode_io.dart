@@ -8,6 +8,7 @@ import 'package:codewalk_ssh/local.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import 'local_host_io.dart';
+import 'local_opencode_host.dart';
 
 EndpointHttpTransport createLocalOpenCodeTransport({
   Duration headerTimeout = const Duration(seconds: 30),
@@ -113,22 +114,27 @@ typedef LocalOpenCodeTarget = ({
   String? pidStart,
 });
 
-enum _PidState { openCode, otherOrDead, unknown }
-
 /// The OpenCode service of this computer (#763): found as its own clients find
 /// it, and started by its own command. CodeWalk never stops, replaces or
 /// configures it.
 final class LocalOpenCode {
   LocalOpenCode({
-    this.open = openLocalHost,
+    Future<LocalHostConnection> Function({bool refresh}) open = openLocalHost,
+    Future<LocalOpenCodeHost> Function({bool refresh})? host,
     this.settle = const Duration(milliseconds: 500),
     this.pause = const Duration(seconds: 30),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _open =
+           host ??
+           (({bool refresh = false}) async =>
+               PosixOpenCodeHost(await open(refresh: refresh))),
+       _now = now ?? DateTime.now;
 
-  static final shared = LocalOpenCode();
+  static final shared = LocalOpenCode(
+    host: Platform.isWindows ? WindowsOpenCodeHost.open : null,
+  );
 
-  final Future<LocalHostConnection> Function({bool refresh}) open;
+  final Future<LocalOpenCodeHost> Function({bool refresh}) _open;
 
   /// Between two looks at a service that has just come up.
   final Duration settle;
@@ -142,23 +148,10 @@ final class LocalOpenCode {
   Future<_Found>? _starting;
   DateTime? _failedAt;
 
-  static const _prefix =
-      r'PATH="$PATH:$HOME/.opencode/bin:$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin"; '
-      r'scope=${CODEWALK_SCOPE-}; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; '
-      'command -v opencode >/dev/null 2>&1 || exit 127; ';
-
   static const _stopped = EndpointAssessment(
     EndpointStatus.serviceUnavailable,
     detail: EndpointDetail.notStarted,
   );
-
-  static File _file(LocalEnvironment environment) {
-    final state = environment.variables['XDG_STATE_HOME'];
-    return File(
-      '${state == null || state.isEmpty ? '${environment.home}/.local/state' : state}'
-      '/opencode/service.json',
-    );
-  }
 
   static Future<String?> _read(File file) async {
     try {
@@ -183,8 +176,8 @@ final class LocalOpenCode {
           ? null
           : (registration: registration, pidStart: found.pidStart);
     }
-    final host = await open();
-    final text = await _read(_file(host.environment));
+    final host = await _open();
+    final text = await _read(host.registration);
     final registration = text == null
         ? null
         : LocalOpenCodeRegistration.parse(text);
@@ -212,13 +205,13 @@ final class LocalOpenCode {
   /// Looks, and starts nothing.
   Future<EndpointAssessment> discover() async {
     if (_starting case final starting?) return (await starting).assessment;
-    return (await _find(await open())).assessment;
+    return (await _find(await _open())).assessment;
   }
 
   /// Checks the CLI that a new connection would use, independently of any
   /// service already running another version.
   Future<EndpointAssessment> checkInstallation() async {
-    final host = await open(refresh: true);
+    final host = await _open(refresh: true);
     try {
       return await _cliAssessment(host);
     } finally {
@@ -246,7 +239,7 @@ final class LocalOpenCode {
   }
 
   Future<_Found> _start({required bool refresh, required bool mayStart}) async {
-    final host = await open(refresh: refresh);
+    final host = await _open(refresh: refresh);
     var found = await _find(host);
     // One that was just started by another client may not listen yet.
     for (var i = 0; i < 6 && _comingUp(found.assessment); i++) {
@@ -261,10 +254,7 @@ final class LocalOpenCode {
       return (assessment: assessment, registration: null, pidStart: null);
     }
 
-    final disabled = await host.run(
-      '${_prefix}exec opencode service get disabled',
-      timeout: const Duration(seconds: 15),
-    );
+    final disabled = await host.openCode(['service', 'get', 'disabled']);
     if (disabled.exitCode == 0 &&
         utf8.decode(disabled.stdout, allowMalformed: true).trim() == 'true') {
       return failed(
@@ -274,10 +264,7 @@ final class LocalOpenCode {
         ),
       );
     }
-    final started = await host.run(
-      '${_prefix}exec \$scope opencode service start',
-      timeout: const Duration(seconds: 60),
-    );
+    final started = await host.startService();
     if (started.exitCode != 0) {
       return failed(
         EndpointAssessment(
@@ -311,32 +298,34 @@ final class LocalOpenCode {
     EndpointStatus.serviceStopping,
   }.contains(found.status);
 
-  Future<_Found> _find(LocalHostConnection host) async {
-    final text = await _read(_file(host.environment));
+  Future<_Found> _find(LocalOpenCodeHost host) async {
+    final text = await _read(host.registration);
     if (text == null) return _absent(host);
     final registration = LocalOpenCodeRegistration.parse(text);
     if (registration == null) {
       // Written by a service CodeWalk may not speak to; it is not replaced.
       final pid = _pidOf(text);
-      return pid != null && await _pidState(host, pid) != _PidState.otherOrDead
+      return pid != null && await host.look(pid) != OpenCodeProcess.otherOrDead
           ? _nothing(const EndpointAssessment(EndpointStatus.unreachable))
           : _absent(host);
     }
-    // Check the registered process is alive and OpenCode before sending the
-    // service password to its port. An unknown result must neither send the
+    // A number may belong to another program by now, as after a restart of
+    // the computer: check that the process is alive and OpenCode before sending
+    // the service password to its port. An unknown result must neither send the
     // password nor start a replacement.
-    final before = await _pidState(host, registration.pid);
-    if (before == _PidState.unknown) {
+    final (state: before, started: pidStart) = await host.inspect(
+      registration.pid,
+    );
+    if (before == OpenCodeProcess.unknown) {
       _verified = null;
       _verifiedStart = null;
       return _nothing(const EndpointAssessment(EndpointStatus.unreachable));
     }
-    if (before == _PidState.otherOrDead) {
+    if (before == OpenCodeProcess.otherOrDead) {
       _verified = null;
       _verifiedStart = null;
       return await _absent(host);
     }
-    final pidStart = await _pidStart(registration.pid, host: host);
     if (pidStart == null) {
       _verified = null;
       _verifiedStart = null;
@@ -379,7 +368,7 @@ final class LocalOpenCode {
       }
       _verified = null;
       _verifiedStart = null;
-      if (await _pidState(host, registration.pid) != _PidState.otherOrDead) {
+      if (await host.look(registration.pid) != OpenCodeProcess.otherOrDead) {
         // Alive or unknown: OpenCode's own start would end an unresponsive one.
         return _nothing(const EndpointAssessment(EndpointStatus.unreachable));
       }
@@ -393,24 +382,21 @@ final class LocalOpenCode {
       (assessment: assessment, registration: null, pidStart: null);
 
   /// No service runs: whether one could.
-  Future<_Found> _absent(LocalHostConnection host) async {
+  Future<_Found> _absent(LocalOpenCodeHost host) async {
     _verified = null;
     _verifiedStart = null;
     final found = await _cliAssessment(host);
     return _nothing(found.canUse ? _stopped : found);
   }
 
-  Future<EndpointAssessment> _cliAssessment(LocalHostConnection host) async {
-    final result = await host.run(
-      '${_prefix}exec opencode --version',
-      timeout: const Duration(seconds: 15),
-    );
+  Future<EndpointAssessment> _cliAssessment(LocalOpenCodeHost host) async {
+    final result = await host.openCode(['--version']);
     if (result.exitCode == 127) {
       return const EndpointAssessment(EndpointStatus.harnessMissing);
     }
-    final version = RegExp(r'\d+\.\d+\.\d+[0-9A-Za-z.+-]*')
-        .firstMatch(utf8.decode(result.stdout, allowMalformed: true))
-        ?.group(0);
+    final version = RegExp(
+      r'\d+\.\d+\.\d+[0-9A-Za-z.+-]*',
+    ).firstMatch(utf8.decode(result.stdout, allowMalformed: true))?.group(0);
     if (result.exitCode != 0 || version == null) {
       return const EndpointAssessment(EndpointStatus.unrecognized);
     }
@@ -430,95 +416,18 @@ final class LocalOpenCode {
     }
   }
 
-  /// A number may belong to another program by now, as after a restart of the
-  /// computer. A failed inspection returns [_PidState.unknown] so we neither
-  /// send credentials nor start a replacement over a live service.
-  static Future<_PidState> _pidState(LocalHostConnection host, int pid) async {
-    final result = await host.run(
-      'ps -o args= -p $pid',
-      timeout: const Duration(seconds: 5),
-    );
-    if (result.exitCode == 0) {
-      return utf8
-              .decode(result.stdout, allowMalformed: true)
-              .toLowerCase()
-              .contains('opencode')
-          ? _PidState.openCode
-          : _PidState.otherOrDead;
-    }
-    if (result.exitCode == 1 &&
-        result.stdout.isEmpty &&
-        result.stderr.isEmpty) {
-      return _PidState.otherOrDead;
-    }
-    return _PidState.unknown;
-  }
-
-  /// Fixed locale and time zone so login-shell and GUI-app `ps lstart` tokens
-  /// always match on macOS (#249).
-  static const macPidStartEnv = {'LC_ALL': 'C', 'TZ': 'UTC'};
-
-  /// Parses `ps -o state=,lstart= -p <pid>` output into a start token, or null
-  /// when unavailable, malformed, or a zombie (`Z*`).
-  static String? parseMacPidStart(String output) {
-    final split = RegExp(r'^(\S+)\s+(.+)$').firstMatch(output.trim());
-    if (split == null || split.group(1)!.startsWith('Z')) return null;
-    return split.group(2)!.trim();
-  }
-
-  /// Process start identity while the process is not a zombie: Linux reads
-  /// `/proc/<pid>/stat` (field 22) without a subprocess; macOS reads
-  /// `/bin/ps -o state=,lstart= -p <pid>` under [macPidStartEnv]. Null when
-  /// unavailable, zombie or gone.
-  static Future<String?> _pidStart(int pid, {LocalHostConnection? host}) async {
-    if (pid <= 1) return null;
-    if (Platform.isLinux) {
-      try {
-        final stat = File('/proc/$pid/stat').readAsStringSync();
-        final close = stat.lastIndexOf(')');
-        if (close < 0 || close + 2 >= stat.length) return null;
-        final fields = stat.substring(close + 2).split(' ');
-        if (fields.length <= 19 || fields[0] == 'Z') return null;
-        return fields[19];
-      } on FileSystemException {
-        return null;
-      }
-    }
-    try {
-      final String output;
-      if (host != null) {
-        final result = await host.run(
-          'LC_ALL=C TZ=UTC /bin/ps -o state=,lstart= -p $pid',
-          timeout: const Duration(seconds: 5),
-        );
-        if (result.exitCode != 0) return null;
-        output = utf8.decode(result.stdout, allowMalformed: true);
-      } else {
-        final result = await Process.run(
-          '/bin/ps',
-          ['-o', 'state=,lstart=', '-p', '$pid'],
-          environment: macPidStartEnv,
-          includeParentEnvironment: false,
-        ).timeout(const Duration(seconds: 5));
-        if (result.exitCode != 0) return null;
-        output = '${result.stdout}';
-      }
-      return parseMacPidStart(output);
-    } on Object {
-      return null;
-    }
-  }
-
   static Future<bool> _sameProcess(
     int pid,
     String? expectedStart, {
-    LocalHostConnection? host,
+    LocalOpenCodeHost? host,
     Future<String?> Function(int pid)? readStart,
   }) async {
     if (expectedStart == null) return false;
     final current = readStart != null
         ? await readStart(pid)
-        : await _pidStart(pid, host: host);
+        : host != null
+        ? await host.started(pid)
+        : await openCodeProcessStart(pid);
     return current != null && current == expectedStart;
   }
 
@@ -574,6 +483,11 @@ final class LocalOpenCode {
             if (cancelled) {
               socket.destroy();
               throw const SocketException('Connection cancelled');
+            }
+            // Alive is not enough: another program may listen there by now.
+            if (Platform.isWindows && !await WindowsHost.isPeer(socket, pid)) {
+              socket.destroy();
+              throw const SocketException('Not the local OpenCode');
             }
             if (!await _sameProcess(pid, pidStart, readStart: readStart)) {
               socket.destroy();

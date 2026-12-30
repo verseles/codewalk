@@ -20,9 +20,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A server of this computer found where the app runs none (for example
-/// Windows).
+/// on a phone).
 void main() {
-  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.windows);
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.android);
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   test('nothing is opened, started or thrown out of a check', () async {

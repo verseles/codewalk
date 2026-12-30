@@ -33,11 +33,9 @@ void main() {
     expect(local(TargetPlatform.linux), _onLinux);
     // Antigravity's scripts read /proc, so macOS excludes it.
     expect(local(TargetPlatform.macOS), {'opencode', 'codex', 'claude'});
-    for (final platform in [
-      TargetPlatform.windows,
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    ]) {
+    // Windows has none of the POSIX tools the others are run with.
+    expect(local(TargetPlatform.windows), {'opencode'});
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
       expect(local(platform), isEmpty, reason: platform.name);
     }
     expect(local(TargetPlatform.linux, browser: true), isEmpty);
@@ -50,7 +48,7 @@ void main() {
         option.methods.difference({HarnessConnectMethod.local}),
         createConnectOptions(
           browser: false,
-          platform: TargetPlatform.windows,
+          platform: TargetPlatform.android,
         ).resolve(option.kind)!.methods,
         reason: option.kind,
       );
@@ -78,6 +76,17 @@ void main() {
         isNot(contains('opencode')),
       );
     }
+  });
+
+  test('OpenCode for Windows is installed without bash', () {
+    String? command(TargetPlatform platform, {bool browser = false}) =>
+        createConnectOptions(
+          browser: browser,
+          platform: platform,
+        ).resolve('opencode')!.installCommand;
+    expect(command(TargetPlatform.windows), startsWith('winget install '));
+    expect(command(TargetPlatform.linux), contains('| bash'));
+    expect(command(TargetPlatform.windows, browser: true), contains('| bash'));
   });
 
   test('only a harness that pairs names a pairing command', () {

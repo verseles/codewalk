@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk/platform/endpoints/local_opencode_host.dart';
 import 'package:codewalk/platform/endpoints/local_opencode_io.dart';
 import 'package:codewalk/platform/endpoints/local_prober_io.dart';
 import 'package:codewalk/platform/endpoints/probe_factory_connected.dart'
@@ -642,21 +643,15 @@ void main() {
   test(
     'macOS ps start-token parser handles padding, zombies and fixed env',
     () {
-      expect(LocalOpenCode.macPidStartEnv, {'LC_ALL': 'C', 'TZ': 'UTC'});
+      expect(macPidStartEnv, {'LC_ALL': 'C', 'TZ': 'UTC'});
       expect(
-        LocalOpenCode.parseMacPidStart('S    Mon Jan  5 12:34:56 2026\n'),
+        parseMacPidStart('S    Mon Jan  5 12:34:56 2026\n'),
         'Mon Jan  5 12:34:56 2026',
       );
-      expect(
-        LocalOpenCode.parseMacPidStart('Z    Mon Jan  5 12:34:56 2026\n'),
-        isNull,
-      );
-      expect(
-        LocalOpenCode.parseMacPidStart('Z+   Mon Jan  5 12:34:56 2026\n'),
-        isNull,
-      );
-      expect(LocalOpenCode.parseMacPidStart(''), isNull);
-      expect(LocalOpenCode.parseMacPidStart('S'), isNull);
+      expect(parseMacPidStart('Z    Mon Jan  5 12:34:56 2026\n'), isNull);
+      expect(parseMacPidStart('Z+   Mon Jan  5 12:34:56 2026\n'), isNull);
+      expect(parseMacPidStart(''), isNull);
+      expect(parseMacPidStart('S'), isNull);
     },
   );
 }

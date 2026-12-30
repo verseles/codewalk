@@ -89,6 +89,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-092: Installing a Harness from the App, from the Vendor's Published File
 - ADR-093: A First-Run Assistant that Looks without Starting or Saving
 - ADR-094: Windows Updates Swap Two Folders after the App Closes
+- ADR-095: This Computer on Windows, for OpenCode Alone, through Windows' Own Calls
 
 ---
 
@@ -5266,7 +5267,7 @@ Codex, Claude Code, and Antigravity each dialed separate SSH connections keyed b
 
 ## ADR-089: Local "This computer" Host Seam and Hardened Local OpenCode Access (2026-12-28)
 
-**Status**: Accepted ✅ (amended 2026-12-29 by ADR-090: macOS enabled in `_localSystems` for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only; and by ADR-092: a fresh OpenCode can be installed from the app on Linux)  
+**Status**: Accepted ✅ (amended 2026-12-29 by ADR-090: macOS enabled in `_localSystems` for OpenCode, Codex, and Claude Code; Antigravity remains Linux-only; and by ADR-092: a fresh OpenCode can be installed from the app on Linux; and 2026-12-30 by ADR-095: Windows enabled for OpenCode only, without a POSIX shell)  
 **Related**: #763 (Linux first; macOS pending #249 behind `_localSystems`, Windows later), #765 (in-app harness install out of scope), #761 (OMP reuses the same seam); amends ADR-072, ADR-073, and ADR-074 (local execution alongside SSH without changing harness protocols). Files: `packages/codewalk_ssh/lib/src/{host_connection,local_connection,local_environment,ssh_connection}.dart`, `packages/codewalk_ssh/lib/local.dart`, `packages/codewalk_core/lib/src/{endpoints,harness_options}.dart`, `lib/platform/profiles/{endpoint_profile_store,profile_catalogs}.dart`, `lib/platform/endpoints/{connect_options,local_detect*,local_host_io,local_opencode_io,local_opencode_stub,local_prober_io,local_prober_stub,opencode_transport,probe_factory*}.dart`, `lib/platform/sessions/{opencode_profile_slot,session_catalog_factory_connected,session_history_factory_connected}.dart`, `lib/features/hosts/{add_server_panel,hosts_controller,server_switcher}.dart`, `lib/app/{composition_root,workspace_controller}.dart`, `packages/harness_codex/lib/src/codex_ssh.dart`, `packages/harness_claude/lib/src/{claude_mcp,claude_scripts,claude_side_question}.dart`, `packages/harness_antigravity/lib/src/{antigravity_models,antigravity_scripts_runs}.dart`.
 
 ### Context
@@ -5474,3 +5475,37 @@ Windows does not let a running program's files be replaced. CodeWalk 1 updated i
 - ⚠️ The updater is not signed, as the app is not: Defender or a policy may block it, and then the app stays open and shows the command.
 - ⚠️ The first update inside the app is from the first version that ships the updater to the next one.
 - **Rollback:** remove `Abi.windowsX64` from `currentUpdateTarget()`; the script keeps working.
+
+---
+
+## ADR-095: This Computer on Windows, for OpenCode Alone, through Windows' Own Calls (2026-12-30)
+
+**Status**: Accepted ✅  
+**Related**: #763, ADR-090 (macOS), ADR-092 (installation), ADR-058 (harness-neutral architecture); amends ADR-089, which left Windows for later. Files: `lib/platform/endpoints/{local_opencode_host,local_opencode_io,local_host_io,local_detect_io,connect_options}.dart`, `packages/codewalk_ssh/lib/src/local_windows.dart`, `packages/codewalk_ssh/lib/local.dart`.
+
+### Context
+
+ADR-089 runs every local harness through a POSIX shell, which Windows does not have. OpenCode needs little of it, because it has a service of its own. On a real Windows 11 PC, OpenCode 2.7.0 used the same registration file (`opencode\service.json` under `XDG_STATE_HOME` or `%USERPROFILE%\.local\state`), with the same fields and a loopback address. The same `opencode service start` took 0.3 to 0.5 s, opened no window and left a service that outlives its parent.
+
+### Decision
+
+1. **Only OpenCode is offered locally on Windows.** Codex, Claude Code, Antigravity and OMP stay reachable there over SSH until their scripts and sockets have a Windows form.
+2. **`LocalOpenCodeHost` holds only what differs by system**: the registration path, running the CLI, starting the service, looking at a process and its start token. `PosixOpenCodeHost` keeps the former behavior; `WindowsOpenCodeHost` uses `WindowsHost`. ADR-089's rules for verification, the password and loopback stay in one shared place.
+3. **`WindowsHost` finds and runs programs without a shell of its own.** In each folder it looks for `.exe`, then `.cmd`: first the app's `PATH`, then the machine and user `PATH` in the registry, then known package-manager folders, never a relative one. The registry is read each time, so a new installation is seen without restarting the app. Arguments are constants of the app.
+4. **Processes are looked at with Windows' own calls through `dart:ffi`.** The image name must contain `opencode`, and the creation time, read from the same handle, is the start token. Before anything is sent on a connection, the system's TCP table must say that the registered process is at its other end. A process that Windows says nothing of is unknown: no password is sent and nothing is started.
+5. **WSL is another computer**: its OpenCode is not looked for.
+6. **A missing OpenCode shows the vendor's WinGet command** to copy, from https://opencode.ai/v2/docs/ (checked 2026-12-30).
+
+### Rationale
+
+- The registration and the service command are OpenCode's own on both systems, so one small seam is enough and the security rules are not written twice.
+- Rejected: requiring Git Bash or WSL, which a Windows user of OpenCode may not have; a PowerShell or `tasklist` subprocess for each check, which adds hundreds of milliseconds to each connection and has locale-dependent output; the `win32` package, large for a handful of calls.
+
+### Consequences
+
+- ✅ OpenCode runs on a Windows computer without SSH, Git Bash or WSL, under the same password and loopback rules as on Linux and macOS.
+- ⚠️ `package:ffi` becomes a direct dependency of `codewalk_ssh`, and the signatures of the Windows calls are maintained here.
+- ⚠️ The seam tests (`packages/codewalk_ssh/test/windows_host_test.dart`) run on `windows-latest` in CI; the app-level test (`test/v2/hosts/local_opencode_windows_test.dart`) runs only on a Windows machine, where `flutter test` needs Rust and MSVC.
+- ⚠️ Installation from the app stays Linux-only (ADR-092).
+- ❌ The other harnesses still need SSH on Windows.
+- **Rollback:** remove Windows from `_localSystems` in `connect_options.dart`; a saved entry then reads as unsupported.

@@ -1,8 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:codewalk_ssh/local.dart';
 
+import 'connect_options.dart';
 import 'local_host_io.dart';
+import 'local_opencode_host.dart';
 
 const _programs = {
   'opencode': 'opencode',
@@ -23,6 +27,13 @@ done
 /// them, and is a hint: one it does not find can still be chosen.
 Future<Set<String>> detectLocalHarnesses({HostConnection? on}) async {
   try {
+    if (on == null && Platform.isWindows) {
+      return {
+        if (isLocalHarnessAllowed('opencode') &&
+            await WindowsOpenCodeHost(WindowsHost()).installed())
+          'opencode',
+      };
+    }
     final host = on ?? await openLocalHost();
     final result = await host.run(
       shellCommand(_script, _programs.values),

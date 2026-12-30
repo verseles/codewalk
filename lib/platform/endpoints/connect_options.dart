@@ -2,10 +2,15 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
-/// The systems whose app runs harnesses on its own computer (#763, #249), by
-/// POSIX scripts and Unix sockets. Antigravity stays Linux-only because its
+/// The systems whose app runs harnesses on its own computer (#763, #249).
+/// Most need POSIX scripts and Unix sockets, so Windows has only OpenCode,
+/// which has a service of its own; Antigravity stays Linux-only because its
 /// scripts read `/proc`.
-const _localSystems = {TargetPlatform.linux, TargetPlatform.macOS};
+const _localSystems = {
+  TargetPlatform.linux,
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+};
 
 /// Whether this app runs harnesses on its own computer. Elsewhere none is
 /// offered, and a saved one is not even looked for.
@@ -36,6 +41,7 @@ HarnessOptions createConnectOptions({
 }) {
   final system = platform ?? defaultTargetPlatform;
   final local = runsHarnessesHere(browser: browser, platform: system);
+  final windows = !browser && system == TargetPlatform.windows;
   return HarnessOptions(
     [
       HarnessOption(
@@ -49,7 +55,10 @@ HarnessOptions createConnectOptions({
         },
         pairingCommand: 'opencode pair',
         minimumVersion: '2.0.20',
-        installCommand: 'curl -fsSL https://opencode.ai/v2/install | bash',
+        // Its missing program is only noticed on this computer.
+        installCommand: windows
+            ? 'winget install --id Anomaly.OpenCode --exact'
+            : 'curl -fsSL https://opencode.ai/v2/install | bash',
         updateCommand: 'opencode upgrade',
         setupHelpUrl: 'https://opencode.ai/v2/docs/',
       ),
@@ -61,7 +70,7 @@ HarnessOptions createConnectOptions({
             ? HarnessAvailability.notInBrowser
             : HarnessAvailability.available,
         methods: {
-          if (local) HarnessConnectMethod.local,
+          if (local && !windows) HarnessConnectMethod.local,
           HarnessConnectMethod.ssh,
         },
         minimumVersion: '0.166.0',
@@ -77,7 +86,7 @@ HarnessOptions createConnectOptions({
             ? HarnessAvailability.notInBrowser
             : HarnessAvailability.available,
         methods: {
-          if (local) HarnessConnectMethod.local,
+          if (local && !windows) HarnessConnectMethod.local,
           HarnessConnectMethod.ssh,
         },
         minimumVersion: '2.1.322',
