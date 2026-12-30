@@ -158,7 +158,7 @@ final class ClaudeTerminals {
     );
     final script =
         'cd ${claudeShellQuote(directory)} || exit 1\n'
-        r'''TERM=xterm-256color; export TERM; exec "${SHELL:-/bin/sh}" -i''';
+        r'''TERM=xterm-256color COLORTERM=truecolor; export TERM COLORTERM; exec "${SHELL:-/bin/sh}" -i''';
     final command = '/bin/sh -c ${claudeShellQuote(script)}';
     unawaited(() async {
       try {

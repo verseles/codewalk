@@ -4,11 +4,13 @@ import 'package:xterm/src/core/buffer/cell_offset.dart';
 import 'package:xterm/src/core/buffer/line.dart';
 import 'package:xterm/src/core/buffer/range_line.dart';
 import 'package:xterm/src/core/buffer/range.dart';
+import 'package:xterm/src/core/cell.dart';
 import 'package:xterm/src/core/charset.dart';
 import 'package:xterm/src/core/cursor.dart';
 import 'package:xterm/src/core/reflow.dart';
 import 'package:xterm/src/core/state.dart';
 import 'package:xterm/src/utils/circular_buffer.dart';
+import 'package:xterm/src/utils/compose.dart';
 import 'package:xterm/src/utils/unicode_v11.dart';
 
 class Buffer {
@@ -110,24 +112,52 @@ class Buffer {
     codePoint = charset.translate(codePoint);
 
     final cellWidth = unicodeV11.wcwidth(codePoint);
-    if (_cursorX >= terminal.viewWidth) {
-      index();
-      setCursorX(0);
+    if (cellWidth == 0) {
+      _addMark(codePoint);
+      return;
+    }
+
+    // A wide character is not cut in two at the end of the line.
+    if (_cursorX + cellWidth > viewWidth) {
       if (terminal.autoWrapMode) {
+        index();
+        setCursorX(0);
         currentLine.isWrapped = true;
+      } else {
+        setCursorX(viewWidth - cellWidth);
       }
     }
 
     final line = currentLine;
+    if (terminal.insertMode) {
+      line.insertCells(_cursorX, cellWidth, terminal.cursor);
+    }
+    // Writing over one half of a wide character removes the other.
+    if (_cursorX > 0 && line.getWidth(_cursorX - 1) == 2) {
+      line.eraseCell(_cursorX - 1, terminal.cursor);
+    }
+    final next = _cursorX + cellWidth;
+    if (next < viewWidth && line.getWidth(next - 1) == 2) {
+      line.eraseCell(next, terminal.cursor);
+    }
     line.setCell(_cursorX, codePoint, cellWidth, terminal.cursor);
-
-    if (_cursorX < viewWidth) {
-      _cursorX++;
+    if (cellWidth == 2 && next <= viewWidth) {
+      line.setCell(_cursorX + 1, 0, 0, terminal.cursor);
     }
+    _cursorX = min(next, viewWidth);
+  }
 
-    if (cellWidth == 2) {
-      writeChar(0);
-    }
+  /// A cell holds one code point, so a mark joins its letter when both make
+  /// one, and is left out otherwise. It never takes a cell.
+  void _addMark(int mark) {
+    if (_cursorX == 0) return;
+    final line = currentLine;
+    final composed = composeMark(line.getCodePoint(_cursorX - 1), mark);
+    if (composed == null) return;
+    line.setContent(
+      _cursorX - 1,
+      composed | (1 << CellContent.widthShift),
+    );
   }
 
   /// The line at the current cursor position.
@@ -183,14 +213,14 @@ class Buffer {
   /// cursor position.
   void eraseLineFromCursor() {
     currentLine.isWrapped = false;
-    currentLine.eraseRange(_cursorX, viewWidth, terminal.cursor);
+    currentLine.eraseRange(cursorX, viewWidth, terminal.cursor);
   }
 
   /// Erases the line from the start of the line to the cursor, including the
   /// cursor.
   void eraseLineToCursor() {
     currentLine.isWrapped = false;
-    currentLine.eraseRange(0, _cursorX, terminal.cursor);
+    currentLine.eraseRange(0, cursorX + 1, terminal.cursor);
   }
 
   /// Erases the line at the current cursor position.
@@ -201,7 +231,7 @@ class Buffer {
 
   /// Erases [count] cells starting at the cursor position.
   void eraseChars(int count) {
-    final start = _cursorX;
+    final start = cursorX;
     currentLine.eraseRange(start, start + count, terminal.cursor);
   }
 
@@ -210,7 +240,7 @@ class Buffer {
       if (i >= absoluteMarginTop + lines) {
         this.lines[i] = this.lines[i - lines];
       } else {
-        this.lines[i] = _newEmptyLine();
+        this.lines[i] = _newErasedLine();
       }
     }
   }
@@ -220,7 +250,7 @@ class Buffer {
       if (i <= absoluteMarginBottom - lines) {
         this.lines[i] = this.lines[i + lines];
       } else {
-        this.lines[i] = _newEmptyLine();
+        this.lines[i] = _newErasedLine();
       }
     }
   }
@@ -236,7 +266,7 @@ class Buffer {
     if (isInVerticalMargin) {
       if (_cursorY == _marginBottom) {
         if (marginTop == 0 && !isAltBuffer) {
-          lines.insert(absoluteMarginBottom + 1, _newEmptyLine());
+          lines.insert(absoluteMarginBottom + 1, _newErasedLine());
         } else {
           scrollUp(1);
         }
@@ -246,18 +276,8 @@ class Buffer {
       return;
     }
 
-    // the cursor is not in the scrollable region
-    if (_cursorY >= viewHeight - 1) {
-      // we are at the bottom
-      if (isAltBuffer) {
-        scrollUp(1);
-      } else {
-        lines.push(_newEmptyLine());
-      }
-    } else {
-      // there're still lines so we simply move cursor down.
-      moveCursorY(1);
-    }
+    // The cursor is not in the scrollable region, so nothing scrolls.
+    moveCursorY(1);
   }
 
   void lineFeed() {
@@ -289,33 +309,39 @@ class Buffer {
   }
 
   void setCursorY(int cursorY) {
-    _cursorY = cursorY.clamp(0, viewHeight - 1);
+    setCursor(cursorX, cursorY);
   }
 
   void moveCursorX(int offset) {
-    setCursorX(_cursorX + offset);
+    setCursorX(cursorX + offset);
   }
 
   void moveCursorY(int offset) {
-    setCursorY(_cursorY + offset);
+    // The margins stop a cursor that is between them.
+    final top = _cursorY >= _marginTop ? _marginTop : 0;
+    final bottom = _cursorY <= _marginBottom ? _marginBottom : viewHeight - 1;
+    _cursorY = (_cursorY + offset).clamp(top, bottom);
+    // Moving ends a pending wrap.
+    _cursorX = cursorX;
   }
 
   void setCursor(int cursorX, int cursorY) {
+    var minCursorY = 0;
     var maxCursorY = viewHeight - 1;
 
     if (terminal.originMode) {
       cursorY += _marginTop;
+      minCursorY = _marginTop;
       maxCursorY = _marginBottom;
     }
 
     _cursorX = cursorX.clamp(0, viewWidth - 1);
-    _cursorY = cursorY.clamp(0, maxCursorY);
+    _cursorY = cursorY.clamp(minCursorY, maxCursorY);
   }
 
   void moveCursor(int offsetX, int offsetY) {
-    final cursorX = _cursorX + offsetX;
-    final cursorY = _cursorY + offsetY;
-    setCursor(cursorX, cursorY);
+    _cursorX = (_cursorX + offsetX).clamp(0, viewWidth - 1);
+    _cursorY = (_cursorY + offsetY).clamp(0, viewHeight - 1);
   }
 
   /// Save cursor position, charmap and text attributes.
@@ -330,8 +356,9 @@ class Buffer {
 
   /// Restore cursor position, charmap and text attributes.
   void restoreCursor() {
-    _cursorX = _savedCursorX;
-    _cursorY = _savedCursorY;
+    // The screen may have shrunk since.
+    _cursorX = _savedCursorX.clamp(0, viewWidth);
+    _cursorY = _savedCursorY.clamp(0, viewHeight - 1);
     terminal.cursor.foreground = _savedCursorStyle.foreground;
     terminal.cursor.background = _savedCursorStyle.background;
     terminal.cursor.attrs = _savedCursorStyle.attrs;
@@ -357,7 +384,7 @@ class Buffer {
   }
 
   void deleteChars(int count) {
-    final start = _cursorX.clamp(0, viewWidth);
+    final start = cursorX;
     count = min(count, viewWidth - start);
     currentLine.removeCells(start, count, terminal.cursor);
   }
@@ -380,7 +407,7 @@ class Buffer {
   }
 
   void insertBlankChars(int count) {
-    currentLine.insertCells(_cursorX, count, terminal.cursor);
+    currentLine.insertCells(cursorX, count, terminal.cursor);
   }
 
   void insertLines(int count) {
@@ -402,11 +429,11 @@ class Buffer {
 
     for (var i = 0; i < linesToMove; i++) {
       final index = absoluteMarginBottom - i;
-      lines[index] = lines.swap(index - linesToInsert, _newEmptyLine());
+      lines[index] = lines.swap(index - linesToInsert, _newErasedLine());
     }
 
     for (var i = linesToMove; i < linesToInsert; i++) {
-      lines[absoluteCursorY + i] = _newEmptyLine();
+      lines[absoluteCursorY + i] = _newErasedLine();
     }
   }
 
@@ -430,7 +457,7 @@ class Buffer {
     }
 
     for (var i = 0; i < count; i++) {
-      lines[absoluteMarginBottom - i] = _newEmptyLine();
+      lines[absoluteMarginBottom - i] = _newErasedLine();
     }
   }
 
@@ -495,6 +522,26 @@ class Buffer {
   BufferLine _newEmptyLine([int? width]) {
     final line = BufferLine(width ?? viewWidth);
     return line;
+  }
+
+  /// A line that scrolls in, with the current background, as programs that
+  /// color the whole screen expect.
+  BufferLine _newErasedLine() {
+    final line = _newEmptyLine();
+    if (terminal.cursor.background != 0) {
+      line.eraseRange(0, viewWidth, terminal.cursor);
+    }
+    return line;
+  }
+
+  /// Everything as in a new buffer.
+  void reset() {
+    clear();
+    charset.reset();
+    resetVerticalMargins();
+    _cursorX = _cursorY = 0;
+    _savedCursorX = _savedCursorY = 0;
+    _savedCursorStyle.reset();
   }
 
   static final defaultWordSeparators = <int>{

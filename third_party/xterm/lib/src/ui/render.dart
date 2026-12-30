@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:xterm/src/core/cell.dart';
 import 'package:xterm/src/core/buffer/cell_offset.dart';
 import 'package:xterm/src/core/buffer/range.dart';
 import 'package:xterm/src/core/buffer/segment.dart';
@@ -304,7 +305,12 @@ class RenderTerminal extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
     TerminalMouseButtonState buttonState,
     Offset offset,
   ) {
-    final position = getCellOffset(offset);
+    // Programs count from the top of the screen, not of the scrollback, and
+    // know nothing of what is above it.
+    final cell = getCellOffset(offset);
+    final row = cell.y - _terminal.buffer.scrollBack;
+    if (row < 0) return false;
+    final position = CellOffset(cell.x, row);
     return _terminal.mouseInput(button, buttonState, position);
   }
 
@@ -430,9 +436,13 @@ class RenderTerminal extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
       if (_shouldShowCursor) {
         _painter.paintCursor(
           canvas,
-          offset + cursorOffset,
+          offset.translate(
+            cursorOffset.dx,
+            cursorOffset.dy.truncateToDouble(),
+          ),
           cursorType: _cursorType,
           hasFocus: _focusNode.hasFocus,
+          cell: _isComposingText ? null : _cellAtCursor(),
         );
       }
     }
@@ -452,6 +462,13 @@ class RenderTerminal extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
         effectLastLine,
       );
     }
+  }
+
+  CellData _cellAtCursor() {
+    final buffer = _terminal.buffer;
+    final cell = CellData.empty();
+    buffer.lines[buffer.absoluteCursorY].getCellData(buffer.cursorX, cell);
+    return cell;
   }
 
   /// Paints the text that is currently being composed in IME to [canvas] at

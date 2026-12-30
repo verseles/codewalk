@@ -35,13 +35,20 @@ class Charset {
     _updateCache();
   }
 
+  void reset() {
+    _charsetMap = {};
+    _currentIndex = 0;
+    save();
+    _updateCache();
+  }
+
   void save() {
     _savedCharsetMap = Map.from(_charsetMap);
     _savedIndex = _currentIndex;
   }
 
   void restore() {
-    _charsetMap = _savedCharsetMap;
+    _charsetMap = Map.from(_savedCharsetMap);
     _currentIndex = _savedIndex;
     _updateCache();
   }

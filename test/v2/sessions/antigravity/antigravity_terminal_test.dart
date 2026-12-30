@@ -82,7 +82,7 @@ void main() {
       expect(await second, same(terminal));
       expect(calls.single, (
         '/bin/sh -c ${shellQuote('cd ${shellQuote(directory)} || exit 1\n'
-        r'TERM=xterm-256color; export TERM; exec "${SHELL:-/bin/sh}" -i')}',
+        r'TERM=xterm-256color COLORTERM=truecolor; export TERM COLORTERM; exec "${SHELL:-/bin/sh}" -i')}',
         90,
         20,
       ));

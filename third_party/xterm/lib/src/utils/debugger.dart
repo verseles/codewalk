@@ -181,6 +181,26 @@ class _TerminalDebuggerHandler implements EscapeHandler {
   }
 
   @override
+  void fullReset() {
+    onCommand('fullReset');
+  }
+
+  @override
+  void softReset() {
+    onCommand('softReset');
+  }
+
+  @override
+  void sendModeReport(int mode, {required bool private}) {
+    onCommand('sendModeReport($mode, private: $private)');
+  }
+
+  @override
+  void moveCursorTabs(int count) {
+    onCommand('moveCursorTabs($count)');
+  }
+
+  @override
   void unknownCSI(int finalByte) {
     onCommand('unkownCSI(${String.fromCharCode(finalByte)})', error: true);
   }

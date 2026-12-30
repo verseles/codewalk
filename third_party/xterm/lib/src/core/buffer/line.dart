@@ -116,11 +116,13 @@ class BufferLine with IndexedItem {
     _data[offset + _cellContent] = cellData.content;
   }
 
+  /// Empties a cell. It takes the background of [style] and nothing else: no
+  /// underline or inverse color belongs where there is no text.
   void eraseCell(int index, CursorStyle style) {
     final offset = index * _cellSize;
-    _data[offset + _cellForeground] = style.foreground;
+    _data[offset + _cellForeground] = 0;
     _data[offset + _cellBackground] = style.background;
-    _data[offset + _cellAttributes] = style.attrs;
+    _data[offset + _cellAttributes] = 0;
     _data[offset + _cellContent] = 0;
   }
 
@@ -135,6 +137,8 @@ class BufferLine with IndexedItem {
   /// Erase cells whose index satisfies [start] <= index < [end]. Erased cells
   /// are filled with [style].
   void eraseRange(int start, int end, CursorStyle style) {
+    if (start >= _length) return;
+
     // reset cell one to the left if start is second cell of a wide char
     if (start > 0 && getWidth(start - 1) == 2) {
       eraseCell(start - 1, style);
@@ -142,7 +146,7 @@ class BufferLine with IndexedItem {
 
     // reset cell one to the right if end is second cell of a wide char
     if (end < _length && getWidth(end - 1) == 2) {
-      eraseCell(end - 1, style);
+      eraseCell(end, style);
     }
 
     end = min(end, _length);

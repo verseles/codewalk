@@ -24,6 +24,11 @@ class EscapeEmitter {
     return '\x1b[${y + 1};${x + 1}R';
   }
 
+  /// [state]: 0 unknown, 1 set, 2 reset.
+  String modeReport(int mode, int state, {required bool private}) {
+    return '\x1b[${private ? '?' : ''}$mode;$state\$y';
+  }
+
   String bracketedPaste(String text) {
     return '\x1b[200~$text\x1b[201~';
   }

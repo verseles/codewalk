@@ -201,7 +201,11 @@ final class OpenCodeTerminalLane {
       active = verified;
     } else {
       try {
-        active = await _client.create(directory: directory);
+        active = await _client.create(
+          directory: directory,
+          // The server sets TERM and leaves this one to its own environment.
+          environment: const {'COLORTERM': 'truecolor'},
+        );
       } on OpenCodePtyException catch (error) {
         throw _mapError(error);
       }

@@ -73,6 +73,7 @@ final class OpenCodePtyClient {
   Future<OpenCodePtyInfo> create({
     required String directory,
     String? title,
+    Map<String, String> environment = const {},
     RequestCancellation? cancellation,
   }) async {
     _requireDirectory(directory);
@@ -82,6 +83,7 @@ final class OpenCodePtyClient {
     ).toString();
     final payload = <String, Object?>{
       if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+      if (environment.isNotEmpty) 'env': environment,
     };
     final json = await _sendJson(
       method: 'POST',

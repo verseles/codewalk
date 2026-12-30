@@ -39,6 +39,9 @@ abstract class EscapeHandler {
 
   void unkownEscape(int char);
 
+  /// `ESC c`: everything as in a new terminal.
+  void fullReset();
+
   /* CSI */
 
   void repeatPreviousCharacter(int n);
@@ -100,6 +103,15 @@ abstract class EscapeHandler {
   void eraseChars(int amount);
 
   void insertBlankChars(int amount);
+
+  /// `CSI ! p`: modes, margins and style as in a new terminal.
+  void softReset();
+
+  /// Answers whether [mode] is set.
+  void sendModeReport(int mode, {required bool private});
+
+  /// Moves [count] tab stops, backwards when it is negative.
+  void moveCursorTabs(int count);
 
   void unknownCSI(int finalByte);
 

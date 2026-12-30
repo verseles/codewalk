@@ -92,7 +92,7 @@ final class CodexTerminals {
         'streamStdoutStderr': true,
         'outputBytesCap': null,
         'timeoutMs': null,
-        'env': {'TERM': 'xterm-256color'},
+        'env': {'TERM': 'xterm-256color', 'COLORTERM': 'truecolor'},
         'size': {'cols': cols, 'rows': rows},
       });
     } on CodexCallException catch (error) {

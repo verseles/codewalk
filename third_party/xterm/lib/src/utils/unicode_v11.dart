@@ -459,6 +459,30 @@ const HIGH_WIDE = [
   [0x30000, 0x3FFFD],
 ];
 
+/// Emoji and scripts that came after Unicode 11, up to 15.
+const HIGH_WIDE_V15 = [
+  [0x16FE0, 0x16FE3],
+  [0x16FF0, 0x16FF1],
+  [0x17000, 0x187F7],
+  [0x18800, 0x18CD5],
+  [0x18D00, 0x18D08],
+  [0x1F6D5, 0x1F6D7],
+  [0x1F6DC, 0x1F6DF],
+  [0x1F6F4, 0x1F6FC],
+  [0x1F7E0, 0x1F7EB],
+  [0x1F7F0, 0x1F7F0],
+  [0x1F90C, 0x1F93A],
+  [0x1F93C, 0x1F945],
+  [0x1F947, 0x1F9FF],
+  [0x1FA70, 0x1FA7C],
+  [0x1FA80, 0x1FA88],
+  [0x1FA90, 0x1FABD],
+  [0x1FABF, 0x1FAC5],
+  [0x1FACE, 0x1FADB],
+  [0x1FAE0, 0x1FAE8],
+  [0x1FAF0, 0x1FAF8],
+];
+
 final table = buildTable();
 
 Uint8List buildTable() {
@@ -503,6 +527,7 @@ class UnicodeV11 {
     if (codePoint < 32) return 0;
     if (codePoint < 127) return 1;
     if (codePoint < 65536) return table[codePoint];
+    if (bisearch(codePoint, HIGH_WIDE_V15)) return 2;
     if (bisearch(codePoint, HIGH_COMBINING)) return 0;
     if (bisearch(codePoint, HIGH_WIDE)) return 2;
     return 1;

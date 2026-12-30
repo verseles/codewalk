@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/painting.dart';
 
+import 'package:xterm/src/ui/box_glyphs.dart';
 import 'package:xterm/src/ui/palette_builder.dart';
 import 'package:xterm/src/ui/paragraph_cache.dart';
 import 'package:xterm/xterm.dart';
@@ -68,7 +69,8 @@ class TerminalPainter {
 
     final result = Size(
       paragraph.maxIntrinsicWidth / test.length,
-      paragraph.height,
+      // Whole, so that rows meet and no line shows between two colors.
+      paragraph.height.roundToDouble().clamp(1, double.infinity),
     );
 
     paragraph.dispose();
@@ -91,32 +93,50 @@ class TerminalPainter {
     Offset offset, {
     required TerminalCursorType cursorType,
     bool hasFocus = true,
+    CellData? cell,
   }) {
+    final wide = cell != null && cell.content >> CellContent.widthShift == 2;
+    final size = Size(_cellSize.width * (wide ? 2 : 1), _cellSize.height);
     final paint = Paint()
       ..color = _theme.cursor
       ..strokeWidth = 1;
 
     if (!hasFocus) {
       paint.style = PaintingStyle.stroke;
-      canvas.drawRect(offset & _cellSize, paint);
+      canvas.drawRect(offset & size, paint);
       return;
     }
 
     switch (cursorType) {
       case TerminalCursorType.block:
         paint.style = PaintingStyle.fill;
-        canvas.drawRect(offset & _cellSize, paint);
+        canvas.drawRect(offset & size, paint);
+        if (cell != null) {
+          // The character shows through the block.
+          paintCellForeground(
+            canvas,
+            offset,
+            CellData(
+              foreground:
+                  (_theme.background.toARGB32() & CellColor.valueMask) |
+                      CellColor.rgb,
+              background: 0,
+              flags: cell.flags & ~(CellFlags.inverse | CellFlags.faint),
+              content: cell.content,
+            ),
+          );
+        }
         return;
       case TerminalCursorType.underline:
         return canvas.drawLine(
-          Offset(offset.dx, _cellSize.height - 1),
-          Offset(offset.dx + _cellSize.width, _cellSize.height - 1),
+          Offset(offset.dx, offset.dy + _cellSize.height - 1),
+          Offset(offset.dx + size.width, offset.dy + _cellSize.height - 1),
           paint,
         );
       case TerminalCursorType.verticalBar:
         return canvas.drawLine(
-          Offset(offset.dx, 0),
-          Offset(offset.dx, _cellSize.height),
+          offset,
+          offset.translate(0, _cellSize.height),
           paint,
         );
     }
@@ -147,16 +167,13 @@ class TerminalPainter {
     final cellData = CellData.empty();
     final cellWidth = _cellSize.width;
 
-    for (var i = 0; i < line.length; i++) {
-      line.getCellData(i, cellData);
-
-      final charWidth = cellData.content >> CellContent.widthShift;
-      final cellOffset = offset.translate(i * cellWidth, 0);
-
-      paintCell(canvas, cellOffset, cellData);
-
-      if (charWidth == 2) {
-        i++;
+    // All the backgrounds first: an icon or a slanted letter can be wider than
+    // its cell, and the next one must not cut it.
+    for (final paint in [paintCellBackground, paintCellForeground]) {
+      for (var i = 0; i < line.length; i++) {
+        line.getCellData(i, cellData);
+        paint(canvas, offset.translate(i * cellWidth, 0), cellData);
+        if (cellData.content >> CellContent.widthShift == 2) i++;
       }
     }
   }
@@ -172,7 +189,18 @@ class TerminalPainter {
   @pragma('vm:prefer-inline')
   void paintCellForeground(Canvas canvas, Offset offset, CellData cellData) {
     final charCode = cellData.content & CellContent.codepointMask;
-    if (charCode == 0) return;
+    if (charCode == 0 || cellData.flags & CellFlags.invisible != 0) return;
+
+    if (charCode >= 0x2500 && charCode <= 0x28FF) {
+      if (BoxGlyphs.paint(
+        canvas,
+        offset & _cellSize,
+        charCode,
+        _foregroundOf(cellData),
+      )) {
+        return;
+      }
+    }
 
     final cacheKey = cellData.getHash() ^ _textScaler.hashCode;
     var paragraph = _paragraphCache.getLayoutFromCache(cacheKey);
@@ -180,19 +208,12 @@ class TerminalPainter {
     if (paragraph == null) {
       final cellFlags = cellData.flags;
 
-      var color = cellFlags & CellFlags.inverse == 0
-          ? resolveForegroundColor(cellData.foreground)
-          : resolveBackgroundColor(cellData.background);
-
-      if (cellData.flags & CellFlags.faint != 0) {
-        color = color.withOpacity(0.5);
-      }
-
       final style = _textStyle.toTextStyle(
-        color: color,
+        color: _foregroundOf(cellData),
         bold: cellFlags & CellFlags.bold != 0,
         italic: cellFlags & CellFlags.italic != 0,
         underline: cellFlags & CellFlags.underline != 0,
+        strikethrough: cellFlags & CellFlags.strikethrough != 0,
       );
 
       // Flutter does not draw an underline below a space which is not between
@@ -215,6 +236,15 @@ class TerminalPainter {
     }
 
     canvas.drawParagraph(paragraph, offset);
+  }
+
+  Color _foregroundOf(CellData cellData) {
+    final color = cellData.flags & CellFlags.inverse == 0
+        ? resolveForegroundColor(cellData.foreground)
+        : resolveBackgroundColor(cellData.background);
+    return cellData.flags & CellFlags.faint == 0
+        ? color
+        : color.withValues(alpha: 0.5);
   }
 
   /// Paints the background of a cell represented by [cellData] to [canvas] at

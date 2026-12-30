@@ -43,6 +43,7 @@ String encodeTerminalExtraKey(
   TerminalExtraKey key, {
   required bool ctrl,
   required bool alt,
+  bool applicationCursor = false,
 }) {
   switch (key) {
     case TerminalExtraKey.escape:
@@ -50,18 +51,25 @@ String encodeTerminalExtraKey(
     case TerminalExtraKey.tab:
       return alt ? '\x1b\t' : '\t';
     case TerminalExtraKey.up:
-      return _csiArrow('A', ctrl: ctrl, alt: alt);
+      return _arrow('A', ctrl: ctrl, alt: alt, application: applicationCursor);
     case TerminalExtraKey.down:
-      return _csiArrow('B', ctrl: ctrl, alt: alt);
+      return _arrow('B', ctrl: ctrl, alt: alt, application: applicationCursor);
     case TerminalExtraKey.right:
-      return _csiArrow('C', ctrl: ctrl, alt: alt);
+      return _arrow('C', ctrl: ctrl, alt: alt, application: applicationCursor);
     case TerminalExtraKey.left:
-      return _csiArrow('D', ctrl: ctrl, alt: alt);
+      return _arrow('D', ctrl: ctrl, alt: alt, application: applicationCursor);
   }
 }
 
-String _csiArrow(String letter, {required bool ctrl, required bool alt}) {
-  if (!ctrl && !alt) return '\x1b[$letter';
+/// [application]: the program asked for the other form of the plain arrows, as
+/// vim, less and nano do.
+String _arrow(
+  String letter, {
+  required bool ctrl,
+  required bool alt,
+  required bool application,
+}) {
+  if (!ctrl && !alt) return application ? '\x1bO$letter' : '\x1b[$letter';
   final modifier = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
   return '\x1b[1;$modifier$letter';
 }
@@ -103,6 +111,9 @@ final class SessionTerminalController extends ChangeNotifier {
   bool _altArmed = false;
   int _cols = 80;
   int _rows = 24;
+
+  /// The size the current PTY was last told, once it was.
+  (int, int)? _toldSize;
   int _openGeneration = 0;
   Future<void>? _pendingDetach;
   bool _disposed = false;
@@ -256,6 +267,7 @@ final class SessionTerminalController extends ChangeNotifier {
       _opening = false;
       _lastFailure = null;
       _phase = session.phase;
+      _tellSize();
       _notify();
     } on SessionTerminalException catch (error) {
       if (_disposed || generation != _openGeneration) return;
@@ -283,10 +295,14 @@ final class SessionTerminalController extends ChangeNotifier {
     final previous = _session;
     _attachedPort = port;
     if (identical(previous, session)) return;
+    // The same shell draws its output again; another one starts below the text
+    // of the last, without the modes a program left on.
     if (previous?.id == session.id) {
-      terminal.buffer.clear();
-      terminal.setCursor(0, 0);
+      terminal.reset();
+    } else {
+      terminal.resetModes();
     }
+    _toldSize = null;
     unawaited(_outputSub?.cancel());
     unawaited(_phaseSub?.cancel());
     _session = session;
@@ -303,9 +319,12 @@ final class SessionTerminalController extends ChangeNotifier {
     _phaseSub = session.phases.listen((next) {
       if (_disposed || !identical(_session, session)) return;
       _phase = next;
+      // A new connection may still have an older size.
+      if (next != SessionTerminalPhase.live) _toldSize = null;
       if (next == SessionTerminalPhase.live) {
         _opening = false;
         _lastFailure = null;
+        _tellSize();
       } else if (next == SessionTerminalPhase.refused) {
         _lastFailure = SessionTerminalFailure.refused;
       } else if (next == SessionTerminalPhase.stale) {
@@ -378,8 +397,7 @@ final class SessionTerminalController extends ChangeNotifier {
     _phase = SessionTerminalPhase.idle;
     _lastFailure = null;
     _closeFailed = false;
-    terminal.buffer.clear();
-    terminal.setCursor(0, 0);
+    terminal.reset();
     _notify();
     if (outSub != null) unawaited(outSub.cancel());
     if (phaseSub != null) unawaited(phaseSub.cancel());
@@ -443,7 +461,12 @@ final class SessionTerminalController extends ChangeNotifier {
       _altArmed = false;
       _notify();
     }
-    final sequence = encodeTerminalExtraKey(key, ctrl: ctrl, alt: alt);
+    final sequence = encodeTerminalExtraKey(
+      key,
+      ctrl: ctrl,
+      alt: alt,
+      applicationCursor: terminal.cursorKeysMode,
+    );
     _onTerminalOutput(sequence);
   }
 
@@ -457,10 +480,20 @@ final class SessionTerminalController extends ChangeNotifier {
     if (_disposed || cols < 1 || rows < 1) return;
     _cols = cols;
     _rows = rows;
-    final session = _session;
-    if (session != null && _phase == SessionTerminalPhase.live) {
-      unawaited(session.resize(cols: cols, rows: rows));
+    _tellSize();
+  }
+
+  /// The screen is measured after the PTY was asked for, and can change while
+  /// it connects: the program has to know the size it is drawn in (#774).
+  void _tellSize() {
+    final session = _session, size = (_cols, _rows);
+    if (session == null ||
+        _phase != SessionTerminalPhase.live ||
+        _toldSize == size) {
+      return;
     }
+    _toldSize = size;
+    unawaited(session.resize(cols: size.$1, rows: size.$2));
   }
 
   Future<void> _unbindSession() async {

@@ -1,4 +1,4 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import 'package:xterm/src/base/observable.dart';
 import 'package:xterm/src/core/buffer/buffer.dart';
@@ -403,14 +403,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   void tab() {
-    final nextStop = _tabStops.find(_buffer.cursorX + 1, _viewWidth);
-
-    if (nextStop != null) {
-      _buffer.setCursorX(nextStop);
-    } else {
-      _buffer.setCursorX(_viewWidth);
-      _buffer.cursorGoForward(); // Enter pending-wrap state
-    }
+    moveCursorTabs(1);
   }
 
   @override
@@ -463,7 +456,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   void setTapStop() {
-    _tabStops.isSetAt(_buffer.cursorX);
+    _tabStops.setAt(_buffer.cursorX);
   }
 
   @override
@@ -489,7 +482,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
       return;
     }
 
-    for (var i = 0; i < count; i++) {
+    for (var i = min(count, _viewWidth * _viewHeight); i > 0; i--) {
       _buffer.writeChar(_precedingCodepoint);
     }
   }
@@ -551,12 +544,18 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
 
   @override
   void sendCursorPosition() {
-    onOutput?.call(_emitter.cursorPosition(_buffer.cursorX, _buffer.cursorY));
+    final top = _originMode ? _buffer.marginTop : 0;
+    onOutput?.call(
+      _emitter.cursorPosition(_buffer.cursorX, _buffer.cursorY - top),
+    );
   }
 
   @override
   void setMargins(int top, [int? bottom]) {
-    _buffer.setVerticalMargins(top, bottom ?? viewHeight - 1);
+    bottom = min(bottom ?? viewHeight - 1, viewHeight - 1);
+    if (top >= bottom) return;
+    _buffer.setVerticalMargins(top, bottom);
+    _buffer.setCursor(0, 0);
   }
 
   @override
@@ -647,6 +646,95 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   }
 
   @override
+  void moveCursorTabs(int count) {
+    var x = _buffer.cursorX;
+    for (; count > 0 && x < _viewWidth - 1; count--) {
+      x = _tabStops.find(x + 1, _viewWidth) ?? _viewWidth - 1;
+    }
+    for (; count < 0 && x > 0; count++) {
+      do {
+        x--;
+      } while (x > 0 && !_tabStops.isSetAt(x));
+    }
+    _buffer.setCursorX(x);
+  }
+
+  @override
+  void sendModeReport(int mode, {required bool private}) {
+    final set = switch ((private, mode)) {
+      (false, 4) => _insertMode,
+      (false, 20) => _lineFeedMode,
+      (true, 1) => _cursorKeysMode,
+      (true, 6) => _originMode,
+      (true, 7) => _autoWrapMode,
+      (true, 25) => _cursorVisibleMode,
+      (true, 1000) => _mouseMode == MouseMode.upDownScroll,
+      (true, 1002) => _mouseMode == MouseMode.upDownScrollDrag,
+      (true, 1003) => _mouseMode == MouseMode.upDownScrollMove,
+      (true, 1004) => _reportFocusMode,
+      (true, 1006) => _mouseReportMode == MouseReportMode.sgr,
+      (true, 47 || 1047 || 1049) => isUsingAltBuffer,
+      (true, 2004) => _bracketedPasteMode,
+      _ => null,
+    };
+    final state = switch (set) {
+      null => 0,
+      true => 1,
+      false => 2,
+    };
+    onOutput?.call(_emitter.modeReport(mode, state, private: private));
+  }
+
+  @override
+  void softReset() {
+    _insertMode = false;
+    _lineFeedMode = false;
+    _cursorKeysMode = false;
+    _reverseDisplayMode = false;
+    _originMode = false;
+    _autoWrapMode = true;
+    _cursorVisibleMode = true;
+    _appKeypadMode = false;
+    _cursorStyle.reset();
+    _buffer.charset.reset();
+    _buffer.resetVerticalMargins();
+  }
+
+  @override
+  void fullReset() {
+    _leaveModes();
+    _tabStops.reset();
+    _precedingCodepoint = 0;
+    _mainBuffer.reset();
+  }
+
+  /// Leaves what a program had set (the alternate screen, mouse reports, key
+  /// modes, margins and style) and keeps the text of the main screen.
+  void resetModes() {
+    _parser.reset();
+    _leaveModes();
+  }
+
+  void _leaveModes() {
+    _altBuffer.reset();
+    _buffer = _mainBuffer;
+    softReset();
+    _mouseMode = MouseMode.none;
+    _mouseReportMode = MouseReportMode.normal;
+    _cursorBlinkMode = false;
+    _reportFocusMode = false;
+    _altBufferMouseScrollMode = false;
+    _bracketedPasteMode = false;
+  }
+
+  /// Everything as in a new terminal, a sequence that never ended included.
+  void reset() {
+    _parser.reset();
+    fullReset();
+    notifyListeners();
+  }
+
+  @override
   void unknownCSI(int finalByte) {
     // no-op
   }
@@ -683,6 +771,7 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   @override
   void setOriginMode(bool enabled) {
     _originMode = enabled;
+    _buffer.setCursor(0, 0);
   }
 
   @override

@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:codewalk/features/terminal/terminal_controller.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/sessions/terminal_output_log.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xterm/xterm.dart';
 
 /// What a program in the terminal asks is answered once (#772).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('size and keys', _sizes);
 
   const where = '\x1b[6n';
 
@@ -81,8 +86,69 @@ void main() {
   });
 }
 
+/// The size a program draws in is the size on screen (#774).
+void _sizes() {
+  Future<(SessionTerminalController, _Port, Completer<void>)> opening() async {
+    final port = _Port()..held = Completer<void>();
+    final controller = SessionTerminalController(portProvider: () => port);
+    addTearDown(controller.dispose);
+    unawaited(controller.open());
+    await pumpEventQueue();
+    return (controller, port, port.held!);
+  }
+
+  test('measured while the shell was opening, told once it is there', () async {
+    final (controller, port, held) = await opening();
+    controller.terminal.resize(29, 18);
+    expect(port.session.sizes, isEmpty);
+    held.complete();
+    await pumpEventQueue();
+    expect(port.session.sizes, [(29, 18)]);
+    controller.terminal.resize(29, 18);
+    expect(port.session.sizes, hasLength(1));
+  });
+
+  test('changed while the connection was away', () async {
+    final (controller, port, held) = await opening();
+    held.complete();
+    await pumpEventQueue();
+    port.session.go(SessionTerminalPhase.reconnecting);
+    await pumpEventQueue();
+    controller.terminal.resize(40, 12);
+    expect(port.session.sizes, isNot(contains((40, 12))));
+    port.session.go(SessionTerminalPhase.live);
+    await pumpEventQueue();
+    expect(port.session.sizes.last, (40, 12));
+  });
+
+  test('the extra arrows follow the program', () async {
+    final (controller, port, held) = await opening();
+    held.complete();
+    await pumpEventQueue();
+    controller.sendExtraKey(TerminalExtraKey.up);
+    controller.terminal.write('\x1b[?1h');
+    controller
+      ..sendExtraKey(TerminalExtraKey.up)
+      ..toggleCtrl()
+      ..sendExtraKey(TerminalExtraKey.up);
+    expect(port.session.sent, ['\x1b[A', '\x1bOA', '\x1b[1;5A']);
+  });
+
+  test('closing leaves nothing that a program turned on', () async {
+    final (controller, _, held) = await opening();
+    held.complete();
+    await pumpEventQueue();
+    controller.terminal.write('\x1b[?1049h\x1b[?1000h\x1b[31m');
+    await controller.closeTerminal();
+    expect(controller.terminal.isUsingAltBuffer, isFalse);
+    expect(controller.terminal.mouseMode, MouseMode.none);
+    expect(controller.terminal.cursor.foreground, 0);
+  });
+}
+
 final class _Port implements SessionTerminalPort {
   final session = _Session();
+  Completer<void>? held;
   @override
   bool get canOpen => true;
   @override
@@ -92,8 +158,11 @@ final class _Port implements SessionTerminalPort {
   @override
   SessionTerminalSession? get current => session;
   @override
-  Future<SessionTerminalSession> open({int cols = 80, int rows = 24}) async =>
-      session;
+  Future<SessionTerminalSession> open({int cols = 80, int rows = 24}) async {
+    await held?.future;
+    return session;
+  }
+
   @override
   Future<void> closeTerminal() async {}
 }
@@ -101,24 +170,28 @@ final class _Port implements SessionTerminalPort {
 final class _Session implements SessionTerminalSession {
   final log = TerminalOutputLog();
   final sent = <String>[];
+  final sizes = <(int, int)>[];
+  final _phases = StreamController<SessionTerminalPhase>.broadcast();
+  void go(SessionTerminalPhase next) => _phases.add(phase = next);
   @override
   String get id => 'pty';
   @override
   int get cursor => 0;
   @override
-  SessionTerminalPhase get phase => SessionTerminalPhase.live;
+  SessionTerminalPhase phase = SessionTerminalPhase.live;
   @override
   int? get exitCode => null;
   @override
   Stream<SessionTerminalOutput> get output => log.stream;
   @override
-  Stream<SessionTerminalPhase> get phases => const Stream.empty();
+  Stream<SessionTerminalPhase> get phases => _phases.stream;
   @override
   Future<void> sendText(String text) async => sent.add(text);
   @override
   Future<void> sendBytes(List<int> bytes) async {}
   @override
-  Future<void> resize({required int cols, required int rows}) async {}
+  Future<void> resize({required int cols, required int rows}) async =>
+      sizes.add((cols, rows));
   @override
   Future<void> reconnect() async {}
   @override

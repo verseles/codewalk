@@ -13,6 +13,8 @@ import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_terminal.dart';
+import '../../shared/theme/conversation_font_loader.dart';
+import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'terminal_controller.dart';
 import 'terminal_extra_keys.dart';
@@ -33,6 +35,16 @@ class TerminalSurface extends StatelessWidget {
 
   final SessionTerminalController controller;
   final bool hasPendingInteraction;
+
+  /// The system's font, with the bundled one for the icons (Nerd Font) that
+  /// many programs draw and few devices have.
+  static final _textStyle = TerminalStyle(
+    fontFamilyFallback: [
+      ...const TerminalStyle().fontFamilyFallback.take(5),
+      monaspaceNeonFamily,
+      ...const TerminalStyle().fontFamilyFallback.skip(5),
+    ],
+  );
 
   TerminalTheme _themeOf(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -111,6 +123,13 @@ class TerminalSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Loads it once; until then the icons are the system's.
+    unawaited(
+      context.read<ConversationFontLoader?>()?.use(
+        ConversationTextFont.system,
+        ConversationCodeFont.monaspaceNeon,
+      ),
+    );
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -263,6 +282,7 @@ class TerminalSurface extends StatelessWidget {
                   focusNode: controller.focusNode,
                   autofocus: true,
                   theme: _themeOf(context),
+                  textStyle: _textStyle,
                   padding: const EdgeInsets.all(6),
                   readOnly: controller.phase != SessionTerminalPhase.live,
                   // Android keyboards keep suggesting words on the default

@@ -31,8 +31,45 @@ class EscapeParser {
     _process();
   }
 
+  /// Whether a control string that nothing here reads (DCS, APC, PM, SOS or a
+  /// `ESC k` title) is being skipped. It can come in many chunks.
+  bool _skipping = false;
+
+  /// Skips to the end of the control string. Returns false when it, or the
+  /// `ESC \\` that ends it, continues in the next chunk.
+  bool _skipString() {
+    while (_queue.isNotEmpty) {
+      final char = _queue.consume();
+      if (char == Ascii.BEL || char == _can || char == _sub) {
+        _skipping = false;
+        return true;
+      }
+      if (char != Ascii.ESC) continue;
+      if (_queue.isEmpty) {
+        _queue.rollback();
+        return false;
+      }
+      _skipping = false;
+      // Any other sequence ends the string as well, and is read.
+      if (_queue.consume() != Ascii.backslash) _queue.rollback(2);
+      return true;
+    }
+    return false;
+  }
+
+  /// Forgets a sequence that is not complete.
+  void reset() {
+    _queue.reset();
+    _skipping = false;
+  }
+
+  static const _can = 0x18;
+  static const _sub = 0x1a;
+
   void _process() {
     while (_queue.isNotEmpty) {
+      if (_skipping && !_skipString()) return;
+      if (_queue.isEmpty) return;
       tokenBegin = _queue.totalConsumed;
       final char = _queue.consume();
 
@@ -50,6 +87,8 @@ class EscapeParser {
 
   void _processChar(int char) {
     if (char > _sbcHandlers.maxIndex) {
+      // DEL and the C1 controls show nothing.
+      if (char >= 0x7f && char < 0xa0) return;
       handler.writeChar(char);
       return;
     }
@@ -69,7 +108,16 @@ class EscapeParser {
     if (_queue.isEmpty) return false;
 
     final escapeChar = _queue.consume();
+    if (escapeChar == Ascii.ESC) {
+      // The first one was alone.
+      _queue.rollback();
+      return true;
+    }
     final escapeHandler = _escHandlers[escapeChar];
+
+    if (escapeHandler == null && escapeChar >= 0x20 && escapeChar < 0x30) {
+      return _escSkipIntermediates();
+    }
 
     if (escapeHandler == null) {
       handler.unkownEscape(escapeChar);
@@ -100,16 +148,51 @@ class EscapeParser {
     'E'.charCode: _escHandleNextLine,
     'H'.charCode: _escHandleTabSet,
     'M'.charCode: _escHandleReverseIndex,
-    // 'P'.charCode: _unsupportedHandler, // Sixel
-    // 'c'.charCode: _unsupportedHandler,
-    // '#'.charCode: _unsupportedHandler,
+    'P'.charCode: _escSkipString, // DCS
+    'X'.charCode: _escSkipString, // SOS
+    '^'.charCode: _escSkipString, // PM
+    '_'.charCode: _escSkipString, // APC
+    'k'.charCode: _escSkipString, // Title (screen)
+    'Z'.charCode: _escHandleIdentify,
+    'c'.charCode: _escHandleFullReset,
     '('.charCode: _escHandleDesignateCharset0, //  SCS - G0
     ')'.charCode: _escHandleDesignateCharset1, //  SCS - G1
-    // '*'.charCode: _voidHandler(1), // TODO: G2 (vt220)
-    // '+'.charCode: _voidHandler(1), // TODO: G3 (vt220)
     '>'.charCode: _escHandleResetAppKeypadMode, // TODO: Normal Keypad
     '='.charCode: _escHandleSetAppKeypadMode, // TODO: Application Keypad
   });
+
+  bool _escSkipString() {
+    _skipping = true;
+    return true;
+  }
+
+  /// `ESC # 8`, `ESC * B`, `ESC % G`, `ESC SP F`: read whole, and not
+  /// supported.
+  bool _escSkipIntermediates() {
+    while (_queue.isNotEmpty) {
+      final char = _queue.consume();
+      if (char < 0x20) {
+        _queue.rollback();
+        return true;
+      }
+      if (char >= 0x30) return true;
+    }
+    return false;
+  }
+
+  /// `ESC Z` Identify Terminal (DECID)
+  bool _escHandleIdentify() {
+    handler.sendPrimaryDeviceAttributes();
+    return true;
+  }
+
+  /// `ESC c` Full Reset (RIS)
+  ///
+  /// https://terminalguide.namepad.de/seq/a_esc_cc/
+  bool _escHandleFullReset() {
+    handler.fullReset();
+    return true;
+  }
 
   /// `ESC 7` Save Cursor (DECSC)
   ///
@@ -193,7 +276,27 @@ class EscapeParser {
     final consumed = _consumeCsi();
     if (!consumed) return false;
 
-    final csiHandler = _csiHandlers[_csi.finalByte];
+    if (_csi.finalByte == 0) return true; // Cancelled.
+
+    // An intermediate byte or a private prefix makes another function of the
+    // same letter: `CSI > 4 ; 2 m` is no style.
+    if (_csi.intermediate != 0) {
+      switch ((_csi.intermediate, _csi.finalByte)) {
+        case (0x21, 0x70): // `CSI ! p`
+          handler.softReset();
+        case (0x24, 0x70): // `CSI Ps $ p`, `CSI ? Ps $ p`
+          handler.sendModeReport(
+            _param(0),
+            private: _csi.prefix == Ascii.questionMark,
+          );
+        default:
+          handler.unknownCSI(_csi.finalByte);
+      }
+      return true;
+    }
+    final csiHandler = _csi.prefix == null || _takesPrefix(_csi.finalByte)
+        ? _csiHandlers[_csi.finalByte]
+        : null;
 
     if (csiHandler == null) {
       handler.unknownCSI(_csi.finalByte);
@@ -208,6 +311,21 @@ class EscapeParser {
   /// object allocations.
   final _csi = _Csi(finalByte: 0, params: []);
 
+  static bool _takesPrefix(int finalByte) => switch (finalByte) {
+    0x63 || 0x68 || 0x6c || 0x6e || 0x4a || 0x4b => true, // c h l n J K
+    _ => false,
+  };
+
+  /// Parameter [index], 0 when it was left out.
+  int _param(int index) =>
+      index < _csi.params.length ? _csi.params[index] : 0;
+
+  /// Parameter [index] of a sequence where nothing and 0 mean 1.
+  int _count([int index = 0]) {
+    final value = _param(index);
+    return value == 0 ? 1 : value;
+  }
+
   /// Parse a CSI from the head of the queue. Return false if the CSI isn't
   /// complete. After a CSI is successfully parsed, [_csi] is updated.
   bool _consumeCsi() {
@@ -216,10 +334,12 @@ class EscapeParser {
     }
 
     _csi.params.clear();
+    _csi.joined.clear();
+    _csi.intermediate = 0;
 
     // test whether the csi is a `CSI ? Ps ...` or `CSI Ps ...`
     final prefix = _queue.peek();
-    if (prefix >= Ascii.colon && prefix <= Ascii.questionMark) {
+    if (prefix >= Ascii.lessThan && prefix <= Ascii.questionMark) {
       _csi.prefix = prefix;
       _queue.consume();
     } else {
@@ -227,7 +347,17 @@ class EscapeParser {
     }
 
     var param = 0;
+    // Whether anything of a parameter was read, and whether a colon ties it to
+    // the one before it (`4:3`, `38:2::255:0:0`).
     var hasParam = false;
+    var joined = false;
+
+    void endParam() {
+      _csi.params.add(param);
+      _csi.joined.add(joined);
+      param = 0;
+    }
+
     while (true) {
       // The sequence isn't completed, just ignore it.
       if (_queue.isEmpty) {
@@ -236,31 +366,33 @@ class EscapeParser {
 
       final char = _queue.consume();
 
-      if (char == Ascii.semicolon) {
-        if (hasParam) {
-          _csi.params.add(param);
-        }
-        param = 0;
+      if (char == Ascii.semicolon || char == Ascii.colon) {
+        endParam();
+        hasParam = true;
+        joined = char == Ascii.colon;
         continue;
       }
 
       if (char >= Ascii.num0 && char <= Ascii.num9) {
         hasParam = true;
-        param *= 10;
-        param += char - Ascii.num0;
+        // No sequence needs more, and no loop over it may take long.
+        if (param < 100000000) param = param * 10 + char - Ascii.num0;
         continue;
       }
 
-      if (char > Ascii.NULL && char < Ascii.num0) {
-        // intermediates.add(char);
+      if (char == Ascii.ESC || char == _can || char == _sub) {
+        if (char == Ascii.ESC) _queue.rollback();
+        _csi.finalByte = 0;
+        return true;
+      }
+
+      if (char >= 0x20 && char < Ascii.num0) {
+        _csi.intermediate = char;
         continue;
       }
 
       if (char >= Ascii.atSign && char <= Ascii.tilde) {
-        if (hasParam) {
-          _csi.params.add(param);
-        }
-
+        if (hasParam) endParam();
         _csi.finalByte = char;
         return true;
       }
@@ -268,10 +400,12 @@ class EscapeParser {
   }
 
   late final _csiHandlers = FastLookupTable<_CsiHandler>({
-    // 'a'.codeUnitAt(0): _csiHandleCursorHorizontalRelative,
+    '`'.codeUnitAt(0): _csiHandleCursorHorizontalAbsolute,
+    'a'.codeUnitAt(0): _csiHandleCursorForward,
     'b'.codeUnitAt(0): _csiHandleRepeatPreviousCharacter,
     'c'.codeUnitAt(0): _csiHandleSendDeviceAttributes,
     'd'.codeUnitAt(0): _csiHandleLinePositionAbsolute,
+    'e'.codeUnitAt(0): _csiHandleCursorDown,
     'f'.codeUnitAt(0): _csiHandleCursorPosition,
     'g'.codeUnitAt(0): _csiHandelClearTabStop,
     'h'.codeUnitAt(0): _csiHandleMode,
@@ -279,7 +413,9 @@ class EscapeParser {
     'm'.codeUnitAt(0): _csiHandleSgr,
     'n'.codeUnitAt(0): _csiHandleDeviceStatusReport,
     'r'.codeUnitAt(0): _csiHandleSetMargins,
+    's'.codeUnitAt(0): handler.saveCursor,
     't'.codeUnitAt(0): _csiWindowManipulation,
+    'u'.codeUnitAt(0): handler.restoreCursor,
     'A'.codeUnitAt(0): _csiHandleCursorUp,
     'B'.codeUnitAt(0): _csiHandleCursorDown,
     'C'.codeUnitAt(0): _csiHandleCursorForward,
@@ -288,6 +424,7 @@ class EscapeParser {
     'F'.codeUnitAt(0): _csiHandleCursorPrecedingLine,
     'G'.codeUnitAt(0): _csiHandleCursorHorizontalAbsolute,
     'H'.codeUnitAt(0): _csiHandleCursorPosition,
+    'I'.codeUnitAt(0): _csiHandleTabForward,
     'J'.codeUnitAt(0): _csiHandleEraseDisplay,
     'K'.codeUnitAt(0): _csiHandleEraseLine,
     'L'.codeUnitAt(0): _csiHandleInsertLines,
@@ -296,32 +433,21 @@ class EscapeParser {
     'S'.codeUnitAt(0): _csiHandleScrollUp,
     'T'.codeUnitAt(0): _csiHandleScrollDown,
     'X'.codeUnitAt(0): _csiHandleEraseCharacters,
+    'Z'.codeUnitAt(0): _csiHandleTabBackward,
     '@'.codeUnitAt(0): _csiHandleInsertBlankCharacters,
   });
 
-  /// `ESC [ Ps a` Cursor Horizontal Position Relative (HPR)
-  ///
-  /// https://terminalguide.namepad.de/seq/csi_sa/
-  // void _csiHandleCursorHorizontalRelative() {
-  //   if (_csi.params.isEmpty) {
-  //     handler.cursorHorizontal(1);
-  //   } else {
-  //     handler.cursorHorizontal(_csi.params[0]);
-  //   }
-  // }
+  /// `ESC [ Ps I` Cursor Horizontal Forward Tab (CHT)
+  void _csiHandleTabForward() => handler.moveCursorTabs(_count());
+
+  /// `ESC [ Ps Z` Cursor Backward Tab (CBT)
+  void _csiHandleTabBackward() => handler.moveCursorTabs(-_count());
 
   /// `ESC [ Ps b` Repeat Previous Character (REP)
   ///
   /// https://terminalguide.namepad.de/seq/csi_sb/
   void _csiHandleRepeatPreviousCharacter() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.repeatPreviousCharacter(amount);
+    handler.repeatPreviousCharacter(_count());
   }
 
   /// `ESC [ Ps c` Device Attributes (DA)
@@ -342,41 +468,21 @@ class EscapeParser {
   ///
   /// https://terminalguide.namepad.de/seq/csi_sd/
   void _csiHandleLinePositionAbsolute() {
-    var y = 1;
-
-    if (_csi.params.isNotEmpty) {
-      y = _csi.params[0];
-    }
-
-    handler.setCursorY(y - 1);
+    handler.setCursorY(_count() - 1);
   }
 
   /// `ESC [ Ps ; Ps f` Alias: Set Cursor Position
   ///
   /// https://terminalguide.namepad.de/seq/csi_sf/
   void _csiHandleCursorPosition() {
-    var row = 1;
-    var col = 1;
-
-    if (_csi.params.length == 2) {
-      row = _csi.params[0];
-      col = _csi.params[1];
-    }
-
-    handler.setCursor(col - 1, row - 1);
+    handler.setCursor(_count(1) - 1, _count() - 1);
   }
 
   /// `ESC [ Ps g` Tab Clear (TBC)
   ///
   /// https://terminalguide.namepad.de/seq/csi_sg/
   void _csiHandelClearTabStop() {
-    var cmd = 0;
-
-    if (_csi.params.length == 1) {
-      cmd = _csi.params[0];
-    }
-
-    switch (cmd) {
+    switch (_param(0)) {
       case 0:
         return handler.clearTabStopUnderCursor();
       default:
@@ -418,6 +524,12 @@ class EscapeParser {
     // ignore: dead_code
     for (var i = 0; i < _csi.params.length; i++) {
       final param = params[i];
+      final last = _lastJoined(i);
+      if (last > i) {
+        _handleSgrGroup(i, last);
+        i = last;
+        continue;
+      }
       switch (param) {
         case 0:
           handler.resetCursorStyle();
@@ -435,6 +547,7 @@ class EscapeParser {
           handler.setCursorUnderline();
           continue;
         case 5:
+        case 6:
           handler.setCursorBlink();
           continue;
         case 7:
@@ -447,10 +560,11 @@ class EscapeParser {
           handler.setCursorStrikethrough();
           continue;
 
-        case 21:
-          handler.unsetCursorBold();
+        case 21: // Double underline.
+          handler.setCursorUnderline();
           continue;
         case 22:
+          handler.unsetCursorBold();
           handler.unsetCursorFaint();
           continue;
         case 23:
@@ -497,21 +611,9 @@ class EscapeParser {
           handler.setForegroundColor16(NamedColor.white);
           continue;
         case 38:
-          final mode = params[i + 1];
-          switch (mode) {
-            case 2:
-              final r = params[i + 2];
-              final g = params[i + 3];
-              final b = params[i + 4];
-              handler.setForegroundColorRgb(r, g, b);
-              i += 4;
-              break;
-            case 5:
-              final index = params[i + 2];
-              handler.setForegroundColor256(index);
-              i += 2;
-              break;
-          }
+        case 48:
+        case 58:
+          i = _handleSgrColor(i);
           continue;
         case 39:
           handler.resetForeground();
@@ -540,23 +642,6 @@ class EscapeParser {
           continue;
         case 47:
           handler.setBackgroundColor16(NamedColor.white);
-          continue;
-        case 48:
-          final mode = params[i + 1];
-          switch (mode) {
-            case 2:
-              final r = params[i + 2];
-              final g = params[i + 3];
-              final b = params[i + 4];
-              handler.setBackgroundColorRgb(r, g, b);
-              i += 4;
-              break;
-            case 5:
-              final index = params[i + 2];
-              handler.setBackgroundColor256(index);
-              i += 2;
-              break;
-          }
           continue;
         case 49:
           handler.resetBackground();
@@ -619,6 +704,78 @@ class EscapeParser {
     }
   }
 
+  /// The last parameter that colons tie to the one at [index].
+  int _lastJoined(int index) {
+    while (index + 1 < _csi.params.length && _csi.joined[index + 1]) {
+      index++;
+    }
+    return index;
+  }
+
+  /// One style whose arguments come with colons, from [first] to [last].
+  void _handleSgrGroup(int first, int last) {
+    final params = _csi.params;
+    switch (params[first]) {
+      case 4: // The style of the underline: they all look the same here.
+        params[first + 1] == 0
+            ? handler.unsetCursorUnderline()
+            : handler.setCursorUnderline();
+      case 38 || 48:
+        final foreground = params[first] == 38;
+        switch (params[first + 1]) {
+          case 2 when last - first >= 4:
+            // With or without the color space before red.
+            final (r, g, b) = last - first >= 5
+                ? (params[first + 3], params[first + 4], params[first + 5])
+                : (params[first + 2], params[first + 3], params[first + 4]);
+            _setRgb(foreground, r, g, b);
+          case 5 when last - first >= 2:
+            _setIndexed(foreground, params[first + 2]);
+        }
+      default:
+        handler.unsupportedStyle(params[first]);
+    }
+  }
+
+  /// The color of `38;…`, `48;…` or `58;…` at [index]. Returns its last
+  /// parameter; when some are missing, that is the last one there is.
+  int _handleSgrColor(int index) {
+    final kind = _csi.params[index], mode = _param(index + 1);
+    final length = switch (mode) {
+      2 => 4,
+      5 => 2,
+      _ => 1,
+    };
+    if (index + length >= _csi.params.length) return _csi.params.length;
+    // 58 is the color of the underline, which is drawn like the text.
+    if (kind == 58) return index + length;
+    if (mode == 2) {
+      _setRgb(
+        kind == 38,
+        _param(index + 2),
+        _param(index + 3),
+        _param(index + 4),
+      );
+    } else if (mode == 5) {
+      _setIndexed(kind == 38, _param(index + 2));
+    }
+    return index + length;
+  }
+
+  void _setRgb(bool foreground, int r, int g, int b) {
+    if (r > 255 || g > 255 || b > 255) return;
+    foreground
+        ? handler.setForegroundColorRgb(r, g, b)
+        : handler.setBackgroundColorRgb(r, g, b);
+  }
+
+  void _setIndexed(bool foreground, int index) {
+    if (index > 255) return;
+    foreground
+        ? handler.setForegroundColor256(index)
+        : handler.setBackgroundColor256(index);
+  }
+
   /// `ESC [ Ps n` Device Status Report [Dispatch] (DSR)
   ///
   /// https://terminalguide.namepad.de/seq/csi_sn/
@@ -637,20 +794,9 @@ class EscapeParser {
   ///
   /// https://terminalguide.namepad.de/seq/csi_sr/
   void _csiHandleSetMargins() {
-    var top = 1;
-    int? bottom;
-
     if (_csi.params.length > 2) return;
 
-    if (_csi.params.isNotEmpty) {
-      top = _csi.params[0];
-
-      if (_csi.params.length == 2) {
-        bottom = _csi.params[1] - 1;
-      }
-    }
-
-    handler.setMargins(top - 1, bottom);
+    handler.setMargins(_count() - 1, _param(1) == 0 ? null : _param(1) - 1);
   }
 
   /// `ESC [ Ps t` Window operations [DISPATCH]
@@ -674,13 +820,7 @@ class EscapeParser {
       case 7: // Refresh/Redraw Terminal Window
         return;
       case 8: // Set Terminal Window Size (in characters)
-        // This CSI contains 2 more parameters: width and height.
-        if (_csi.params.length != 3) {
-          return;
-        }
-        final rows = _csi.params[1];
-        final cols = _csi.params[2];
-        handler.resize(cols, rows);
+        // Only the view sets it: it is what the user sees.
         return;
       // Window handling is currently no in the scope of the package.
       case 9: // Maximize Terminal Window
@@ -713,108 +853,53 @@ class EscapeParser {
   ///
   /// https://terminalguide.namepad.de/seq/csi_ca/
   void _csiHandleCursorUp() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.moveCursorY(-amount);
+    handler.moveCursorY(-_count());
   }
 
   /// `ESC [ Ps B` Cursor Down (CUD)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cb/
   void _csiHandleCursorDown() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.moveCursorY(amount);
+    handler.moveCursorY(_count());
   }
 
   /// `ESC [ Ps C` Cursor Right (CUF)
   ///
   /// Cursor Right (CUF)
   void _csiHandleCursorForward() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.moveCursorX(amount);
+    handler.moveCursorX(_count());
   }
 
   /// `ESC [ Ps D` Cursor Left (CUB)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cd/
   void _csiHandleCursorBackward() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.moveCursorX(-amount);
+    handler.moveCursorX(-_count());
   }
 
   /// `ESC [ Ps E` Cursor Next Line (CNL)
   ///
   /// https://terminalguide.namepad.de/seq/csi_ce/
   void _csiHandleCursorNextLine() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.cursorNextLine(amount);
+    handler.cursorNextLine(_count());
   }
 
   /// `ESC [ Ps F` Cursor Previous Line (CPL)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cf/
   void _csiHandleCursorPrecedingLine() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-      if (amount == 0) amount = 1;
-    }
-
-    handler.cursorPrecedingLine(amount);
+    handler.cursorPrecedingLine(_count());
   }
 
   void _csiHandleCursorHorizontalAbsolute() {
-    var x = 1;
-
-    if (_csi.params.isNotEmpty) {
-      x = _csi.params[0];
-      if (x == 0) x = 1;
-    }
-
-    handler.setCursorX(x - 1);
+    handler.setCursorX(_count() - 1);
   }
 
   /// ESC [ Ps J Erase Display [Dispatch] (ED)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cj/
   void _csiHandleEraseDisplay() {
-    var cmd = 0;
-
-    if (_csi.params.length == 1) {
-      cmd = _csi.params[0];
-    }
-
-    switch (cmd) {
+    switch (_param(0)) {
       case 0:
         return handler.eraseDisplayBelow();
       case 1:
@@ -830,13 +915,7 @@ class EscapeParser {
   ///
   /// https://terminalguide.namepad.de/seq/csi_ck/
   void _csiHandleEraseLine() {
-    var cmd = 0;
-
-    if (_csi.params.length == 1) {
-      cmd = _csi.params[0];
-    }
-
-    switch (cmd) {
+    switch (_param(0)) {
       case 0:
         return handler.eraseLineRight();
       case 1:
@@ -850,78 +929,42 @@ class EscapeParser {
   ///
   /// https://terminalguide.namepad.de/seq/csi_cl/
   void _csiHandleInsertLines() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.insertLines(amount);
+    handler.insertLines(_count());
   }
 
   /// ESC [ Ps M Delete Line (DL)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cm/
   void _csiHandleDeleteLines() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.deleteLines(amount);
+    handler.deleteLines(_count());
   }
 
   /// ESC [ Ps P Delete Character (DCH)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cp/
   void _csiHandleDelete() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.deleteChars(amount);
+    handler.deleteChars(_count());
   }
 
   /// `ESC [ Ps S` Scroll Up (SU)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cs/
   void _csiHandleScrollUp() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.scrollUp(amount);
+    handler.scrollUp(_count());
   }
 
   /// `ESC [ Ps T `Scroll Down (SD)
   ///
   /// https://terminalguide.namepad.de/seq/csi_ct_1param/
   void _csiHandleScrollDown() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.scrollDown(amount);
+    handler.scrollDown(_count());
   }
 
   /// `ESC [ Ps X` Erase Character (ECH)
   ///
   /// https://terminalguide.namepad.de/seq/csi_cx/
   void _csiHandleEraseCharacters() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.eraseChars(amount);
+    handler.eraseChars(_count());
   }
 
   /// `ESC [ Ps @` Insert Blanks (ICH)
@@ -932,13 +975,7 @@ class EscapeParser {
   /// contents to the right. The contents of the amount right-most columns in
   /// the scroll region are lost. The cursor position is not changed.
   void _csiHandleInsertBlankCharacters() {
-    var amount = 1;
-
-    if (_csi.params.isNotEmpty) {
-      amount = _csi.params[0];
-    }
-
-    handler.insertBlankChars(amount);
+    handler.insertBlankChars(_count());
   }
 
   void _setMode(int mode, bool enabled) {
@@ -1129,15 +1166,20 @@ class _Csi {
   _Csi({
     required this.params,
     required this.finalByte,
-    // required this.intermediates,
   });
 
   int? prefix;
 
   List<int> params;
 
+  /// For each of [params], whether a colon ties it to the one before it.
+  final joined = <bool>[];
+
+  /// The last intermediate byte, or 0.
+  int intermediate = 0;
+
+  /// 0 when the sequence was cancelled.
   int finalByte;
-  // final List<int> intermediates;
 
   @override
   String toString() {
