@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.129.0 - 2026-12-30
+
+> 📣 The terminal no longer opens with stray characters such as `;0R;21R`.
+
+### Terminal (#772)
+
+- **No more stray characters:** opening a terminal again only draws its earlier output. CodeWalk used to answer the old questions in it once more, and the shell took the answers for typing.
+- **The right cursor position:** programs that ask where the cursor is now get positions counted from 1, as they expect.
+- The fix covers the terminal of every agent that offers one.
+
 ## v2.128.0 - 2026-12-30
 
 > 📣 CodeWalk now updates itself on Windows: Install prepares the new version while you work, and Restart opens it. To get there, run the Windows install command once more; from this version on, updates are in the app.
