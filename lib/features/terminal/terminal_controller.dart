@@ -118,7 +118,8 @@ final class SessionTerminalController extends ChangeNotifier {
     required SessionTerminalPort? Function() portProvider,
   }) : _portProvider = portProvider {
     terminal.onOutput = (data) {
-      if (!_redrawing) _onTerminalOutput(data);
+      if (_redrawing) return;
+      _drawing ? _answer(data) : _onTerminalOutput(data);
     };
     terminal.onResize = _onTerminalResize;
   }
@@ -158,6 +159,18 @@ final class SessionTerminalController extends ChangeNotifier {
   /// While old output is drawn again, the terminal answers nothing: the shell
   /// would take a second answer for typing (#772).
   bool _redrawing = false;
+
+  /// While output is drawn, what the terminal sends is an answer, not typing.
+  bool _drawing = false;
+
+  /// Until the shell first reads a line or the user types, a cursor position
+  /// waits in [_heldPosition]: a startup script that asked for it may have
+  /// given up, and its prompt would take the answer for typing, as an `R`.
+  bool _shellStarting = false;
+  String? _heldPosition;
+  Timer? _heldTimer;
+  static const _positionHold = Duration(seconds: 1);
+  static final _position = RegExp(r'^\x1b\[\d+;\d+R$');
 
   bool get panelOpen => _panelOpen;
 
@@ -348,16 +361,24 @@ final class SessionTerminalController extends ChangeNotifier {
       terminal.resetModes();
     }
     _toldSize = null;
+    _dropPosition();
+    _shellStarting = true;
     unawaited(_outputSub?.cancel());
     unawaited(_phaseSub?.cancel());
     _session = session;
     _outputSub = session.output.listen((chunk) {
       if (!_disposed && identical(_session, session)) {
         _redrawing = chunk.seen;
+        _drawing = true;
         try {
           terminal.write(chunk.text);
         } finally {
-          _redrawing = false;
+          _redrawing = _drawing = false;
+        }
+        // The shell reads a line: nobody waits for the answer any more.
+        if (_shellStarting && terminal.bracketedPasteMode) {
+          _shellStarting = false;
+          _dropPosition();
         }
       }
     });
@@ -432,6 +453,7 @@ final class SessionTerminalController extends ChangeNotifier {
     _phaseSub = null;
     _session = null;
     _attachedPort = null;
+    _dropPosition();
     // Synchronously collapse the panel so first-tap Close immediately updates
     // layout without waiting for async stream/network teardown (#189).
     _panelOpen = false;
@@ -532,9 +554,35 @@ final class SessionTerminalController extends ChangeNotifier {
   }
 
   void _onTerminalOutput(String data) {
+    if (data.isNotEmpty) _shellStarting = false;
+    _send(data);
+  }
+
+  void _send(String data) {
     final session = _session;
     if (_disposed || session == null || data.isEmpty) return;
     unawaited(session.sendText(data));
+  }
+
+  void _answer(String data) {
+    if (!_shellStarting ||
+        terminal.bracketedPasteMode ||
+        !_position.hasMatch(data)) {
+      _send(data);
+      return;
+    }
+    _heldPosition = '${_heldPosition ?? ''}$data';
+    _heldTimer ??= Timer(_positionHold, () {
+      final held = _heldPosition;
+      _dropPosition();
+      if (held != null) _send(held);
+    });
+  }
+
+  void _dropPosition() {
+    _heldTimer?.cancel();
+    _heldTimer = null;
+    _heldPosition = null;
   }
 
   void _onTerminalResize(int cols, int rows, int pixelWidth, int pixelHeight) {
@@ -577,6 +625,7 @@ final class SessionTerminalController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _openGeneration++;
+    _dropPosition();
     final session = _session;
     unawaited(_unbindSession());
     // Disposing the screen detaches local sockets only — never DELETEs remote PTYs.

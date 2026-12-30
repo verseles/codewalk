@@ -14,6 +14,9 @@ void main() {
 
   const where = '\x1b[6n';
 
+  /// What a shell writes as it begins to read a line.
+  const ready = '\x1b[?2004h';
+
   Future<SessionTerminalController> view(_Port port) async {
     final controller = SessionTerminalController(portProvider: () => port);
     addTearDown(controller.dispose);
@@ -25,7 +28,7 @@ void main() {
   test('the cursor position counts from 1', () async {
     final port = _Port();
     await view(port);
-    port.session.log.add(where);
+    port.session.log.add('$ready\r$where');
     await pumpEventQueue();
     expect(port.session.sent, ['\x1b[1;1R']);
     port.session.log.add('ab\r\ncde$where');
@@ -33,17 +36,50 @@ void main() {
     expect(port.session.sent.last, '\x1b[2;4R');
   });
 
-  test('a question from before the first view is answered', () async {
+  testWidgets('a starting shell that went on gets no late answer', (
+    tester,
+  ) async {
+    for (final output in [
+      ['$where$ready\$ '],
+      [where, '$ready\$ '],
+    ]) {
+      final port = _Port();
+      port.session.log.add(output.first);
+      final controller = SessionTerminalController(portProvider: () => port);
+      await controller.open();
+      await tester.pump();
+      output.skip(1).forEach(port.session.log.add);
+      await tester.pump(const Duration(seconds: 2));
+      expect(port.session.sent, isEmpty);
+      // From here on a program is answered at once.
+      port.session.log.add(where);
+      await tester.pump();
+      expect(port.session.sent, ['\x1b[1;3R']);
+      controller.dispose();
+    }
+  });
+
+  testWidgets('one that still waits is answered', (tester) async {
     final port = _Port();
     port.session.log.add('\$ $where');
-    await view(port);
+    final controller = SessionTerminalController(portProvider: () => port);
+    await controller.open();
+    await tester.pump();
+    expect(port.session.sent, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
     expect(port.session.sent, ['\x1b[1;3R']);
+    // Without a line editor, typing tells that the shell is up.
+    controller.terminal.textInput('x');
+    port.session.log.add(where);
+    await tester.pump();
+    expect(port.session.sent, ['\x1b[1;3R', 'x', '\x1b[1;3R']);
+    controller.dispose();
   });
 
   test('a new view draws the old output and answers nothing in it', () async {
     final port = _Port();
     final first = await view(port);
-    port.session.log.add('\$ $where\x1b[c\x1b[>c\x1b[5n\x1b[18t');
+    port.session.log.add('$ready\$ $where\x1b[c\x1b[>c\x1b[5n\x1b[18t');
     await pumpEventQueue();
     expect(port.session.sent, hasLength(5));
     first.dispose();
