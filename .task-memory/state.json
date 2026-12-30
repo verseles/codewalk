@@ -2688,10 +2688,14 @@
     {
       "at": "2026-12-29T23:42:23Z",
       "text": "Owner ordered a new issue, to do right after #766: fix the Windows script (install.ps1) and allow in-app update on Windows, which v1 had. pleno subagent is creating the issue (issue-creator)."
+    },
+    {
+      "at": "2026-12-29T23:51:06Z",
+      "text": "#766 review closed (r3, no criticals; metrics and hey done). Final squashed SHA 32fea227ac906522ec61aa16b94fe512c299c3fc (lane-wizard766, includes release-notes/v2.127.0.md, not pushed). Final gate running on neo WSL, log neo:~/cw/w766-gate4.log; neo WSL ~/flutter now 3.50.1, side copy deleted. Issue #770 (Windows install.ps1 + in-app update) created and placed first in ROADMAP.md (owner checkout, uncommitted); install.ps1 defects are listed in it."
     }
   ],
-  "generation": 545,
-  "next_action": "When the issue number arrives, add its line at the top of ROADMAP.md (first open item), preserving owner edits. Continue #766 delivery (Haiku r3, gate, squash, v2.127.0), then start this Windows issue.",
+  "generation": 546,
+  "next_action": "Gate green: push that SHA to main, cut minor v2.127.0 from a clean clone, ff owner checkout, watch-release, close #766/#769, drop #766 from ROADMAP, clean temp checkouts (neo ~/cw/w766, coolify ~/cw/w766*, ~/cw/smoke766), ask v1 discards. Then start #770.",
   "pending_operation": {
     "expected_bytes": 15000,
     "expected_seconds": 3000,
@@ -2754,7 +2758,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-29T23:42:23Z",
+  "updated_at": "2026-12-29T23:51:06Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

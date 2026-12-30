@@ -76,7 +76,9 @@ final class _FailingShell implements ClaudeShell {
 
   final ClaudeShell inner;
   String? failing;
-  int code = 1;
+
+  /// Refuses only what is written with this text in it.
+  String? refusing;
 
   @override
   Future<ClaudeProcess> start(String script, List<String> args) =>
@@ -89,12 +91,13 @@ final class _FailingShell implements ClaudeShell {
     List<int>? stdin,
     Duration? timeout,
   }) async {
+    if (refusing case final text?
+        when stdin != null &&
+            utf8.decode(stdin, allowMalformed: true).contains(text)) {
+      return const ClaudeShellResult(exitCode: 64, stdout: [], stderr: []);
+    }
     if (failing case final text? when script.contains(text)) {
-      return ClaudeShellResult(
-        exitCode: code,
-        stdout: const [],
-        stderr: const [],
-      );
+      return const ClaudeShellResult(exitCode: 1, stdout: [], stderr: []);
     }
     return inner.run(script, args, stdin: stdin, timeout: timeout);
   }
@@ -1833,11 +1836,25 @@ void defineFakeClaudeScenarios() {
         final two = prompt(handle, 'SCRIPT:text two');
         await cuts(handle).stageConversation(two.id, id: mintCommandId());
         // The run starts with the cut, and the line is refused.
-        shell
-          ..failing = r'kind=$3'
-          ..code = 64;
-        await send(handle, 'SCRIPT:text three');
-        shell.failing = null;
+        // Only that line: a slow run may still be told its permissions first.
+        shell.refusing = 'SCRIPT:text three';
+        final id = (await send(handle, 'SCRIPT:text three')).entry!.commandId;
+        // A slow run leaves the prompt uncertain first: it is told again until
+        // the run refuses it, and would arrive later if it were not.
+        for (var i = 0; i < 300; i++) {
+          final rows = await handle.outbox!.entries(handle.session);
+          if (rows.firstWhere((row) => row.commandId == id).state ==
+              SubmissionKind.rejected) {
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        final rows = await handle.outbox!.entries(handle.session);
+        expect(
+          rows.firstWhere((row) => row.commandId == id).state,
+          SubmissionKind.rejected,
+        );
+        shell.refusing = null;
         expect(turns.state.staged, isTrue);
         await until(
           () => turns.unavailable(SessionTurnAction.redoAll) == null,
