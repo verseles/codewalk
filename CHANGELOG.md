@@ -2,6 +2,17 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.133.0 - 2026-12-30
+
+> 📣 On Windows, CodeWalk now uses the OpenCode of your own PC: pick This computer, with no link, password or SSH.
+
+### OpenCode on this Windows computer (#763)
+
+- **This computer:** in **Add server** or the setup assistant, choose OpenCode and **This computer**. CodeWalk finds the OpenCode installed on Windows and starts its background service when you open it.
+- **It keeps running:** closing CodeWalk does not end what OpenCode is doing.
+- **Not installed yet?** CodeWalk shows the WinGet command to copy, and **Check again** finds OpenCode without restarting the app.
+- Codex, Claude Code, Antigravity and OMP on Windows still connect to another computer over SSH.
+
 ## v2.132.0 - 2026-12-30
 
 > 📣 Stopping Claude Code just as it finishes no longer leaves the conversation stuck.
