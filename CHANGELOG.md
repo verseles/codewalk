@@ -2,6 +2,26 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.127.0 - 2026-12-30
+
+> 📣 New to CodeWalk? An assistant now finds the agents on your computer, or on a server over SSH, and takes you to your first chat. It opens by itself only on a new installation, and a quick tour is there if you want it.
+
+### Setup Assistant (#766, ADR-093)
+
+- **Where are your agents?** On Linux and macOS, start with this computer or with another one. Phones, browsers and Windows start at how to connect: link, QR code or password, or SSH where it is available.
+- **What was found:** each agent shows as ready, signed out, outdated or not installed, with one action for it. Looking saves nothing and starts no service; only Use does.
+- **One SSH access for all:** type it once, confirm the server once, and CodeWalk looks for every agent it supports there.
+- **Never in your way:** updating an app you already use does not open it. Skip it, close it, or open it again from Settings > Help. Advanced setup is on every step.
+
+### Quick Tour
+
+- Offered at the end of the assistant and in Settings > Help. It starts only when you ask, points at the main controls, and respects reduced motion.
+
+### Fixes
+
+- A server list that could only be read in part no longer looks like having no servers.
+- The dictation release test waits for the first word on slow machines (#769).
+
 ## v2.126.0 - 2026-12-29
 
 > 📣 Missing an agent? CodeWalk now shows the vendor's command and checks again when you are done. On Linux, it can also install OpenCode for you, after showing exactly what it will download and create.
