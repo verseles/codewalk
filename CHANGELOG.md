@@ -2,6 +2,23 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.130.0 - 2026-12-30
+
+> 📣 Full-screen programs such as vim, htop and btop now look right in CodeWalk's terminal.
+
+### Terminal (#774)
+
+- **The right size from the start:** programs are told the real size of the screen when the terminal opens and after a reconnection. They used to draw for 80 columns and 24 lines until something else changed the size.
+- **No stray text or styles:** commands the terminal does not support no longer appear on screen, and bold, underlines and colors apply as programs ask.
+- **Clean borders, bars and graphs:** they are drawn without gaps, and icons show even when the device has no font for them.
+- **Accents and emoji** take the space programs expect, and the letter under the cursor is visible.
+- **Keys and mouse:** the extra arrow keys and the wheel now send what vim, less and tmux expect.
+- Closing a terminal leaves nothing of the last program behind.
+
+### Google Play
+
+- The Google Play build is produced again; it failed since v2.126.0.
+
 ## v2.129.0 - 2026-12-30
 
 > 📣 The terminal no longer opens with stray characters such as `;0R;21R`.
