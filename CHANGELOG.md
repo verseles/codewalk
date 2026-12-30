@@ -2,6 +2,22 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.128.0 - 2026-12-30
+
+> 📣 CodeWalk now updates itself on Windows: Install prepares the new version while you work, and Restart opens it. To get there, run the Windows install command once more; from this version on, updates are in the app.
+
+### Updates on Windows (#770, ADR-094)
+
+- **In the app:** the update card and notices work as on Linux. The download is checked against the release's checksums, and nothing changes until you restart.
+- **The old version stays until the new one opens.** If the new one does not start, the previous version comes back and says so.
+- **Another CodeWalk window open?** Restart asks you to close it, and closes nothing by itself.
+
+### Windows Install Command
+
+- Works when your user PATH has a single entry, which used to stop it halfway, after the old version was gone.
+- No longer closes your terminal or a CodeWalk that is open, and keeps the previous version until the new one is in place.
+- Checks the package before installing, and keeps variables such as `%USERPROFILE%` in your PATH. The uninstall command got the same care.
+
 ## v2.127.0 - 2026-12-30
 
 > 📣 New to CodeWalk? An assistant now finds the agents on your computer, or on a server over SSH, and takes you to your first chat. It opens by itself only on a new installation, and a quick tour is there if you want it.
