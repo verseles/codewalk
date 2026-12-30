@@ -6,7 +6,21 @@ import 'package:xterm/xterm.dart';
 import '../../shared/sessions/session_terminal.dart';
 
 /// Special keys offered by the mobile soft-keyboard extra-key bar (#122).
-enum TerminalExtraKey { escape, tab, up, down, left, right }
+enum TerminalExtraKey {
+  escape,
+  tab,
+  up,
+  down,
+  left,
+  right,
+  home,
+  end,
+  pageUp,
+  pageDown,
+  slash,
+  minus,
+  pipe,
+}
 
 /// Encodes an ASCII character with optional one-shot Ctrl / Alt modifiers for
 /// mobile soft-keyboard interception (`TerminalView.onRawTextInput`, #122).
@@ -58,8 +72,28 @@ String encodeTerminalExtraKey(
       return _arrow('C', ctrl: ctrl, alt: alt, application: applicationCursor);
     case TerminalExtraKey.left:
       return _arrow('D', ctrl: ctrl, alt: alt, application: applicationCursor);
+    case TerminalExtraKey.home:
+      return _arrow('H', ctrl: ctrl, alt: alt, application: applicationCursor);
+    case TerminalExtraKey.end:
+      return _arrow('F', ctrl: ctrl, alt: alt, application: applicationCursor);
+    case TerminalExtraKey.pageUp:
+      return '\x1b[5${_modifier(ctrl: ctrl, alt: alt)}~';
+    case TerminalExtraKey.pageDown:
+      return '\x1b[6${_modifier(ctrl: ctrl, alt: alt)}~';
+    case TerminalExtraKey.slash:
+      return _typed('/', ctrl: ctrl, alt: alt);
+    case TerminalExtraKey.minus:
+      return _typed('-', ctrl: ctrl, alt: alt);
+    case TerminalExtraKey.pipe:
+      return _typed('|', ctrl: ctrl, alt: alt);
   }
 }
+
+String _typed(String text, {required bool ctrl, required bool alt}) =>
+    encodeModifiedTerminalText(text, ctrl: ctrl, alt: alt) ?? text;
+
+String _modifier({required bool ctrl, required bool alt}) =>
+    ctrl || alt ? ';${1 + (alt ? 2 : 0) + (ctrl ? 4 : 0)}' : '';
 
 /// [application]: the program asked for the other form of the plain arrows, as
 /// vim, less and nano do.
@@ -70,8 +104,7 @@ String _arrow(
   required bool application,
 }) {
   if (!ctrl && !alt) return application ? '\x1bO$letter' : '\x1b[$letter';
-  final modifier = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
-  return '\x1b[1;$modifier$letter';
+  return '\x1b[1${_modifier(ctrl: ctrl, alt: alt)}$letter';
 }
 
 /// Owns ONE `xterm` [Terminal] instance and UI lifecycle for a live session's
@@ -109,6 +142,10 @@ final class SessionTerminalController extends ChangeNotifier {
   bool _closeFailed = false;
   bool _ctrlArmed = false;
   bool _altArmed = false;
+
+  /// Held down, Ctrl or Alt stays on until it is tapped (#773).
+  bool _ctrlLocked = false;
+  bool _altLocked = false;
   int _cols = 80;
   int _rows = 24;
 
@@ -123,6 +160,12 @@ final class SessionTerminalController extends ChangeNotifier {
   bool _redrawing = false;
 
   bool get panelOpen => _panelOpen;
+
+  /// The shell that takes input on the screen now, or null.
+  Object? get liveShell =>
+      !_disposed && _panelOpen && _phase == SessionTerminalPhase.live
+      ? _session
+      : null;
   bool get maximized => _maximized;
   bool get opening => _opening;
   SessionTerminalPhase get phase => _phase;
@@ -132,6 +175,8 @@ final class SessionTerminalController extends ChangeNotifier {
       _closeFailed && _lastFailure == SessionTerminalFailure.stale && !canOpen;
   bool get ctrlArmed => _ctrlArmed;
   bool get altArmed => _altArmed;
+  bool get ctrlLocked => _ctrlLocked;
+  bool get altLocked => _altLocked;
   SessionTerminalSession? get session => _session;
 
   bool get canOpen => _portProvider()?.canOpen ?? false;
@@ -346,8 +391,8 @@ final class SessionTerminalController extends ChangeNotifier {
     }
     _panelOpen = false;
     _maximized = false;
-    _ctrlArmed = false;
-    _altArmed = false;
+    _ctrlArmed = _ctrlLocked = false;
+    _altArmed = _altLocked = false;
     final session = _session;
     if (port != null && port.persistent && session != null) {
       if (_phase != SessionTerminalPhase.exited) {
@@ -392,8 +437,8 @@ final class SessionTerminalController extends ChangeNotifier {
     _panelOpen = false;
     _maximized = false;
     _opening = false;
-    _ctrlArmed = false;
-    _altArmed = false;
+    _ctrlArmed = _ctrlLocked = false;
+    _altArmed = _altLocked = false;
     _phase = SessionTerminalPhase.idle;
     _lastFailure = null;
     _closeFailed = false;
@@ -426,25 +471,41 @@ final class SessionTerminalController extends ChangeNotifier {
   void toggleCtrl() {
     if (_disposed) return;
     _ctrlArmed = !_ctrlArmed;
+    _ctrlLocked = false;
     _notify();
   }
 
   void toggleAlt() {
     if (_disposed) return;
     _altArmed = !_altArmed;
+    _altLocked = false;
+    _notify();
+  }
+
+  void lockCtrl() {
+    if (_disposed) return;
+    _ctrlArmed = _ctrlLocked = true;
+    _notify();
+  }
+
+  void lockAlt() {
+    if (_disposed) return;
+    _altArmed = _altLocked = true;
     _notify();
   }
 
   /// Intercepts committed soft-keyboard text when one-shot Ctrl/Alt is armed.
   bool handleRawTextInput(String text) {
     if (_disposed || (!_ctrlArmed && !_altArmed)) return false;
+    // Several characters at once are a word or a paste: the key is yet to come.
+    if (text.length > 1) return false;
     final encoded = encodeModifiedTerminalText(
       text,
       ctrl: _ctrlArmed,
       alt: _altArmed,
     );
-    _ctrlArmed = false;
-    _altArmed = false;
+    _ctrlArmed = _ctrlLocked;
+    _altArmed = _altLocked;
     _notify();
     if (encoded == null) return false;
     _onTerminalOutput(encoded);
@@ -457,8 +518,8 @@ final class SessionTerminalController extends ChangeNotifier {
     final ctrl = _ctrlArmed;
     final alt = _altArmed;
     if (ctrl || alt) {
-      _ctrlArmed = false;
-      _altArmed = false;
+      _ctrlArmed = _ctrlLocked;
+      _altArmed = _altLocked;
       _notify();
     }
     final sequence = encodeTerminalExtraKey(

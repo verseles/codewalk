@@ -18,6 +18,7 @@ import '../../shared/theme/conversation_fonts.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'terminal_controller.dart';
 import 'terminal_extra_keys.dart';
+import 'terminal_interaction.dart';
 
 /// Shared interactive terminal surface used by both the inline resizable panel
 /// and the root-overlay maximized view (#291, #63, #124, #189).
@@ -130,6 +131,7 @@ class TerminalSurface extends StatelessWidget {
         ConversationCodeFont.monaspaceNeon,
       ),
     );
+    final preferences = context.watch<AppPreferencesController?>();
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -146,162 +148,188 @@ class TerminalSurface extends StatelessWidget {
             controller.phase == SessionTerminalPhase.stale ||
             controller.phase == SessionTerminalPhase.unavailable;
 
-        return Column(
-          children: [
-            // Header sits as a sibling OUTSIDE TerminalView's focus subtree (#124/#189).
-            Container(
-              key: const ValueKey('terminal-header'),
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh,
-                border: Border(
-                  bottom: BorderSide(color: scheme.outlineVariant),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Symbols.terminal, size: 16, color: scheme.onSurface),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.terminalTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                  if (busy)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: AppIndeterminateRing(size: 14, strokeWidth: 2),
-                    ),
-                  if (controller.maximized && hasPendingInteraction)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _ImmediateTerminalActionChip(
-                        key: const ValueKey('terminal-pending-badge'),
-                        label: l10n.terminalPendingActionBadge,
-                        onAction: () => controller.setMaximized(false),
-                      ),
-                    ),
-                  _ImmediateTerminalIconButton(
-                    key: const ValueKey('terminal-reconnect'),
-                    icon: Symbols.refresh,
-                    tooltip: l10n.terminalReconnect,
-                    onAction: () => unawaited(controller.reconnect()),
-                  ),
-                  _ImmediateTerminalIconButton(
-                    key: ValueKey(
-                      controller.maximized
-                          ? 'terminal-restore'
-                          : 'terminal-maximize',
-                    ),
-                    icon: controller.maximized
-                        ? Symbols.close_fullscreen
-                        : Symbols.open_in_full,
-                    tooltip: controller.maximized
-                        ? l10n.terminalRestore
-                        : l10n.terminalMaximize,
-                    onAction: controller.toggleMaximized,
-                  ),
-                  _ImmediateTerminalIconButton(
-                    key: const ValueKey('terminal-minimize'),
-                    icon: Symbols.minimize,
-                    tooltip: l10n.terminalMinimize,
-                    onAction: controller.minimize,
-                  ),
-                  _ImmediateTerminalIconButton(
-                    key: const ValueKey('terminal-close'),
-                    icon: Symbols.close,
-                    tooltip: l10n.terminalClose,
-                    onAction: () => unawaited(controller.closeTerminal()),
-                  ),
-                ],
-              ),
-            ),
-            if (status != null)
+        final letters =
+            preferences?.terminalFontSize ??
+            AppPreferencesController.terminalFontSizeDefault;
+        return LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              // Header sits as a sibling OUTSIDE TerminalView's focus subtree (#124/#189).
               Container(
-                key: const ValueKey('terminal-status-banner'),
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
+                key: const ValueKey('terminal-header'),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  border: Border(
+                    bottom: BorderSide(color: scheme.outlineVariant),
+                  ),
                 ),
-                color: disconnected
-                    ? scheme.errorContainer
-                    : scheme.surfaceContainer,
                 child: Row(
                   children: [
+                    Icon(Symbols.terminal, size: 16, color: scheme.onSurface),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        status,
-                        maxLines: 2,
+                        l10n.terminalTitle,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: disconnected
-                              ? scheme.onErrorContainer
-                              : scheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ),
-                    if (disconnected)
-                      TextButton(
-                        key: ValueKey(
-                          controller.closeFailed
-                              ? 'terminal-banner-close'
-                              : 'terminal-banner-reconnect',
-                        ),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: controller.closeFailed
-                            ? () => unawaited(controller.closeTerminal())
-                            : () => unawaited(controller.reconnect()),
-                        child: Text(switch ((
-                          controller.closeFailed,
-                          controller.dismissFailedClose,
-                        )) {
-                          (true, true) => l10n.chatClose,
-                          (true, false) => l10n.terminalClose,
-                          (false, _) => l10n.terminalReconnect,
-                        }),
+                    if (busy)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: AppIndeterminateRing(size: 14, strokeWidth: 2),
                       ),
+                    if (controller.maximized && hasPendingInteraction)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _ImmediateTerminalActionChip(
+                          key: const ValueKey('terminal-pending-badge'),
+                          label: l10n.terminalPendingActionBadge,
+                          onAction: () => controller.setMaximized(false),
+                        ),
+                      ),
+                    _ImmediateTerminalIconButton(
+                      key: const ValueKey('terminal-reconnect'),
+                      icon: Symbols.refresh,
+                      tooltip: l10n.terminalReconnect,
+                      onAction: () => unawaited(controller.reconnect()),
+                    ),
+                    _ImmediateTerminalIconButton(
+                      key: ValueKey(
+                        controller.maximized
+                            ? 'terminal-restore'
+                            : 'terminal-maximize',
+                      ),
+                      icon: controller.maximized
+                          ? Symbols.close_fullscreen
+                          : Symbols.open_in_full,
+                      tooltip: controller.maximized
+                          ? l10n.terminalRestore
+                          : l10n.terminalMaximize,
+                      onAction: controller.toggleMaximized,
+                    ),
+                    _ImmediateTerminalIconButton(
+                      key: const ValueKey('terminal-minimize'),
+                      icon: Symbols.minimize,
+                      tooltip: l10n.terminalMinimize,
+                      onAction: controller.minimize,
+                    ),
+                    _ImmediateTerminalIconButton(
+                      key: const ValueKey('terminal-close'),
+                      icon: Symbols.close,
+                      tooltip: l10n.terminalClose,
+                      onAction: () => unawaited(controller.closeTerminal()),
+                    ),
                   ],
                 ),
               ),
-            Expanded(
-              child: FocusScope(
-                child: TerminalView(
-                  controller.terminal,
-                  key: const ValueKey('terminal-view'),
-                  controller: controller.viewController,
-                  focusNode: controller.focusNode,
-                  autofocus: true,
-                  theme: _themeOf(context),
-                  textStyle: _textStyle,
-                  padding: const EdgeInsets.all(6),
-                  readOnly: controller.phase != SessionTerminalPhase.live,
-                  // Android keyboards keep suggesting words on the default
-                  // email field and a password field has no suggestions;
-                  // delete detection lets a touch keyboard's Backspace
-                  // reach the shell after a committed word (#591).
-                  keyboardType: defaultTargetPlatform == TargetPlatform.android
-                      ? TextInputType.visiblePassword
-                      : TextInputType.emailAddress,
-                  deleteDetection:
-                      defaultTargetPlatform == TargetPlatform.android ||
-                      defaultTargetPlatform == TargetPlatform.iOS,
-                  onKeyEvent: _handleTerminalKey,
-                  onRawTextInput: controller.handleRawTextInput,
+              if (status != null)
+                Container(
+                  key: const ValueKey('terminal-status-banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  color: disconnected
+                      ? scheme.errorContainer
+                      : scheme.surfaceContainer,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          status,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: disconnected
+                                    ? scheme.onErrorContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                      if (disconnected)
+                        TextButton(
+                          key: ValueKey(
+                            controller.closeFailed
+                                ? 'terminal-banner-close'
+                                : 'terminal-banner-reconnect',
+                          ),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: controller.closeFailed
+                              ? () => unawaited(controller.closeTerminal())
+                              : () => unawaited(controller.reconnect()),
+                          child: Text(switch ((
+                            controller.closeFailed,
+                            controller.dismissFailedClose,
+                          )) {
+                            (true, true) => l10n.chatClose,
+                            (true, false) => l10n.terminalClose,
+                            (false, _) => l10n.terminalReconnect,
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: FocusScope(
+                  child: TerminalInteraction(
+                    terminal: controller.terminal,
+                    selection: controller.viewController,
+                    focusNode: controller.focusNode,
+                    shell: () => controller.liveShell,
+                    build: (context, hooks) => TerminalView(
+                      controller.terminal,
+                      key: hooks.key,
+                      scrollController: hooks.scroll,
+                      shortcuts: hooks.shortcuts,
+                      onTapUp: hooks.onTapUp,
+                      onSecondaryTapUp: hooks.onSecondaryTapUp,
+                      onLongPressEnd: hooks.onLongPressEnd,
+                      controller: controller.viewController,
+                      focusNode: controller.focusNode,
+                      autofocus: true,
+                      theme: _themeOf(context),
+                      textStyle: _textStyle.copyWith(fontSize: hooks.fontSize),
+                      padding: const EdgeInsets.all(6),
+                      readOnly: controller.phase != SessionTerminalPhase.live,
+                      // Android keyboards keep suggesting words on the default
+                      // email field and a password field has no suggestions;
+                      // delete detection lets a touch keyboard's Backspace
+                      // reach the shell after a committed word (#591).
+                      keyboardType:
+                          defaultTargetPlatform == TargetPlatform.android
+                          ? TextInputType.visiblePassword
+                          : TextInputType.emailAddress,
+                      deleteDetection:
+                          defaultTargetPlatform == TargetPlatform.android ||
+                          defaultTargetPlatform == TargetPlatform.iOS,
+                      onKeyEvent: _handleTerminalKey,
+                      onRawTextInput: controller.handleRawTextInput,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            TerminalExtraKeys(controller: controller),
-          ],
+              // The shell comes first: below that one line of it, and where
+              // a message takes its place, the strip is left out.
+              if (constraints.maxHeight >= 200 ||
+                  (status == null &&
+                      constraints.maxHeight >= 93 + letters * 1.2))
+                TerminalExtraKeys(
+                  controller: controller,
+                  compact: constraints.maxHeight < 160 + letters * 3,
+                ),
+            ],
+          ),
         );
       },
     );

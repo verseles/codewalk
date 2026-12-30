@@ -115,6 +115,27 @@ void main() {
       expect(backend.values, isNot(contains('cw2.settings.timelineWidth')));
     });
 
+    test('the terminal font size persists and clamps (#773)', () async {
+      final backend = FakeMetadataBackend();
+      final first = controller(backend);
+      addTearDown(first.dispose);
+      await first.initialize();
+      expect(first.terminalFontSize, 13);
+      first.setTerminalFontSize(18);
+      await first.flush();
+
+      final second = controller(backend);
+      addTearDown(second.dispose);
+      await second.initialize();
+      expect(second.terminalFontSize, 18);
+      second.setTerminalFontSize(100);
+      expect(second.terminalFontSize, 28);
+      second.setTerminalFontSize(null);
+      await second.flush();
+      expect(second.terminalFontSize, 13);
+      expect(backend.values, isNot(contains('cw2.settings.terminalFontSize')));
+    });
+
     test('stale or illegal stored scales are clamped or ignored', () async {
       final backend = FakeMetadataBackend()
         ..values.addAll({

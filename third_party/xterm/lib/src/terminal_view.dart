@@ -39,6 +39,7 @@ class TerminalView extends StatefulWidget {
     this.onTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onLongPressEnd,
     this.mouseCursor = SystemMouseCursors.text,
     this.keyboardType = TextInputType.emailAddress,
     this.keyboardAppearance = Brightness.dark,
@@ -96,6 +97,10 @@ class TerminalView extends StatefulWidget {
 
   /// Function called when the user stops holding down a secondary button.
   final void Function(TapUpDetails, CellOffset)? onSecondaryTapUp;
+
+  /// Function called with the position on the window when a finger that was
+  /// held down, and maybe selected text, is lifted.
+  final void Function(Offset)? onLongPressEnd;
 
   /// The mouse cursor for mouse pointers that are hovering over the terminal.
   /// [SystemMouseCursors.text] by default.
@@ -307,7 +312,9 @@ class TerminalViewState extends State<TerminalView> {
     child = TerminalGestureHandler(
       terminalView: this,
       terminalController: _controller,
-      onTapUp: _onTapUp,
+      onSingleTapUp: _onTapUp,
+      onLongPressEnd: (details) =>
+          widget.onLongPressEnd?.call(details.globalPosition),
       onTapDown: _onTapDown,
       onSecondaryTapDown:
           widget.onSecondaryTapDown != null ? _onSecondaryTapDown : null,
@@ -382,6 +389,16 @@ class TerminalViewState extends State<TerminalView> {
   }
 
   void _onInsert(String text) {
+    // A keyboard's own Paste arrives as typing. Several characters at once with
+    // a line break or another control among them are never a key.
+    if (text.length > 1 &&
+        text != '\r\n' &&
+        text.contains(RegExp('[\x00-\x1f\x7f-\x9f]'))) {
+      widget.terminal.paste(text);
+      _scrollToBottom();
+      return;
+    }
+
     if (widget.onRawTextInput?.call(text) ?? false) {
       _scrollToBottom();
       return;

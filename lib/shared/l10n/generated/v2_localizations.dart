@@ -7894,6 +7894,30 @@ abstract class V2Localizations {
   /// **'Alt'**
   String get terminalKeyAlt;
 
+  /// No description provided for @terminalOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get terminalOpenLink;
+
+  /// No description provided for @terminalLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links…'**
+  String get terminalLinks;
+
+  /// No description provided for @terminalNoLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'No links in this terminal'**
+  String get terminalNoLinks;
+
+  /// No description provided for @terminalPasteBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The clipboard could not be read. Paste the text here to send it to the terminal.'**
+  String get terminalPasteBlocked;
+
   /// No description provided for @composerShellMode.
   ///
   /// In en, this message translates to:

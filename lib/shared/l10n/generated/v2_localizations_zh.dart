@@ -4270,6 +4270,18 @@ class V2LocalizationsZh extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => '打开链接';
+
+  @override
+  String get terminalLinks => '链接…';
+
+  @override
+  String get terminalNoLinks => '此终端中没有链接';
+
+  @override
+  String get terminalPasteBlocked => '无法读取剪贴板。请在此处粘贴文本以发送到终端。';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

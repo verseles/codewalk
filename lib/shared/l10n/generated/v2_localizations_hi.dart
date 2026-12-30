@@ -4544,6 +4544,19 @@ class V2LocalizationsHi extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'लिंक खोलें';
+
+  @override
+  String get terminalLinks => 'लिंक…';
+
+  @override
+  String get terminalNoLinks => 'इस टर्मिनल में कोई लिंक नहीं है';
+
+  @override
+  String get terminalPasteBlocked =>
+      'क्लिपबोर्ड पढ़ा नहीं जा सका। टेक्स्ट को टर्मिनल में भेजने के लिए उसे यहाँ पेस्ट करें।';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

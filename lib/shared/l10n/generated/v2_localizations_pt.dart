@@ -4586,6 +4586,19 @@ class V2LocalizationsPt extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'Abrir link';
+
+  @override
+  String get terminalLinks => 'Links…';
+
+  @override
+  String get terminalNoLinks => 'Nenhum link neste terminal';
+
+  @override
+  String get terminalPasteBlocked =>
+      'Não foi possível ler a área de transferência. Cole o texto aqui para enviá-lo ao terminal.';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

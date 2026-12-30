@@ -159,6 +159,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('terminal-key-alt')));
       await tester.pump();
       expect(controller.altArmed, isTrue);
+      expect(controller.handleRawTextInput('word'), isFalse);
       expect(controller.handleRawTextInput('x'), isTrue);
       expect(controller.altArmed, isFalse);
       expect(session.sent.last, '\x1bx');
@@ -168,6 +169,23 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('terminal-key-up')));
       await tester.pump();
       expect(session.sent.last, '\x1b[1;5A');
+
+      // Held, Ctrl stays on until it is tapped (#773).
+      final ctrl = find.byKey(const ValueKey('terminal-key-ctrl'));
+      final hold = await tester.startGesture(tester.getCenter(ctrl));
+      await tester.pump(const Duration(milliseconds: 450));
+      await hold.up();
+      await tester.pump();
+      expect(controller.ctrlLocked, isTrue);
+      expect(controller.handleRawTextInput('a'), isTrue);
+      expect(controller.handleRawTextInput('b'), isTrue);
+      expect(session.sent.skip(session.sent.length - 2), ['\x01', '\x02']);
+      await tester.tap(ctrl);
+      await tester.pump();
+      expect(controller.ctrlArmed, isFalse);
+      await tester.tap(find.byKey(const ValueKey('terminal-key-pgup')));
+      await tester.tap(find.byKey(const ValueKey('terminal-key-pipe')));
+      expect(session.sent.skip(session.sent.length - 2), ['\x1b[5~', '|']);
 
       // Hold Right arrow: 1 on down + 1 at 400ms + >=3 repeats over +160ms.
       session.sent.clear();

@@ -4496,6 +4496,19 @@ class V2LocalizationsAr extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'فتح الرابط';
+
+  @override
+  String get terminalLinks => 'الروابط…';
+
+  @override
+  String get terminalNoLinks => 'لا توجد روابط في هذه الطرفية';
+
+  @override
+  String get terminalPasteBlocked =>
+      'تعذرت قراءة الحافظة. ألصق النص هنا لإرساله إلى الطرفية.';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

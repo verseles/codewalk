@@ -4340,6 +4340,19 @@ class V2LocalizationsJa extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'リンクを開く';
+
+  @override
+  String get terminalLinks => 'リンク…';
+
+  @override
+  String get terminalNoLinks => 'このターミナルにリンクはありません';
+
+  @override
+  String get terminalPasteBlocked =>
+      'クリップボードを読み取れませんでした。ここにテキストを貼り付けるとターミナルに送信されます。';
+
+  @override
   String get composerShellMode => 'シェル';
 
   @override

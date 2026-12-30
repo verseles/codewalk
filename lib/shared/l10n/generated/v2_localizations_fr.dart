@@ -4613,6 +4613,19 @@ class V2LocalizationsFr extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'Ouvrir le lien';
+
+  @override
+  String get terminalLinks => 'Liens…';
+
+  @override
+  String get terminalNoLinks => 'Aucun lien dans ce terminal';
+
+  @override
+  String get terminalPasteBlocked =>
+      'Impossible de lire le presse-papiers. Collez le texte ici pour l’envoyer au terminal.';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

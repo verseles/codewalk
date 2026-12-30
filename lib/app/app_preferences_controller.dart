@@ -263,6 +263,23 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('terminalPanelHeight');
   }
 
+  /// The terminal's letters (#773).
+  static const terminalFontSizeMin = 8.0;
+  static const terminalFontSizeMax = 28.0;
+  static const terminalFontSizeDefault = 13.0;
+  double? _terminalFontSize;
+  double get terminalFontSize => _terminalFontSize ?? terminalFontSizeDefault;
+
+  void setTerminalFontSize(double? value) {
+    if (value != null) {
+      if (!value.isFinite) return;
+      value = value.clamp(terminalFontSizeMin, terminalFontSizeMax).toDouble();
+    }
+    if (_disposed || _terminalFontSize == value) return;
+    _terminalFontSize = value;
+    _changed('terminalFontSize');
+  }
+
   /// How much of the extra desktop pane the timeline uses beyond its reading
   /// width (#578). Zero keeps the default; one uses the whole available lane.
   double _timelineWidth = 0;
@@ -703,6 +720,7 @@ class AppPreferencesController extends ChangeNotifier {
     'filePaneWidth': _filePaneWidth,
     'filePaneHidden': _filePaneHidden ? true : null,
     'terminalPanelHeight': _terminalPanelHeight,
+    'terminalFontSize': _terminalFontSize,
     'timelineWidth': _timelineWidth == 0 ? null : _timelineWidth,
     'systemTextScale': _systemTextScale == 1 ? null : _systemTextScale,
     'conversationTextScale':
@@ -903,6 +921,13 @@ class AppPreferencesController extends ChangeNotifier {
       }
       final filePaneHidden = value('filePaneHidden');
       if (filePaneHidden is bool) _filePaneHidden = filePaneHidden;
+      final terminalFont = value('terminalFontSize');
+      if (terminalFont is num && terminalFont.isFinite) {
+        _terminalFontSize = terminalFont.toDouble().clamp(
+          terminalFontSizeMin,
+          terminalFontSizeMax,
+        );
+      }
       final terminalHeight = value('terminalPanelHeight');
       if (terminalHeight is num && terminalHeight.isFinite) {
         _terminalPanelHeight = terminalHeight.toDouble().clamp(

@@ -10,13 +10,16 @@ class TerminalGestureDetector extends StatefulWidget {
     this.onSingleTapUp,
     this.onTapUp,
     this.onTapDown,
+    this.onTapCancel,
     this.onSecondaryTapDown,
     this.onSecondaryTapUp,
+    this.onSecondaryTapCancel,
     this.onTertiaryTapDown,
     this.onTertiaryTapUp,
+    this.onTertiaryTapCancel,
     this.onLongPressStart,
     this.onLongPressMoveUpdate,
-    this.onLongPressUp,
+    this.onLongPressEnd,
     this.onDragStart,
     this.onDragUpdate,
     this.onDoubleTapDown,
@@ -24,15 +27,20 @@ class TerminalGestureDetector extends StatefulWidget {
 
   final Widget? child;
 
+  /// Every tap, also the second of a double tap.
   final GestureTapUpCallback? onTapUp;
 
   final GestureTapUpCallback? onSingleTapUp;
 
   final GestureTapDownCallback? onTapDown;
 
+  final GestureTapCancelCallback? onTapCancel;
+
   final GestureTapDownCallback? onSecondaryTapDown;
 
   final GestureTapUpCallback? onSecondaryTapUp;
+
+  final GestureTapCancelCallback? onSecondaryTapCancel;
 
   final GestureTapDownCallback? onDoubleTapDown;
 
@@ -40,11 +48,13 @@ class TerminalGestureDetector extends StatefulWidget {
 
   final GestureTapUpCallback? onTertiaryTapUp;
 
+  final GestureTapCancelCallback? onTertiaryTapCancel;
+
   final GestureLongPressStartCallback? onLongPressStart;
 
   final GestureLongPressMoveUpdateCallback? onLongPressMoveUpdate;
 
-  final GestureLongPressUpCallback? onLongPressUp;
+  final GestureLongPressEndCallback? onLongPressEnd;
 
   final GestureDragStartCallback? onDragStart;
 
@@ -82,12 +92,25 @@ class _TerminalGestureDetectorState extends State<TerminalGestureDetector> {
   }
 
   void _handleTapUp(TapUpDetails details) {
+    widget.onTapUp?.call(details);
     if (!_isDoubleTap) {
       widget.onSingleTapUp?.call(details);
       _lastTapOffset = details.globalPosition;
+      _doubleTapTimer?.cancel();
       _doubleTapTimer = Timer(kDoubleTapTimeout, _doubleTapTimeout);
     }
     _isDoubleTap = false;
+  }
+
+  void _handleTapCancel() {
+    widget.onTapCancel?.call();
+    _isDoubleTap = false;
+  }
+
+  @override
+  void dispose() {
+    _doubleTapTimer?.cancel();
+    super.dispose();
   }
 
   void _doubleTapTimeout() {
@@ -115,10 +138,13 @@ class _TerminalGestureDetectorState extends State<TerminalGestureDetector> {
         instance
           ..onTapDown = _handleTapDown
           ..onTapUp = _handleTapUp
+          ..onTapCancel = _handleTapCancel
           ..onSecondaryTapDown = widget.onSecondaryTapDown
           ..onSecondaryTapUp = widget.onSecondaryTapUp
+          ..onSecondaryTapCancel = widget.onSecondaryTapCancel
           ..onTertiaryTapDown = widget.onTertiaryTapDown
-          ..onTertiaryTapUp = widget.onTertiaryTapUp;
+          ..onTertiaryTapUp = widget.onTertiaryTapUp
+          ..onTertiaryTapCancel = widget.onTertiaryTapCancel;
       },
     );
 
@@ -135,7 +161,7 @@ class _TerminalGestureDetectorState extends State<TerminalGestureDetector> {
         instance
           ..onLongPressStart = widget.onLongPressStart
           ..onLongPressMoveUpdate = widget.onLongPressMoveUpdate
-          ..onLongPressUp = widget.onLongPressUp;
+          ..onLongPressEnd = widget.onLongPressEnd;
       },
     );
 

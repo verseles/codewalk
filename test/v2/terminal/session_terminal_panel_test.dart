@@ -487,6 +487,39 @@ void main() {
     },
   );
 
+  testWidgets('the shortest panel still shows the shell above the extra keys '
+      '(#773)', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    final port = _FakeTerminalPort();
+    final controller = SessionTerminalController(portProvider: () => port);
+    addTearDown(controller.dispose);
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    await tester.pumpWidget(
+      _app(
+        preferences: preferences,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) =>
+                TerminalInlinePanel(controller: controller, maxHeight: 120),
+          ),
+        ),
+      ),
+    );
+    await controller.open();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(TerminalView)).height, greaterThan(20));
+    for (final key in ['esc', 'tab', 'ctrl', 'alt', 'paste', 'up', 'right']) {
+      expect(find.byKey(ValueKey('terminal-key-$key')), findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('a new lease keeps the existing PTY output listener', (
     tester,
   ) async {

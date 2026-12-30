@@ -4534,6 +4534,19 @@ class V2LocalizationsBn extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'লিঙ্ক খুলুন';
+
+  @override
+  String get terminalLinks => 'লিঙ্ক…';
+
+  @override
+  String get terminalNoLinks => 'এই টার্মিনালে কোনো লিঙ্ক নেই';
+
+  @override
+  String get terminalPasteBlocked =>
+      'ক্লিপবোর্ড পড়া যায়নি। টার্মিনালে পাঠাতে লেখাটি এখানে পেস্ট করুন।';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

@@ -4575,6 +4575,19 @@ class V2LocalizationsRu extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'Открыть ссылку';
+
+  @override
+  String get terminalLinks => 'Ссылки…';
+
+  @override
+  String get terminalNoLinks => 'В этом терминале нет ссылок';
+
+  @override
+  String get terminalPasteBlocked =>
+      'Не удалось прочитать буфер обмена. Вставьте текст сюда, чтобы отправить его в терминал.';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

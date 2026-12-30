@@ -4626,6 +4626,19 @@ class V2LocalizationsDe extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => 'Link öffnen';
+
+  @override
+  String get terminalLinks => 'Links…';
+
+  @override
+  String get terminalNoLinks => 'Keine Links in diesem Terminal';
+
+  @override
+  String get terminalPasteBlocked =>
+      'Die Zwischenablage konnte nicht gelesen werden. Füge den Text hier ein, um ihn an das Terminal zu senden.';
+
+  @override
   String get composerShellMode => 'Shell';
 
   @override

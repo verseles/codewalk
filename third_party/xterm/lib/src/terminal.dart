@@ -319,10 +319,17 @@ class Terminal with Observable implements TerminalState, EscapeHandler {
   /// See also:
   /// - [textInput]
   void paste(String text) {
+    // Nothing pasted may act as a key or end the bracketed paste early, and a
+    // line ends as the Enter key does.
+    text = text
+        .replaceAll(RegExp('\r\n?|\n'), '\r')
+        .replaceAll(RegExp('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]'), '');
+    if (text.isEmpty) return;
     if (_bracketedPasteMode) {
       onOutput?.call(_emitter.bracketedPaste(text));
     } else {
-      textInput(text);
+      // Here a tab would be the key, which completes or moves the focus.
+      textInput(text.replaceAll('\t', '    '));
     }
   }
 

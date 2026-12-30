@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:xterm/src/core/mouse/button.dart';
 import 'package:xterm/src/core/mouse/button_state.dart';
@@ -21,6 +22,7 @@ class TerminalGestureHandler extends StatefulWidget {
     this.onSecondaryTapUp,
     this.onTertiaryTapDown,
     this.onTertiaryTapUp,
+    this.onLongPressEnd,
     this.readOnly = false,
   });
 
@@ -44,6 +46,8 @@ class TerminalGestureHandler extends StatefulWidget {
 
   final GestureTapUpCallback? onTertiaryTapUp;
 
+  final GestureLongPressEndCallback? onLongPressEnd;
+
   final bool readOnly;
 
   @override
@@ -63,25 +67,37 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
   Widget build(BuildContext context) {
     return TerminalGestureDetector(
       child: widget.child,
-      onTapUp: widget.onTapUp,
+      onTapUp: onTapUp,
       onSingleTapUp: onSingleTapUp,
       onTapDown: onTapDown,
+      onTapCancel: () => _release(TerminalMouseButton.left),
       onSecondaryTapDown: onSecondaryTapDown,
       onSecondaryTapUp: onSecondaryTapUp,
-      onTertiaryTapDown: onSecondaryTapDown,
-      onTertiaryTapUp: onSecondaryTapUp,
+      onSecondaryTapCancel: () => _release(TerminalMouseButton.right),
+      onTertiaryTapDown: onTertiaryTapDown,
+      onTertiaryTapUp: onTertiaryTapUp,
+      onTertiaryTapCancel: () => _release(TerminalMouseButton.middle),
       onLongPressStart: onLongPressStart,
       onLongPressMoveUpdate: onLongPressMoveUpdate,
-      // onLongPressUp: onLongPressUp,
+      onLongPressEnd: widget.onLongPressEnd,
       onDragStart: onDragStart,
       onDragUpdate: onDragUpdate,
       onDoubleTapDown: onDoubleTapDown,
     );
   }
 
+  /// With Shift, Ctrl or ⌘ the click is for the terminal and not for the
+  /// program that reads the mouse, which is told of no such key.
   bool get _shouldSendTapEvent =>
       !widget.readOnly &&
+      !HardwareKeyboard.instance.isShiftPressed &&
+      !HardwareKeyboard.instance.isControlPressed &&
+      !HardwareKeyboard.instance.isMetaPressed &&
       widget.terminalController.shouldSendPointerInput(PointerInput.tap);
+
+  /// The buttons whose press the program was told of, with where. It is told of
+  /// their release too, whatever keys are held by then, and nothing else acts.
+  final _pressed = <TerminalMouseButton, Offset>{};
 
   void _tapDown(
     GestureTapDownCallback? callback,
@@ -89,40 +105,29 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
     TerminalMouseButton button, {
     bool forceCallback = false,
   }) {
-    // Check if the terminal should and can handle the tap down event.
-    var handled = false;
-    if (_shouldSendTapEvent) {
-      handled = renderTerminal.mouseEvent(
-        button,
-        TerminalMouseButtonState.down,
-        details.localPosition,
-      );
-    }
+    final handled = _shouldSendTapEvent &&
+        renderTerminal.mouseEvent(
+          button,
+          TerminalMouseButtonState.down,
+          details.localPosition,
+        );
+    if (handled) _pressed[button] = details.localPosition;
     // If the event was not handled by the terminal, use the supplied callback.
     if (!handled || forceCallback) {
       callback?.call(details);
     }
   }
 
-  void _tapUp(
-    GestureTapUpCallback? callback,
-    TapUpDetails details,
-    TerminalMouseButton button, {
-    bool forceCallback = false,
-  }) {
-    // Check if the terminal should and can handle the tap up event.
-    var handled = false;
-    if (_shouldSendTapEvent) {
-      handled = renderTerminal.mouseEvent(
-        button,
-        TerminalMouseButtonState.up,
-        details.localPosition,
-      );
-    }
-    // If the event was not handled by the terminal, use the supplied callback.
-    if (!handled || forceCallback) {
-      callback?.call(details);
-    }
+  /// Whether the press was the program's.
+  bool _release(TerminalMouseButton button, [Offset? at]) {
+    final pressed = _pressed.remove(button);
+    if (pressed == null) return false;
+    renderTerminal.mouseEvent(
+      button,
+      TerminalMouseButtonState.up,
+      at ?? pressed,
+    );
+    return true;
   }
 
   void onTapDown(TapDownDetails details) {
@@ -136,8 +141,15 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
     );
   }
 
+  bool _tapWasPrograms = false;
+
+  void onTapUp(TapUpDetails details) {
+    _tapWasPrograms = _release(TerminalMouseButton.left, details.localPosition);
+    widget.onTapUp?.call(details);
+  }
+
   void onSingleTapUp(TapUpDetails details) {
-    _tapUp(widget.onSingleTapUp, details, TerminalMouseButton.left);
+    if (!_tapWasPrograms) widget.onSingleTapUp?.call(details);
   }
 
   void onSecondaryTapDown(TapDownDetails details) {
@@ -145,7 +157,9 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
   }
 
   void onSecondaryTapUp(TapUpDetails details) {
-    _tapUp(widget.onSecondaryTapUp, details, TerminalMouseButton.right);
+    if (!_release(TerminalMouseButton.right, details.localPosition)) {
+      widget.onSecondaryTapUp?.call(details);
+    }
   }
 
   void onTertiaryTapDown(TapDownDetails details) {
@@ -153,10 +167,13 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
   }
 
   void onTertiaryTapUp(TapUpDetails details) {
-    _tapUp(widget.onTertiaryTapUp, details, TerminalMouseButton.right);
+    if (!_release(TerminalMouseButton.middle, details.localPosition)) {
+      widget.onTertiaryTapUp?.call(details);
+    }
   }
 
   void onDoubleTapDown(TapDownDetails details) {
+    if (_pressed.containsKey(TerminalMouseButton.left)) return;
     renderTerminal.selectWord(details.localPosition);
   }
 
@@ -166,13 +183,13 @@ class _TerminalGestureHandlerState extends State<TerminalGestureHandler> {
   }
 
   void onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
+    // Cleared meanwhile, as by a second finger.
+    if (widget.terminalController.selection == null) return;
     renderTerminal.selectWord(
       _lastLongPressStartDetails!.localPosition,
       details.localPosition,
     );
   }
-
-  // void onLongPressUp() {}
 
   void onDragStart(DragStartDetails details) {
     _lastDragStartDetails = details;

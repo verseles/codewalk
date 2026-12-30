@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import 'terminal_controller.dart';
+import 'terminal_interaction.dart';
 
 /// Whether the mobile extra-key bar should appear for this environment:
 /// mobile platform only (never Web or desktop) AND soft keyboard visible (#122).
@@ -30,18 +31,28 @@ bool shouldShowTerminalExtraKeys(BuildContext context) {
 
 /// Mobile soft-keyboard extra-key strip for the embedded terminal (#122/#183).
 ///
-/// Height is 48 dp; keys shrink down to a 24 dp width floor before wrapping.
+/// Two rows where they do not fit in one, as in Termux (#773); keys shrink down
+/// to a 24 dp width floor before wrapping. Ctrl and Alt count once, or until
+/// they are tapped again after being held.
 /// Uses pointer-down listeners so tapping keys never steals focus from
 /// `TerminalView` or dismisses the soft keyboard. Arrow keys repeat while held
 /// (400 ms initial delay, 50 ms repeat).
 class TerminalExtraKeys extends StatelessWidget {
-  const TerminalExtraKeys({super.key, required this.controller});
+  const TerminalExtraKeys({
+    super.key,
+    required this.controller,
+    this.compact = false,
+  });
 
-  static const double barHeight = 48;
+  static const double keyHeight = 36;
   static const double minKeyWidth = 24;
-  static const int _keyCount = 8;
+  static const double _comfortableWidth = 40;
+  static const double _spacing = 4;
 
   final SessionTerminalController controller;
+
+  /// One row with the most needed keys, where two would hide the terminal.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -52,13 +63,55 @@ class TerminalExtraKeys extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) {
-        final buttons = <Widget>[
+      // The context of the strip outlives its keys, which leave with the
+      // keyboard while a paste may still wait for the clipboard.
+      builder: (_, _) {
+        final upper = <Widget>[
           _ExtraKeyButton(
             key: const ValueKey('terminal-key-esc'),
             label: l10n.terminalKeyEsc,
             onTrigger: () => controller.sendExtraKey(TerminalExtraKey.escape),
           ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-slash'),
+            label: '/',
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.slash),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-minus'),
+            label: '-',
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.minus),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-pipe'),
+            label: '|',
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.pipe),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-home'),
+            label: 'Home',
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.home),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-up'),
+            icon: Symbols.arrow_upward,
+            semanticsLabel: 'Up arrow',
+            repeat: true,
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.up),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-end'),
+            label: 'End',
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.end),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-pgup'),
+            label: 'PgUp',
+            repeat: true,
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.pageUp),
+          ),
+        ];
+        final lower = <Widget>[
           _ExtraKeyButton(
             key: const ValueKey('terminal-key-tab'),
             label: l10n.terminalKeyTab,
@@ -68,13 +121,29 @@ class TerminalExtraKeys extends StatelessWidget {
             key: const ValueKey('terminal-key-ctrl'),
             label: l10n.terminalKeyCtrl,
             active: controller.ctrlArmed,
+            locked: controller.ctrlLocked,
             onTrigger: controller.toggleCtrl,
+            onHold: controller.lockCtrl,
           ),
           _ExtraKeyButton(
             key: const ValueKey('terminal-key-alt'),
             label: l10n.terminalKeyAlt,
             active: controller.altArmed,
+            locked: controller.altLocked,
             onTrigger: controller.toggleAlt,
+            onHold: controller.lockAlt,
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-paste'),
+            icon: Symbols.content_paste,
+            semanticsLabel: l10n.filesMenuPaste,
+            onTrigger: () => unawaited(
+              pasteInTerminal(
+                context,
+                controller.terminal,
+                () => controller.liveShell,
+              ),
+            ),
           ),
           _ExtraKeyButton(
             key: const ValueKey('terminal-key-left'),
@@ -91,18 +160,17 @@ class TerminalExtraKeys extends StatelessWidget {
             onTrigger: () => controller.sendExtraKey(TerminalExtraKey.down),
           ),
           _ExtraKeyButton(
-            key: const ValueKey('terminal-key-up'),
-            icon: Symbols.arrow_upward,
-            semanticsLabel: 'Up arrow',
-            repeat: true,
-            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.up),
-          ),
-          _ExtraKeyButton(
             key: const ValueKey('terminal-key-right'),
             icon: Symbols.arrow_forward,
             semanticsLabel: 'Right arrow',
             repeat: true,
             onTrigger: () => controller.sendExtraKey(TerminalExtraKey.right),
+          ),
+          _ExtraKeyButton(
+            key: const ValueKey('terminal-key-pgdn'),
+            label: 'PgDn',
+            repeat: true,
+            onTrigger: () => controller.sendExtraKey(TerminalExtraKey.pageDown),
           ),
         ];
 
@@ -115,33 +183,41 @@ class TerminalExtraKeys extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              const spacing = 4.0;
-              const totalGaps = spacing * (_keyCount - 1);
-              final fitsSingleRow =
-                  constraints.maxWidth >= (_keyCount * minKeyWidth) + totalGaps;
-              if (fitsSingleRow) {
-                return SizedBox(
-                  height: barHeight - 8,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < buttons.length; i++) ...[
-                        if (i > 0) const SizedBox(width: spacing),
-                        Expanded(child: buttons[i]),
-                      ],
-                    ],
-                  ),
+              final width = constraints.maxWidth;
+              Widget row(List<Widget> keys) => SizedBox(
+                height: keyHeight,
+                child: Row(
+                  spacing: _spacing,
+                  children: [for (final key in keys) Expanded(child: key)],
+                ),
+              );
+              double needed(int keys, double each) =>
+                  keys * each + (keys - 1) * _spacing;
+              if (compact) {
+                return row([
+                  upper.first,
+                  ...lower.take(4),
+                  upper[5],
+                  ...lower.skip(4).take(3),
+                ]);
+              }
+              final all = [...upper, ...lower];
+              if (width >= needed(all.length, _comfortableWidth)) {
+                return row(all);
+              }
+              if (width >= needed(upper.length, minKeyWidth)) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: _spacing,
+                  children: [row(upper), row(lower)],
                 );
               }
               return Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
+                spacing: _spacing,
+                runSpacing: _spacing,
                 children: [
-                  for (final button in buttons)
-                    SizedBox(
-                      width: minKeyWidth,
-                      height: barHeight - 8,
-                      child: button,
-                    ),
+                  for (final key in all)
+                    SizedBox(width: minKeyWidth, height: keyHeight, child: key),
                 ],
               );
             },
@@ -159,16 +235,20 @@ class _ExtraKeyButton extends StatefulWidget {
     this.icon,
     this.semanticsLabel,
     this.active = false,
+    this.locked = false,
     this.repeat = false,
     required this.onTrigger,
+    this.onHold,
   });
 
   final String? label;
   final IconData? icon;
   final String? semanticsLabel;
   final bool active;
+  final bool locked;
   final bool repeat;
   final VoidCallback onTrigger;
+  final VoidCallback? onHold;
 
   @override
   State<_ExtraKeyButton> createState() => _ExtraKeyButtonState();
@@ -195,6 +275,11 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
     );
     if (!_pressed) setState(() => _pressed = true);
     widget.onTrigger();
+    if (widget.onHold case final onHold?) {
+      _delayTimer = Timer(_initialDelay, () {
+        if (mounted && _pressed) onHold();
+      });
+    }
     if (widget.repeat) {
       _delayTimer = Timer(_initialDelay, () {
         if (!mounted || !_pressed) return;
@@ -272,6 +357,7 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: widget.active ? colors.primary : colors.outlineVariant,
+              width: widget.locked ? 2.5 : 1,
             ),
           ),
           child: Center(

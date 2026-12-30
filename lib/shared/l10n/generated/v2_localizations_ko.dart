@@ -4341,6 +4341,19 @@ class V2LocalizationsKo extends V2Localizations {
   String get terminalKeyAlt => 'Alt';
 
   @override
+  String get terminalOpenLink => '링크 열기';
+
+  @override
+  String get terminalLinks => '링크…';
+
+  @override
+  String get terminalNoLinks => '이 터미널에 링크가 없습니다';
+
+  @override
+  String get terminalPasteBlocked =>
+      '클립보드를 읽을 수 없습니다. 여기에 텍스트를 붙여넣으면 터미널로 전송됩니다.';
+
+  @override
   String get composerShellMode => '셸';
 
   @override
