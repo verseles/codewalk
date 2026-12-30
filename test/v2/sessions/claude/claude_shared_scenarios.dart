@@ -410,6 +410,16 @@ void defineSharedClaudeScenarios({
     test(
       'stop mid-turn ends in one settled stop and the session still works',
       () async {
+        // Only the stop ends the fake's slow turn; the live rig ignores this.
+        final temp = (Directory(
+          '/tmp/opencode',
+        )..createSync(recursive: true)).createTempSync('cc-hold-');
+        target.environment['FAKE_CLAUDE_SLOW_HOLD_FILE'] =
+            '${temp.path}/release';
+        addTearDown(() {
+          target.environment.remove('FAKE_CLAUDE_SLOW_HOLD_FILE');
+          temp.deleteSync(recursive: true);
+        });
         final h = await openHarness();
         final (_, handle) = await create(h);
         await send(h, handle, 'SCRIPT:slow');

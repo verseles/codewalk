@@ -793,6 +793,10 @@ mixin ClaudeSessionEngine {
       ..systemInitsSinceStop = 0;
     cancelStop(watch);
     lists.add(ClaudeListChange.activity);
+    if (watch.catchupBoundary == null &&
+        store.peek(ref)?.execution?.kind.known == ExecutionKind.idle) {
+      watch.turnsEnded++;
+    }
     if (watch.catchupBoundary == null) {
       unawaited(refreshAfterTurn(ref, watch));
       final write = sendContextUsage(ref, watch);
