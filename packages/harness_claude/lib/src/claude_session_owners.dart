@@ -16,6 +16,28 @@ typedef ClaudeOwnerListings = (List<ClaudeAgent>?, List<ClaudeRunInfo>?);
 
 const claudeOwnerReadTimeout = Duration(seconds: 20);
 
+/// What the listings say of a conversation [run] was just created for.
+ClaudeOwnerListings claudeLaunchedListings(ClaudeRun run) => (
+  const [],
+  [
+    ClaudeRunInfo(
+      dir: run.runDir,
+      sessionId: run.sessionId,
+      runId: run.runId,
+      meta: ClaudeMeta(
+        pid: run.pid,
+        bootId: run.bootId ?? '',
+        sessionId: run.sessionId,
+        runId: run.runId,
+        started: '',
+        mode: run.permissionMode ?? '',
+      ),
+      alive: true,
+      outSize: 0,
+    ),
+  ],
+);
+
 /// Reads repeated because the run changed under them, per request.
 const _maxOwnerRereads = 2;
 

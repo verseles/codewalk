@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'ssh_connection.dart';
+import 'ssh_dial.dart' if (dart.library.io) 'ssh_dial_io.dart';
 import 'ssh_observer.dart';
 
 /// Low-level authenticated SSH transport shared by one or more leases.
@@ -76,8 +77,7 @@ Future<SshTransport> connectSshTransport({
   final SSHSocket socket;
   try {
     socket =
-        await (dial?.call(host, port, timeout) ??
-            SSHSocket.connect(host, port, timeout: timeout));
+        await (dial?.call(host, port, timeout) ?? dialSsh(host, port, timeout));
     if (dialWatch != null && sameGen()) {
       dialWatch.stop();
       activeObserver!.onEvent(

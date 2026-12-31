@@ -31,6 +31,18 @@ List<String> _lineTexts(List<ClaudeAttachmentEvent> events) => [
     if (event is ClaudeLogLineEvent) event.line,
 ];
 
+/// The journal of [run] holds what its launch sent and nothing else, so
+/// neither does its answer.
+void expectNothingWritten(ClaudeRun run) {
+  expect(File('${run.runDir}/in.jsonl').readAsLinesSync(), [
+    contains('"subtype":"initialize"'),
+  ]);
+  expect(
+    File('${run.runDir}/out.jsonl').readAsStringSync(),
+    isNot(contains('"type":"user"')),
+  );
+}
+
 void main() {
   for (final shell in availableShells()) {
     group('[${shell.name}] run manager and scripts', () {
@@ -212,12 +224,10 @@ void main() {
           '',
         ], stdin: twoLines);
         expect(two.exitCode, 2);
-        final journal = File('${run.runDir}/in.jsonl');
-        expect(journal.existsSync() ? journal.lengthSync() : 0, 0);
+        expectNothingWritten(run);
         expect(await run.sendLine('{}'), ClaudeSendOutcome.rejected);
         final state = await run.state();
         expect(state.alive, isTrue);
-        expect(state.outSize, 0);
       });
 
       test(
@@ -242,11 +252,9 @@ void main() {
             onTimeout: () => null,
           );
           await Future<void>.delayed(const Duration(milliseconds: 150));
-          final journal = File('${run.runDir}/in.jsonl');
-          expect(journal.existsSync() ? journal.lengthSync() : 0, 0);
+          expectNothingWritten(run);
           final state = await run.state();
           expect(state.alive, isTrue);
-          expect(state.outSize, 0);
         },
       );
 

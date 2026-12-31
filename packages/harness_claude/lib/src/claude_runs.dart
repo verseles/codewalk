@@ -132,6 +132,8 @@ final class ClaudeRunInfo {
   final String runId;
   final ClaudeMeta? meta;
   final bool alive;
+
+  /// The size of the output log; zero for an ended run, whose is not read.
   final int outSize;
 }
 
@@ -345,6 +347,13 @@ final class ClaudeRuns {
   final ClaudeShell shell;
   String? _stateRoot;
 
+  /// Takes the state root from a [probe] of this server made elsewhere, so the
+  /// first launch or opening does not run another.
+  void learn(ClaudeProbe probe) {
+    if (probe.stateRoot.isEmpty) return;
+    _stateRoot = _normalizeRoot(probe.stateRoot);
+  }
+
   /// Asks the server probe for its state root when none was supplied.
   Future<String> stateRoot() async {
     final known = _stateRoot;
@@ -427,6 +436,7 @@ final class ClaudeRuns {
       throw ArgumentError.value(projectDir, 'projectDir', 'not a POSIX path');
     }
     final root = await stateRoot();
+    final initializeId = claudeNewId();
     final result = await shell.run(claudeLaunchScript, [
       claudePath,
       sessionId,
@@ -439,6 +449,7 @@ final class ClaudeRuns {
       projectDir,
       skipPermissions ? 'skip' : '',
       resumeAt ?? '',
+      controlLine(initializeId, 'initialize').trimRight(),
     ]);
     final exitCode = result.exitCode;
     if (exitCode == null) {
@@ -476,7 +487,7 @@ final class ClaudeRuns {
       claudePath: claudePath,
       projectDir: projectDir,
       permissionMode: permissionMode,
-    );
+    ).._initializeId = initializeId;
   }
 
   /// A handle for a run that already exists on the server.
@@ -589,6 +600,10 @@ final class ClaudeRun {
   final String? projectDir;
   final String? permissionMode;
 
+  /// The `initialize` this run was launched with, until a follower takes it:
+  /// it reads the answer from the start of the log.
+  String? _initializeId;
+
   ClaudeRunState _stateFrom(ClaudeJson json) {
     final meta = ClaudeMeta.fromJson(json['meta']);
     final alive = json['alive'] == true;
@@ -700,8 +715,9 @@ final class ClaudeRun {
   /// A previous run id, a missing run or a log shorter than the cursor yields
   /// one [ClaudeResyncRequired] instead of a blind continue. When
   /// [initialize] is true, a fresh `initialize` control request is sent
-  /// after the follower starts; its answer is [ClaudeAttachment.initialized]
-  /// and its wrapper lists pending permission requests.
+  /// after the follower starts, unless the launch sent one; its answer is
+  /// [ClaudeAttachment.initialized] and its wrapper lists pending permission
+  /// requests. This returns before the request is written.
   Future<ClaudeAttachment> attach({
     ClaudeCursor? cursor,
     bool initialize = true,
@@ -725,8 +741,12 @@ final class ClaudeRun {
       offset.toString(),
     ]);
     final attachment = ClaudeAttachment._(this, process, base);
-    if (initialize) {
-      await attachment._startInitialize();
+    final launched = cursor == null ? _initializeId : null;
+    _initializeId = null;
+    if (initialize && launched != null) {
+      attachment._initializeRequestId = launched;
+    } else if (initialize) {
+      unawaited(attachment._startInitialize());
     } else {
       attachment._completeNoInitialize();
     }

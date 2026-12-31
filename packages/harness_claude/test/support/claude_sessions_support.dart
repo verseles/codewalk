@@ -285,6 +285,9 @@ final class TrackingClaudeShell implements ClaudeShell {
 
   final ClaudeShell inner;
   final counts = <String, int>{};
+
+  /// What was written to the runs, in the order asked.
+  final lines = <String>[];
   final timeouts = <String, List<Duration?>>{};
   bool failAgents = false;
   bool failListRuns = false;
@@ -324,6 +327,7 @@ final class TrackingClaudeShell implements ClaudeShell {
   }) async {
     counts[script] = (counts[script] ?? 0) + 1;
     timeouts.putIfAbsent(script, () => []).add(timeout);
+    if (script == claudeWriteScript) lines.add(utf8.decode(stdin!));
     if (script == claudeLaunchScript) {
       launchCalls++;
       launchArgs = args;

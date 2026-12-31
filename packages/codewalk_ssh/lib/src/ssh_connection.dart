@@ -7,6 +7,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'byte_channel.dart';
 import 'host_connection.dart';
 import 'ssh_observer.dart';
+import 'ssh_ready_shells.dart';
 import 'ssh_transport.dart';
 
 /// The public key a server proves to own, as in `known_hosts`.
@@ -187,7 +188,8 @@ final class DartSshConnection implements SshConnection {
       _onRefusedRetry = null,
       _onExecTimeout = null,
       _onClose = null,
-      _externalDone = null;
+      _externalDone = null,
+      _ready = null;
 
   DartSshConnection.view(
     this._transport,
@@ -199,13 +201,15 @@ final class DartSshConnection implements SshConnection {
     void Function(SshTransport transport)? onExecTimeout,
     Future<void> Function()? onClose,
     Future<void>? externalDone,
+    SshReadyShells? ready,
   }) : _getObserver = getObserver,
        _getLink = getLink,
        _closeTransport = closeTransport,
        _onRefusedRetry = onRefusedRetry,
        _onExecTimeout = onExecTimeout,
        _onClose = onClose,
-       _externalDone = externalDone;
+       _externalDone = externalDone,
+       _ready = ready;
 
   final SshTransport _transport;
   final Duration _timeout;
@@ -216,6 +220,7 @@ final class DartSshConnection implements SshConnection {
   final void Function(SshTransport transport)? _onExecTimeout;
   final Future<void> Function()? _onClose;
   final Future<void>? _externalDone;
+  final SshReadyShells? _ready;
 
   final _sessions = <SSHSession>{};
   final _forwards = <SSHForwardChannel>{};
@@ -295,6 +300,38 @@ final class DartSshConnection implements SshConnection {
     );
   }
 
+  /// Starts [command] in a shell that waits for one, or in a channel of its
+  /// own when there is none or [direct] asks for it. [abandoned] tells that
+  /// nobody waits for it anymore, and then it does not start.
+  Future<SSHSession> _execute(
+    SshTransport transport,
+    String command, {
+    required bool Function() abandoned,
+    bool direct = false,
+  }) async {
+    final ready =
+        !direct &&
+            identical(transport, _transport) &&
+            SshReadyShells.takes(command)
+        ? _ready
+        : null;
+    final waiting = await ready?.take();
+    if (abandoned()) {
+      waiting?.channel.destroy();
+      throw const SshException(SshFailure.disconnected);
+    }
+    if (waiting != null) {
+      return waiting..stdin.add(SshReadyShells.request(command));
+    }
+    final session = await transport.execute(command);
+    if (abandoned()) {
+      session.channel.destroy();
+      throw const SshException(SshFailure.disconnected);
+    }
+    ready?.fill();
+    return session;
+  }
+
   @override
   Future<SshRunResult> run(
     String command, {
@@ -306,7 +343,7 @@ final class DartSshConnection implements SshConnection {
     int? Function()? usedLink = _getLink;
     var expired = false;
     final execWatch = _observer != null ? (Stopwatch()..start()) : null;
-    final result = () async {
+    Future<SshRunResult> attempt({bool direct = false}) async {
       try {
         final opened = await _openChannel(
           SshChannelKind.exec,
@@ -317,11 +354,12 @@ final class DartSshConnection implements SshConnection {
               throw const SshException(SshFailure.disconnected);
             }
             usedTransport = transport;
-            final created = await transport.execute(command);
-            if (_closed || expired) {
-              created.channel.destroy();
-              throw const SshException(SshFailure.disconnected);
-            }
+            final created = await _execute(
+              transport,
+              command,
+              abandoned: () => _closed || expired,
+              direct: direct,
+            );
             _trackSession(created, onRelease: onOverflowRelease);
             return created;
           },
@@ -341,6 +379,12 @@ final class DartSshConnection implements SshConnection {
             opened.done,
             if (stdin != null) opened.stdin.close(),
           ], eagerError: true);
+          final errors = stderr.takeBytes();
+          if (!direct &&
+              !expired &&
+              SshReadyShells.ranNothing(opened.exitCode, errors)) {
+            return await attempt(direct: true);
+          }
           if (!expired) {
             _emitExec(
               execWatch,
@@ -352,7 +396,7 @@ final class DartSshConnection implements SshConnection {
           }
           return SshRunResult(
             stdout: stdout.takeBytes(),
-            stderr: stderr.takeBytes(),
+            stderr: errors,
             exitCode: opened.exitCode,
           );
         } on Object {
@@ -384,7 +428,9 @@ final class DartSshConnection implements SshConnection {
         }
         throw const SshException(SshFailure.disconnected);
       }
-    }();
+    }
+
+    final result = attempt();
     if (timeout == null) return result;
     return result.timeout(
       timeout,
@@ -410,11 +456,11 @@ final class DartSshConnection implements SshConnection {
     SshChannelKind.start,
     allowOverflow: true,
     open: (transport, onOverflowRelease) async {
-      final session = await transport.execute(command);
-      if (_closed) {
-        session.channel.destroy();
-        throw const SshException(SshFailure.disconnected);
-      }
+      final session = await _execute(
+        transport,
+        command,
+        abandoned: () => _closed,
+      );
       _trackSession(session, onRelease: onOverflowRelease);
       return SshProcess._(session);
     },
@@ -523,6 +569,16 @@ final class DartSshConnection implements SshConnection {
       );
       rethrow;
     } on SSHChannelOpenError {
+      // The shells that wait may hold the channels that are missing.
+      if (_ready?.stop() ?? false) {
+        return _openChannel(
+          kind,
+          allowOverflow: allowOverflow,
+          isExpired: isExpired,
+          onOverflowSelected: onOverflowSelected,
+          open: open,
+        );
+      }
       final retried = await _tryOverflow(
         kind,
         allowOverflow,

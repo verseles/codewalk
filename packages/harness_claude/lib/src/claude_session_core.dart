@@ -703,7 +703,7 @@ class ClaudeSessionsCore
     );
     final ClaudeRun? run;
     try {
-      run = await ensureRun(ref, watch);
+      run = await ensureRun(ref, watch, trustFollower: true);
     } on Object catch (error) {
       return claudeRejected(id, ref, 'launchFailed', '$error');
     }
@@ -735,7 +735,14 @@ class ClaudeSessionsCore
     try {
       final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
       if (outcome == ClaudeSendOutcome.written) endCut(ref, cut);
-      receipt = claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
+      // The run had ended without the message, and no other could start.
+      final refusal = outcome == ClaudeSendOutcome.dead
+          ? watch.launchRefusal
+          : null;
+      watch.launchRefusal = null;
+      receipt = refusal == null
+          ? claudeSendReceipt(id, ref, outcome, nativeRef: uuid)
+          : claudeUnavailable(id, ref, 'session.send', refusal);
       if (goal != null) finishGoalSend(ref, watch, uuid, goal, receipt);
       return receipt;
     } finally {

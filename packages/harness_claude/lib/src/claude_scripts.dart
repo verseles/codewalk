@@ -162,7 +162,9 @@ printf '}\n'
 /// permission mode, model (empty: none), effort (empty: none), agent (empty:
 /// none), project directory, `skip` to run without permission prompts, which
 /// plan mode and root keep, and the transcript entry to resume at (empty: the
-/// last), which leaves what follows it out of the conversation.
+/// last), which leaves what follows it out of the conversation. The last one is
+/// a line `claude` finds first in its input, sent with the launch instead of
+/// after it (empty: none).
 ///
 /// `claude` works in the user's project, so it runs with the umask this was
 /// called with (#648); what CodeWalk keeps stays private. A systemd unit has
@@ -185,6 +187,7 @@ agent=$8
 project=$9
 skip=${10-}
 at=${11-}
+first=${12-}
 root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
 
 is_uuid() {
@@ -454,7 +457,7 @@ created=1
 mkdir "$rdir/msg" || fail_run 'cannot create message directory'
 mkfifo "$rdir/in" || fail_run 'cannot create input fifo'
 : > "$rdir/out.jsonl" || fail_run 'cannot create output log'
-: > "$rdir/in.jsonl" || fail_run 'cannot create input journal'
+{ [ -z "$first" ] || printf '%s\n' "$first"; } > "$rdir/in.jsonl" || fail_run 'cannot create input journal'
 : > "$rdir/err.log" || fail_run 'cannot create error log'
 
 set -- "$claude" -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --replay-user-messages --permission-prompt-tool stdio --permission-mode "$mode"
@@ -480,7 +483,7 @@ fi
 
 export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true
 export CLAUDE_CODE_ENABLE_TODO_TOOLS=1
-runner='mask=$1; shift; p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; case "$mask" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "$mask" ;; esac; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; exec "$@" <&3 >>"$out" 2>>"$err"'
+runner='mask=$1; shift; p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; first=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; [ -z "$first" ] || printf "%s\n" "$first" >&3; cd "$proj" || exit 1; case "$mask" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "$mask" ;; esac; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; exec "$@" <&3 >>"$out" 2>>"$err"'
 pidfile="$rdir/.pid"
 
 detach=
@@ -541,7 +544,7 @@ launch_with_systemd() {
     fail_run 'systemd-run lacks --expand-environment=no; systemd 254 or newer is required'
   fi
   names=$(systemd_env_names || true)
-  set -- sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@"
+  set -- sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$first" "$@"
   set -- sh -c "$runner" "$@"
   oldifs=$IFS
   set -f
@@ -561,12 +564,12 @@ if [ "$detach" = systemd ]; then
   launch_with_systemd "$@"
 elif [ "$detach" = setsid ]; then
   if command -v nohup >/dev/null 2>&1; then
-    $scope setsid nohup sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    $scope setsid nohup sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$first" "$@" </dev/null >/dev/null 2>&1 &
   else
-    $scope setsid sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+    $scope setsid sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$first" "$@" </dev/null >/dev/null 2>&1 &
   fi
 else
-  $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
+  $scope perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$runner" sh "$mask" "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$first" "$@" </dev/null >/dev/null 2>&1 &
 fi
 
 i=0
@@ -856,13 +859,11 @@ fi
 printf '{"stopped":true,"pid":%s,"signal":"TERM"}\n' "$pid"
 ''';
 
-/// Lists every run directory with its meta and liveness.
+/// Lists every run directory with its meta and liveness, and the log size of
+/// the live ones. It runs at each opening and launch over all the runs of a
+/// week, so the loop starts no process for an ended run (#760).
 const claudeRunsScript = r'''set -u
 root="${CODEWALK_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}/codewalk/claude"
-meta_get() {
-  [ -f "$1" ] || return 0
-  sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n 1 | tr -d '\r'
-}
 boot_id() {
   if [ -r /proc/sys/kernel/random/boot_id ]; then
     tr -cd 'A-Za-z0-9_.:-' < /proc/sys/kernel/random/boot_id
@@ -870,57 +871,74 @@ boot_id() {
     sysctl -n kern.boottime 2>/dev/null | tr -cd 'A-Za-z0-9_.:,={}-'
   fi
 }
-json_escape() {
-  printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
-    gsub(/\\/, "\\\\")
-    gsub(/"/, "\\\"")
-    gsub(/\t/, "\\t")
-    gsub(/\r/, "\\r")
-    if (NR > 1) printf "\\n"
-    printf "%s", $0
-  }'
+# Sets q to the text of $1 inside a JSON string.
+quote() {
+  case "$1" in
+    *[\\\"]*|*[[:cntrl:]]*)
+      q=$(printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
+        gsub(/\\/, "\\\\")
+        gsub(/"/, "\\\"")
+        gsub(/\t/, "\\t")
+        gsub(/\r/, "\\r")
+        if (NR > 1) printf "\\n"
+        printf "%s", $0
+      }')
+      ;;
+    *) q=$1 ;;
+  esac
 }
 current=$(boot_id)
+cr=$(printf '\r')
 printf '{"runs":['
-first=1
+comma=
 for meta in "$root"/*/*/meta; do
   [ -f "$meta" ] || continue
   dir=${meta%/meta}
-  session=$(basename "$(dirname "$dir")")
-  run=$(basename "$dir")
-  pid=$(meta_get "$meta" pid)
-  boot=$(meta_get "$meta" boot)
-  m_session=$(meta_get "$meta" session)
-  m_run=$(meta_get "$meta" run)
-  started=$(meta_get "$meta" started)
-  mode=$(meta_get "$meta" mode)
+  run=${dir##*/}
+  session=${dir%/*}
+  session=${session##*/}
+  pid= boot= m_session= m_run= started= mode=
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%"$cr"}
+    case "$line" in
+      pid=*) : "${pid:=${line#*=}}" ;;
+      boot=*) : "${boot:=${line#*=}}" ;;
+      session=*) : "${m_session:=${line#*=}}" ;;
+      run=*) : "${m_run:=${line#*=}}" ;;
+      started=*) : "${started:=${line#*=}}" ;;
+      mode=*) : "${mode:=${line#*=}}" ;;
+    esac
+  done < "$meta"
   alive=false
+  outsize=0
   case "$pid" in
-    ''|*[!0-9]*) ;;
+    ''|*[!0-9]*) pid=null ;;
     *)
-      if kill -0 "$pid" 2>/dev/null && [ "$boot" = "$current" ] && [ "$m_session" = "$session" ] && [ "$m_run" = "$run" ]; then
+      if [ "$boot" = "$current" ] && [ "$m_session" = "$session" ] && [ "$m_run" = "$run" ] && kill -0 "$pid" 2>/dev/null; then
         alive=true
+        if [ -f "$dir/out.jsonl" ]; then
+          outsize=$(wc -c < "$dir/out.jsonl" | tr -d ' \t\r\n')
+        fi
       fi
       ;;
   esac
-  pid_json=null
-  case "$pid" in
-    ''|*[!0-9]*) ;;
-    *) pid_json=$pid ;;
-  esac
-  outsize=0
-  if [ -f "$dir/out.jsonl" ]; then
-    outsize=$(wc -c < "$dir/out.jsonl" | tr -d ' \t\r\n')
-  fi
-  if [ "$first" = 1 ]; then
-    first=0
-  else
-    printf ','
-  fi
-  printf '{"dir":"%s","session":"%s","run":"%s","meta":{"pid":%s,"boot":"%s","session":"%s","run":"%s","started":"%s","mode":"%s"},"alive":%s,"outSize":%s}' \
-    "$(json_escape "$dir")" "$(json_escape "$session")" "$(json_escape "$run")" \
-    "$pid_json" "$(json_escape "$boot")" "$(json_escape "$m_session")" "$(json_escape "$m_run")" \
-    "$(json_escape "$started")" "$(json_escape "$mode")" "$alive" "$outsize"
+  quote "$dir"
+  printf '%s{"dir":"%s"' "$comma" "$q"
+  quote "$session"
+  printf ',"session":"%s"' "$q"
+  quote "$run"
+  printf ',"run":"%s","meta":{"pid":%s' "$q" "$pid"
+  quote "$boot"
+  printf ',"boot":"%s"' "$q"
+  quote "$m_session"
+  printf ',"session":"%s"' "$q"
+  quote "$m_run"
+  printf ',"run":"%s"' "$q"
+  quote "$started"
+  printf ',"started":"%s"' "$q"
+  quote "$mode"
+  printf ',"mode":"%s"},"alive":%s,"outSize":%s}' "$q" "$alive" "$outsize"
+  comma=,
 done
 printf ']}\n'
 ''';

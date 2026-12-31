@@ -8,6 +8,7 @@ import 'host_connection.dart';
 import 'ssh_connection.dart';
 import 'ssh_observer.dart';
 import 'ssh_pool_key.dart';
+import 'ssh_ready_shells.dart';
 import 'ssh_transport.dart';
 
 /// A leased view over a pooled transport. Kept separate from [SshConnection]
@@ -904,6 +905,7 @@ final class _PoolTransport {
   final int port;
   final SshAccess login;
   final SshTransport transport;
+  late final ready = SshReadyShells(transport);
   final bool primary;
   int? _link;
   int _linkGeneration;
@@ -972,6 +974,7 @@ final class _LeaseState {
         onExecTimeout: pool._verifyAsync,
         onClose: _releaseAll,
         externalDone: _doneCompleter.future,
+        ready: primary.ready,
       ),
     );
   }

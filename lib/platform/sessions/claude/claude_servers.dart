@@ -243,6 +243,7 @@ final class ClaudeServer {
     ClaudeProbe? probe,
   ) {
     if (connection is SharedSshLease) connection.promoteFromProbe();
+    if (probe != null) _runs.learn(probe);
     final previous = _connection;
     // When sharing the same pooled transport on a live server, keep the
     // existing lease, generation, and channels untouched.

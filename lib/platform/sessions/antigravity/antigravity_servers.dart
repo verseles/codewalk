@@ -17,7 +17,11 @@ final class AntigravityServer extends HostServer<AntigravityProbe> {
     : data = data ?? AntigravityLiveData();
 
   final AntigravityLiveData data;
-  late final AntigravityRuns runs = AntigravityRuns(shell: shell);
+  // First used once connected: what the probe told is not asked again.
+  late final AntigravityRuns runs = AntigravityRuns(
+    shell: shell,
+    stateRoot: probe?.stateRoot,
+  );
 
   String? get agyPath => probe?.agyPath;
 

@@ -17,6 +17,7 @@ import 'claude_session_unattended.dart';
 import 'claude_scripts.dart' show isClaudeToken;
 import 'claude_session_core.dart';
 import 'claude_session_cut.dart';
+import 'claude_session_delivery.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_owners.dart';
 
@@ -136,7 +137,12 @@ mixin ClaudeSessionEngine {
       await detach(ref, watch);
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       final claim = claimOwnerRead(watch);
-      final listings = await ownershipListings();
+      // Nobody else can hold a conversation created just now, and it has no
+      // history yet.
+      final launched = firstRun ? watch.run : null;
+      final listings = launched == null
+          ? await ownershipListings()
+          : claudeLaunchedListings(launched);
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       final (foundAgents, foundInfos) = listings;
       final agents = foundAgents ?? const <ClaudeAgent>[];
@@ -155,7 +161,7 @@ mixin ClaudeSessionEngine {
       }
       final ClaudeHistoryPage? page;
       try {
-        page = await history.newest(ref.nativeId);
+        page = launched == null ? await history.newest(ref.nativeId) : null;
       } on Object {
         if (isCurrentWatch(ref, watch) && watch.generation == gen) {
           watch.phase = ClaudeWatchPhase.failed;
@@ -291,7 +297,9 @@ mixin ClaudeSessionEngine {
           attach) {
         ClaudeRun? run;
         try {
-          run = await runs.open(sessionId: ref.nativeId, runId: ownInfo.runId);
+          run =
+              launched ??
+              await runs.open(sessionId: ref.nativeId, runId: ownInfo.runId);
         } on Object {
           run = null;
         }
@@ -876,10 +884,14 @@ mixin ClaudeSessionEngine {
         : run;
   }
 
+  /// The run [ref] works with, launched when it has none. With [trustFollower]
+  /// a followed run is taken as live without asking the server, by a caller
+  /// that handles finding it ended.
   Future<ClaudeRun?> ensureRun(
     SessionRef ref,
     ClaudeWatch watch, {
     bool relaunchIfNeeded = true,
+    bool trustFollower = false,
   }) async {
     watch.launchRefusal = null;
     if (watch.readOnly || watch.ownershipUnknown) return null;
@@ -888,6 +900,13 @@ mixin ClaudeSessionEngine {
     if (open != null) return open;
     final existing = watch.run;
     if (existing != null) {
+      if (trustFollower &&
+          watch.attached &&
+          !watch.relaunchPending &&
+          !watch.effortOwed &&
+          !cutOwed(ref, existing)) {
+        return existing;
+      }
       final pending = watch.pendingContextUsage;
       if (pending != null) {
         try {
@@ -1249,64 +1268,13 @@ mixin ClaudeSessionEngine {
     }
   }
 
-  Future<bool> historyHasUuid(SessionRef ref, String uuid) async {
-    try {
-      final page = await history.newest(ref.nativeId);
-      for (final item in page?.items ?? const <TimelineItem>[]) {
-        if (item is UserInput &&
-            (item.id.value == uuid || item.commandId?.value == uuid)) {
-          return true;
-        }
-      }
-    } on Object {
-      // No history to consult.
-    }
-    return false;
-  }
-
   Future<ClaudeSendOutcome> sendWithReconcile(
     SessionRef ref,
     ClaudeWatch watch,
     ClaudeRun run,
     String uuid,
     String line,
-  ) async {
-    var currentRun = run;
-    var outcome = await currentRun.sendLine(line);
-    var attempts = 0;
-    while (outcome == ClaudeSendOutcome.uncertain && attempts < 3) {
-      attempts++;
-      await Future<void>.delayed(uncertainRetryDelay);
-      if (closed || !isCurrentWatch(ref, watch)) return outcome;
-      if (watch.readOnly || watch.ownershipUnknown) {
-        return ClaudeSendOutcome.dead;
-      }
-      final status = await safeState(currentRun);
-      if (!status.known) continue;
-      if (!status.alive) {
-        if (await runs.hasUuid(currentRun, uuid) ||
-            await historyHasUuid(ref, uuid)) {
-          return ClaudeSendOutcome.written;
-        }
-        if (isCurrentWatch(ref, watch) &&
-            watch.run?.runId == currentRun.runId) {
-          await markRunEnded(ref, watch, reason: 'dead-before-retry');
-        }
-        final next = await ensureRun(ref, watch);
-        if (next == null) return ClaudeSendOutcome.dead;
-        if (!await settlePermissions(ref) || cutOwed(ref, next)) {
-          return ClaudeSendOutcome.dead;
-        }
-        currentRun = next;
-        beginCut(ref);
-        rememberInput(watch, line);
-        outcome = await currentRun.sendLine(line);
-        continue;
-      }
-      outcome = await currentRun.sendLine(line);
-    }
-    return outcome;
-  }
+  ) => deliver(ref, watch, run, uuid, line);
 
   Future<ClaudeSendOutcome> writeWithRetry(ClaudeRun run, String line) async {
     var outcome = await run.sendLine(line);

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_omp/harness_omp.dart';
 
 import '../../../shared/sessions/command_ids.dart';
@@ -192,6 +193,11 @@ final class OmpSlot {
   Future<String?> _canonical(String path) async {
     if (!_current || !path.startsWith('/')) return null;
     try {
+      final connection = await server.ready();
+      if (connection is SshConnection) {
+        final real = await resolveDirectory(connection, path);
+        return _current ? real : null;
+      }
       final remote = await files(server);
       String? canonical;
       try {
