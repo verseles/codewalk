@@ -10,23 +10,26 @@ import 'claude_watch.dart';
 
 /// Delivery of a line to a run, once whatever the connection and the run do.
 extension ClaudeSessionDelivery on ClaudeSessionEngine {
-  Future<bool> historyHasUuid(SessionRef ref, String uuid) async {
+  /// Whether the conversation has the message [uuid], or null when it was not
+  /// read.
+  Future<bool?> historyHasUuid(SessionRef ref, String uuid) async {
     try {
       final page = await history.newest(ref.nativeId);
-      for (final item in page?.items ?? const <TimelineItem>[]) {
-        if (item is UserInput &&
-            (item.id.value == uuid || item.commandId?.value == uuid)) {
-          return true;
-        }
-      }
+      return (page?.items ?? const <TimelineItem>[]).any(
+        (item) =>
+            item is UserInput &&
+            (item.id.value == uuid || item.commandId?.value == uuid),
+      );
     } on Object {
-      // No history to consult.
+      return null;
     }
-    return false;
   }
 
   /// Sends [line], whose message id is [uuid], to [run] until its outcome is
-  /// known, and to the next run when this one ended without it.
+  /// known, and once to the next run when this one ended without it.
+  ///
+  /// [ClaudeSendOutcome.dead] means that no run has the message. Whatever was
+  /// not read leaves it [ClaudeSendOutcome.uncertain].
   Future<ClaudeSendOutcome> deliver(
     SessionRef ref,
     ClaudeWatch watch,
@@ -34,47 +37,61 @@ extension ClaudeSessionDelivery on ClaudeSessionEngine {
     String uuid,
     String line,
   ) async {
-    var currentRun = run;
-    var outcome = await currentRun.sendLine(line);
-    var attempts = 0;
+    bool ours() =>
+        !closed &&
+        isCurrentWatch(ref, watch) &&
+        !watch.readOnly &&
+        !watch.ownershipUnknown;
+    bool takes(ClaudeRun run) => ours() && watch.run?.runId == run.runId;
+
+    var target = run;
     var relaunched = false;
-    // The follower outlives a run that ended since the last check: the line
-    // goes to the next run, unless this one took it.
-    while ((outcome == ClaudeSendOutcome.uncertain ||
-            (outcome == ClaudeSendOutcome.dead && !relaunched)) &&
-        attempts < 3) {
-      attempts++;
-      await Future<void>.delayed(uncertainRetryDelay);
-      if (closed || !isCurrentWatch(ref, watch)) return outcome;
-      if (watch.readOnly || watch.ownershipUnknown) {
-        return ClaudeSendOutcome.dead;
+    // Whether a write to the target ended without a word about it.
+    var unheard = false;
+    var outcome = await target.sendLine(line);
+    for (var attempt = 0; ; attempt++) {
+      if (outcome == ClaudeSendOutcome.uncertain) {
+        unheard = true;
+      } else if (outcome != ClaudeSendOutcome.dead) {
+        return unheard && outcome != ClaudeSendOutcome.written
+            ? ClaudeSendOutcome.uncertain
+            : outcome;
       }
-      final status = await safeState(currentRun);
+      if (attempt == 3) return ClaudeSendOutcome.uncertain;
+      await Future<void>.delayed(uncertainRetryDelay);
+      if (!ours()) return ClaudeSendOutcome.uncertain;
+      final status = await safeState(target);
       if (!status.known) continue;
-      if (!status.alive) {
-        if (await runs.hasUuid(currentRun, uuid) ||
-            await historyHasUuid(ref, uuid)) {
-          return ClaudeSendOutcome.written;
-        }
-        if (isCurrentWatch(ref, watch) &&
-            watch.run?.runId == currentRun.runId) {
-          await markRunEnded(ref, watch, reason: 'dead-before-retry');
-        }
-        final next = await ensureRun(ref, watch);
-        if (next == null) return ClaudeSendOutcome.dead;
-        if (!await settlePermissions(ref) || cutOwed(ref, next)) {
-          return ClaudeSendOutcome.dead;
-        }
-        currentRun = next;
-        relaunched = true;
-        beginCut(ref);
-        rememberInput(watch, line);
-        outcome = await currentRun.sendLine(line);
+      if (status.alive) {
+        // A live run that refuses the line took nothing of it.
+        if (outcome == ClaudeSendOutcome.dead && !unheard) return outcome;
+        if (!takes(target)) return ClaudeSendOutcome.uncertain;
+        outcome = await target.sendLine(line);
         continue;
       }
-      if (outcome == ClaudeSendOutcome.dead) return outcome;
-      outcome = await currentRun.sendLine(line);
+      // The follower outlives a run that ended since the last check: the line
+      // goes to the next run, unless this one took it.
+      final inRun = await runs.hasUuid(target, uuid);
+      final taken = inRun == false ? await historyHasUuid(ref, uuid) : inRun;
+      if (taken == null) continue;
+      if (taken) return ClaudeSendOutcome.written;
+      if (relaunched || !ours()) return ClaudeSendOutcome.dead;
+      if (watch.run?.runId == target.runId) {
+        await markRunEnded(ref, watch, reason: 'dead-before-retry');
+      }
+      final next = await ensureRun(ref, watch);
+      if (next == null ||
+          !await settlePermissions(ref) ||
+          cutOwed(ref, next) ||
+          !takes(next)) {
+        return ClaudeSendOutcome.dead;
+      }
+      target = next;
+      relaunched = true;
+      unheard = false;
+      beginCut(ref);
+      rememberInput(watch, line);
+      outcome = await target.sendLine(line);
     }
-    return outcome;
   }
 }

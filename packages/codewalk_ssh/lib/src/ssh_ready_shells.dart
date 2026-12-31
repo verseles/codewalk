@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -31,8 +32,12 @@ final class SshReadyShells {
   /// saves on a link that opens a channel within this time.
   final Duration quickOpening;
 
-  final _waiting = <_Shell>[];
+  /// How long a refused command waits for the channels of these shells.
+  static const _freeing = Duration(seconds: 3);
+
+  final _waiting = <SshReadyShell>[];
   bool _stopped = false;
+  Future<bool>? _ending;
 
   /// Whether [command] can go to a waiting shell: only what `shellCommand`
   /// wrote means the same to `sh` and to the user's own shell.
@@ -42,79 +47,104 @@ final class SshReadyShells {
   static Uint8List request(String command) =>
       utf8.encode('${'\n'.allMatches(command).length + 1}\n$command\n');
 
-  /// Whether a shell ended without having got its whole command.
-  static bool ranNothing(int? exitCode, List<int> stderr) =>
-      exitCode == 75 &&
-      utf8.decode(stderr, allowMalformed: true) == '$_nothing\n';
-
   /// A shell that waits for its [request], or null when there is none.
-  Future<SSHSession?> take() async {
+  Future<SshReadyShell?> take() async {
     if (_waiting.isEmpty) return null;
     final shell = _waiting.removeAt(0);
     fill();
-    await shell.opening;
-    return shell.ended ? null : shell.session;
+    await shell._opening;
+    return _stopped || shell._ended || shell._session == null ? null : shell;
   }
 
   /// Starts the shells that are missing.
   void fill() {
     while (!_stopped && _waiting.length < count) {
-      final shell = _Shell();
+      final shell = SshReadyShell._();
       _waiting.add(shell);
-      shell.opening = _open(shell);
+      shell._opening = _open(shell);
     }
   }
 
   /// Ends the waiting shells and starts no more. Returns whether there were
-  /// any, so their channels are free now.
-  bool stop() {
+  /// any, once the server freed their channels: it keeps each until its
+  /// process ends.
+  Future<bool> stop() {
     _stopped = true;
-    if (_waiting.isEmpty) return false;
-    for (final shell in _waiting) {
-      shell.session?.channel.destroy();
-    }
+    final ending = _ending;
+    if (ending != null) return ending;
+    if (_waiting.isEmpty) return Future.value(false);
+    final shells = _waiting.toList();
     _waiting.clear();
-    return true;
+    return _ending =
+        Future.wait([
+              for (final shell in shells)
+                shell._opening.then((_) => shell._close()),
+            ])
+            .timeout(_freeing, onTimeout: () => const [])
+            .then((_) => true)
+            .whenComplete(() => _ending = null);
   }
 
-  Future<void> _open(_Shell shell) async {
+  Future<void> _open(SshReadyShell shell) async {
     final watch = Stopwatch()..start();
     try {
-      final session = await _transport.execute(_wait);
-      if (watch.elapsed < quickOpening) stop();
-      if (_stopped) {
-        session.channel.destroy();
-        return;
-      }
-      shell.session = session;
+      final session = await _transport.execute(_wait(shell._mark));
+      shell._session = session;
       unawaited(
         session.done.then((_) => _ended(shell), onError: (_) => _ended(shell)),
       );
+      if (watch.elapsed < quickOpening) unawaited(stop());
+      if (_stopped) unawaited(shell._close());
     } on Object {
       // The server allows no more channels, or the connection is gone.
-      stop();
+      unawaited(stop());
     }
   }
 
   /// One that ends unasked says that this server does not keep them.
-  void _ended(_Shell shell) {
-    shell.ended = true;
-    if (_waiting.remove(shell)) stop();
+  void _ended(SshReadyShell shell) {
+    shell._ended = true;
+    if (_waiting.remove(shell)) unawaited(stop());
   }
 }
 
-final class _Shell {
-  late final Future<void> opening;
-  SSHSession? session;
-  bool ended = false;
+/// A shell of [SshReadyShells].
+final class SshReadyShell {
+  SshReadyShell._();
+
+  /// What only this shell writes, and the command it runs never sees.
+  final _mark = List.generate(
+    16,
+    (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+  late final Future<void> _opening;
+  SSHSession? _session;
+  bool _ended = false;
+
+  SSHSession get session => _session!;
+
+  /// Whether it ended without having got its whole command, so the command did
+  /// not start.
+  bool ranNothing(int? exitCode, List<int> stderr) =>
+      exitCode == 75 && utf8.decode(stderr, allowMalformed: true) == '$_mark\n';
+
+  /// Lets it end, having nothing to read, until the server closes its channel.
+  Future<void> _close() async {
+    try {
+      await _session?.channel.close();
+    } on Object {
+      // The connection is gone, and the shell with it.
+    }
+  }
 }
 
-const _nothing = 'codewalk: no command';
+final _random = Random.secure();
 
 /// Reads how many lines the command has and then them, one byte at a time as
-/// `read` must, so what follows is left for the command.
-final _wait = shellCommand(
-  r'''
+/// `read` must, so what follows is left for the command. It says [mark] when
+/// there is no whole command to read.
+String _wait(String mark) => shellCommand(
+  r"""
 cw_none() { echo "$1" >&2; exit 75; }
 IFS= read -r cw_lines || cw_none "$1"
 cw_command=
@@ -125,6 +155,6 @@ while [ "$cw_lines" -gt 0 ]; do
   cw_lines=$((cw_lines - 1))
 done
 eval "exec $cw_command"
-''',
-  const [_nothing],
+""",
+  [mark],
 );

@@ -302,8 +302,9 @@ final class DartSshConnection implements SshConnection {
 
   /// Starts [command] in a shell that waits for one, or in a channel of its
   /// own when there is none or [direct] asks for it. [abandoned] tells that
-  /// nobody waits for it anymore, and then it does not start.
-  Future<SSHSession> _execute(
+  /// nobody waits for it anymore, and then it does not start. Returns the
+  /// shell too when one took it.
+  Future<(SSHSession, SshReadyShell?)> _execute(
     SshTransport transport,
     String command, {
     required bool Function() abandoned,
@@ -317,11 +318,13 @@ final class DartSshConnection implements SshConnection {
         : null;
     final waiting = await ready?.take();
     if (abandoned()) {
-      waiting?.channel.destroy();
+      waiting?.session.channel.destroy();
       throw const SshException(SshFailure.disconnected);
     }
     if (waiting != null) {
-      return waiting..stdin.add(SshReadyShells.request(command));
+      final session = waiting.session;
+      session.stdin.add(SshReadyShells.request(command));
+      return (session, waiting);
     }
     final session = await transport.execute(command);
     if (abandoned()) {
@@ -329,7 +332,7 @@ final class DartSshConnection implements SshConnection {
       throw const SshException(SshFailure.disconnected);
     }
     ready?.fill();
-    return session;
+    return (session, null);
   }
 
   @override
@@ -343,7 +346,9 @@ final class DartSshConnection implements SshConnection {
     int? Function()? usedLink = _getLink;
     var expired = false;
     final execWatch = _observer != null ? (Stopwatch()..start()) : null;
-    Future<SshRunResult> attempt({bool direct = false}) async {
+    // Null when the shell that took the command says that it did not start.
+    Future<SshRunResult?> attempt({bool direct = false}) async {
+      SshReadyShell? shell;
       try {
         final opened = await _openChannel(
           SshChannelKind.exec,
@@ -354,12 +359,13 @@ final class DartSshConnection implements SshConnection {
               throw const SshException(SshFailure.disconnected);
             }
             usedTransport = transport;
-            final created = await _execute(
+            final (created, waited) = await _execute(
               transport,
               command,
               abandoned: () => _closed || expired,
               direct: direct,
             );
+            shell = waited;
             _trackSession(created, onRelease: onOverflowRelease);
             return created;
           },
@@ -380,11 +386,7 @@ final class DartSshConnection implements SshConnection {
             if (stdin != null) opened.stdin.close(),
           ], eagerError: true);
           final errors = stderr.takeBytes();
-          if (!direct &&
-              !expired &&
-              SshReadyShells.ranNothing(opened.exitCode, errors)) {
-            return await attempt(direct: true);
-          }
+          if (shell?.ranNothing(opened.exitCode, errors) ?? false) return null;
           if (!expired) {
             _emitExec(
               execWatch,
@@ -430,7 +432,9 @@ final class DartSshConnection implements SshConnection {
       }
     }
 
-    final result = attempt();
+    final result = attempt().then(
+      (done) async => done ?? (await attempt(direct: true))!,
+    );
     if (timeout == null) return result;
     return result.timeout(
       timeout,
@@ -456,7 +460,7 @@ final class DartSshConnection implements SshConnection {
     SshChannelKind.start,
     allowOverflow: true,
     open: (transport, onOverflowRelease) async {
-      final session = await _execute(
+      final (session, _) = await _execute(
         transport,
         command,
         abandoned: () => _closed,
@@ -570,7 +574,7 @@ final class DartSshConnection implements SshConnection {
       rethrow;
     } on SSHChannelOpenError {
       // The shells that wait may hold the channels that are missing.
-      if (_ready?.stop() ?? false) {
+      if (await _ready?.stop() ?? false) {
         return _openChannel(
           kind,
           allowOverflow: allowOverflow,

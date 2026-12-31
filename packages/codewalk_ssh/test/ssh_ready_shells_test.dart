@@ -72,6 +72,13 @@ final class _Channel implements SSHChannel {
     session._process.kill(ProcessSignal.sigkill);
   }
 
+  /// The server closes its side, and frees the channel, as the process ends.
+  @override
+  Future<void> close() {
+    unawaited(session._process.stdin.close());
+    return session.done;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -265,30 +272,43 @@ void main() {
     await connection.run(shellCommand('true', []));
     await settled(transport);
     transport.limit = 2;
-    // The slots are free once those shells ended.
-    final refused = connection
-        .run('echo direct')
-        .then<Object>(
-          (result) => utf8.decode(result.stdout),
-          onError: (Object error) => error,
-        );
+    // Two at once: both wait for the same channels.
+    final refused = await Future.wait([
+      connection.run('echo one'),
+      connection.run('echo two'),
+    ]);
+    expect(refused.map((result) => utf8.decode(result.stdout)), [
+      'one\n',
+      'two\n',
+    ]);
+    expect(overflows, 0);
     await settled(transport, 0);
-    expect(
-      await refused,
-      anyOf(
-        'direct\n',
-        isA<SshException>().having(
-          (e) => e.failure,
-          'failure',
-          SshFailure.channelRefused,
-        ),
-      ),
-    );
-    expect(overflows, lessThanOrEqualTo(1));
     final after = await connection.run(counting('after'), stdin: const []);
     expect(after.exitCode, 0);
     expect(ran('after'), 1);
     expect(transport.direct.last, counting('after'));
+  });
+
+  test('and of the ones that are still opening', () async {
+    var overflows = 0;
+    final (transport, ready, connection) = connect(
+      sh,
+      onRefusedRetry: (_) async {
+        overflows++;
+        return null;
+      },
+    );
+    final opening = Completer<void>();
+    transport
+      ..limit = 2
+      ..hold = opening;
+    ready.fill();
+    final refused = connection.run('echo direct');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    transport.hold = null;
+    opening.complete();
+    expect(utf8.decode((await refused).stdout), 'direct\n');
+    expect(overflows, 0);
   });
 
   test('a shell that ended while it waited gets no command', () async {
@@ -317,6 +337,23 @@ void main() {
     expect(result.stderr, isEmpty);
     expect(ran('once'), 1);
     expect(transport.direct.last, counting('once'));
+  });
+
+  test('a command that ends as such a shell would runs once too', () async {
+    final (transport, _, connection) = connect(sh);
+    String command(String name) => shellCommand(
+      r'''echo ran >> "$1"; echo "$0 $2" >&2; exit 75''',
+      ['${temp.path}/$name', 'codewalk: no command'],
+    );
+    // In a channel of its own, and then in a shell that waited.
+    for (final name in ['own', 'waited']) {
+      final result = await connection.run(command(name), stdin: const []);
+      expect(result.exitCode, 75);
+      expect(utf8.decode(result.stderr), 'sh codewalk: no command\n');
+      expect(ran(name), 1);
+      await settled(transport);
+    }
+    expect(transport.direct, hasLength(1));
   });
 
   test('one that ends without a word is not tried again', () async {
