@@ -4,15 +4,24 @@
 
 Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex, depois o que mexe no modelo de domínio.
 
+## 1. Fila atual (ordem do owner, 2026-12-31: issues dos últimos 10 dias; uma minor por item)
+
+- [ ] #760 SSH ainda lento: canal fixo por servidor e menos idas e voltas ao abrir conversa e enviar (a conexão já é reaproveitada)
+- [ ] #779 Cota do Claude falha com frequência e volta a funcionar depois de um tempo
+- [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
+- [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
+- [ ] #776 OpenCode deste computador (Linux e macOS): conferir o dono da porta antes de enviar a senha
+- [ ] #767 Web: lock/merge entre abas para cw2.settings.appBarActionsV2
+- [ ] #643 Antigravity por SSH: entregue; falta o aviso de que os hooks do projeto rodam sem perguntar
+- [ ] #752 F-Droid: build livre sem ML Kit, Play Services, Parakeet e atualizador (perdas aceitas pelo owner em 2026-12-31)
+- [ ] #780 Windows: quedas no driver de vídeo da Intel e na engine do Flutter (runtime do Visual C++ entregue na v2.135.0; espera um dump do `neo`)
+
 ## 2. Limpeza logo após o lote 1
 
 
 ## 3. UI/UX — restante
 
-- [ ] #447 Onboarding e tour de primeiro uso
-- [ ] #451 Cores de abas por projeto (ícones implementados; cores pendentes)
 - [ ] #448 Data saver no celular
-- [ ] #449 Diagnósticos com tags e performance
 - [ ] #444 Aviso quando o navegador não abre o link de atualização
 
 ## 4. Robustez da sessão
@@ -33,8 +42,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 5. Codex: gates G1, G2 e G5
 
-- [ ] #239 Contrato ao vivo do OpenCode v2 (#243, #244)
-- [ ] #245 Gravações do Codex (G1)
 - [ ] #246 Gravações do Claude Code (G1)
 - [ ] #260 Validar o modelo canônico contra as gravações (#257)
 - [ ] #266 Teste de dois adaptadores (G2)
@@ -45,9 +52,7 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 6. Funcionalidades que mexem no modelo
 
-- [ ] #292 Comandos, skills e menções (anexos entregues em #473)
 - [ ] #288 Arquivos (#289 leitura, #290 edição)
-- [ ] #291 Terminal
 - [ ] #286 Subagentes e bandeja de trabalho em segundo plano
 - [ ] #287 Revert, fork e diff
 - [ ] #483 Repensar a triagem de sessões: arquivar, lido/não lido, ocultar e inbox (OpenCode 2.2.7)
@@ -62,10 +67,8 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 7. Saúde de engenharia
 
-- [ ] #465 Falhas do `make check` em ARM64
 - [ ] #456 Timeout do `make check` em ARM64
 - [ ] #461 Teste de arquivo temporário com `.tmp` no caminho
-- [ ] #460 Android: AGP, KGP e Gradle no limite do Flutter 3.47.9
 - [ ] #459 macOS: alvo mínimo em conflito com o Flutter 3.47.9
 - [ ] #457 Guarda de arquitetura com prefixo de import
 - [ ] #445 `cut_beta`: recusar sem `.task-memory`
@@ -78,7 +81,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 ## 8. Plataformas e GA
 
 - [ ] #252 Esqueleto do workspace, fechamento (#255)
-- [ ] #247 Web (#358, #234)
 - [ ] #248 iOS
 - [ ] #249 macOS
 - [ ] #250 Monitor Android em segundo plano
@@ -115,6 +117,8 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - Três linhas do painel lateral: Atualizar + Configurações e "Conectar a um servidor em execução" (as três funções seguem na toolbar) e o rótulo "Projetos abertos".
 - Rótulos relativos de data nas mensagens ("há 5 min", "ontem"), trocados pela hora.
 - Estilo clássico/refinado.
+- Cores de abas por projeto (#451); os ícones de projeto ficam (2026-12-17).
+- Diagnósticos com tags e performance nos logs do app (#449, 2026-12-17).
 - Títulos gerados pelo cliente: vêm do servidor.
 - Importação de dados da v1.
 - Motores de voz Moonshine, Nemotron e Edge experimental, salvo pedido do owner.

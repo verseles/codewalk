@@ -27,6 +27,7 @@ Ask only for a product decision or a required human action, with lettered option
 - `v2-plan.md`: reference for product intent, invariants and architecture. Record a change of decision, order or scope in its §17.
 - `plan/`: frozen research. Read it only when evidence is needed.
 - Do not create or update `CODEBASE.md`; it was removed intentionally.
+- Sensitive notes (accounts, keys, credential status, signing steps) live in the folder above the repo, `~/MEGA/WORK/`, never in the repo nor in `.task-memory`, which is published with every release.
 
 ## v1 is a UX reference, never a source of code
 
@@ -72,7 +73,7 @@ flutter build apk --release --target lib/main_v2.dart --target-platform android-
 
 - Do not pass `--no-pub`: the build then keeps dev plugins in the registrant and fails. Without `--split-per-abi` the APK grows from about 90 MB to about 148 MB.
 - `--build-number` keeps the versionCode above the installed one, so Android accepts the update, and below the next release, whose number also comes from the clock.
-- Output: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. `android/key.properties` (ignored by git) signs it with the production key; `apksigner verify --print-certs` must show `7361852522a3c5ba…b846c9`, the only signer the updater accepts.
+- Output: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. `android/key.properties` (ignored by git) signs it with the production key; `apksigner verify --print-certs` must show `7361852522a3c5ba…4f846c9`, the only signer the updater accepts.
 
 Send it to `@VerselesBot`, the bot `hey` uses:
 
@@ -117,8 +118,9 @@ rm -rf "$dir"
 
 - Read `BEHAVIOR.md` before substantial planning.
 - Behavior changes follow ADR-023 (contract first) and ADR-058, anchored on `ai-docs-for-opencode-v2/opencode_v2_server.md`, `opencode_v2_web.md` and `opencode_v2_models.md`. The v1 anchors `ai-docs/opencode_*.md` live on the `v1` branch and do not constrain v2.
-- The official OpenCode clients `https://github.com/anomalyco/opencode/tree/dev/packages/cli` and `https://github.com/anomalyco/opencode/tree/dev/packages/app` are the crucial reference for the most correct way to use the v2 API and events. Check how they do it before implementing or changing API calls or event handling.
-- `https://github.com/openchamber/openchamber` is the secondary reference, a community client that already runs on OpenCode v2. After the official clients, check how it uses the v2 API and events, especially where they are silent or ambiguous. It never overrides official docs or source, and its own server routes (`packages/web/server`) are not OpenCode's API.
+- The official OpenCode clients `https://github.com/anomalyco/opencode/tree/dev/packages/cli` and `https://github.com/anomalyco/opencode/tree/dev/packages/desktop` are the crucial reference for the most correct way to use the v2 API and events. Check how they do it before implementing or changing API calls or event handling.
+- `https://github.com/anomalyco/opencode-mobile` (branch `dev`: `ios/` in SwiftUI, `android/` in Kotlin and Compose, `relay/` for push notifications) is OpenCode's official mobile app and a strong official reference beside those two. Check it for the v2 API and events, and first for what is specific to phones: UX, background, reconnection and notifications.
+- `https://github.com/openchamber/openchamber` is the secondary reference, a community client that already runs on OpenCode v2. After the official clients, mobile included, check how it uses the v2 API and events, especially where they are silent or ambiguous. It never overrides official docs or source, and its own server routes (`packages/web/server`) are not OpenCode's API.
 - For OpenCode or OpenChamber source, inspect GitHub URLs, raw files, commits and pull requests directly, not through the `researcher` subagent.
 - A behavior that cannot align with the official contract is blocked unless an ADR exception documents rationale, risk, rollback or flag, and regression tests.
 
@@ -130,12 +132,14 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 - Gate anything a harness may lack behind a capability, with a defined fallback: a local equivalent when CodeWalk can honestly own it, otherwise no control. Never fake a native capability.
 - When a feature needs data the canonical model lacks, add an optional harness-neutral field to `packages/codewalk_core`, let each adapter fill it, and record the change in `v2-plan.md` §17.
 - Keep the variation at the adapter and capability seam, not in conditionals spread across screens. Defaults that do not depend on a harness, such as CodeWalk's agent colors, live in the app.
+- Whenever a feature turns out to be common to more than one harness, give it one shared abstraction (an adapter, interface or helper) instead of parallel copies: canonical contracts in `packages/codewalk_core`, shared mechanics in the package that owns the concern (such as `codewalk_ssh` or `codewalk_net`), and only the wire differences in each `packages/harness_*`. Share what behaves the same, not what merely looks alike. If the duplication already exists outside the current scope, open an Issue for it.
 - Every Issue and plan that adds or changes behavior names its capabilities and the fallback for a harness without them.
 
 ## Validation
 
 - Prepend `export PATH="$HOME/flutter/bin:$PATH"` to Flutter commands in every shell.
-- Before any build, test or gate on any machine, check that its `~/flutter` is the `FLUTTER_VERSION` pinned in `.github/workflows/ci.yml`; if not, update it first (`git -C ~/flutter fetch --tags && git -C ~/flutter checkout <version> && flutter precache`). An older SDK gives false failures (neo's 3.47.9 failed debug-variable and pending-Timer tests during v2.42.0).
+- Keep every Flutter up to date on every machine and environment (`mercury`, `coolify`, `neo` on Windows and in WSL, and any other): before any build, test or gate, check that its `~/flutter` is the `FLUTTER_VERSION` pinned in `.github/workflows/ci.yml`; if not, bring that installation itself to it (`git -C ~/flutter fetch --tags && git -C ~/flutter checkout <version> && flutter precache`) instead of working from a side copy. Another SDK version gives false failures (neo's 3.47.9 failed debug-variable and pending-Timer tests during v2.42.0).
+- Tests, analyze, builds and gates run on `neo`; when it is unavailable, on `coolify` through the capped slice (`~/cw/bin/cwcool` or `cwgate`); and only when neither is available, as a last resort, on the current host (such as `mercury`). This overrides the global rule that goes from `neo` straight to the current host.
 - The local gate is `make check TEST_JOBS=$(nproc)`, plus `make v2-native-check` when `packages/`, the architecture rules or the CHP changed. Run it once the code is stable. Add `make v2-web-check` (Chrome) when the browser transport, `browser_reach`, `sse_batches`, `test/web/` or browser storage changed; on this host point `CHROME_EXECUTABLE` at a `--no-sandbox` wrapper, as CI does.
 - Do not use `make precommit`. After reviewer micro-fixes, use focused checks; rerun the gate only when a fix touches shared infrastructure, dependencies, generated files, l10n or build configuration.
 - Static text and docs changes need no gate unless they affect build or release instructions.
@@ -153,7 +157,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 ## Releases on `main`
 
 - CodeWalk 2 has graduated to stable releases (`v2.0.0+`). Never cut a release without an explicit owner order: `flow` authorizes a default `minor` release at completion unless the owner specifies `patch` or `no release`; plain `push` and `avançar` never cut a release.
-- A release requires curated release notes in `release-notes/vX.Y.Z.md` (led by one `> 📣` line in English of at most 300 characters, no `##` headings), a clean tree, `main == origin/main`, and a green local gate on that exact SHA. Never run a release in parallel with the gate; a published tag never moves.
+- A release requires curated release notes in `release-notes/vX.Y.Z.md` (led by one `> 📣` line in English of at most 300 characters, no `##` headings), a clean tree, `main == origin/main`, and a green local gate on that exact SHA. Never run a release in parallel with the gate; a published tag never moves. When the main checkout has unrelated owner edits, cut the release from a temporary clean clone of the SSH remote (`git remote get-url origin`) with `GIT_TERMINAL_PROMPT=0`, then update the main checkout with `git pull --ff-only`.
 - Curate and approve release notes autonomously by default; do not pause to ask the owner to approve the release text unless explicitly asked.
 - `make release V=stable` (via `tool/release/cut_stable.py`, defaulting to `--bump minor`; invoke `python3 tool/release/cut_stable.py --bump patch` for a patch) reads the already committed and pushed `release-notes/vX.Y.Z.md`, prepends `CHANGELOG.md` automatically, bumps `pubspec.yaml`, commits both with `.task-memory`, creates the tag and pushes atomically, followed by `make watch-release`. Do not edit `CHANGELOG.md` manually before cutting; commit all code and release notes first. A plain `push` is not a release.
 - Keep `CHANGELOG.md` machine-readable: unique `## vX.Y.Z - YYYY-MM-DD` headings, newest first, `###` for subsections. Each release may have one leading `> 📣` line in English, up to 300 characters. Preserve prior sections.
@@ -180,6 +184,10 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 - On ARM64 hosts (`mercury`), pass `TEST_TIMEOUT=20m` alongside `TEST_JOBS=$(nproc)` when running `make check`: the default 10-minute `Makefile` timeout can expire before all 2,900+ Flutter tests finish.
 - The architecture guard (`tool/ci/import_rules.dart`, CI `make v2-architecture`) rejects any authored file above 1,500 lines. `make check` never runs it, and `make v2-native-check` runs it only after `test-v2-tools`, so an ARM64 OCR flake there hides it (v2.23.0 shipped `session_live_controller.dart` at 1,509 lines and left CI red). Before pushing, check `wc -l` on the touched `lib/` and `packages/` files and extract a cohesive part when one passes the limit.
 - Building CodeWalk needs Rust through `rustup`: the hook in `third_party/tinyasr` compiles the dictation library, and the first build installs the pinned toolchain. The library and its models change only together: the model URLs, sizes and digests in `lib/shared/voice/tinyasr_catalog.dart` are pinned to the commit the vendored crate equals (ADR-070).
+- When transferring unpushed commits to `neo` for a gate in a temporary clone, build an incremental bundle (`git bundle create <file> origin/main..HEAD`, ~300 KB) instead of bundling full history (~148 MB).
+- Verify proxy bypass with standalone `dart run --packages=.dart_tool/package_config.json` instead of passing `HTTP_PROXY` to `flutter test`, because `flutter_tester` fails connecting to its own loopback WebSocket without `NO_PROXY`.
+- On `coolify` via `~/cw/bin/cwcool`, pass `TEST_JOBS=4` explicitly because the systemd slice makes `$(nproc)` report `1` even though the host has 4 cores.
+- When checking a `release.yml` dry run with macOS fallback, inspect the `verify` job conclusion and `macos-15` step count before treating a non-zero `gh run watch` exit as failure.
 
 ## Keeping this file current
 
