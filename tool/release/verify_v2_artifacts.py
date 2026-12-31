@@ -76,6 +76,7 @@ ASSETS = {
 }
 ELF_MACHINE = {"linux-x64": 62, "linux-arm64": 183}
 PE_MACHINE_AMD64 = 0x8664
+VC_RUNTIME = re.compile(rb"(?i)(?<![a-z0-9_])(?:msvc[pr]|vcruntime|concrt|vccorlib|vcomp|mfcm?)\d+[a-z0-9_]*\.dll")
 MACHO_CPU_TYPE_ARM64 = 0x0100000C
 MACHO_CPU_TYPE_X86_64 = 0x01000007
 
@@ -119,6 +120,40 @@ def _is_pe_amd64(data: bytes) -> bool:
     pe_offset = int.from_bytes(data[60:64], "little")
     return (len(data) >= pe_offset + 6 and data[pe_offset:pe_offset + 4] == b"PE\x00\x00"
             and int.from_bytes(data[pe_offset + 4:pe_offset + 6], "little") == PE_MACHINE_AMD64)
+
+
+def _pe_linker_version(data: bytes) -> tuple[int, int]:
+    """The toolset that linked a PE, as its optional header says."""
+    header = int.from_bytes(data[60:64], "little") + 24
+    major, minor = data[header + 2:header + 4]
+    return (major, minor)
+
+
+def _pe_file_version(data: bytes) -> tuple[int, int]:
+    """Major and minor of the version resource, or (0, 0) without one."""
+    at = data.find(b"\xbd\x04\xef\xfe\0\0\1\0")  # VS_FIXEDFILEINFO, structure 1.0
+    if at < 0 or len(data) < at + 12:
+        return (0, 0)
+    high = int.from_bytes(data[at + 8:at + 12], "little")
+    return (high >> 16, high & 0xFFFF)
+
+
+def require_vc_runtime(archive_name: str, files: dict[str, bytes]) -> None:
+    """Every Visual C++ runtime library that [files] name is among them, and
+    none is older than the toolset that linked the executable (#780)."""
+    bundled = {name.lower(): data for name, data in files.items()}
+    needed = {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"}
+    for data in bundled.values():
+        needed.update(name.decode().lower() for name in VC_RUNTIME.findall(data))
+    built = _pe_linker_version(bundled["codewalk.exe"])
+    for name in sorted(needed):
+        library = bundled.get(name, b"")
+        if not _is_pe_amd64(library):
+            raise ValueError(f"{archive_name}: {name} missing, or not a Windows x64 PE library")
+        found = _pe_file_version(library)
+        if found < built:
+            raise ValueError(f"{archive_name}: {name} {found[0]}.{found[1]} is older than the toolset "
+                             f"{built[0]}.{built[1]} that built the app")
 
 
 def _check_safe_relative(archive_name: str, raw_name: str) -> str:
@@ -362,6 +397,8 @@ def inspect_windows(path: Path) -> dict:
         # It runs away from the app's folder, so it must bring its runtime.
         if b"VCRUNTIME140" in updater or b"MSVCP140" in updater:
             raise ValueError(f"{path.name}: the updater needs runtime libraries it does not carry")
+        require_vc_runtime(path.name, {name: read(name) for name in entries
+                                       if "/" not in name and name.lower().endswith((".exe", ".dll"))})
         require_v2_aot(path.name, read("data/app.so"))
         require_tinyasr(path.name, read("tinyasr.dll"), _is_pe_amd64,
                         read("data/flutter_assets/NativeAssetsManifest.json"), "windows_x64", "tinyasr.dll")

@@ -34,14 +34,20 @@ def elf(machine):
     return bytes(header)
 
 
-def pe_exe(machine=subject.PE_MACHINE_AMD64):
+def pe_exe(machine=subject.PE_MACHINE_AMD64, linker=(14, 52)):
     pe_offset = 0x80
-    buf = bytearray(pe_offset + 24)
+    buf = bytearray(pe_offset + 28)
+    buf[pe_offset + 26:pe_offset + 28] = bytes(linker)
     buf[0:2] = b"MZ"
     buf[60:64] = pe_offset.to_bytes(4, "little")
     buf[pe_offset:pe_offset + 4] = b"PE\x00\x00"
     buf[pe_offset + 4:pe_offset + 6] = machine.to_bytes(2, "little")
     return bytes(buf)
+
+
+def vc_library(major=14, minor=52, **kwargs):
+    fixed = b"\xbd\x04\xef\xfe" + (0x10000).to_bytes(4, "little") + (major << 16 | minor).to_bytes(4, "little")
+    return pe_exe(**kwargs) + fixed + b"\0" * 40
 
 
 def macho_thin(cpu=subject.MACHO_CPU_TYPE_ARM64):
@@ -114,6 +120,9 @@ class ArtifactFixture:
             "flutter_windows.dll": b"engine",
             "updater/codewalk_updater.exe": pe_exe(),
             "tinyasr.dll": pe_exe(),
+            "msvcp140.dll": vc_library(),
+            "vcruntime140.dll": vc_library(),
+            "vcruntime140_1.dll": vc_library(),
             f"data{sep}flutter_assets{sep}NativeAssetsManifest.json": NATIVE_ASSETS,
             f"data{sep}icudtl.dat": b"icu",
             f"data{sep}app.so": app_so,
@@ -273,6 +282,23 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
                 extra={"updater/codewalk_updater.exe": pe_exe() + b"VCRUNTIME140.dll"})}))
         with self.assertRaisesRegex(ValueError, "unsafe"):
             self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra={"../escape.dll": b"x"})}))
+
+    def test_windows_bundle_carries_a_vc_runtime_as_new_as_its_toolset(self):
+        newer = {name: vc_library(minor=53) for name in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")}
+        self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra=newer)}))
+        for extra, message in (
+            ({"msvcp140.dll": b""}, "msvcp140.dll missing"),
+            ({"vcruntime140_1.dll": vc_library(machine=0x014C)}, "vcruntime140_1.dll missing, or not"),
+            ({"msvcp140.dll": vc_library(minor=28)}, r"msvcp140.dll 14\.28 is older than the toolset 14\.52"),
+            ({"vcruntime140.dll": pe_exe()}, r"vcruntime140.dll 0\.0 is older"),
+            # A plugin that needs one more than the app itself.
+            ({"some_plugin.dll": pe_exe() + b"\0MSVCP140_ATOMIC_WAIT.dll\0"}, "msvcp140_atomic_wait.dll missing"),
+            ({"some_plugin.dll": pe_exe() + b"\0VCOMP140.DLL\0"}, "vcomp140.dll missing"),
+            # The bytes of a version resource, but not one.
+            ({"msvcp140.dll": pe_exe() + b"\xbd\x04\xef\xfe" + b"\xff" * 48}, r"msvcp140.dll 0\.0 is older"),
+        ):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra=extra)}))
 
     def test_macos_bundle_accepts_universal_fat_and_binary_plist_and_refuses_x64_only_or_bad_metadata(self):
         fat = self.fixture.macos(binary=macho_fat(), plist_fmt=plistlib.FMT_BINARY)
