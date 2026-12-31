@@ -6,13 +6,11 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 1. Fila atual (ordem do owner, 2026-12-31: issues dos últimos 10 dias; uma minor por item)
 
-- [ ] #760 SSH ainda lento: canal fixo por servidor e menos idas e voltas ao abrir conversa e enviar (a conexão já é reaproveitada)
 - [ ] #779 Cota do Claude falha com frequência e volta a funcionar depois de um tempo
 - [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
 - [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
 - [ ] #776 OpenCode deste computador (Linux e macOS): conferir o dono da porta antes de enviar a senha
 - [ ] #767 Web: lock/merge entre abas para cw2.settings.appBarActionsV2
-- [ ] #643 Antigravity por SSH: entregue; falta o aviso de que os hooks do projeto rodam sem perguntar
 - [ ] #752 F-Droid: build livre sem ML Kit, Play Services, Parakeet e atualizador (perdas aceitas pelo owner em 2026-12-31)
 - [ ] #780 Windows: quedas no driver de vídeo da Intel e na engine do Flutter (runtime do Visual C++ entregue na v2.135.0; espera um dump do `neo`)
 
