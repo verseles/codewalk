@@ -528,6 +528,130 @@ void main() {
     expect(preferences.appBarPins, contains(WorkspacePinnedAction.display));
   });
 
+  Future<List<Size>> bar(
+    WidgetTester tester, {
+    required List<WorkspacePinnedAction> pins,
+    required double width,
+    VisualDensity? density,
+  }) async {
+    tester.view.physicalSize = Size(width, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    for (final action in pins) {
+      preferences.setAppBarPinned(action, true);
+    }
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          theme: ThemeData(visualDensity: density ?? VisualDensity.standard),
+          home: Scaffold(
+            appBar: AppBar(
+              toolbarHeight: 48,
+              leadingWidth: 42,
+              titleSpacing: 0,
+              leading: const SizedBox(),
+              title: const SizedBox(key: ValueKey('title'), width: 9999),
+              actions: [
+                Builder(
+                  builder: (context) => WorkspaceAppBarActions(
+                    compact: true,
+                    pinBudget: WorkspaceAppBarActions.computePinBudget(
+                      context,
+                      toolbarWidth: width,
+                      leadingWidth: 42,
+                      titleSpacing: 0,
+                      compact: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('title'))).width,
+      greaterThanOrEqualTo(72),
+    );
+    return [
+      for (final button in find.byType(IconButton).evaluate()) button.size!,
+    ];
+  }
+
+  // New Chat is pinned from the start; none of these needs a conversation.
+  const many = [
+    WorkspacePinnedAction.servers,
+    WorkspacePinnedAction.display,
+    WorkspacePinnedAction.search,
+    WorkspacePinnedAction.undo,
+  ];
+
+  testWidgets('a full bar narrows its buttons, not their height (#777)', (
+    tester,
+  ) async {
+    // Each with the ⋮ button beside the pins.
+    expect(
+      await bar(tester, pins: many.sublist(0, 2), width: 412),
+      List.filled(4, const Size(48, 48)),
+    );
+    final title = tester.getSize(find.byKey(const ValueKey('title'))).width;
+    await tester.pumpWidget(const SizedBox());
+    expect(
+      await bar(tester, pins: many.sublist(0, 3), width: 412),
+      List.filled(5, const Size(40, 48)),
+    );
+    // One more button, and the title keeps more than it did with full slots.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('title'))).width,
+      greaterThan(title - 48),
+    );
+    await tester.pumpWidget(const SizedBox());
+    // 360 dp had room for four.
+    expect(
+      await bar(tester, pins: many, width: 360),
+      List.filled(6, const Size(40, 48)),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('few pins that do not fit narrow too (#777)', (tester) async {
+    // Room for one full slot beside ⋮, or two narrow ones.
+    expect(
+      await bar(tester, pins: many.sublist(0, 1), width: 42 + 72 + 48 + 80),
+      List.filled(3, const Size(40, 48)),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the space counted for a button is the one it takes (#777)', (
+    tester,
+  ) async {
+    for (final density in [
+      const VisualDensity(horizontal: -2, vertical: -2),
+      VisualDensity.standard,
+      const VisualDensity(horizontal: 2, vertical: 2),
+    ]) {
+      for (final (pins, tight) in [(many.sublist(0, 1), false), (many, true)]) {
+        final sizes = await bar(
+          tester,
+          pins: pins,
+          width: 700,
+          density: density,
+        );
+        final context = tester.element(find.byType(WorkspaceAppBarActions));
+        expect(sizes.map((size) => size.width).toSet(), {
+          tight
+              ? WorkspaceAppBarActions.tightSlotWidth
+              : WorkspaceAppBarActions.slotWidth(context),
+        }, reason: '$density tight: $tight');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  }, variant: TargetPlatformVariant.all());
+
   test(
     '4-to-4 downgrade masks only leading eviction prefix, not trailing unpin (#764)',
     () {

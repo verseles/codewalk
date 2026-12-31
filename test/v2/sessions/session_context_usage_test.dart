@@ -935,6 +935,67 @@ void main() {
   );
 
   testWidgets(
+    'both rings take the width counted for a toolbar button (#777)',
+    (tester) async {
+      final rig = _UsageRig(
+        tester,
+        usageCapabilities: {
+          for (final key in [
+            UsageCapabilities.context,
+            UsageCapabilities.tokens,
+          ])
+            key: Capability(
+              support: const OpenValue.known(Support.native),
+              verified: true,
+            ),
+        },
+      );
+      addTearDown(rig.dispose);
+      await rig.start();
+      rig.emitState(
+        usage: [
+          UsageObservation(
+            id: 'turn-1',
+            owner: SessionOwner(rig.ref),
+            scope: const OpenValue.known(UsageScope.turn),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: DateTime.utc(2026, 12, 29, 12),
+            tokens: TokenBreakdown(input: 10, cacheRead: 990, cacheWrite: 0),
+          ),
+        ],
+      );
+      rig.preferences.setAppBarPinned(WorkspacePinnedAction.cacheUsage, true);
+      await tester.pumpWidget(rig.buildApp(width: 400));
+      final bar = find.byType(WorkspaceAppBarActions);
+      Future<void> expectWidth(double width, int pins) async {
+        await tester.pumpAndSettle();
+        for (final pin in ['contextUsage', 'cacheUsage']) {
+          expect(find.byKey(ValueKey('workspace-pinned-$pin')), findsOneWidget);
+        }
+        final buttons = find.descendant(
+          of: bar,
+          matching: find.byType(IconButton),
+        );
+        expect(
+          [for (final button in buttons.evaluate()) button.size!.width],
+          List.filled(pins + 1, width),
+        );
+      }
+
+      await expectWidth(
+        WorkspaceAppBarActions.slotWidth(tester.element(bar)),
+        3,
+      );
+      rig.preferences.setAppBarPinned(WorkspacePinnedAction.servers, true);
+      await expectWidth(WorkspaceAppBarActions.tightSlotWidth, 4);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.linux,
+    }),
+  );
+
+  testWidgets(
     'CacheUsageButton works without usage.context and shows cold-start 0% and whole conversation (#762)',
     (tester) async {
       final rig = _UsageRig(

@@ -219,12 +219,16 @@ class ProviderQuotaRingButton extends StatefulWidget {
     required this.profileId,
     required this.provider,
     required this.compact,
+    this.style,
     this.now,
   });
 
   final String profileId;
   final QuotaProvider provider;
   final bool compact;
+
+  /// How the toolbar sizes its buttons, when not as the theme does.
+  final ButtonStyle? style;
   final DateTime Function()? now;
 
   @override
@@ -303,6 +307,7 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
     final useSheet = widget.compact || MediaQuery.sizeOf(context).width < 600;
     if (useSheet) {
       return IconButton(
+        style: widget.style,
         tooltip: tooltip,
         onPressed: () => unawaited(
           showProviderQuotaSheet(context, widget.profileId, provider),
@@ -332,6 +337,7 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
         ),
       ],
       builder: (context, menu, _) => IconButton(
+        style: widget.style,
         tooltip: tooltip,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
         icon: ring,

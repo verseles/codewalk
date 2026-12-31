@@ -78,10 +78,14 @@ class ContextUsageButton extends StatefulWidget {
     super.key,
     required this.live,
     required this.compact,
+    this.style,
   });
 
   final SessionLiveController live;
   final bool compact;
+
+  /// How the toolbar sizes its buttons, when not as the theme does.
+  final ButtonStyle? style;
 
   @override
   State<ContextUsageButton> createState() => _ContextUsageButtonState();
@@ -131,6 +135,7 @@ class _ContextUsageButtonState extends State<ContextUsageButton> {
             widget.compact || MediaQuery.sizeOf(context).width < 600;
         if (useSheet) {
           return IconButton(
+            style: widget.style,
             tooltip: tooltip,
             onPressed: () => unawaited(showContextUsageSheet(context, live)),
             icon: ring,
@@ -158,6 +163,7 @@ class _ContextUsageButtonState extends State<ContextUsageButton> {
             ),
           ],
           builder: (context, controller, _) => IconButton(
+            style: widget.style,
             tooltip: tooltip,
             onPressed: () {
               if (controller.isOpen) {
@@ -203,10 +209,14 @@ class CacheUsageButton extends StatefulWidget {
     super.key,
     required this.live,
     required this.compact,
+    this.style,
   });
 
   final SessionLiveController live;
   final bool compact;
+
+  /// How the toolbar sizes its buttons, when not as the theme does.
+  final ButtonStyle? style;
 
   @override
   State<CacheUsageButton> createState() => _CacheUsageButtonState();
@@ -214,6 +224,9 @@ class CacheUsageButton extends StatefulWidget {
 
 class _CacheUsageButtonState extends State<CacheUsageButton> {
   final MenuController _menuController = MenuController();
+
+  /// As wide as the other toolbar buttons, with its wider ring.
+  static const _padding = EdgeInsets.all(7);
 
   @override
   void didUpdateWidget(covariant CacheUsageButton oldWidget) {
@@ -290,6 +303,8 @@ class _CacheUsageButtonState extends State<CacheUsageButton> {
             widget.compact || MediaQuery.sizeOf(context).width < 600;
         if (useSheet) {
           return IconButton(
+            style: widget.style,
+            padding: _padding,
             tooltip: tooltip,
             onPressed: () => unawaited(showContextUsageSheet(context, live)),
             icon: ring,
@@ -317,6 +332,8 @@ class _CacheUsageButtonState extends State<CacheUsageButton> {
             ),
           ],
           builder: (context, controller, _) => IconButton(
+            style: widget.style,
+            padding: _padding,
             tooltip: tooltip,
             onPressed: () =>
                 controller.isOpen ? controller.close() : controller.open(),
