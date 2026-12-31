@@ -23,6 +23,7 @@ final class SessionUsageView {
     this.contextTokens,
     this.sessionTokens,
     this.cacheObserved = false,
+    this.firstMeasurement = false,
     this.cost,
     Iterable<QuotaWindow> quotas = const [],
   }) : quotas = immutableList(quotas);
@@ -59,6 +60,10 @@ final class SessionUsageView {
   /// Whether any valid observation or visible message in this conversation
   /// reported positive cache reads or writes (#762).
   final bool cacheObserved;
+
+  /// Whether the latest measurement is known to be the conversation's first,
+  /// which finds little or nothing in the cache and tells nothing of it.
+  final bool firstMeasurement;
 
   /// Cache hit share of the latest measurement, including `0` on cold start
   /// when [cacheObserved] is true (#762).
@@ -206,6 +211,7 @@ SessionUsageView resolveSessionUsage({
   // --- Latest & session tokens (independent of usage.context, #762) ---
   TokenBreakdown? sessionTokens;
   var cacheObserved = false;
+  var firstMeasurement = false;
   if (supportsTokens) {
     final latestAssistant = _latestAssistantWithTokens(visibleTimeline);
     // Prefer an explicit meter.tokens (Codex last request), or a non-cumulative
@@ -243,6 +249,34 @@ SessionUsageView resolveSessionUsage({
         visibleTimeline.any(
           (item) => _hasPositiveCache(item.meta.message?.tokens),
         );
+    final request = meterObs?.context?.tokens;
+    final requests = meterObs?.tokens;
+    if (request != null && requests != null && meterObs!.cumulative) {
+      // Each request is measured, beside the sum of them all (Codex).
+      firstMeasurement = _sameTokens(request, requests);
+    } else if (!hasMoreHistory) {
+      final measured = {
+        for (final item in visibleTimeline)
+          if (item.meta.message case final message? when message.tokens != null)
+            message.message,
+      };
+      // A harness that measures whole turns has one for each prompt the agent
+      // worked on, or more when it goes on by itself.
+      firstMeasurement = measured.isEmpty
+          ? _promptsWorkedOn(visibleTimeline) < 2 &&
+                visibleTimeline.any((item) => item is UserInput) &&
+                list
+                        .where(
+                          (o) =>
+                              o.tokens != null &&
+                              !o.cumulative &&
+                              !o.partial &&
+                              o.scope.known == UsageScope.turn,
+                        )
+                        .length <
+                    2
+          : measured.length == 1;
+    }
   }
 
   // --- Session cost (sum every step once; never mix cumulative + earlier steps) ---
@@ -367,10 +401,35 @@ SessionUsageView resolveSessionUsage({
     contextTokens: contextTokens,
     sessionTokens: sessionTokens,
     cacheObserved: cacheObserved,
+    firstMeasurement: firstMeasurement,
     cost: resolvedCost,
     quotas: quotas,
   );
 }
+
+/// The prompts with anything of the agent after them: one stopped before that
+/// left nothing in the cache.
+int _promptsWorkedOn(List<TimelineItem> timeline) {
+  var count = 0;
+  var waiting = false;
+  for (final item in timeline) {
+    if (item is UserInput) {
+      waiting = true;
+    } else if (waiting &&
+        (item is AssistantText || item is Reasoning || item is ToolCall)) {
+      waiting = false;
+      count++;
+    }
+  }
+  return count;
+}
+
+bool _sameTokens(TokenBreakdown a, TokenBreakdown b) =>
+    a.input == b.input &&
+    a.output == b.output &&
+    a.reasoning == b.reasoning &&
+    a.cacheRead == b.cacheRead &&
+    a.cacheWrite == b.cacheWrite;
 
 bool _hasPositiveCache(TokenBreakdown? tokens) =>
     tokens != null &&

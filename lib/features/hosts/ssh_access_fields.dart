@@ -49,6 +49,21 @@ final class SshAccessInput {
   /// A saved server's access, used whole instead of what is typed.
   SavedSshAccess? saved;
 
+  /// Follows the server that [saved] came from through [choices], the saved
+  /// ones as they are now: one removed or changed meanwhile is not used as it
+  /// was. True then, as what was found with it goes too.
+  bool followSaved(List<SavedSshAccess> choices) {
+    final chosen = saved;
+    if (chosen == null) return false;
+    final now = saved =
+        choices.where((s) => s.id == chosen.id).firstOrNull ??
+        // Another server of the same machine keeps the same access.
+        choices.where(chosen.sameAs).firstOrNull;
+    if (now != null && now.sameAs(chosen)) return false;
+    identity = null;
+    return true;
+  }
+
   /// Whether the user recognized the server, now or when [saved] was added.
   bool get confirmed => (identity ?? saved?.access.identity) != null;
 
@@ -135,6 +150,13 @@ class SshAccessFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
+    // The one in use stays a choice until the form follows its server.
+    final choices = [
+      if (input.saved case final chosen?
+          when !saved.any((s) => s.id == chosen.id))
+        chosen,
+      ...saved,
+    ];
     String? required(String? text) =>
         (text ?? '').trim().isEmpty ? l.sshRequired : null;
     String? readable(String? text) =>
@@ -166,12 +188,12 @@ class SshAccessFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (saved.isNotEmpty) ...[
+        if (choices.isNotEmpty) ...[
           DropdownButtonFormField<String>(
             // Another harness offers other servers.
             key: ValueKey((
               'ssh-saved',
-              saved.map((s) => s.id).join(' '),
+              choices.map((s) => s.id).join(' '),
               input.saved?.id,
             )),
             isExpanded: true,
@@ -179,7 +201,7 @@ class SshAccessFields extends StatelessWidget {
             decoration: InputDecoration(labelText: l.sshAccess),
             items: [
               DropdownMenuItem(value: '', child: Text(l.sshAccessNew)),
-              for (final server in saved)
+              for (final server in choices)
                 DropdownMenuItem(
                   value: server.id,
                   child: Text(
@@ -190,7 +212,7 @@ class SshAccessFields extends StatelessWidget {
             ],
             onChanged: enabled
                 ? (id) {
-                    input.saved = saved.where((s) => s.id == id).firstOrNull;
+                    input.saved = choices.where((s) => s.id == id).firstOrNull;
                     onChanged();
                   }
                 : null,

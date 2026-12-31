@@ -19,6 +19,7 @@ import '../hosts/add_server_panel.dart';
 import '../hosts/endpoint_status_view.dart';
 import '../hosts/harness_install_dialog.dart';
 import '../hosts/hosts_controller.dart';
+import '../hosts/saved_ssh_access.dart';
 import '../hosts/ssh_access_fields.dart';
 import '../sessions/sessions_controller.dart';
 import '../sessions/workspace_draft_page.dart';
@@ -31,9 +32,13 @@ enum _Step { where, how, ssh, found, ready }
 
 /// The first-run assistant (#766): where the agents are, what was found there
 /// and the first chat. Nothing is saved, installed or started without a tap,
-/// and nothing typed outlives the page.
+/// and nothing typed outlives the page. Add server opens it too (#778).
 class SetupPage extends StatefulWidget {
-  const SetupPage({super.key});
+  const SetupPage({this.forServers = false, super.key});
+
+  /// Opened from the server list, which it returns to with what was added: it
+  /// introduces nothing, and is not the first run's to skip.
+  final bool forServers;
 
   @override
   State<SetupPage> createState() => _SetupPageState();
@@ -90,11 +95,14 @@ class _SetupPageState extends State<SetupPage> {
     // Where no agent runs beside the app there is nothing to choose first.
     _steps = [if (_here.isEmpty) _Step.how else _Step.where];
     // A pairing link saved the first server before the assistant showed.
-    if ((_setup?.pending ?? false) && _hosts.profiles.isNotEmpty) {
+    if (!widget.forServers &&
+        (_setup?.pending ?? false) &&
+        _hosts.profiles.isNotEmpty) {
       _profile = _hosts.profiles.last.id;
       _steps.add(_Step.ready);
     }
     _setup?.enter();
+    _hosts.addListener(_followSaved);
     // A notice that came just before would cover it; one still unanswered
     // comes back to the workspace.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -125,6 +133,7 @@ class _SetupPageState extends State<SetupPage> {
 
   @override
   void dispose() {
+    _hosts.removeListener(_followSaved);
     if (_checking) _hosts.cancelProbe();
     _search
       ..removeListener(_changed)
@@ -153,6 +162,22 @@ class _SetupPageState extends State<SetupPage> {
     });
   }
 
+  /// The saved server whose access is used here was changed or removed, as in
+  /// Settings over this page: what was found with it goes too.
+  void _followSaved() {
+    if (!mounted || _held) return;
+    // While the list is read its sign-ins are missing, but not its servers.
+    if (!_hosts.complete &&
+        _hosts.profiles.any((saved) => saved.id == _ssh.saved?.id)) {
+      return;
+    }
+    if (!_ssh.followSaved(savedSshAccess(_hosts)) || _search.local) return;
+    if (_steps.remove(_Step.found)) _focusTitle();
+    _open = null;
+    _saveFailed = false;
+    _search.clear();
+  }
+
   void _focusTitle() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) _title.requestFocus();
   });
@@ -176,8 +201,10 @@ class _SetupPageState extends State<SetupPage> {
   }
 
   void _close() {
-    if (context.canPop()) {
-      context.pop();
+    // This page's own navigator: a dialog over the whole app stays open.
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
     } else {
       context.go('/');
     }
@@ -191,8 +218,10 @@ class _SetupPageState extends State<SetupPage> {
   /// Opens the whole form, and goes on once a server was saved there.
   Future<void> _addServer({bool byLink = false}) async {
     final before = {for (final profile in _hosts.profiles) profile.id};
-    await showAddServer(context, byLink: byLink);
+    final saved = await showAddServer(context, byLink: byLink);
     if (!mounted) return;
+    // The list also tells when it could not be read after the save.
+    if (widget.forServers) return saved ? _close() : null;
     final added = _hosts.profiles
         .where((profile) => !before.contains(profile.id))
         .firstOrNull;
@@ -200,6 +229,7 @@ class _SetupPageState extends State<SetupPage> {
   }
 
   void _ready(String id) {
+    if (widget.forServers) return _close();
     _profile = id;
     if (_step == _Step.ready) {
       setState(() {});
@@ -266,7 +296,7 @@ class _SetupPageState extends State<SetupPage> {
     if (_stopped) {
       _hosts.forgetVerification(check);
       setState(() => _using = null);
-      return;
+      return _followSaved();
     }
     var saved = _saved(option.kind) != null;
     if (!saved && _hosts.complete && (found?.canUse ?? false)) {
@@ -300,6 +330,7 @@ class _SetupPageState extends State<SetupPage> {
       _saveFailed = !saved && (found?.canUse ?? false);
       if (saved) _profile = _saved(option.kind)?.id ?? _profile;
     });
+    _followSaved();
   }
 
   Future<void> _install(HarnessOption option) async {
@@ -361,7 +392,10 @@ class _SetupPageState extends State<SetupPage> {
     _watchCover();
     final selected = await _select(id);
     if (!mounted) return;
-    if (_stopped) return setState(() => _starting = false);
+    if (_stopped) {
+      setState(() => _starting = false);
+      return _followSaved();
+    }
     _setup?.done();
     if (selected) {
       if (tour) context.read<TourController?>()?.request();
@@ -380,7 +414,8 @@ class _SetupPageState extends State<SetupPage> {
     final l = context.v2L10n;
     context.watch<HostsController>();
     final pending =
-        context.watch<SetupAssistantController?>()?.pending ?? false;
+        !widget.forServers &&
+        (context.watch<SetupAssistantController?>()?.pending ?? false);
     final theme = Theme.of(context);
     final compact = context.windowSizeClass.isCompact;
     final (title, body, primary) = switch (_step) {
@@ -395,7 +430,7 @@ class _SetupPageState extends State<SetupPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_steps.length == 1) ...[
+        if (_steps.length == 1 && !widget.forServers) ...[
           Text(l.setupIntro, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 16),
         ],
@@ -535,6 +570,7 @@ class _SetupPageState extends State<SetupPage> {
         child: SshAccessFields(
           input: _ssh,
           enabled: !searching,
+          saved: savedSshAccess(_hosts),
           onChanged: () {
             _ssh.identity = null;
             _search.clear();

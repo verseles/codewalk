@@ -763,6 +763,13 @@ class HostsController extends ChangeNotifier {
       await repository.remove(profile);
       committed = true;
       if (!_disposed && revision == _catalogRevision) {
+        // Gone, with its sign-in, also when the list cannot be read below.
+        _profiles = [
+          for (final kept in _profiles)
+            if (kept.id != profile.id) kept,
+        ];
+        _assessments.remove(profile.id);
+        _credentials.remove(profile.id);
         _diagnostics?.record(
           DiagnosticOperation.profileRemove,
           DiagnosticOutcome.success,
@@ -772,8 +779,6 @@ class HostsController extends ChangeNotifier {
       if (_disposed) return;
       if (revision == _catalogRevision) {
         _profiles = loaded;
-        _assessments.remove(profile.id);
-        _credentials.remove(profile.id);
         _diagnostics?.record(
           DiagnosticOperation.hostCatalogLoad,
           DiagnosticOutcome.success,

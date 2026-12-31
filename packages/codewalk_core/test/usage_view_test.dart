@@ -171,6 +171,8 @@ void main() {
           ],
         );
         expect(ompWithStep.latestCachePercent, 75);
+        expect(ompWithStep.firstMeasurement, isTrue);
+        expect(ompNoTimeline.firstMeasurement, isFalse);
         expect(ompWithStep.sessionCachePercent, 50);
 
         // Partial turn-scope observation never stands in after empty timeline;
@@ -252,8 +254,111 @@ void main() {
           timeline: [olderGood, newerIncomplete],
         );
         expect(incompleteLatest.latestCachePercent, isNull);
+        expect(incompleteLatest.firstMeasurement, isFalse);
+        // Whether an earlier one exists is not known.
+        expect(
+          resolveSessionUsage(
+            usage: const [],
+            capabilities: nativeCaps(),
+            hasMoreHistory: true,
+            timeline: [olderGood],
+          ).firstMeasurement,
+          isFalse,
+        );
       },
     );
+
+    test('the first request of a conversation is told from the next ones', () {
+      ItemMeta item(String id) => ItemMeta(
+        id: ItemId(id),
+        generation: id,
+        status: const OpenValue.known(ItemStatus.completed),
+        source: SourceProvenance(
+          harness: session.harnessRef,
+          version: '1',
+          nativeType: 'msg',
+        ),
+      );
+      UserInput prompt(String id) => UserInput(
+        meta: item(id),
+        text: id,
+        delivery: const OpenValue.known(DeliveryState.delivered),
+      );
+      // Each prompt with the answer it got, if it was not stopped before one.
+      bool first(
+        List<UsageObservation> usage, {
+        List<bool> answered = const [true],
+      }) => resolveSessionUsage(
+        usage: usage,
+        capabilities: nativeCaps(),
+        hasMoreHistory: false,
+        timeline: [
+          for (final (i, done) in answered.indexed) ...[
+            prompt('p$i'),
+            if (done)
+              AssistantText(meta: item('a$i'), text: 'a$i', complete: true),
+          ],
+        ],
+      ).firstMeasurement;
+
+      // Each request beside their sum, as Codex: one prompt makes many.
+      TokenBreakdown spent(int read) => TokenBreakdown(
+        input: 100,
+        output: 5,
+        reasoning: 0,
+        cacheRead: read,
+        cacheWrite: 0,
+      );
+      UsageObservation thread({
+        required TokenBreakdown last,
+        required TokenBreakdown total,
+      }) => UsageObservation(
+        id: 'thread-usage',
+        owner: owner,
+        scope: const OpenValue.known(UsageScope.session),
+        source: const OpenValue.known(UsageSource.native),
+        observedAt: t0,
+        cumulative: true,
+        tokens: total,
+        context: ContextMeter(
+          used: 105,
+          measurement: const OpenValue.known(ContextMeasurement.measured),
+          tokens: last,
+        ),
+      );
+      expect(first([thread(last: spent(0), total: spent(0))]), isTrue);
+      expect(
+        first([
+          thread(
+            last: spent(900),
+            total: TokenBreakdown(
+              input: 200,
+              output: 10,
+              reasoning: 0,
+              cacheRead: 900,
+              cacheWrite: 0,
+            ),
+          ),
+        ]),
+        isFalse,
+      );
+
+      // Whole turns, as Claude Code: one for each prompt, or more when the
+      // agent goes on by itself.
+      UsageObservation turn(int at) => UsageObservation(
+        id: 'turn$at',
+        owner: owner,
+        scope: const OpenValue.known(UsageScope.turn),
+        source: const OpenValue.known(UsageSource.native),
+        observedAt: t0.add(Duration(seconds: at)),
+        tokens: spent(at),
+      );
+      expect(first([turn(1)]), isTrue);
+      expect(first([turn(1), turn(2)]), isFalse);
+      expect(first([turn(1)], answered: [true, true]), isFalse);
+      // The one stopped before an answer left nothing in the cache.
+      expect(first([turn(1)], answered: [false, true]), isTrue);
+    });
 
     test('a meter without tokens takes those of the newest turn (#696)', () {
       UsageObservation meter({TokenBreakdown? own, TokenBreakdown? total}) =>

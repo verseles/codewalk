@@ -409,11 +409,11 @@ void main() {
       await showSessionList(tester);
       await _toolbarItem(tester, 'Servers');
       expect(path(), '/hosts');
-      // Adding a server opens the /pair page on every width; Back returns to
-      // the server list.
+      // Adding a server opens the assistant (#778); Back returns to the
+      // server list.
       await tester.tap(find.byKey(const ValueKey('add-endpoint')));
       await tester.pumpAndSettle();
-      expect(path(), '/pair');
+      expect(path(), '/setup');
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();
       expect(path(), '/hosts');

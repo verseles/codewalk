@@ -13,9 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 // #539: a message's always selectable text and its action bar.
 
-ItemMeta _meta(String id) => ItemMeta(
+ItemMeta _meta(String id, {DateTime? writtenAt}) => ItemMeta(
   id: ItemId('test/$id'),
   generation: 'test',
+  writtenAt: writtenAt,
   status: const OpenValue.known(ItemStatus.completed),
   source: SourceProvenance(
     harness: const HarnessRef(HostId('h'), HarnessInstanceId('test')),
@@ -24,9 +25,10 @@ ItemMeta _meta(String id) => ItemMeta(
   ),
 );
 
-UserInput _user(String text) => UserInput(
+UserInput _user(String text, {DateTime? at}) => UserInput(
   meta: _meta('u'),
   text: text,
+  createdAt: at,
   delivery: const OpenValue.known(DeliveryState.delivered),
 );
 
@@ -140,6 +142,100 @@ void main() {
     await tester.tapAt(const Offset(20, 400));
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
+  });
+
+  testWidgets('the bar comes with the time of its message, which gives way to '
+      'the name of a button', (tester) async {
+    final time = find.byKey(const ValueKey('message-action-time'));
+    final now = DateTime.now();
+    await _pump(tester, [
+      const SizedBox(height: 120),
+      SessionTimelineTile(
+        item: _user('today', at: DateTime(now.year, now.month, now.day, 9, 5)),
+      ),
+      const SizedBox(height: 120),
+      SessionTimelineTile(item: _user('long ago', at: DateTime(2020, 3, 4, 9))),
+      const SizedBox(height: 120),
+      SessionTimelineTile(item: _agent('who knows')),
+    ]);
+    String shown() => tester
+        .widget<Text>(find.descendant(of: time, matching: find.byType(Text)))
+        .data!;
+    expect(time, findsNothing);
+    await tester.tap(find.text('today'));
+    await tester.pumpAndSettle();
+    expect(shown(), '9:05 AM');
+    expect(tester.getRect(time).bottom, lessThan(tester.getRect(_bar).top));
+    await tester.pump(kDoubleTapTimeout);
+    await tester.longPress(_action(MessageActionId.copy));
+    await tester.pump();
+    expect(time, findsNothing);
+    expect(find.byKey(const ValueKey('message-action-hint')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(shown(), '9:05 AM');
+
+    await tester.tap(find.text('long ago'));
+    await tester.pumpAndSettle();
+    expect(shown(), allOf(contains('2020'), endsWith('9:00 AM')));
+    await tester.tap(find.text('who knows'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    expect(time, findsNothing);
+  });
+
+  testWidgets('an answer has its time wherever its harness tells it, also '
+      'below another part of its message', (tester) async {
+    final now = DateTime.now();
+    DateTime today(int minute) =>
+        DateTime(now.year, now.month, now.day, 9, minute);
+    await _pump(tester, [
+      const SizedBox(height: 120),
+      SessionTimelineTile(
+        item: AssistantText(
+          meta: _meta('later').withMessage(
+            MessageContext(message: MessageRef('m'), created: today(6)),
+          ),
+          text: 'after a tool',
+          complete: true,
+        ),
+      ),
+      const SizedBox(height: 120),
+      SessionTimelineTile(
+        item: AssistantText(
+          meta: _meta('own', writtenAt: today(7)),
+          text: 'on its own',
+          complete: true,
+        ),
+      ),
+      const SizedBox(height: 120),
+      // Its message is the whole turn, which began earlier.
+      SessionTimelineTile(
+        item: AssistantText(
+          meta: _meta('turn', writtenAt: today(8)).withMessage(
+            MessageContext(message: MessageRef('t'), created: today(1)),
+          ),
+          text: 'at the end of a turn',
+          complete: true,
+        ),
+      ),
+    ]);
+    for (final (text, time) in [
+      ('after a tool', '9:06 AM'),
+      ('on its own', '9:07 AM'),
+      ('at the end of a turn', '9:08 AM'),
+    ]) {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('message-action-time')),
+          matching: find.text(time),
+        ),
+        findsOneWidget,
+      );
+      // Only on the bar: neither row opens a message.
+      expect(find.text(time), findsOneWidget);
+    }
   });
 
   testWidgets('one bar at a time', (tester) async {

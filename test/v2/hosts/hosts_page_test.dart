@@ -4,6 +4,7 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/hosts_page.dart';
 import 'package:codewalk/features/pairing/pairing_page.dart';
+import 'package:codewalk/features/setup/setup_page.dart';
 import 'package:codewalk/platform/endpoints/connect_options.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -41,8 +42,17 @@ Future<void> tapVisible(WidgetTester tester, String key) async {
   await tester.tap(target);
 }
 
-Future<void> openForm(WidgetTester tester) async {
+/// Add server, then the assistant's way to a link (#778).
+Future<void> openAddForm(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+  // A check under way elsewhere animates, so frames are counted.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(find.byKey(const ValueKey('setup-link')));
+}
+
+Future<void> openForm(WidgetTester tester) async {
+  await openAddForm(tester);
   await tester.pumpAndSettle();
   // The add screen opens on the pairing link; the manual form is one tap.
   expect(find.byKey(const ValueKey('pairing-link')), findsOneWidget);
@@ -147,7 +157,7 @@ void main() {
       MediaQuery.textScalerOf(tester.element(find.byType(HostsPage))).scale(10),
       20,
     );
-    await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+    await openAddForm(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('add-harness')), findsOneWidget);
     expect(find.byKey(const ValueKey('pairing-link')), findsOneWidget);
@@ -574,7 +584,7 @@ void main() {
     );
     await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+    await openAddForm(tester);
     await tester.pumpAndSettle();
     final picker = tester.widget<DropdownButton<String>>(
       find.byType(DropdownButton<String>),
@@ -679,7 +689,7 @@ void main() {
     await tester.tap(find.text('Check connection').last);
     await tester.pump();
     expect(graph.hosts.isChecking(profile), isTrue);
-    await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+    await openAddForm(tester);
     // The progress bar animates, so settle by time instead.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -840,7 +850,7 @@ void main() {
       );
       await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+      await openAddForm(tester);
       await tester.pumpAndSettle();
       final wide = size.width >= 600;
       expect(
@@ -851,39 +861,53 @@ void main() {
         wide ? findsOneWidget : findsNothing,
       );
       if (wide) {
-        // The server list stays beneath; a tap beside the dialog closes it.
-        expect(find.byType(HostsPage), findsOneWidget);
+        // The assistant stays beneath (#778); a tap beside the dialog closes
+        // it.
+        expect(find.byType(SetupPage), findsOneWidget);
         await tester.tapAt(const Offset(16, 400));
         await tester.pumpAndSettle();
         expect(find.byType(PairingPage), findsNothing);
+        expect(find.byType(SetupPage), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 
-  testWidgets('leaving during a check saves nothing', (tester) async {
-    final repo = MemoryProfiles();
-    final reply = Completer<EndpointAssessment>();
-    final graph = createAppDependencies(
-      initialLink: Uri(path: '/hosts'),
-      profileRepository: repo,
-      endpointProber: FakeProber()..pendingResult = reply.future,
-    );
-    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
-    await tester.pumpAndSettle();
-    await openForm(tester);
-    await tapVisible(tester, 'save-endpoint');
-    await tester.pump();
+  for (final (size, leave) in [
     // The shell's back button leaves even while the check holds system Back.
-    await tester.tap(find.byKey(const ValueKey('workspace-back')));
-    await tester.pump();
-    reply.complete(const EndpointAssessment(EndpointStatus.compatible));
-    await tester.pumpAndSettle();
-    expect(find.byType(PairingPage), findsNothing);
-    expect(repo.profiles, isEmpty);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+    (const Size(390, 844), 'workspace-back'),
+    // Over the assistant the dialog has its own way out (#778).
+    (const Size(1280, 800), 'add-close'),
+  ]) {
+    testWidgets('leaving during a check saves nothing, at ${size.width}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = MemoryProfiles();
+      final reply = Completer<EndpointAssessment>();
+      final graph = createAppDependencies(
+        initialLink: Uri(path: '/hosts'),
+        profileRepository: repo,
+        endpointProber: FakeProber()..pendingResult = reply.future,
+      );
+      await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+      await tester.pumpAndSettle();
+      await openForm(tester);
+      await tapVisible(tester, 'save-endpoint');
+      await tester.pump();
+      await tester.tap(find.byKey(ValueKey(leave)));
+      await tester.pump();
+      reply.complete(const EndpointAssessment(EndpointStatus.compatible));
+      await tester.pumpAndSettle();
+      expect(find.byType(PairingPage), findsNothing);
+      expect(find.byType(SetupPage), findsOneWidget);
+      expect(repo.profiles, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets('a save finishing under a dialog closes only the add screen', (
     tester,

@@ -196,8 +196,8 @@ Widget buildUsagePopoverContent({
 
 /// Toolbar circular prompt-cache hit-rate ring (#762).
 ///
-/// Uses an inverted color scale (full is good) and a distinct cache glyph so
-/// it is never confused with the numeric Context Usage ring.
+/// Uses an inverted color scale (full is good) and shows its share with the
+/// percent sign, which the Context Usage ring's number does not have.
 class CacheUsageButton extends StatefulWidget {
   const CacheUsageButton({
     super.key,
@@ -240,10 +240,18 @@ class _CacheUsageButtonState extends State<CacheUsageButton> {
         final locale = Localizations.localeOf(context);
         final view = live.usageView;
         final percent = view.latestCachePercent;
-        final available = view.supportsTokens && percent != null;
+        final available =
+            view.supportsTokens && percent != null && !view.firstMeasurement;
+        // Only a full hit reads 100%.
+        final shown = !available
+            ? null
+            : percent >= 99
+            ? percent.floor()
+            : percent.round();
         final color = cacheHitColor(
           context,
-          hitPercent: percent,
+          // As shown, so 95% is never yellow.
+          hitPercent: shown,
           available: available,
         );
         final tooltip = available
@@ -253,7 +261,29 @@ class _CacheUsageButtonState extends State<CacheUsageButton> {
           fraction: available ? percent / 100.0 : null,
           color: color,
           state: available ? UsageRingState.ok : UsageRingState.unknown,
-          center: Icon(Symbols.cached, size: 12, color: color),
+          // Wider than the others: the sign tells it from the context's.
+          size: 26,
+          center: SizedBox(
+            width: 21,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                shown == null ? _unknownDash : '$shown%',
+                key: const ValueKey('cache-usage-percent'),
+                textDirection: TextDirection.ltr,
+                textScaler: TextScaler.noScaling,
+                maxLines: 1,
+                softWrap: false,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
         );
 
         final useSheet =

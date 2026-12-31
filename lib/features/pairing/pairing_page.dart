@@ -162,7 +162,7 @@ class _PairingPageState extends State<PairingPage> {
     // This page's own navigator: a dialog over the whole app stays open.
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
-      navigator.pop();
+      navigator.pop(true);
     } else {
       // The first server of a new installation goes on to its first chat.
       final setup = context.read<SetupAssistantController?>();
@@ -183,6 +183,15 @@ class _PairingPageState extends State<PairingPage> {
     }
     final l = context.v2L10n;
     final profile = context.watch<PairingController>().target;
+    final title = Text(
+      profile == null ? l.serversAddServer : l.pairingAgain,
+      style: Theme.of(context).textTheme.headlineSmall,
+    );
+    // Over the assistant the dialog covers the only bar, whose Back leaves
+    // even while a check holds the system's.
+    final covers =
+        !context.windowSizeClass.isCompact &&
+        (context.watch<SetupAssistantController?>()?.active ?? false);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Center(
@@ -192,10 +201,18 @@ class _PairingPageState extends State<PairingPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                profile == null ? l.serversAddServer : l.pairingAgain,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              if (covers)
+                Row(
+                  children: [
+                    Expanded(child: title),
+                    CloseButton(
+                      key: const ValueKey('add-close'),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                )
+              else
+                title,
               if (profile != null) Text(profile.label),
               const SizedBox(height: 16),
               AddServerPanel(

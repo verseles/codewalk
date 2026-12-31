@@ -24,19 +24,24 @@ Color usageRiskColor(
   return scheme.primary;
 }
 
-/// Resolves inverted theme color for cache hit rate (`>=65` primary, `35–64`
-/// tertiary, `<35` including cold-start `0%` error; neutral when unavailable).
+/// The color of a cache hit share: green from 95%, yellow from 50%, red below;
+/// neutral when unavailable.
 Color cacheHitColor(
   BuildContext context, {
   required num? hitPercent,
   required bool available,
 }) {
   final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
   if (!available || hitPercent == null || !hitPercent.isFinite) {
     return scheme.onSurface.withValues(alpha: 0.38);
   }
-  if (hitPercent >= 65) return scheme.primary;
-  if (hitPercent >= 35) return scheme.tertiary;
+  if (hitPercent >= 95) {
+    return dark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
+  }
+  if (hitPercent >= 50) {
+    return dark ? const Color(0xFFFFD54F) : const Color(0xFFC98A00);
+  }
   return scheme.error;
 }
 

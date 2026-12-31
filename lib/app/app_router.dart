@@ -78,8 +78,10 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/setup',
-            pageBuilder: (context, state) =>
-                _noTransition(state, const SetupPage()),
+            pageBuilder: (context, state) => _noTransition(
+              state,
+              SetupPage(forServers: state.extra == setupForServers),
+            ),
           ),
           GoRoute(
             path: '/s/:host/:session',

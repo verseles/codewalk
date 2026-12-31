@@ -59,6 +59,27 @@ void main() {
     }
   });
 
+  testWidgets('typing ahead does not bring the late answer back', (
+    tester,
+  ) async {
+    for (final (before, after) in [
+      (where, '$ready\$ '),
+      // Typed before the script asks.
+      ('', '$where$ready\$ '),
+    ]) {
+      final port = _Port();
+      if (before.isNotEmpty) port.session.log.add(before);
+      final controller = SessionTerminalController(portProvider: () => port);
+      await controller.open();
+      await tester.pump();
+      controller.terminal.textInput('x');
+      port.session.log.add(after);
+      await tester.pump(const Duration(seconds: 2));
+      expect(port.session.sent, ['x']);
+      controller.dispose();
+    }
+  });
+
   testWidgets('one that still waits is answered', (tester) async {
     final port = _Port();
     port.session.log.add('\$ $where');
@@ -68,12 +89,19 @@ void main() {
     expect(port.session.sent, isEmpty);
     await tester.pump(const Duration(seconds: 1));
     expect(port.session.sent, ['\x1b[1;3R']);
-    // Without a line editor, typing tells that the shell is up.
-    controller.terminal.textInput('x');
-    port.session.log.add(where);
-    await tester.pump();
-    expect(port.session.sent, ['\x1b[1;3R', 'x', '\x1b[1;3R']);
     controller.dispose();
+
+    // A shell that never tells when it reads a line is up after a while.
+    final plain = _Port();
+    final later = SessionTerminalController(
+      portProvider: () => plain,
+      startupLimit: Duration.zero,
+    );
+    await later.open();
+    plain.session.log.add('\$ $where');
+    await tester.pump();
+    expect(plain.session.sent, ['\x1b[1;3R']);
+    later.dispose();
   });
 
   test('a new view draws the old output and answers nothing in it', () async {

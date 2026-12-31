@@ -361,6 +361,7 @@ final class ItemMeta {
     this.ordinal,
     this.message,
     this.anchor,
+    this.writtenAt,
   }) : generation = requireText(generation, 'generation') {
     requireText(id.value, 'id');
     if (turnId != null) requireText(turnId!.value, 'turnId');
@@ -387,6 +388,10 @@ final class ItemMeta {
   /// Stable identity/order, independent of assistant presentation metadata.
   final MessageAnchor? anchor;
 
+  /// When this item itself was written, for a harness that dates its items;
+  /// null when it dates only the whole [message], or nothing.
+  final DateTime? writtenAt;
+
   /// This metadata with [status] replaced.
   ItemMeta withStatus(OpenValue<ItemStatus> status) => ItemMeta(
     id: id,
@@ -397,6 +402,7 @@ final class ItemMeta {
     ordinal: ordinal,
     message: message,
     anchor: anchor,
+    writtenAt: writtenAt,
   );
 
   /// This metadata with [message] replaced.
@@ -409,6 +415,7 @@ final class ItemMeta {
     ordinal: ordinal,
     message: message,
     anchor: anchor,
+    writtenAt: writtenAt,
   );
 }
 

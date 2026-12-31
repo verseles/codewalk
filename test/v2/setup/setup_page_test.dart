@@ -334,6 +334,152 @@ void main() {
     await stop(tester);
   }, variant: phone);
 
+  testWidgets('Add server asks where first, and returns to Servers', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    final l = app.localizations.current;
+    app.router.go('/hosts');
+    await settle(tester);
+    await tap(tester, 'add-endpoint');
+    expect(at(app), '/setup');
+    expect(key('setup-where'), findsOneWidget);
+    expect(find.text(l.setupIntro), findsNothing);
+    expect(key('setup-skip'), findsNothing);
+    await tap(tester, 'setup-local');
+    await tap(tester, 'setup-use-opencode');
+    expect(rig.repository.profiles.single.isLocal, isTrue);
+    await tap(tester, 'setup-continue');
+    expect(at(app), '/hosts');
+
+    // The form comes after the choice, and back from it is the choice.
+    await tap(tester, 'add-endpoint');
+    await tap(tester, 'setup-remote');
+    await tap(tester, 'setup-link');
+    expect(at(app), '/pair');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(key('setup-how'), findsOneWidget);
+    await tap(tester, 'setup-link');
+    await tap(tester, 'add-method-manual');
+    await tester.enterText(key('endpoint-url'), 'http://127.0.0.1:4096');
+    await tester.enterText(key('endpoint-secret'), 'pw');
+    await tap(tester, 'save-endpoint');
+    expect(at(app), '/hosts');
+    expect(rig.repository.profiles, hasLength(2));
+
+    // Neither visit was the first run's assistant.
+    expect(app.setup!.pending, isTrue);
+    await stop(tester);
+    // The form looked for this computer's own agents, up to 5 seconds a time.
+    await tester.pump(const Duration(seconds: 15));
+  }, variant: desktop);
+
+  testWidgets('SSH offers the access of a saved server', (tester) async {
+    final app = await start(tester, size: const Size(390, 844));
+    await tap(tester, 'setup-ssh');
+    await tester.enterText(key('ssh-address'), 'desk.local');
+    await tester.enterText(key('ssh-user'), 'me');
+    await tester.enterText(key('ssh-password'), 'pw');
+    await tap(tester, 'setup-search');
+    prober.answers['codex'] = _ok;
+    await tap(tester, 'ssh-confirm');
+    await tap(tester, 'setup-use-codex');
+    app.router.go('/hosts');
+    await settle(tester);
+    await tap(tester, 'add-endpoint');
+    await tap(tester, 'setup-ssh');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    await tester.tap(find.textContaining('me@desk.local').last);
+    await settle(tester);
+    expect(key('ssh-saved-note'), findsOneWidget);
+    prober.answers['claude'] = _ok;
+    await tap(tester, 'setup-search');
+    expect(key('setup-found'), findsOneWidget);
+    expect(
+      find.text(app.localizations.current.setupStateAdded),
+      findsOneWidget,
+    );
+
+    // Another agent of that computer keeps the access when the first goes.
+    await tap(tester, 'setup-use-claude');
+    final hosts = app.hosts;
+    expect(hosts.profiles, hasLength(2));
+    await hosts.remove(hosts.profiles.first);
+    await settle(tester);
+    expect(key('setup-found'), findsOneWidget);
+
+    // It moves, and what was found with the old address goes.
+    final desk = hosts.profiles.single;
+    await rig.repository.updateProfile(
+      desk,
+      label: desk.label,
+      endpoint: Uri.parse('ssh://moved.local:22/'),
+    );
+    await hosts.load();
+    await settle(tester);
+    expect(key('setup-ssh'), findsOneWidget);
+    expect(key('ssh-saved-note'), findsOneWidget);
+    expect(find.textContaining('me@moved.local'), findsOneWidget);
+    prober.asked.clear();
+    await tap(tester, 'setup-search');
+    expect(prober.asked.first.$1.host, 'moved.local');
+    expect(key('setup-found'), findsOneWidget);
+
+    // Removed, its access is not used any more.
+    await hosts.remove(hosts.profiles.single);
+    await settle(tester);
+    expect(key('setup-ssh'), findsOneWidget);
+    expect(key('ssh-saved-note'), findsNothing);
+    expect(key('ssh-address'), findsOneWidget);
+    prober.asked.clear();
+    await tap(tester, 'setup-search');
+    expect(prober.asked, isEmpty);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  }, variant: phone);
+
+  testWidgets(
+    'an access goes with its server also when the list cannot be read '
+    'after that',
+    (tester) async {
+      final app = await start(tester, size: const Size(390, 844));
+      await tap(tester, 'setup-ssh');
+      await tester.enterText(key('ssh-address'), 'desk.local');
+      await tester.enterText(key('ssh-user'), 'me');
+      await tester.enterText(key('ssh-password'), 'pw');
+      await tap(tester, 'setup-search');
+      prober.answers['codex'] = _ok;
+      await tap(tester, 'ssh-confirm');
+      await tap(tester, 'setup-use-codex');
+      app.router.go('/hosts');
+      await settle(tester);
+      await tap(tester, 'add-endpoint');
+      await tap(tester, 'setup-ssh');
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await settle(tester);
+      await tester.tap(find.textContaining('me@desk.local').last);
+      await settle(tester);
+      await tap(tester, 'setup-search');
+      expect(key('setup-found'), findsOneWidget);
+
+      rig.repository.failLoad = true;
+      await app.hosts.remove(app.hosts.profiles.single);
+      await settle(tester);
+      expect(app.hosts.storageError, isTrue);
+      expect(app.hosts.profiles, isEmpty);
+      expect(key('setup-found'), findsNothing);
+      expect(key('ssh-saved-note'), findsNothing);
+      prober.asked.clear();
+      await tap(tester, 'setup-search');
+      expect(prober.asked, isEmpty);
+      expect(tester.takeException(), isNull);
+      await stop(tester);
+    },
+    variant: phone,
+  );
+
   testWidgets('the form over the assistant leaves its bar alone', (
     tester,
   ) async {

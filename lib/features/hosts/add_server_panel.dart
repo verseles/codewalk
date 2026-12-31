@@ -15,15 +15,20 @@ import '../pairing/pairing_controller.dart';
 import 'endpoint_status_view.dart';
 import 'harness_install_dialog.dart';
 import 'hosts_controller.dart';
+import 'saved_ssh_access.dart';
 import 'ssh_access_fields.dart';
 
 /// Asks the `/pair` route to open on the link instead of this computer.
 const addServerByLink = 'link';
 
-/// Opens the one add-server screen (#506), the `/pair` page on every width.
+/// Asks the `/setup` route to add a server for the list, and return to it.
+const setupForServers = 'servers';
+
+/// Opens the one add-server form (#506), the `/pair` page on every width.
 /// [prepare] sets up pairing for an existing server (Pair again, Renew);
-/// without it a new server is added, with a link first when [byLink].
-Future<void> showAddServer(
+/// without it a new server is added, with a link first when [byLink]. Whether
+/// one was saved there, also when the list could not be read after it.
+Future<bool> showAddServer(
   BuildContext context, {
   bool byLink = false,
   void Function(PairingController pairing)? prepare,
@@ -34,7 +39,11 @@ Future<void> showAddServer(
   } else {
     prepare(pairing);
   }
-  await context.push('/pair', extra: byLink ? addServerByLink : null);
+  return await context.push<bool>(
+        '/pair',
+        extra: byLink ? addServerByLink : null,
+      ) ??
+      false;
 }
 
 /// The harness, then a pairing link or QR, or a manual URL and password
@@ -245,45 +254,6 @@ class _AddServerPanelState extends State<AddServerPanel> {
   }
 
   void _invalidate() => setState(_drop);
-
-  /// The saved servers whose SSH access a new one can use: each machine and
-  /// sign-in once, but those this harness is already saved for.
-  List<SavedSshAccess> _savedAccess(HostsController hosts) {
-    final kind = _kind ?? hosts.harnesses?.defaultKind;
-    final found = <String, SavedSshAccess>{};
-    final taken = <String>{};
-    for (final profile in hosts.profiles) {
-      final credential = hosts.credentialFor(profile);
-      if (credential?.kind != EndpointAuthKind.sshLogin) continue;
-      final SshAccess access;
-      try {
-        access = SshAccess.decode(credential!.secret);
-      } on FormatException {
-        continue;
-      }
-      if (access.identity == null) continue;
-      final key = '${profile.endpoint} ${credential.secret}';
-      // One saved before the choice of harness has none named.
-      if ((hosts.harnesses?.resolveProfile(profile)?.kind ??
-              profile.harnessKind) ==
-          kind) {
-        taken.add(key);
-      }
-      found.putIfAbsent(
-        key,
-        () => SavedSshAccess(
-          id: profile.id,
-          name: profile.label,
-          endpoint: profile.endpoint,
-          access: access,
-        ),
-      );
-    }
-    return [
-      for (final MapEntry(:key, :value) in found.entries)
-        if (!taken.contains(key)) value,
-    ];
-  }
 
   bool get _overSsh =>
       _currentMethod(_hosts!, _pairing!) == HarnessConnectMethod.ssh;
@@ -797,17 +767,10 @@ class _AddServerPanelState extends State<AddServerPanel> {
     // While it is being saved, the one it became is not another.
     final taken = local && !_saving && hosts.localServer(kind) != null;
     final savedAccess = overSsh
-        ? _savedAccess(hosts)
+        ? savedSshAccess(hosts, besides: kind)
         : const <SavedSshAccess>[];
-    // One removed or changed meanwhile, or taken by the harness chosen now, is
-    // not used as it was: what was found with it goes too.
-    if (_ssh.saved case final chosen? when overSsh && !_saving) {
-      final now = savedAccess.where((s) => s.id == chosen.id).firstOrNull;
-      if (now == null || !now.sameAs(chosen)) {
-        _drop();
-        _ssh.saved = now;
-      }
-    }
+    // One taken by the harness chosen now leaves the choices too.
+    if (overSsh && !_saving && _ssh.followSaved(savedAccess)) _drop();
     final failure = _failure;
     final saveAnyway =
         failure != null &&
@@ -877,13 +840,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
             if (overSsh)
               SshAccessFields(
                 input: _ssh,
-                // Kept while it is being saved, when it leaves the choices.
-                saved: [
-                  if (_ssh.saved case final chosen?
-                      when !savedAccess.any((s) => s.id == chosen.id))
-                    chosen,
-                  ...savedAccess,
-                ],
+                saved: savedAccess,
                 enabled: !_saving,
                 onChanged: _invalidate,
               )

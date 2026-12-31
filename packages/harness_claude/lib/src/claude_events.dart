@@ -226,6 +226,7 @@ final class ClaudeEvents {
       generation: id,
       status: OpenValue.known(status),
       source: p.source,
+      writtenAt: p.writtenAt,
       anchor: anchor,
       message: anchor == null
           ? null

@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/reading_place.dart';
 import 'message_image_share.dart';
+import 'message_time.dart';
 import 'session_quote.dart';
 
 /// The actions a message bar offers, in the bar's order (#539).
@@ -151,6 +152,7 @@ class MessageActionHost extends StatefulWidget {
     required this.constraints,
     required this.actions,
     required this.child,
+    this.time,
     this.onQuote,
   });
 
@@ -161,6 +163,9 @@ class MessageActionHost extends StatefulWidget {
   /// The message's actions, in any order; the bar sorts them.
   final List<MessageAction> actions;
   final Widget child;
+
+  /// When the message was written, shown beside its bar.
+  final DateTime? time;
 
   /// Receives the selected visible text for the live composer (#594).
   final ValueChanged<String>? onQuote;
@@ -657,6 +662,10 @@ class _MessageActionHostState extends State<MessageActionHost>
                             child: _ActionPill(
                               end: widget.end,
                               hintBelow: hintBelow,
+                              time: switch (widget.time) {
+                                null => null,
+                                final at => messageTime(context, at),
+                              },
                               maxWidth: (viewportWidth - 16).clamp(
                                 _barHeight,
                                 double.infinity,
@@ -874,18 +883,20 @@ class _MessageActionHostState extends State<MessageActionHost>
   }
 }
 
-/// The bar's pill. A long press, a hover or the focus on a button names it
-/// above the pill (below it when the list has no room above), without an overlay of its own, which could not follow
-/// the message (#539).
+/// The bar's pill, with the time of its message just past it. A long press, a hover or the focus on a button names it
+/// there instead, above the pill (below it when the list has no room above),
+/// without an overlay of its own, which could not follow the message (#539).
 class _ActionPill extends StatefulWidget {
   const _ActionPill({
     required this.end,
     required this.hintBelow,
     required this.maxWidth,
     required this.buttons,
+    this.time,
   });
 
   final bool end;
+  final String? time;
 
   /// The list leaves no room for a name above the pill: it goes below.
   final bool hintBelow;
@@ -921,6 +932,7 @@ class _ActionPillState extends State<_ActionPill> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hint = _hint;
+    final label = hint ?? widget.time;
     return _PillScope(
       name: _name,
       child: Stack(
@@ -949,7 +961,7 @@ class _ActionPillState extends State<_ActionPill> {
               ),
             ),
           ),
-          if (hint != null)
+          if (label != null)
             // Just past the pill, whatever height the density gives it.
             Positioned(
               top: widget.hintBelow ? null : 0,
@@ -963,20 +975,34 @@ class _ActionPillState extends State<_ActionPill> {
                       ? const EdgeInsets.only(top: 6)
                       : const EdgeInsets.only(bottom: 6),
                   child: ExcludeSemantics(
+                    // A button already has its name.
+                    excluding: hint != null,
                     child: Material(
-                      key: const ValueKey('message-action-hint'),
-                      color: scheme.inverseSurface,
-                      borderRadius: BorderRadius.circular(4),
+                      key: ValueKey(
+                        hint == null
+                            ? 'message-action-time'
+                            : 'message-action-hint',
+                      ),
+                      // Readable over the text of the next message.
+                      elevation: hint == null ? 3 : 0,
+                      color: hint == null
+                          ? scheme.surfaceContainerHigh
+                          : scheme.inverseSurface,
+                      borderRadius: BorderRadius.circular(
+                        hint == null ? 12 : 4,
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
                         child: Text(
-                          hint,
+                          label,
                           maxLines: 1,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onInverseSurface,
+                            color: hint == null
+                                ? scheme.onSurface
+                                : scheme.onInverseSurface,
                           ),
                         ),
                       ),

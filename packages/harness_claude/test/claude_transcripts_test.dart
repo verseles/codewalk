@@ -216,6 +216,8 @@ void _expectSameItem(TimelineItem live, TimelineItem history) {
       final other = history as AssistantText;
       expect(other.text, live.text);
       expect(other.complete, live.complete);
+      expect(live.meta.writtenAt, isNotNull);
+      expect(other.meta.writtenAt, live.meta.writtenAt);
     case Reasoning():
       final other = history as Reasoning;
       expect(other.text, live.text);

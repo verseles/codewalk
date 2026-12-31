@@ -142,6 +142,7 @@ final class CodexItems {
       source: source(type, id: id, durable: settled),
       message: turn.context,
       anchor: turn.anchor,
+      writtenAt: completed ?? started,
     );
 
     String text(Object? value) =>

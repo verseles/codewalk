@@ -116,15 +116,20 @@ String _arrow(
 final class SessionTerminalController extends ChangeNotifier {
   SessionTerminalController({
     required SessionTerminalPort? Function() portProvider,
+    this.startupLimit = const Duration(seconds: 10),
   }) : _portProvider = portProvider {
     terminal.onOutput = (data) {
       if (_redrawing) return;
-      _drawing ? _answer(data) : _onTerminalOutput(data);
+      _drawing ? _answer(data) : _send(data);
     };
     terminal.onResize = _onTerminalResize;
   }
 
   final SessionTerminalPort? Function() _portProvider;
+
+  /// How long a shell that never tells when it reads a line counts as
+  /// starting.
+  final Duration startupLimit;
 
   final Terminal terminal = Terminal(maxLines: 1000);
   final TerminalController viewController = TerminalController();
@@ -163,10 +168,15 @@ final class SessionTerminalController extends ChangeNotifier {
   /// While output is drawn, what the terminal sends is an answer, not typing.
   bool _drawing = false;
 
-  /// Until the shell first reads a line or the user types, a cursor position
-  /// waits in [_heldPosition]: a startup script that asked for it may have
-  /// given up, and its prompt would take the answer for typing, as an `R`.
-  bool _shellStarting = false;
+  /// Until the shell first reads a line, or for [startupLimit], a cursor
+  /// position waits in [_heldPosition]: a startup script that asked for it may
+  /// have given up, and its prompt would take the answer for typing, as an
+  /// `R`. The user can type ahead of all that, so typing ends nothing.
+  Stopwatch? _starting;
+  bool get _shellStarting => switch (_starting) {
+    final since? => since.elapsed < startupLimit,
+    null => false,
+  };
   String? _heldPosition;
   Timer? _heldTimer;
   static const _positionHold = Duration(seconds: 1);
@@ -362,7 +372,7 @@ final class SessionTerminalController extends ChangeNotifier {
     }
     _toldSize = null;
     _dropPosition();
-    _shellStarting = true;
+    _starting = Stopwatch()..start();
     unawaited(_outputSub?.cancel());
     unawaited(_phaseSub?.cancel());
     _session = session;
@@ -376,8 +386,8 @@ final class SessionTerminalController extends ChangeNotifier {
           _redrawing = _drawing = false;
         }
         // The shell reads a line: nobody waits for the answer any more.
-        if (_shellStarting && terminal.bracketedPasteMode) {
-          _shellStarting = false;
+        if (terminal.bracketedPasteMode) {
+          _starting = null;
           _dropPosition();
         }
       }
@@ -530,7 +540,7 @@ final class SessionTerminalController extends ChangeNotifier {
     _altArmed = _altLocked;
     _notify();
     if (encoded == null) return false;
-    _onTerminalOutput(encoded);
+    _send(encoded);
     return true;
   }
 
@@ -550,12 +560,7 @@ final class SessionTerminalController extends ChangeNotifier {
       alt: alt,
       applicationCursor: terminal.cursorKeysMode,
     );
-    _onTerminalOutput(sequence);
-  }
-
-  void _onTerminalOutput(String data) {
-    if (data.isNotEmpty) _shellStarting = false;
-    _send(data);
+    _send(sequence);
   }
 
   void _send(String data) {

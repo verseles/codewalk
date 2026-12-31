@@ -483,6 +483,7 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
       source: source(entry, nativeType),
       turnId: turn == null ? null : TurnId(turn),
       ordinal: ordinal,
+      writtenAt: entry.timestamp,
       anchor: anchor,
       message: anchor == null
           ? null

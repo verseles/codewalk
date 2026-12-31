@@ -46,6 +46,13 @@ void main() {
     expect((thought as Reasoning).duration, isNotNull);
     expect(answer.meta.message?.modelId, 'gpt-6-luna');
     expect(answer.meta.message?.completed, isNotNull);
+    // Its own time, not when the turn began, and the same from history.
+    final written = answer.meta.writtenAt!;
+    expect(written.isBefore(answer.meta.message!.created!), isFalse);
+    expect(
+      history(replay).whereType<AssistantText>().single.meta.writtenAt,
+      written,
+    );
     expect(replay.state.execution?.kind.known, ExecutionKind.idle);
     final usage = replay.state.usage.single;
     expect(

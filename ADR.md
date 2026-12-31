@@ -5421,7 +5421,7 @@ A new user met an empty workspace, then an empty server list, then a form that a
 
 1. **New means storage created in this run.** The mark `cw2.setup.assistant` becomes `pending` only when the schema marker was absent, no server or update choice existed and no old data waits. It is prepared in `loadAppDependencies`, before the first frame. Any doubt or read error counts as an installation in use.
 2. **Only a mark is kept**: `pending`, `skipped` or `done`. An unfinished assistant starts over; nothing typed is stored.
-3. **One route, reusing what exists**: `/setup` holds the steps. The add form, the connection check and save, the reviewed installation, the vendor guidance and the first draft are the ones the app already had.
+3. **One route, reusing what exists**: `/setup` holds the steps. *(Owner amendment, 2026-12-30, #778: Add server in Servers opens it as well, instead of the add form, and returns to the list.)* The add form, the connection check and save, the reviewed installation, the vendor guidance and the first draft are the ones the app already had.
 4. **Looking is its own kind of check**: `HostsController.look` uses the prober that starts no service, touches no saved server and authorizes no save. Over SSH, Codex answers with `codex --version` there. Saving still needs a full check, started by a tap on Use.
 5. **One sign-in first**: over SSH the first agent's check settles identity and sign-in, and only then are the others checked, each over its own connection.
 6. **The tour only starts when asked**, so no "seen" mark exists. It finds its targets by anchors that widgets register, and passes over the missing ones.

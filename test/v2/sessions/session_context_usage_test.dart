@@ -985,6 +985,8 @@ void main() {
       expect(ring.state, UsageRingState.ok);
       expect(ring.fraction, 0.0);
       expect(ring.color, theme.colorScheme.error);
+      final shown = find.byKey(const ValueKey('cache-usage-percent'));
+      expect(tester.widget<Text>(shown).data, '0%');
 
       await tester.tap(cacheKnob);
       await tester.pumpAndSettle();
@@ -992,12 +994,37 @@ void main() {
         find.byKey(const ValueKey('context-usage-cache-primary')),
         findsOneWidget,
       );
-      expect(find.text('0%'), findsOneWidget);
+      // On the button and in the details.
+      expect(find.text('0%'), findsNWidgets(2));
       expect(
         find.byKey(const ValueKey('context-usage-cache-session')),
         findsOneWidget,
       );
       expect(find.text('80%'), findsOneWidget);
+
+      // Almost full is not full.
+      rig.emitState(
+        usage: [
+          UsageObservation(
+            id: 'turn-2',
+            owner: SessionOwner(rig.ref),
+            scope: const OpenValue.known(UsageScope.turn),
+            source: const OpenValue.known(UsageSource.native),
+            observedAt: DateTime.utc(2026, 12, 29, 12, 2),
+            tokens: TokenBreakdown(input: 4, cacheRead: 996, cacheWrite: 0),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(shown).data, '99%');
+      Color at(num? percent) => cacheHitColor(
+        tester.element(cacheKnob),
+        hitPercent: percent,
+        available: percent != null,
+      );
+      final (green, yellow, red) = (at(100), at(94), at(49));
+      expect({green, yellow, red, at(null)}, hasLength(4));
+      expect([at(95), at(50), at(0)], [green, yellow, red]);
     },
   );
 

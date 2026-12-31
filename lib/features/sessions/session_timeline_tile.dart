@@ -571,6 +571,12 @@ class SessionTimelineTile extends StatelessWidget {
             key: ValueKey('message-row-${item.id.value}'),
             end: isUser,
             constraints: bounds,
+            // Each answer has it, not only the row that opens its message,
+            // which can be a whole turn.
+            time:
+                item.meta.writtenAt ??
+                item.meta.message?.created ??
+                (item is UserInput ? item.createdAt : null),
             onQuote: onQuote,
             actions: [
               if (text.isNotEmpty)

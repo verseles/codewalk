@@ -9,6 +9,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_prompt_index.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'message_time.dart';
 import 'session_input_history.dart';
 import 'session_live_controller.dart';
 import 'session_pinned_prompt.dart';
@@ -341,27 +342,11 @@ class _PromptTile extends StatelessWidget {
     ),
     subtitle: switch (row.prompt.createdAt) {
       null => null,
-      final at => Text(_when(context, at)),
+      final at => Text(messageTime(context, at)),
     },
     trailing: opening
         ? const AppIndeterminateRing(size: 20, strokeWidth: 2)
         : null,
     onTap: onTap,
   );
-}
-
-/// The time, with its day when that is not today.
-String _when(BuildContext context, DateTime at) {
-  final local = at.toLocal();
-  final now = DateTime.now();
-  final material = MaterialLocalizations.of(context);
-  final time = material.formatTimeOfDay(
-    TimeOfDay.fromDateTime(local),
-    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-  );
-  if (DateUtils.isSameDay(local, now)) return time;
-  final day = local.year == now.year
-      ? material.formatShortMonthDay(local)
-      : material.formatShortDate(local);
-  return '$day $time';
 }

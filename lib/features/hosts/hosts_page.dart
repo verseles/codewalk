@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
@@ -473,7 +474,8 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                 ),
                 FilledButton.icon(
                   key: const ValueKey('add-endpoint'),
-                  onPressed: () => showAddServer(context),
+                  onPressed: () =>
+                      context.push('/setup', extra: setupForServers),
                   icon: const Icon(Symbols.add),
                   label: Text(l.serversAddServer),
                 ),
