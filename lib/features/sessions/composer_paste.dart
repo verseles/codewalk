@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/media/attachment_picker.dart';
 import '../../shared/media/clipboard_choice.dart';
 import '../../shared/media/incoming_files.dart';
 import '../../shared/sessions/session_attachments.dart';
@@ -16,8 +18,8 @@ import 'composer_incoming.dart';
 
 /// Lets the composer's field take files and pictures from the clipboard
 /// (#739): by the paste keys, its menu and the browser's own paste. Text goes
-/// in as the field's own paste would put it. What a phone's keyboard inserts by
-/// itself is not taken (ADR-084).
+/// in as the field's own paste would put it. The pictures an Android keyboard
+/// inserts by itself go in the same way (#742).
 class ComposerPaste extends StatefulWidget {
   const ComposerPaste({
     super.key,
@@ -41,8 +43,18 @@ class ComposerPaste extends StatefulWidget {
   final Widget Function(
     BuildContext context,
     EditableTextContextMenuBuilder menu,
+    ContentInsertionConfiguration? inserts,
   )
   builder;
+
+  /// The pictures every harness reads, of those a keyboard inserts.
+  static const insertable = [
+    'image/png',
+    'image/jpeg',
+    'image/jpg',
+    'image/gif',
+    'image/webp',
+  ];
 
   /// How long the clipboard's text may take to come.
   static const textWithin = Duration(seconds: 10);
@@ -257,6 +269,46 @@ class _ComposerPasteState extends State<ComposerPaste> {
     _open ? unawaited(_stage(paste.clipboard.open())) : _refuse();
   }
 
+  /// What the field tells the keyboard that it takes: it is told once, when it
+  /// opens, so a moment without files is answered at the insertion instead.
+  ContentInsertionConfiguration? get _inserts =>
+      !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          context.read<AttachmentBlobRepository?>() != null
+      ? ContentInsertionConfiguration(
+          allowedMimeTypes: ComposerPaste.insertable,
+          onContentInserted: _keyboardInsert,
+        )
+      : null;
+
+  /// Flutter has read the whole picture by now, whatever its size: only the
+  /// limit of an attachment is left to apply.
+  void _keyboardInsert(KeyboardInsertedContent content) {
+    if (!widget.accepts || !composerInReach(context)) {
+      _refuse();
+      return;
+    }
+    final data = content.data;
+    unawaited(
+      _stage(
+        Future.value(
+          data == null
+              ? IncomingBatch(refused: const {IncomingRefusal.unreadable})
+              : IncomingBatch(
+                  files: [
+                    PickedAttachmentFile(
+                      name: '',
+                      byteSize: data.length,
+                      mimeHint: content.mimeType,
+                      openRead: () => Stream.value(data),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
   Widget _menu(BuildContext context, EditableTextState field) {
     if (SystemContextMenu.isSupportedByField(field)) {
       return SystemContextMenu.editableText(editableTextState: field);
@@ -292,7 +344,9 @@ class _ComposerPasteState extends State<ComposerPaste> {
   @override
   Widget build(BuildContext context) => Actions(
     actions: {PasteTextIntent: _action},
-    child: Builder(builder: (context) => widget.builder(context, _menu)),
+    child: Builder(
+      builder: (context) => widget.builder(context, _menu, _inserts),
+    ),
   );
 }
 

@@ -764,7 +764,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                             attachments: c.attachments,
                                             accepts: attaches,
                                             focusNode: _composerFocus,
-                                            builder: (context, menu) => TextField(
+                                            builder: (context, menu, inserts) => TextField(
                                               key: const ValueKey(
                                                 'workspace-draft-text',
                                               ),
@@ -805,6 +805,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                                     : l10n.composerHint,
                                               ),
                                               contextMenuBuilder: menu,
+                                              contentInsertionConfiguration:
+                                                  inserts,
                                             ),
                                           ),
                                         ),

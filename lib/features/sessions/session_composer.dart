@@ -1214,7 +1214,7 @@ class _SessionComposerState extends State<SessionComposer> {
                             accepts: takesFiles,
                             focusNode: _focus,
                             shell: () => _shellMode.active,
-                            builder: (context, menu) => TextField(
+                            builder: (context, menu, inserts) => TextField(
                               key: const ValueKey('live-composer-input'),
                               controller: _text,
                               focusNode: _focus,
@@ -1250,6 +1250,7 @@ class _SessionComposerState extends State<SessionComposer> {
                                     : l10n.composerHint,
                               ),
                               contextMenuBuilder: menu,
+                              contentInsertionConfiguration: inserts,
                             ),
                           ),
                         ),

@@ -749,24 +749,97 @@ void main() {
     expect(find.text('Paste'), findsNothing);
   }, variant: linux);
 
-  testWidgets('no composer takes what a keyboard inserts', (tester) async {
-    // Flutter's engine would read it whole, without a limit (ADR-084).
+  /// What the engine tells the field that its keyboard inserted.
+  Future<void> insert(
+    WidgetTester tester,
+    List<int>? data, {
+    String mimeType = 'image/png',
+  }) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.textInput.name,
+      SystemChannels.textInput.codec.encodeMethodCall(
+        MethodCall('TextInputClient.performAction', [
+          -1,
+          'TextInputAction.commitContent',
+          {'mimeType': mimeType, 'uri': 'content://keys/1', 'data': data},
+        ]),
+      ),
+      null,
+    );
+    await _settle(tester);
+  }
+
+  final android = TargetPlatformVariant.only(TargetPlatform.android);
+
+  testWidgets('a picture from the keyboard is attached, the text stays', (
+    tester,
+  ) async {
+    final c = await open(tester);
+    await tester.enterText(_input, 'look');
+    await insert(tester, _png);
+    expect(names(c.live.attachments), ['Pasted image.png']);
+    // A sticker, told by its bytes and not by what the keyboard calls it.
+    await insert(tester, _png, mimeType: 'image/webp');
+    expect(c.live.attachments.items.last.mimeType, 'image/png');
+    expect(c.live.draft.text, 'look');
+    expect(reads, 0);
+    expect(port.looks, 0);
+  }, variant: android);
+
+  testWidgets('one the keyboard could not read, or too large, is told', (
+    tester,
+  ) async {
+    final c = await open(tester);
+    await insert(tester, null);
+    expect(find.text(_l10n.composerAttachReadFailed), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(_input)).clearSnackBars();
+    await tester.pumpAndSettle();
+    tester
+        .widget<TextField>(_input)
+        .contentInsertionConfiguration!
+        .onContentInserted(
+          KeyboardInsertedContent(
+            mimeType: 'image/gif',
+            uri: 'content://keys/2',
+            data: Uint8List(maxAttachmentFileBytes + 1),
+          ),
+        );
+    await _settle(tester);
+    expect(find.text(_l10n.composerAttachTooLarge), findsOneWidget);
+    expect(c.live.attachments.items, isEmpty);
+  }, variant: android);
+
+  testWidgets('shell mode refuses a picture from the keyboard', (tester) async {
+    final c = await open(tester);
+    await tester.enterText(_input, '!');
+    await tester.pumpAndSettle();
+    await insert(tester, _png);
+    expect(find.text(_l10n.composerAttachNotNow), findsOneWidget);
+    expect(c.live.attachments.items, isEmpty);
+  }, variant: android);
+
+  testWidgets('only an Android keyboard is told what the field takes', (
+    tester,
+  ) async {
     await open(tester);
     expect(
       tester.widget<TextField>(_input).contentInsertionConfiguration,
       isNull,
     );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await _DraftPage().open(tester, port);
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const ValueKey('workspace-draft-text')))
-          .contentInsertionConfiguration,
-      isNull,
+  }, variant: linux);
+
+  testWidgets('New Chat attaches a picture from the keyboard', (tester) async {
+    final page = _DraftPage();
+    await page.open(tester, port);
+    await tester.showKeyboard(
+      find.byKey(const ValueKey('workspace-draft-text')),
     );
+    await tester.pump();
+    await insert(tester, _png);
+    expect(names(page.draft!.attachments), ['Pasted image.png']);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 40));
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }, variant: android);
 
   testWidgets("the browser's paste is taken only for files, in its field", (
     tester,
