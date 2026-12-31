@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 78,
+  "artifact_seq": 92,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1300,6 +1300,230 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#774 review r1"
+    },
+    "A0079": {
+      "active": true,
+      "bytes": 440,
+      "created_at": "2026-12-30T08:57:37Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-773/key>/*/001.md",
+      "id": "A0079",
+      "impact": "All accepted; fixes in one commit then r2",
+      "origin": "helper batch codewalk-review-773",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0079.md",
+      "purpose": "review r1",
+      "rerun_when": "never",
+      "sha256": "7f10fbd2de591d594ca23afad6452d04371ddb86d01d994e4f562504e6dfc247",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#773 review r1 reports"
+    },
+    "A0080": {
+      "active": true,
+      "bytes": 297,
+      "created_at": "2026-12-30T09:15:21Z",
+      "evidence": "/tmp/opencode/helper-out/<key>/*/002.md",
+      "id": "A0080",
+      "impact": "All accepted except filtering a lone control character from an IME commit: dissent exchange with Sol and Astra",
+      "origin": "helper batch codewalk-review-773",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0080.md",
+      "purpose": "review r2",
+      "rerun_when": "never",
+      "sha256": "604370740ed5da324ac2ba7c318f0e94fd67b9f205fc099eac1dfc1657513c78",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#773 review r2 reports"
+    },
+    "A0081": {
+      "active": true,
+      "bytes": 221,
+      "created_at": "2026-12-30T09:29:46Z",
+      "evidence": "114 focused tests pass, analyze clean",
+      "id": "A0081",
+      "impact": "#773 ready for the gate",
+      "origin": "Haiku, Sonnet",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0081.md",
+      "purpose": "last review round",
+      "rerun_when": "code changes",
+      "sha256": "9c71e3d3ca2cdc54039dd8f491ac213a5a4b4eea220588a38e323d2409f32674",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#773 review r3 and convergence"
+    },
+    "A0082": {
+      "active": true,
+      "bytes": 261,
+      "created_at": "2026-12-30T11:02:30Z",
+      "evidence": "Whole harness_claude package: 626 tests pass",
+      "id": "A0082",
+      "impact": "SHA in /tmp/opencode/review-771/hfinal, gate restarted",
+      "origin": "Haiku, Sonnet, DeepSeek, Gemini",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0082.md",
+      "purpose": "review r1",
+      "rerun_when": "code changes",
+      "sha256": "be3bd6584569a506432a88b37088bdab4195bac095e784f497d1d388bfd0a3b8",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#771 review r1 and convergence"
+    },
+    "A0083": {
+      "active": true,
+      "bytes": 439,
+      "created_at": "2026-12-30T11:28:33Z",
+      "evidence": "627 package tests, guard passed",
+      "id": "A0083",
+      "impact": "SHA in /tmp/opencode/review-775/hfinal; gate chained after #771's",
+      "origin": "Haiku, Sonnet, DeepSeek, Gemini",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0083.md",
+      "purpose": "review r1",
+      "rerun_when": "code changes",
+      "sha256": "5f01bd9ca61c56f9022dc98cf9c8ae7f406fcdd6daf9c5e196eb509f108d6ad2",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#775 review r1 and convergence"
+    },
+    "A0084": {
+      "active": true,
+      "bytes": 68,
+      "created_at": "2026-12-30T18:17:13Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-763/key>/*/001.md",
+      "id": "A0084",
+      "impact": "To be judged",
+      "origin": "helper batch codewalk-review-763win",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0084.md",
+      "purpose": "review r1",
+      "rerun_when": "never",
+      "sha256": "b6a65b8d9cea52bbef74dcc3d9cc3743b424f9d7c8c12a865c1ab8b0d014408b",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#763 Windows review r1 reports"
+    },
+    "A0085": {
+      "active": true,
+      "bytes": 48,
+      "created_at": "2026-12-30T18:31:53Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-763/key>/*/002.md; state in /tmp/opencode/review-763/STATE.md",
+      "id": "A0085",
+      "impact": "Judge, fix, squash, gate, v2.133.0",
+      "origin": "helper batch codewalk-review-763win",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0085.md",
+      "purpose": "review r2",
+      "rerun_when": "never",
+      "sha256": "d4c7161b7a2edf8b9d78138852360fa44bd30c88b71b813067c1d03f0d5bb3c5",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#763 Windows review r2 reports"
+    },
+    "A0086": {
+      "active": true,
+      "bytes": 72,
+      "created_at": "2026-12-30T21:03:27Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-winupd/key>/*/001.md",
+      "id": "A0086",
+      "impact": "To be judged",
+      "origin": "helper batch codewalk-review-winupd",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0086.md",
+      "purpose": "review r1",
+      "rerun_when": "never",
+      "sha256": "35285676e658b5709ea7e16a7ccf7186bdbbeab7974464a23babee799f6218e4",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Windows updater fix review r1 reports"
+    },
+    "A0087": {
+      "active": true,
+      "bytes": 126,
+      "created_at": "2026-12-30T22:00:16Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-termr/key>/*/001.md",
+      "id": "A0087",
+      "impact": "Fixed in lane-msgtime",
+      "origin": "helper batch codewalk-review-termr",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0087.md",
+      "purpose": "review r1",
+      "rerun_when": "never",
+      "sha256": "71d8ec4a1b6ac264ae3a9bb98d6643a1337d4b2d5984220ce583761bbb88d54c",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "terminal R review r1 reports"
+    },
+    "A0088": {
+      "active": true,
+      "bytes": 49,
+      "created_at": "2026-12-30T22:12:28Z",
+      "evidence": "/tmp/opencode/helper-out/<key in /tmp/opencode/review-termr/key>/*/002.md",
+      "id": "A0088",
+      "impact": "Judge before the release",
+      "origin": "helper batch codewalk-review-termr",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0088.md",
+      "purpose": "review r2",
+      "rerun_when": "never",
+      "sha256": "c4cf23873860f65a05f06c831829a7a385a07ad4d3ff38492a2dedaf15abadc8",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "v2.134.0 review r2 reports"
+    },
+    "A0089": {
+      "active": true,
+      "bytes": 208,
+      "created_at": "2026-12-31T20:37:32Z",
+      "evidence": "~/cw/review-termr/r3/<helper>.md",
+      "id": "A0089",
+      "impact": "Judge before the release; findings recorded in the next checkpoint",
+      "origin": "helper batch codewalk-review-termr",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0089.md",
+      "purpose": "last re-review of v2.134.0",
+      "rerun_when": "never",
+      "sha256": "d805f836c137106a4f7b383fe020d0a81db5f5cdc0540a941bdebc051235d7bd",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "v2.134.0 review r3 reports"
+    },
+    "A0090": {
+      "active": true,
+      "bytes": 677,
+      "created_at": "2026-12-31T21:34:38Z",
+      "evidence": "~/cw/review-780/r1/*.md",
+      "id": "A0090",
+      "impact": "Two small fixes in tool/release/verify_v2_artifacts.py; CMake still to be proven by the dry run from main",
+      "origin": "helper_batch wave w001, review rvw_20261231T211843Z_a1b30532",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0090.md",
+      "purpose": "Independent review of dfea49c37 over 8c9006ab8",
+      "rerun_when": "windows/CMakeLists.txt or the verifier changes materially",
+      "sha256": "0b49370eccd0753e01edb898c042b7aabd4c379bb0759ded848b77074b6b68ea",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #780 (codewalk-780-vcruntime)"
+    },
+    "A0091": {
+      "active": true,
+      "bytes": 627,
+      "created_at": "2026-12-31T21:48:58Z",
+      "evidence": "~/cw/review-ui/r1/*.md",
+      "id": "A0091",
+      "impact": "Fix the Cache padding with a width test, narrow the BEHAVIOR text, note the partial read in the ADR, revert the churn",
+      "origin": "helper_batch wave w001, review rvw_20261231T213506Z_45f6cd83",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0091.md",
+      "purpose": "Independent review of 8c9006ab8..efd089d49",
+      "rerun_when": "workspace_chrome.dart, session_context_usage.dart or composer_paste.dart changes materially",
+      "sha256": "1d41d13fd29cad9efcdb3fe454d043471b6b4197edaaa26769799ac56f24c8d3",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #742 and #777 (codewalk-742-777-composer-toolbar)"
+    },
+    "A0092": {
+      "active": true,
+      "bytes": 1275,
+      "created_at": "2026-12-31T22:09:49Z",
+      "evidence": "~/cw/plan-760/r1/*.md; index ~/cw/plan-760/r1-index.json; both GPT and both Gemini failed the handshake (quota)",
+      "id": "A0092",
+      "impact": "Defines the design and order of #760",
+      "origin": "helperCC-haiku-5.5-max, helperCC-sonnet-5.6-low-F, helperDeepSeek-41-flash-low",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0092.md",
+      "purpose": "Independent plans for the SSH latency of #760",
+      "rerun_when": "dartssh2, the pool or the Claude send path change before the implementation",
+      "sha256": "d2d480e6eee49c2c9763629be1500e87ec4c7fd7fb84bfe170d96937a7836605",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "#760 planning round 1: three plans converge on a command runner per SSH transport plus fewer trips"
     }
   },
   "checklist": [
@@ -2912,10 +3136,282 @@
     {
       "at": "2026-12-30T07:58:54Z",
       "text": "#774 reviewed and fixed: tip e28e0330e51bcfcf5ecc1062ee398d2869d977d8 on lane-tui774 (commits: feature, Play build fix ba9b4bb8aef9f0277534f9b5828ee650daca779e, review fixes). v2.128.0 published."
+    },
+    {
+      "at": "2026-12-30T08:32:43Z",
+      "text": "v2.129.0 cut (2a18d568e), #772 closed, owner checkout fast-forwarded. #774 final 1fd5d048b5670ae9cf0775460dcee022b01b6cac on lane-tui774 (feature + Play fix), gate on coolify log ~/cw/w774-gate.log."
+    },
+    {
+      "at": "2026-12-30T08:36:11Z",
+      "text": "#773 WIP committed on lane-copy773 (/home/ubuntu/cw/copy773); remaining list in /tmp/opencode/plan-772/773.md. #774 final gate running on coolify (log ~/cw/w774-gate.log, SHA in /tmp/opencode/review-774/hfinal). Release clone path in /tmp/opencode/reldir. Do not use neo until the owner allows it (2026-12-31)."
+    },
+    {
+      "at": "2026-12-30T08:40:01Z",
+      "text": "#773 implemented on lane-copy773, tests pass; review r1 dispatched (/tmp/opencode/review-773). Status list in /tmp/opencode/plan-772/773.md."
+    },
+    {
+      "at": "2026-12-30T09:01:18Z",
+      "text": "#773 r1 judged: all findings accepted and fixed in h2 (/tmp/opencode/review-773/h2), metrics recorded; r2 wave via helper_batch continue with the key in /tmp/opencode/review-773/key."
+    },
+    {
+      "at": "2026-12-30T09:17:24Z",
+      "text": "#773 r2 judged, fixes in h3 (/tmp/opencode/review-773/h3), metrics recorded. Rejected only dropping a lone control character from an IME: dissent=unavailable (Sol and Astra out of ChatGPT quota, 2 waves), objection resolved with evidence (Hacker's Keyboard commits Esc as char 27). r3 goes to Haiku and Sonnet; it is the last round unless it finds a critical."
+    },
+    {
+      "at": "2026-12-30T09:29:46Z",
+      "text": "#773 review converged and squashed (/tmp/opencode/review-773/hfinal). Its gate runs on coolify after the #774 one."
+    },
+    {
+      "at": "2026-12-30T09:34:41Z",
+      "text": "#774 gate green on 1fd5d048b (coolify, make check + v2-native-check); pushed to main; play-bundle dry run 2.130.0 dispatched (/tmp/opencode/review-774/playrun). Branch CI failed once in claude_live_app_test 'stop mid-turn' (unrelated, 12/12 local passes), failed job rerun."
+    },
+    {
+      "at": "2026-12-30T09:43:36Z",
+      "text": "v2.130.0 cut (0f8e2419c), watcher running, #774 closed, play-bundle dry run green, owner checkout at v2.130.0. #773 rebased over it (SHA in /tmp/opencode/review-773/hfinal), final gate running on coolify, log ~/cw/w773-gate.log."
+    },
+    {
+      "at": "2026-12-30T10:45:37Z",
+      "text": "v2.131.0 cut (a82005c94) after a green gate on 4ed49746f; #773 closed; v2.130.0 fully published with the Play bundle; owner checkout at v2.131.0. OpenCode Smoke of v2.130.0: only one macOS job cancelled."
+    },
+    {
+      "at": "2026-12-30T10:47:35Z",
+      "text": "#771 fixed on lane-pipe771 (/home/ubuntu/cw/pipe771, SHA in /tmp/opencode/review-771/hfinal); review r1 with key in /tmp/opencode/review-771/key, gate on coolify log ~/cw/w771-gate.log. No user-visible change: push without a release. Intermittent 'stop mid-turn' test goes to a new issue (pleno running)."
+    },
+    {
+      "at": "2026-12-30T11:09:16Z",
+      "text": "#775 was a real race: reproduced by a test, fixed on lane-stop775 over #771 (/home/ubuntu/cw/stop775, SHA in /tmp/opencode/review-775/hfinal), notes v2.132.0. Review r1 with key in /tmp/opencode/review-775/key. #771 gate (5aba96177) still running on coolify, log ~/cw/w771-gate.log."
+    },
+    {
+      "at": "2026-12-30T13:03:34Z",
+      "text": "#771 on main (5aba96177), closed. #775 released as v2.132.0 (gate green on 6e77c132a, CI green), closed. v2.131.0 published with the Play bundle; its Smoke had only one macOS job cancelled. Owner checkout at v2.132.0, merged worktrees removed."
+    },
+    {
+      "at": "2026-12-30T17:47:35Z",
+      "text": "Owner allowed the use of neo (2026-12-30, 'pode usar o neo')."
+    },
+    {
+      "at": "2026-12-30T17:48:46Z",
+      "text": "#765: OpenCode install verified on real Linux x64 (neo WSL2, v2.132.0, 8 s). Facts on neo's Windows: opencode 2.7.0 (WinGet) with service commands and state in ~/.local/state/opencode, codex-cli 0.180.0 (codex.cmd, app-server daemon), Claude Code 2.1.356 (WinGet); no agy or omp. v2.132.0 published with 7 files."
+    },
+    {
+      "at": "2026-12-30T17:51:22Z",
+      "text": "Owner chose A: This computer on Windows with OpenCode (#763). Measured on neo in a throwaway home: `opencode service start` exits 0 in 0.3-0.4 s, registration is <XDG_STATE_HOME or USERPROFILE/.local/state>/opencode/service.json (same fields as Linux), command line `opencode.exe serve --service`, parent gone, no window, loopback only, `service stop` cleans up. Design: a platform seam under LocalOpenCode (POSIX by host.run; Windows by Process.run of the resolved program, PATH from the registry on refresh, process state/start by kernel32 FFI); only opencode is offered locally on Windows. No planner wave: approach established by local evidence."
+    },
+    {
+      "at": "2026-12-30T18:03:42Z",
+      "text": "#763 Windows slice (OpenCode only) implemented on lane-win763 (SHA in /tmp/opencode/review-763/h1), ADR-095, notes v2.133.0; proved on neo's Windows with the real OpenCode in throwaway folders. Temp clone on neo Windows: %USERPROFILE%\\cw763 (delete at the end). neo's Windows Flutter set to 3.50.1. Review r1 key in /tmp/opencode/review-763/key; gate log coolify ~/cw/w763-gate.log."
+    },
+    {
+      "at": "2026-12-30T18:18:39Z",
+      "text": "#763 Windows r1 judged; fixes in progress. Full state and next steps in /tmp/opencode/review-763/STATE.md."
+    },
+    {
+      "at": "2026-12-30T18:21:06Z",
+      "text": "#763 Windows r1 fixes done and proved on neo (h2); r2 wave dispatched."
+    },
+    {
+      "at": "2026-12-30T18:33:47Z",
+      "text": "#763 Windows r2 judged and fixed, proved on neo, squashed (/tmp/opencode/review-763/hfinal); gate running on coolify, log ~/cw/w763-gate.log."
+    },
+    {
+      "at": "2026-12-30T19:38:27Z",
+      "text": "v2.133.0 tagged with OpenCode on Windows (#763, stays open for Codex and Claude Code there). Owner approved the terminal (#773, #774). #776 and #777 created and queued."
+    },
+    {
+      "at": "2026-12-30T20:19:26Z",
+      "text": "v2.133.0 published and Windows zip verified (Release run red only from the cancelled first macOS runner; fallback passed). Owner had tested v2.132.0 on neo, so This computer was absent; asked to update and retest. #778 created and queued: Add server opens the assistant first, reversing decision 6A of #766."
+    },
+    {
+      "at": "2026-12-30T20:28:37Z",
+      "text": "Windows in-app updater (#770) always fails after the download: Isolate.run closure captured WindowsInstallerIo with live HttpClient (proved with the real fetcher). Fixed on lane-winupd (worktree /home/ubuntu/cw/upd, SHA /tmp/opencode/winupd.sha), plus App Logs appUpdate events and notes v2.133.1. The owner's irm error is separate: IPv6 resets to raw.githubusercontent.com on neo (6/15 ok), IPv4 fine. Also seen on neo: APPCRASH of v2.132.0 in flutter_windows.dll on 2026-12-30 17:20 and several of v2.120.0 in MSVCP140.dll; not investigated."
+    },
+    {
+      "at": "2026-12-30T20:53:12Z",
+      "text": "Windows updater fix: gate green on 364a0ffc6. Review r1 dispatched, key and rid in /tmp/opencode/review-winupd."
+    },
+    {
+      "at": "2026-12-30T21:07:07Z",
+      "text": "Windows updater fix: r1 judged (restore after preferences; success only when applied), no r2 needed, squashed (/tmp/opencode/winupd.final), final gate running, log coolify ~/cw/winupd-gate.log."
+    },
+    {
+      "at": "2026-12-30T21:29:33Z",
+      "text": "Windows updater fix merged to main (b744274c6), gate green, real download and unpack proved on neo with and without the fix. Notes v2.133.1 are committed."
+    },
+    {
+      "at": "2026-12-30T21:49:06Z",
+      "text": "Owner ordered: fix the stray R in the terminal and cut a MINOR (v2.134.0, also carries the Windows updater fix). Cause: lig in .bashrc asks ESC[6n and gives up in ~80 ms. Fixed on lane-termr (/home/ubuntu/cw/termr, SHA /tmp/opencode/termr.sha); proved with real bash. Review key in /tmp/opencode/review-termr; gate log coolify ~/cw/termr-gate.log."
+    },
+    {
+      "at": "2026-12-30T21:50:08Z",
+      "text": "#778 decided by the owner: A, This computer and SSH save inside the assistant; the current form follows only for link, QR code or password and Advanced setup. Recorded on the issue."
+    },
+    {
+      "at": "2026-12-30T22:00:16Z",
+      "text": "v2.134.0 grew by owner order: message time beside the message buttons, cache share with colors 95/50 and first request ignored, #778 (A). All on lane-msgtime (/home/ubuntu/cw/msgtime, SHA /tmp/opencode/r2134.sha)."
+    },
+    {
+      "at": "2026-12-30T22:12:28Z",
+      "text": "Paused by the quota notice (renews 2026-12-31 10:00 UTC). v2.134.0 not released: SHA in /tmp/opencode/r2134.sha on lane-msgtime (pushed), gate still running on coolify, log ~/cw/r2134-gate.log. #779 created and queued."
+    },
+    {
+      "at": "2026-12-31T20:08:49Z",
+      "text": "State check 2026-12-31 20:08 UTC: mercury rebooted 19:31 UTC and wiped /tmp (reldir, review-termr, r2134.sha and the r2 reports are gone). Code safe: lane-msgtime cdbac7ea7 pushed, on top of origin/main b744274c6; no v2.134.0 tag. r2 findings to fix: (1) session_timeline_tile.dart:574 only the first item of a message gets messageHeader, so later answers have no time; (2) usage_view.dart:259 firstMeasurement is true on Codex with one prompt and many requests; (3) setup_page.dart:547 a saved SSH server removed while the step is open keeps its old credential and can trip the dropdown assertion. Gate: one real failure, hosts_page_test.dart:864 expects HostsPage under the form, now the assistant is there (stale test); agent_rules 'did not complete' is only --fail-fast. v2-native-check never ran. mercury / at 98%, 4.2G free."
+    },
+    {
+      "at": "2026-12-31T20:15:40Z",
+      "text": "Owner 2026-12-31: go on with v2.134.0; mercury's disk space is being handled by the owner (do not touch it). neo is cleared for heavy work: native Windows preferred, WSL only for what needs Unix, and installing the missing tool on Windows is better than switching to WSL."
+    },
+    {
+      "at": "2026-12-31T20:31:17Z",
+      "text": "r2 judged: 3 of 3 findings valid (DeepSeek: time missing on later answers; Sonnet: Codex first measurement, removed SSH access) and fixed; Haiku lost, out of this review. The full run showed 3 more real #778 defects hidden by --fail-fast (assistant popped the route above it, save with unreadable list left the user there, no way out of the form during a check from 600 dp), also fixed. Stage squashed: lane-msgtime 2afcc3d9f (SHA in ~/cw/r2134.sha), 2 commits over main b744274c6. r3 (last re-review): job key codewalk-review-termr-20261230T214906Z-9e70, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-review-termr, dir /home/ubuntu/cw/termr, payloads ~/cw/review-termr, metrics rvw_20261231T203105Z_d4e11d5a. Gate on neo WSL: ~/cw/bin/cwneogate, log ~/cw/r2134-gate.log there."
+    },
+    {
+      "at": "2026-12-31T20:41:37Z",
+      "text": "r3 judged (reports ~/cw/review-termr/r3): Sonnet and DeepSeek approve; GPT-6.2-sol and GPT-6.3-astra 4 warnings, all accepted, none critical, so no further round. Fixes being applied, uncommitted, in /home/ubuntu/cw/msgtime over 2afcc3d9f: HostsController.remove evicts at once and SetupPage follows with an unreadable list; terminal startup ends by bracketed paste or startupLimit 10 s, not by typing; Codex items fill ItemMeta.writtenAt (completedAtMs) and the tile prefers it; first measurement counts prompts the agent worked on. Tests written for each; Codex writtenAt test still to add in codex_projection_test.dart."
+    },
+    {
+      "at": "2026-12-31T20:41:41Z",
+      "text": "Context for after the release: #780 created (Windows crashes: app ships no VC++ runtime, 6 of 7 crashes in System32 MSVCP140.dll 14.28; build toolset is 14.52, so ship the DLLs of the build toolset; 7th in flutter_windows.dll 0x1eaa0 needs a dump). Evidence ~/cw/wincrash. neo Windows now has Python 3.13, make, rustup, VS Build Tools 2022 (MSVC 14.44), restart pending (do not restart it). neo had two unexpected shutdowns on 2026-12-31 (03:44, 13:22) and idles at 85 C: 4 jobs at most. ROADMAP cleanup to delegate to junior/roadmap: drop closed #292 #291 #465 #460 #247 and #778 when delivered, add #780 on top of UI/UX or the queue, rewrite the two #763 lines (Codex and Claude Code on Windows, real Mac check). #643 looks delivered: verify before closing."
+    },
+    {
+      "at": "2026-12-31T20:43:08Z",
+      "text": "r3 metrics recorded and helper sessions closed; no further round. ROADMAP cleaned by junior (72 lines, #780 added, five closed lines out; #778 line stays until the release). Codex writtenAt test added; codewalk_core (13) and harness_codex (32) tests pass; app tests running, log /tmp/opencode/tfix3.log. Fixes still uncommitted in /home/ubuntu/cw/msgtime."
+    },
+    {
+      "at": "2026-12-31T20:44:12Z",
+      "text": "Owner asked (2026-12-31 20:45 UTC): tell whether #760, #742, #752 and #643 are already done, and for what is not, explain each. A pleno subagent ('Avaliar 4 issues') is checking code, git history and issues; answer on screen and by hey when it returns. Close nothing without the owner's word, except by the usual policy once verified delivered."
+    },
+    {
+      "at": "2026-12-31T20:44:59Z",
+      "text": "Final v2.134.0 code: lane-msgtime e7094bd95921bd58e1dbefd941093901bc268468 (pushed, SHA in ~/cw/r2134.sha, 2 commits over main b744274c6); 454 focused app tests, core 13 and codex 32 pass. Old gate of 2afcc3d9f stopped on purpose; final gate on neo WSL: name r2134-final, log ~/cw/r2134-final.log there."
+    },
+    {
+      "at": "2026-12-31T20:52:22Z",
+      "text": "#760, owner 2026-12-31: better but still slow to open a conversation, send, and update. The SSH link is already kept, but Claude Code and Antigravity run a NEW command (channel open + exec, ~3 round trips) per step, in series. RTT mercury<->s25 = 106 ms; one command on an open link mercury->neo = 0.39 s; on mercury claude starts in 0.3 s and `claude agents --json` takes 0.1 s, so the server is not the cause. Send to a live run = state + write; to a stopped one = directory, owners, launch, follow, write (ensureRun in claude_session_engine.dart). Codex already uses one continuous socket. Proposal: one resident helper channel per server, joined steps, and a benchmark with an artificial 106 ms delay instead of owner logs; needs planner + ADR amending ADR-088. #752 explained; out of the queue until the owner decides."
+    },
+    {
+      "at": "2026-12-31T20:56:58Z",
+      "text": "Owner 2026-12-31 20:55 UTC: queue every issue of the last 10 days and use the Claude Code quota that ends tomorrow, so run the queue in flow, in this order after v2.134.0: #780, #760, #742, #777, #779, #763, #765, #776, #767, #643 (only the hooks notice), #752 (losses accepted). ROADMAP edit by junior ses_d321cb22effe6Mxqe53IVbDOek (76 lines expected). Windows crash 20:51:42 UTC: v2.133.0 in igd10um64xe.DLL 31.0.101.4146 (Intel driver of 2023-02) +0x505c0, after 1h18; the pasted log is of the reopening. neo: blue screen 0x50 on 2026-12-29 (nvlddmkm.sys), power losses without code on 2026-12-31 16:22 and 19:24 UTC. Evidence commented on #780, #760, #752. LocalDumps on neo needs the owner's yes (registry, admin)."
+    },
+    {
+      "at": "2026-12-31T20:58:53Z",
+      "text": "ROADMAP queue done (76 lines, 12 recent issues on top, junior ses_d321cb22effe6Mxqe53IVbDOek verified). neo diagnosis complete: unexpected power-offs on 2026-12-31 at 03:44 and 13:22 local (not 16:24), two display WATCHDOG live dumps on 2026-12-30, mixed RAM (A-DATA 8 GB + Kingston 16 GB), Acer PHN16-71. #780 started in worktree /home/ubuntu/cw/vcrt780, branch lane-780 over e7094bd95: InstallRequiredSystemLibraries in windows/CMakeLists.txt, verify_v2_artifacts.py demands the runtime DLLs and a version not older than the linker, null check in WM_FONTCHANGE. Proof by a release.yml dry run."
+    },
+    {
+      "at": "2026-12-31T20:59:56Z",
+      "text": "Owner authorized dumps on neo (2026-12-31 ~21:00 UTC). Set HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\codewalk.exe: DumpFolder %LOCALAPPDATA%\\CrashDumps, DumpCount 5, DumpType 0, CustomDumpFlags 0x1064 (stacks, indirectly referenced memory, unloaded modules, handles, thread info). Nothing was there before; undo by deleting that key. Tested with a throwaway codewalk.exe (pid 23736), whose dump was removed: the 1000/1001 event of that minute is mine, not a crash of the app. #780 code written in /home/ubuntu/cw/vcrt780 (CMake, WM_FONTCHANGE null check, verifier and tests), uncommitted."
+    },
+    {
+      "at": "2026-12-31T21:00:47Z",
+      "text": "#780 committed and pushed: lane-780 6b782949177bc2dd728bff941bda40155cb81c9a over e7094bd95. 18 verifier tests pass; the new check refuses the published v2.133.0 zip (msvcp140.dll missing; codewalk.exe linked by 14.52). The CMake part is NOT built yet: release_plan.py refuses dry runs outside main (run 53037507380 fails at plan, on purpose), so the dry run comes from main after v2.134.0. Gate r2134-final: tests phase passed, v2-native-check running at 21:00 UTC."
+    },
+    {
+      "at": "2026-12-31T21:01:30Z",
+      "text": "Owner will update the Intel driver on neo (said 2026-12-31 21:01 UTC), which may restart it. Asked them to wait for a hey before installing: gate r2134-final is in v2-native-check on neo WSL; check and tests phases already passed on e7094bd95. If neo restarts first, only `make v2-native-check TEST_JOBS=4` has to be repeated on that SHA. Start nothing else on neo until the owner says the driver is done."
+    },
+    {
+      "at": "2026-12-31T21:03:41Z",
+      "text": "Owner is installing the Intel driver on neo NOW (2026-12-31 21:03 UTC), without waiting. The neo gate was left running (554 tests of v2-native-check passed at 21:03, no failure) and may die with the restart. The same phase runs in parallel on mercury at e7094bd95: background sh_2cdea4781001RZLCcxNMOaEJiA, log ~/cw/r2134-native-mercury.log, ends with NATIVE_EXIT. Either one green completes the gate, since check and tests passed on neo on that SHA. Nothing new on neo until the owner says the driver is done."
+    },
+    {
+      "at": "2026-12-31T21:07:18Z",
+      "text": "Owner corrected (2026-12-31 21:06 UTC): the fallback of neo for tests is coolify ('cool'), never mercury (standing order of 2026-12-26). The run on mercury was killed at 21:07 (exit 143, my own process group). v2-native-check of e7094bd95 now runs on coolify ~/cw/gate through cwcool (capped slice), log ~/cw/logs/native-r2134-e7094bd95.log on mercury, ends with NATIVE_EXIT. The neo gate was still going at 21:06:45 (+855, no failure). Focused tests too go to neo or coolify, not here."
+    },
+    {
+      "at": "2026-12-31T21:18:00Z",
+      "text": "v2.134.0 cut 2026-12-31 21:20 UTC: main e7094bd95 -> 8c9006ab8, tag v2.134.0 (95e3e775f), versionCode 1798755863; Release run 53039804928, Play bundle 53039804931, CI 53039805031; make watch-release started from ~/cw/reldir and reports by hey. The redundant coolify run was stopped on purpose (524 passed, no failure before the stop)."
+    },
+    {
+      "at": "2026-12-31T21:19:13Z",
+      "text": "#778 closed, ROADMAP at 75 lines, owner checkout at 8c9006ab8 with its edits (backup ~/cw/backup-owner-202612312118), worktrees termr, msgtime, add778 removed; install765 kept: 17 uncommitted changes. #780 rebased: lane-780 dfea49c3704789c1101b7fdc79db4bc8804e3226 over 8c9006ab8, 120 release tooling tests pass. Review round 1: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-780-vcruntime, job key codewalk-780-vcruntime-20261231T211911Z-84ba, review rvw_20261231T211843Z_a1b30532, dir /home/ubuntu/cw/vcrt780, payload ~/cw/review-780/payload.md, all enabled helpers, timeout 2690, host mercury with OPENCODE_BIN=/home/ubuntu/.opencode/bin/opencode."
+    },
+    {
+      "at": "2026-12-31T21:21:46Z",
+      "text": "#742 written while the #780 wave runs: worktree /home/ubuntu/cw/kbd742, branch lane-742 over 8c9006ab8, uncommitted. ComposerPaste gives the field a ContentInsertionConfiguration on Android (png, jpeg, jpg, gif, webp), always when files can be stored, because the keyboard is told only when it opens; a moment without files is refused at the insertion. Risk accepted with the owner's queue order: Flutter 3.50.1 reads the whole stream before Dart. Focused tests run on coolify by cwt. ADR-084 needs an amendment (senior, adr skill). #780 round 1: both GPT and both Gemini failed the handshake; Haiku, Sonnet and DeepSeek work."
+    },
+    {
+      "at": "2026-12-31T21:24:35Z",
+      "text": "#742 committed and pushed: lane-742 f8e02b14e over 8c9006ab8 (ADR-084 amended by senior, checked). analyze clean, 124 focused tests pass on coolify; the five new keyboard tests are being rerun by name because the compact log lists only 10 of 36 names of the file. neo: Intel driver is now 32.0.101.7095, restart still pending at 21:22 UTC. Release run 53039804928 of v2.134.0 still in the plan job, step 'Require a versionCode above every published APK', since 21:17 UTC."
+    },
+    {
+      "at": "2026-12-31T21:26:52Z",
+      "text": "#777 written in worktree /home/ubuntu/cw/bar777, branch lane-777 over 8c9006ab8, uncommitted: from 4 eligible pins, or when fewer do not fit, toolbar buttons on touch layouts are 40 dp wide (plus positive density) and 48 high, given as a ButtonStyle to each button (a theme would leak into their menus); slotWidth now follows materialTapTargetSize, so desktop counts the 40 dp it draws and more pins fit. 3 new tests; focused tests run on coolify (log /tmp/opencode/bar777.log)."
+    },
+    {
+      "at": "2026-12-31T21:31:34Z",
+      "text": "#742 + #777 together on lane-742 efd089d497d472d1dbee104db8f39a9f5d6bb4d3 (f8e02b14e, efd089d49) over 8c9006ab8, pushed; lane-777 e1a881479 is the same #777 commit alone. #777: 270 focused tests pass on coolify, the 3 new ones confirmed by name on 6 platforms (bar777-213035-nX0k.log); M3 IconButton ignores the theme density, so the counted width was wrong in dense phones and desktops. Review payload ready: ~/cw/review-ui/payload.md, WORK ITEM codewalk-742-777-composer-toolbar, dir /home/ubuntu/cw/kbd742, not dispatched (one pending prepare at a time). GPT helpers fail by quota: subscription_sharing_usage_limit_exceeded of the ChatGPT account; both Gemini: SESSION_GEMINI_ERROR."
+    },
+    {
+      "at": "2026-12-31T21:35:14Z",
+      "text": "#780 r1 judged: 3 approvals, both suggestions fixed (vcomp/msvcr/mfc names, version resource with its structure version), 120 release tests pass, real v2.133.0 zip still names only the three libraries; simple fixes, no re-review. lane-780 = 2434e39973eb8db2674cedfe3c50de372c2da76e. Metrics recorded, sessions closed. UI review round 1 dispatched next: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-742-777-composer-toolbar, job key codewalk-742-777-composer-toolbar-20261231T213506Z-2c9c, review rvw_20261231T213506Z_45f6cd83, dir /home/ubuntu/cw/kbd742, payload ~/cw/review-ui/payload.md, all helpers, timeout 2690."
+    },
+    {
+      "at": "2026-12-31T21:35:55Z",
+      "text": "#780 pushed to main: 2434e3997 (no Dart change). Dry run 53042085329 of release.yml from main with 2.135.0 started 21:36 UTC; one background waiter downloads the Windows artifact into /tmp/opencode/dry780.* and prints the toolset, the runtime DLLs and the verifier's answer. UI review wave running (sh_2ce076a23001dykmDzAqj3QvNr)."
+    },
+    {
+      "at": "2026-12-31T21:49:39Z",
+      "text": "v2.134.0 published (run 53039804928 success, all platforms, no macOS fallback needed). UI review r1 judged, all accepted: Cache button padding 7 so its 26 dp ring makes 40 dp (shared by the three reviewers), BEHAVIOR wording narrowed to pinned and fixed actions, partial read noted in ADR-084 (senior, session ses_d3204dcfeffefsVzAAhKn5AYnF), formatter churn reverted. New test 'both rings take the width counted for a toolbar button'. Fixes uncommitted in /home/ubuntu/cw/kbd742; focused tests on coolify. Simple local fixes: no re-review. Trap: dart format in a worktree without .dart_tool reformats with the newest style."
+    },
+    {
+      "at": "2026-12-31T21:52:06Z",
+      "text": "v2.135.0 candidate: lane-742 358380f89b2ec6c937ed312c60da21de71f4fad0 = main 2434e3997 (#780) + 48e120b5c (#742) + 9218be2bc (#777, review fixes squashed) + docs (notes, ROADMAP at 73 lines, the owner edits of AGENTS.md and v2-plan.md; skills-lock.json and .agents left to the owner). UI review closed, metrics recorded, no re-review (local fixes, 14 + 220 focused tests). neo restarted at 21:37 UTC with the new Intel driver and CodeWalk open, but the owner has not freed it yet, so the full gate runs on coolify: cwgate kbd742 native, log ~/cw/logs/gate-kbd742-358380f89.log on mercury."
+    },
+    {
+      "at": "2026-12-31T21:54:03Z",
+      "text": "#760 planning started. ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-760-ssh-latency, job key codewalk-760-ssh-latency-20261231T215355Z-3125, metrics rvw_20261231T215355Z_2e245368, dir /home/ubuntu/cw/kbd742 (358380f89), payload ~/cw/plan-760/payload.md (neutral, facts measured), all enabled helpers, timeout 2690. New fact: the directory check before a launch opens an SFTP channel (about 5 round trips). #780 proven in the package (dry run 53042085329)."
+    },
+    {
+      "at": "2026-12-31T22:06:37Z",
+      "text": "Owner freed neo for heavy work (2026-12-31 22:05 UTC): Intel driver 32.0.101.7095 active, restarted 22:01 UTC, CodeWalk 2.134.0 installed, dump on, no crash since. Gate of v2.135.0 (358380f89, lane-742) split: coolify finishes `make check` (sh_2ce169820001gJNqXnHu4tAEtm, log ~/cw/logs/gate-kbd742-358380f89.log, 3148 tests at 22:06, no failure) and neo WSL runs v2-native-check through ~/cw/bin/cwneonative, log ~/cw/r2135-native.log there, ends with GATE_EXIT. Both green on that SHA = gate done; then stop the native phase of coolify if it started."
+    },
+    {
+      "at": "2026-12-31T22:07:41Z",
+      "text": "#643 started while the gate and the plans run: worktree /home/ubuntu/cw/hooks643, branch lane-643 over 358380f89, nothing changed yet. Only the notice is missing: ADR-074 decision 7 asks to disclose on the server screen that project and user hooks (.agents/hooks.json, ~/.gemini/config/hooks.json) run on every prompt without asking; BEHAVIOR.md:1586 already says it. Needs a short text in the Antigravity form/profile of lib/features/hosts, l10n in 14 locales (ARB + tool/l10n catalog + generator), and a widget test. Plans of #760 at 22:07 UTC: Sonnet and DeepSeek done, Haiku pending."
+    },
+    {
+      "at": "2026-12-31T22:08:12Z",
+      "text": "#643 design: optional harness-neutral field on HarnessOption (packages/codewalk_core/lib/src/harness_options.dart), e.g. bool runsProjectHooks = false, set in lib/platform/endpoints/connect_options.dart for antigravity (and for claude if ADR-073 says its hooks run without asking too: check). Features read only the field, never the harness name. The server screens (add/edit form and the server's own view in lib/features/hosts) show one short l10n line when it is true; 14 locales through ARB + tool/l10n catalog + generator --check; widget test; record the field in v2-plan.md section 17. Worktree /home/ubuntu/cw/hooks643, lane-643, nothing changed yet."
+    },
+    {
+      "at": "2026-12-31T22:08:26Z",
+      "text": "#643: ADR-073 decision 6 confirms the same for Claude Code (project hooks apply as soon as a run starts, no trust dialog), so HarnessOption.runsProjectHooks = true for claude and antigravity. The line goes in the add form, lib/features/hosts/add_server_panel.dart, in the Column of the manual form (around line 806, after the 'local-added' text), and in the server's own view. The setup assistant saves This computer and SSH by itself, so it needs the line too (lib/features/setup/setup_page.dart)."
+    },
+    {
+      "at": "2026-12-31T22:08:38Z",
+      "text": "#643: HarnessOption.runsProjectHooks (default false) added in codewalk_core and set true for claude and antigravity in connect_options.dart; uncommitted in /home/ubuntu/cw/hooks643. Never run dart format there before a pub get: without .dart_tool it reformats with the newest style."
+    },
+    {
+      "at": "2026-12-31T22:09:05Z",
+      "text": "#643 places found: setup assistant line goes in lib/features/setup/agent_row.dart, under Text(state) in the row's Column (about line 138), when option.runsProjectHooks and status is compatible and not added; add form in lib/features/hosts/add_server_panel.dart after 'local-added' (about line 806). L10n key next to hostsLocalAdded: tool/l10n/local_computer_catalog.py and app_*.arb. Field already set, uncommitted in /home/ubuntu/cw/hooks643."
+    },
+    {
+      "at": "2026-12-31T22:09:15Z",
+      "text": "#643 UI added, uncommitted in /home/ubuntu/cw/hooks643: agent_row.dart (key setup-hooks-<kind>) and add_server_panel.dart (key project-hooks-note) use l.hostsProjectHooks, which does NOT exist yet, so the lane does not compile until the l10n is done."
+    },
+    {
+      "at": "2026-12-31T22:09:22Z",
+      "text": "#760 plan wave ended: Haiku-max, Sonnet-low-F, DeepSeek-41-flash-low delivered, copied to ~/cw/plan-760/r1/*.md, NOT read yet; both GPT (quota) and both Gemini failed the handshake."
+    },
+    {
+      "at": "2026-12-31T22:10:27Z",
+      "text": "#760 judged, no dissent (follows the -F order). R1 = fewer trips: (a) claudeRunsScript without forks (measured on mercury 0.55 s for 21 runs, runs at every open and launch); (b) ClaudeRuns gets the stateRoot of the connect probe (today the first launch re-runs the whole probe, claude_runs.dart:349) and a short probe memory across reconnects; (c) live send skips the state read when attached and nothing owed, dead write -> hasUuid/history, then one relaunch with the same UUID; (d) first hydration of a just created session without owners/locate; (e) history read in parallel with owners; (f) directory check by one sh command, not SFTP; (g) follower and initialize together only if safe; TCP_NODELAY if the bench shows it off. R2 = command runner channel per pooled transport, 1 RTT, exec fallback, no replay after bytes sent, not on local. Bench first: loopback sshd + 53 ms/direction proxy + fake claude, tool/ssh_bench. Rejected: directory memo by TTL (stale), base64 framing/watchdog, daemon."
+    },
+    {
+      "at": "2026-12-31T22:13:59Z",
+      "text": "#760 measured on a real link (mercury -> neo, 105 ms, dartssh2 through codewalk_ssh, 48 runs per case): TCP_NODELAY is OFF by default in Dart (option reads 0) and every run pays about one extra round trip: median 565 ms without it, 380-424 ms with it (stdin or not). Script: ssh760/packages/codewalk_ssh/benchmark/scratch_nodelay.dart (scratch, delete). A loopback proxy hides this, so the bench must use a real link: client on neo WSL, server mercury. Also measured on mercury: claudeRunsScript 0.55 s with 21 runs; probe 0.22-0.26 s. #643 l10n, tests, BEHAVIOR and v2-plan row written in hooks643, checks running on neo WSL (sh_2ce28b625001Gct6hg8SiKP28z, ~/cw/bin/cwwsl)."
+    },
+    {
+      "at": "2026-12-31T22:17:39Z",
+      "text": "#643 done and committed in lane-643 (/home/ubuntu/cw/hooks643, over 358380f89): tests of hosts/setup green on neo WSL; local_opencode_test 'follows a service that moved' failed once under load and passed 4 of 4 alone (flake). #760 in lane-760 (/home/ubuntu/cw/ssh760), uncommitted: packages/harness_claude/benchmark/ssh_latency.dart (bench client neo WSL -> mercury), ssh_dial*.dart with tcpNoDelay, claudeRunsScript without forks (0.55 s -> 12 ms, same output in dash/bash/busybox), ClaudeRuns.learn(probe) called in ClaudeServer._adopt, live send trusts the follower and a dead write reconciles then relaunches once. Baseline bench running (sh_2ce2bc08d001lMa5V7ZkOoL5ag). Parallel history read: only safe if the history read starts after the runs listing (a run ending in between would lose its tail)."
+    },
+    {
+      "at": "2026-12-31T22:22:17Z",
+      "text": "#760 R1 written in lane-760 (/home/ubuntu/cw/ssh760, uncommitted): ssh_dial_io.dart (tcpNoDelay), directories.dart resolveDirectory used by the 3 slots, claudeRunsScript without forks, ClaudeRuns.learn from the connect probe and AntigravityServer.runs with probe.stateRoot, initialize carried by the launch script (12th argument) and answered to the first follower from byte 0, attach no longer waits for the initialize write, first hydration of a created session without owners/history (claudeLaunchedListings), live send trusts the follower, claude_session_delivery.dart (deliver: dead -> state, uuid check, one relaunch, launchRefusal kept in the receipt). Tests added: claude_first_send_test, directories_test, ssh_dial_test. Package and app tests running on neo WSL. coolify finished `make check` of v2.135.0 green; native phase running on both hosts."
     }
   ],
-  "generation": 586,
-  "next_action": "#772 gate (sh_2c5dad1f7) then v2.129.0; rebase #774, squash feature+review, keep the Play commit, gate, push, dry-run play-bundle.yml from main to prove the Play fix, v2.130.0; then #773.",
+  "generation": 687,
+  "next_action": "When neo native of v2.135.0 (sh_2ce23f425001IzzOiMsBEjyFJD) or coolify native (sh_2ce169820001gJNqXnHu4tAEtm) is green -> release v2.135.0. Then: fix what the R1 tests show, commit, BEHAVIOR/ADR-088, review R1 with #643 as one block, then R2 (command runner per transport), bench with ~/cw/bin/cwbench760.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2949,6 +3445,10 @@
     {
       "at": "2026-12-28T04:36:00Z",
       "request": "Depois do lote atual e de #750–#753, entregar #754 (Botão de resposta: trocar o caractere oculto U+2063 por código entre colchetes [`Texto`]), https://github.com/verseles/codewalk/issues/754. Issue aberta, corpo lido, zero comentários em 2026-12-28; reler antes de iniciar. Sem retrocompatibilidade; preservar links Markdown, tratar os conflitos de sintaxe e atualizar as regras instaladas por convite em docs/agent-instructions.md, revisão e digest. Avaliar cópia, leitura em voz alta e renderização fora da última resposta conforme o contrato. Faixa separada em ~/cw, só senior edita código, revisão, CI verde no SHA, uma minor e fechar depois da entrega. Perguntar só decisões de produto. Aguardar OK explícito do dono para sair da pausa; o aviso do vigia apenas enfileira."
+    },
+    {
+      "at": "2026-12-31T20:55:43Z",
+      "request": "todas issues criadas nos últimos 10 dias devem ser infileiradas pra aproveitar a cota do Claude Code sobrando que acaba amanhã. (#752 F-Droid: perder Parakeet, detecção de carro do Google e atualizador próprio nessa versão é 'aceitável'; perguntou se há alternativa ao ML Kit no leitor de QR e se não dá para gerar um APK próprio parecido com o da Play Store.)"
     }
   ],
   "request": {
@@ -2971,7 +3471,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-30T07:58:54Z",
+  "updated_at": "2026-12-31T22:22:17Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -3195,6 +3695,34 @@
       "check": "#765 first slice released",
       "criterion": null,
       "evidence": "main 0b9d70854, tag v2.126.0, gate green on f2142647e (same code tree), watchers running. #768 closed; #765 open for x64 real check, updates, other agents, macOS/Windows/SSH.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-31T21:17:06Z",
+      "check": "Local gate of v2.134.0 on neo WSL (check, tests, v2-native-check)",
+      "criterion": null,
+      "evidence": "r2134-final at e7094bd95921bd58e1dbefd941093901bc268468: GATE_EXIT=0, 6064 tests passed, Flutter 3.50.1, max 88 C; log ~/cw/r2134-final.log on neo WSL",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-31T21:24:53Z",
+      "check": "#742 focused tests (lane-742 f8e02b14e)",
+      "criterion": null,
+      "evidence": "coolify: 124 tests of paste, drop and draft page pass, analyze clean (kbd742-212143-EbZJ.log); the 5 new keyboard tests confirmed by name (kbd742-212430-Ihqy.log)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-31T21:53:03Z",
+      "check": "#780 Windows package carries its Visual C++ runtime",
+      "criterion": null,
+      "evidence": "dry run 53042085329 of release.yml from main 2434e3997: codewalk.exe linked by 14.52; 8 runtime DLLs beside it, all 14.52 x64; inspect_windows accepts the zip (it refused v2.133.0); 40.1 MB. The loaded path on a real computer is still to be checked after v2.135.0 is installed on neo.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-31T22:22:03Z",
+      "check": "#760 R1 latency on the real link (client neo WSL, server mercury, RTT 117 ms, 40+ ended runs, 3 rounds)",
+      "criterion": null,
+      "evidence": "median ms base -> R1: live message 1630 -> 506; open live 4830 -> 1158; open ended 2832 -> 850; message to ended 6277 -> 1738; create accepted 2047 -> 635, ready 4072 -> 252, first message 1221 -> 559. Logs ~/cw/plan-760/bench-{base,r1a,r1b}.log; rerun with ~/cw/bin/cwbench760 NAME.",
       "outcome": "info"
     }
   ]
