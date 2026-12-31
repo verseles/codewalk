@@ -5826,6 +5826,10 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      '프로젝트가 훅(hooks)으로 설정한 명령은 묻지 않고 그 컴퓨터에서 실행됩니다.';
+
+  @override
   String get hostsLocalInstalled => '설치됨';
 
   @override

@@ -6134,6 +6134,10 @@ class V2LocalizationsRu extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'Команды, которые проект задаёт как хуки (hooks), выполняются на том компьютере без запроса.';
+
+  @override
   String get hostsLocalInstalled => 'установлен';
 
   @override

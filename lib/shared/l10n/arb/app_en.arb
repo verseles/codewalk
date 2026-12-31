@@ -7321,6 +7321,10 @@
       }
     }
   },
+  "hostsProjectHooks": "Commands a project sets as hooks run on that computer without asking you.",
+  "@hostsProjectHooks": {
+    "description": "Shown when adding a harness whose project hooks run without asking (#643)"
+  },
   "hostsLocalInstalled": "installed",
   "@hostsLocalInstalled": {
     "description": "A harness on this computer (#763)"

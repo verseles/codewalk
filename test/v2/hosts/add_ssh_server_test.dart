@@ -114,6 +114,7 @@ void main() {
           displayName: 'Lamp',
           availability: HarnessAvailability.available,
           methods: {HarnessConnectMethod.ssh},
+          runsProjectHooks: true,
         ),
       ], defaultKind: 'desk'),
     );
@@ -170,6 +171,18 @@ void main() {
     final access = SshAccess.decode(credential.secret);
     expect((access.user, access.password), ('me', 'p4ss "word"'));
     expect(access.identity, _identity.proof);
+  });
+
+  testWidgets('says before it is added when project hooks run unasked (#643)', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(key('project-hooks-note'), findsNothing);
+    await tap(tester, 'add-harness');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lamp').last);
+    await tester.pumpAndSettle();
+    expect(key('project-hooks-note'), findsOneWidget);
   });
 
   testWidgets('another harness uses the access of a saved server (#711)', (

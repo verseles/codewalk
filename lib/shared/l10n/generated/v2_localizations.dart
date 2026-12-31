@@ -10483,6 +10483,12 @@ abstract class V2Localizations {
   /// **'{harness} on this computer is already in your servers.'**
   String hostsLocalAdded(String harness);
 
+  /// Shown when adding a harness whose project hooks run without asking (#643)
+  ///
+  /// In en, this message translates to:
+  /// **'Commands a project sets as hooks run on that computer without asking you.'**
+  String get hostsProjectHooks;
+
   /// A harness on this computer (#763)
   ///
   /// In en, this message translates to:

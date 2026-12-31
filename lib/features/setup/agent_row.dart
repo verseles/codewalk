@@ -136,6 +136,14 @@ class AgentRow extends StatelessWidget {
                             style: theme.textTheme.titleMedium,
                           ),
                           Text(state, style: theme.textTheme.bodyMedium),
+                          if (option.runsProjectHooks &&
+                              !added &&
+                              status == EndpointStatus.compatible)
+                            Text(
+                              l.hostsProjectHooks,
+                              key: ValueKey('setup-hooks-${option.kind}'),
+                              style: theme.textTheme.bodySmall,
+                            ),
                         ],
                       ),
                     ),

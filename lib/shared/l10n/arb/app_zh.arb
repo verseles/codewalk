@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "仅在此计算机上使用。",
   "hostsMethodRemoteHint": "也可从手机使用。",
   "hostsLocalAdded": "此计算机上的 {harness} 已在你的服务器中。",
+  "hostsProjectHooks": "项目设为钩子 (hooks) 的命令会在那台计算机上直接运行，不会询问你。",
   "hostsLocalInstalled": "已安装",
   "hostsLocalMissing": "未在此计算机上找到 {harness}。",
   "hostsLocalSignedOut": "此计算机上的 {harness} 未登录。请在终端中打开并登录，然后重新检查。",

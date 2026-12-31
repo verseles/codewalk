@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "صرف اس کمپیوٹر پر۔",
   "hostsMethodRemoteHint": "آپ کے فون سے بھی۔",
   "hostsLocalAdded": "اس کمپیوٹر کا {harness} پہلے سے آپ کے سرورز میں ہے۔",
+  "hostsProjectHooks": "کوئی پروجیکٹ جو کمانڈز ہُکس (hooks) کے طور پر طے کرتا ہے، وہ آپ سے پوچھے بغیر اُس کمپیوٹر پر چلتی ہیں۔",
   "hostsLocalInstalled": "انسٹال ہے",
   "hostsLocalMissing": "اس کمپیوٹر پر {harness} نہیں ملا۔",
   "hostsLocalSignedOut": "اس کمپیوٹر پر {harness} میں سائن ان نہیں ہے۔ اسے ٹرمینل میں کھولیں، سائن ان کریں، پھر دوبارہ جانچیں۔",

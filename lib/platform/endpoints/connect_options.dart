@@ -93,6 +93,7 @@ HarnessOptions createConnectOptions({
         installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
         updateCommand: 'claude update',
         loginCommand: 'claude auth login',
+        runsProjectHooks: true,
         setupHelpUrl: 'https://code.claude.com/docs/en/setup',
       ),
       HarnessOption(
@@ -114,6 +115,7 @@ HarnessOptions createConnectOptions({
             'curl -fsSL https://antigravity.google/cli/install.sh | bash',
         updateCommand: 'agy update',
         loginCommand: 'agy login',
+        runsProjectHooks: true,
         setupHelpUrl: 'https://antigravity.google/docs/getting-started/',
       ),
       HarnessOption(

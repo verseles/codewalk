@@ -6163,6 +6163,10 @@ class V2LocalizationsEs extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'Los comandos que un proyecto define como hooks se ejecutan en ese equipo sin preguntarte.';
+
+  @override
   String get hostsLocalInstalled => 'instalado';
 
   @override

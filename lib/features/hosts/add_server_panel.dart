@@ -809,6 +809,12 @@ class _AddServerPanelState extends State<AddServerPanel> {
                 l.hostsLocalAdded(hosts.harnessDisplayName(kind)),
                 key: const ValueKey('local-added'),
               ),
+            if (!taken && (option?.runsProjectHooks ?? false))
+              Text(
+                l.hostsProjectHooks,
+                key: const ValueKey('project-hooks-note'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (!overSsh && !local)
               TextFormField(
                 key: const ValueKey('endpoint-url'),

@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "Solo su questo computer.",
   "hostsMethodRemoteHint": "Anche dal telefono.",
   "hostsLocalAdded": "{harness} su questo computer è già tra i tuoi server.",
+  "hostsProjectHooks": "I comandi che un progetto imposta come hook vengono eseguiti su quel computer senza chiederti nulla.",
   "hostsLocalInstalled": "installato",
   "hostsLocalMissing": "{harness} non è stato trovato su questo computer.",
   "hostsLocalSignedOut": "{harness} non ha l’accesso attivo su questo computer. Aprilo in un terminale, accedi, poi controlla di nuovo.",

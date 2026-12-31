@@ -6082,6 +6082,10 @@ class V2LocalizationsUr extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'کوئی پروجیکٹ جو کمانڈز ہُکس (hooks) کے طور پر طے کرتا ہے، وہ آپ سے پوچھے بغیر اُس کمپیوٹر پر چلتی ہیں۔';
+
+  @override
   String get hostsLocalInstalled => 'انسٹال ہے';
 
   @override

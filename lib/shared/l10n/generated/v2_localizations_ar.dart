@@ -6037,6 +6037,10 @@ class V2LocalizationsAr extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'الأوامر التي يعيّنها المشروع كخطافات (hooks) تعمل على ذلك الحاسوب دون أن تُسأل.';
+
+  @override
   String get hostsLocalInstalled => 'مثبّت';
 
   @override

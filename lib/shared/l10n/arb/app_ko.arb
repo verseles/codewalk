@@ -4028,6 +4028,7 @@
   "hostsMethodLocalHint": "이 컴퓨터에서만 사용합니다.",
   "hostsMethodRemoteHint": "휴대전화에서도 사용합니다.",
   "hostsLocalAdded": "이 컴퓨터의 {harness}가 이미 서버 목록에 있습니다.",
+  "hostsProjectHooks": "프로젝트가 훅(hooks)으로 설정한 명령은 묻지 않고 그 컴퓨터에서 실행됩니다.",
   "hostsLocalInstalled": "설치됨",
   "hostsLocalMissing": "이 컴퓨터에서 {harness}를 찾을 수 없습니다.",
   "hostsLocalSignedOut": "이 컴퓨터에서 {harness}에 로그인되어 있지 않습니다. 터미널에서 열어 로그인한 뒤 다시 확인하세요.",

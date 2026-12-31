@@ -200,6 +200,9 @@ void main() {
     prober.answers['claude'] = _ok;
     await tap(tester, 'setup-recheck-claude');
     expect(key('setup-use-claude'), findsOneWidget);
+    // Said before it is added, of the one whose project hooks run (#643).
+    expect(key('setup-hooks-claude'), findsOneWidget);
+    expect(key('setup-hooks-opencode'), findsNothing);
 
     expect(key('setup-continue'), findsNothing);
     await tap(tester, 'setup-use-opencode');
@@ -209,6 +212,7 @@ void main() {
     expect(at(app), '/setup', reason: 'saving does not end it');
     await tap(tester, 'setup-use-claude');
     expect(rig.repository.profiles, hasLength(2));
+    expect(key('setup-hooks-claude'), findsNothing);
 
     await tap(tester, 'setup-continue');
     expect(find.text(l.setupReadyTitle), findsOneWidget);

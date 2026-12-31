@@ -6076,6 +6076,10 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'কোনো প্রজেক্ট যেসব কমান্ড হুক (hooks) হিসেবে ঠিক করে, সেগুলো আপনাকে না জিজ্ঞেস করেই ওই কম্পিউটারে চলে।';
+
+  @override
   String get hostsLocalInstalled => 'ইনস্টল করা আছে';
 
   @override

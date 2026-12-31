@@ -6088,6 +6088,10 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'कोई प्रोजेक्ट जो कमांड हुक (hooks) के रूप में तय करता है, वे आपसे पूछे बिना उस कंप्यूटर पर चलते हैं।';
+
+  @override
   String get hostsLocalInstalled => 'इंस्टॉल है';
 
   @override

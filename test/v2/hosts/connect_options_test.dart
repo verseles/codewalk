@@ -78,6 +78,16 @@ void main() {
     }
   });
 
+  test('only the harnesses whose project hooks run unasked say so (#643)', () {
+    expect(
+      {
+        for (final option in createConnectOptions(browser: false).options)
+          if (option.runsProjectHooks) option.kind,
+      },
+      {'claude', 'antigravity'},
+    );
+  });
+
   test('OpenCode for Windows is installed without bash', () {
     String? command(TargetPlatform platform, {bool browser = false}) =>
         createConnectOptions(

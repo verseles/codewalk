@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "Только на этом компьютере.",
   "hostsMethodRemoteHint": "Также с телефона.",
   "hostsLocalAdded": "{harness} на этом компьютере уже есть среди ваших серверов.",
+  "hostsProjectHooks": "Команды, которые проект задаёт как хуки (hooks), выполняются на том компьютере без запроса.",
   "hostsLocalInstalled": "установлен",
   "hostsLocalMissing": "{harness} не найден на этом компьютере.",
   "hostsLocalSignedOut": "Для {harness} не выполнен вход на этом компьютере. Откройте его в терминале, войдите и проверьте снова.",

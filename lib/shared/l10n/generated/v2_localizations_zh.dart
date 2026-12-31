@@ -5731,6 +5731,9 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks => '项目设为钩子 (hooks) 的命令会在那台计算机上直接运行，不会询问你。';
+
+  @override
   String get hostsLocalInstalled => '已安装';
 
   @override

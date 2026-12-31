@@ -36,6 +36,7 @@ final class HarnessOption {
     this.updateCommand,
     this.loginCommand,
     this.setupHelpUrl,
+    this.runsProjectHooks = false,
   });
 
   /// The key stored in [EndpointProfile.harnessKind].
@@ -62,6 +63,10 @@ final class HarnessOption {
   /// These values are shown as text or links, not run by the app.
   final String? loginCommand;
   final String? setupHelpUrl;
+
+  /// Whether the commands a project sets as hooks run with its conversations
+  /// without anyone being asked, here or by the harness.
+  final bool runsProjectHooks;
 
   bool get selectable =>
       availability == HarnessAvailability.available && methods.isNotEmpty;

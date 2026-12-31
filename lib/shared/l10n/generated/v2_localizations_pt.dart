@@ -6144,6 +6144,10 @@ class V2LocalizationsPt extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'Os comandos que um projeto define como hooks rodam nesse computador sem perguntar a você.';
+
+  @override
   String get hostsLocalInstalled => 'instalado';
 
   @override

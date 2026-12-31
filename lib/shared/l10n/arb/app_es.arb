@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "Solo en este equipo.",
   "hostsMethodRemoteHint": "También desde el teléfono.",
   "hostsLocalAdded": "{harness} de este equipo ya está en tus servidores.",
+  "hostsProjectHooks": "Los comandos que un proyecto define como hooks se ejecutan en ese equipo sin preguntarte.",
   "hostsLocalInstalled": "instalado",
   "hostsLocalMissing": "No se encontró {harness} en este equipo.",
   "hostsLocalSignedOut": "{harness} no tiene una sesión iniciada en este equipo. Ábrelo en una terminal, inicia sesión y vuelve a comprobar.",

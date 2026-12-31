@@ -3989,6 +3989,7 @@
   "hostsMethodLocalHint": "على هذا الحاسوب فقط.",
   "hostsMethodRemoteHint": "ومن هاتفك أيضًا.",
   "hostsLocalAdded": "{harness} على هذا الحاسوب موجود بالفعل ضمن خوادمك.",
+  "hostsProjectHooks": "الأوامر التي يعيّنها المشروع كخطافات (hooks) تعمل على ذلك الحاسوب دون أن تُسأل.",
   "hostsLocalInstalled": "مثبّت",
   "hostsLocalMissing": "لم يُعثر على {harness} في هذا الحاسوب.",
   "hostsLocalSignedOut": "{harness} غير مسجّل الدخول على هذا الحاسوب. افتحه في الطرفية وسجّل الدخول ثم تحقّق مجددًا.",

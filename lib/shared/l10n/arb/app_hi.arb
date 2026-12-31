@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "सिर्फ़ इस कंप्यूटर पर।",
   "hostsMethodRemoteHint": "आपके फ़ोन से भी।",
   "hostsLocalAdded": "इस कंप्यूटर का {harness} पहले से आपके सर्वरों में है।",
+  "hostsProjectHooks": "कोई प्रोजेक्ट जो कमांड हुक (hooks) के रूप में तय करता है, वे आपसे पूछे बिना उस कंप्यूटर पर चलते हैं।",
   "hostsLocalInstalled": "इंस्टॉल है",
   "hostsLocalMissing": "इस कंप्यूटर पर {harness} नहीं मिला।",
   "hostsLocalSignedOut": "इस कंप्यूटर पर {harness} में साइन इन नहीं है। इसे टर्मिनल में खोलें, साइन इन करें, फिर दोबारा जाँचें।",

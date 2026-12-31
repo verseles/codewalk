@@ -5825,6 +5825,10 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
+  String get hostsProjectHooks =>
+      'プロジェクトがフック (hooks) として設定したコマンドは、確認なしでそのコンピューターで実行されます。';
+
+  @override
   String get hostsLocalInstalled => 'インストール済み';
 
   @override

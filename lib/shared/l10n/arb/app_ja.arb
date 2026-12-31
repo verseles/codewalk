@@ -3990,6 +3990,7 @@
   "hostsMethodLocalHint": "このコンピューターでのみ使えます。",
   "hostsMethodRemoteHint": "スマートフォンからも使えます。",
   "hostsLocalAdded": "このコンピューターの {harness} はすでにサーバー一覧にあります。",
+  "hostsProjectHooks": "プロジェクトがフック (hooks) として設定したコマンドは、確認なしでそのコンピューターで実行されます。",
   "hostsLocalInstalled": "インストール済み",
   "hostsLocalMissing": "このコンピューターに {harness} が見つかりませんでした。",
   "hostsLocalSignedOut": "このコンピューターでは {harness} にサインインしていません。ターミナルで開いてサインインし、もう一度確認してください。",
