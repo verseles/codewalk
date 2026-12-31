@@ -250,12 +250,18 @@ class WorkspaceAppBarActions extends StatefulWidget {
   /// Defaults to unbounded for standalone widget tests.
   final double pinBudget;
 
-  /// Width of one toolbar icon button slot under the current theme density.
-  static double slotWidth(BuildContext context) {
-    final dx = Theme.of(context).visualDensity.baseSizeAdjustment.dx;
-    final side = kMinInteractiveDimension + dx;
-    return side < 40 ? 40 : side;
-  }
+  /// From this many pinned buttons on the bar counts as full (#777).
+  static const crowdedFrom = 4;
+
+  /// Width of one toolbar icon button: touch platforms pad it to a full
+  /// target. Material 3 draws it alike in every density.
+  static double slotWidth(BuildContext context) =>
+      Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.padded
+      ? kMinInteractiveDimension
+      : tightSlotWidth;
+
+  /// Width of one in a full bar, where only the height keeps the full target.
+  static const tightSlotWidth = 40.0;
 
   /// Computes the finite width available for pinned actions from the enclosing
   /// shell constraints so `AppBar.actions` never clips or overflows.
@@ -768,7 +774,11 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
         preferences != null && preferences.canEditAppBarPins
         ? (places) => _move(preferences, menuOrder, action, places)
         : null;
-    Widget menu(bool showUsageControl, bool showCacheControl) {
+    Widget menu(
+      bool showUsageControl,
+      bool showCacheControl,
+      ButtonStyle? style,
+    ) {
       final firstEnabled = menuOrder.firstWhere(
         (action) =>
             _run(
@@ -889,6 +899,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
             : null,
         builder: (context, controller, child) => IconButton(
           key: const ValueKey('workspace-actions'),
+          style: style,
           icon: const Icon(Symbols.more_vert),
           tooltip: l.chatAppBarMoreActions,
           onPressed: () {
@@ -925,23 +936,32 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
               ))
             action,
       ];
-      final slot = WorkspaceAppBarActions.slotWidth(context);
       final fixedWideCount = wide
           ? 2 +
                 (live?.terminal?.canOpen == true ? 1 : 0) +
                 (live != null ? 1 : 0) +
                 (live != null && !_hidesRedo(live) ? 2 : 0)
           : 0;
-      final remainingBudget = widget.pinBudget.isFinite
-          ? (widget.pinBudget - fixedWideCount * slot).clamp(
-              0.0,
-              double.infinity,
-            )
-          : widget.pinBudget;
-      final maxCount = remainingBudget.isFinite
-          ? (remainingBudget / slot).floor().clamp(0, eligiblePins.length)
+      final roomy = WorkspaceAppBarActions.slotWidth(context);
+      const tight = WorkspaceAppBarActions.tightSlotWidth;
+      // The budget already left one roomy slot for the overflow button.
+      int fitting(double slot) => widget.pinBudget.isFinite
+          ? ((widget.pinBudget + roomy - (fixedWideCount + 1) * slot) / slot)
+                .floor()
+                .clamp(0, eligiblePins.length)
           : eligiblePins.length;
-      final visiblePins = eligiblePins.take(maxCount);
+      final crowded =
+          tight < roomy &&
+          (eligiblePins.length >= WorkspaceAppBarActions.crowdedFrom ||
+              fitting(roomy) < eligiblePins.length);
+      final visiblePins = eligiblePins.take(fitting(crowded ? tight : roomy));
+      // Told to each button, as a theme would reach the menus they open too.
+      final style = crowded
+          ? IconButton.styleFrom(
+              minimumSize: const Size(tight, kMinInteractiveDimension),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -949,12 +969,14 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
             if (action == WorkspacePinnedAction.contextUsage && live != null)
               ContextUsageButton(
                 key: const ValueKey('workspace-pinned-contextUsage'),
+                style: style,
                 live: live,
                 compact: compact,
               )
             else if (action == WorkspacePinnedAction.cacheUsage && live != null)
               CacheUsageButton(
                 key: const ValueKey('workspace-pinned-cacheUsage'),
+                style: style,
                 live: live,
                 compact: compact,
               )
@@ -962,6 +984,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                 when profileId != null)
               ProviderQuotaRingButton(
                 key: ValueKey('workspace-pinned-${action.name}'),
+                style: style,
                 profileId: profileId,
                 provider: provider,
                 compact: compact,
@@ -969,6 +992,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
             else
               IconButton(
                 key: ValueKey('workspace-pinned-${action.name}'),
+                style: style,
                 tooltip: _label(l, action),
                 onPressed: _run(
                   context,
@@ -988,6 +1012,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                 if (live?.terminal?.canOpen == true)
                   IconButton(
                     key: const ValueKey('workspace-terminal'),
+                    style: style,
                     tooltip: l.terminalOpen,
                     icon: const Icon(Symbols.terminal),
                     onPressed: () =>
@@ -996,12 +1021,14 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                 // v1: chat_page_chrome.dart:983 (#462).
                 IconButton(
                   key: const ValueKey('workspace-search'),
+                  style: style,
                   tooltip: l.liveSearch,
                   icon: const Icon(Symbols.search),
                   onPressed: live?.search.show,
                 ),
                 IconButton(
                   key: const ValueKey('turn-menu-undo'),
+                  style: style,
                   tooltip: l.chatUndoLastTurn,
                   icon: const Icon(Symbols.undo_rounded),
                   onPressed: live != null && live.turn.canUndo
@@ -1012,6 +1039,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                   if (!_hidesRedo(live))
                     IconButton(
                       key: const ValueKey('turn-menu-redo-next'),
+                      style: style,
                       tooltip: l.chatRedoLastTurn,
                       icon: const Icon(Symbols.redo_rounded),
                       onPressed: live.turn.canRedoNext
@@ -1022,6 +1050,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                   if (!_hidesRedo(live))
                     IconButton(
                       key: const ValueKey('turn-menu-redo-all'),
+                      style: style,
                       tooltip: l.chatRedoAll,
                       icon: const Icon(Symbols.fast_forward),
                       onPressed: live.turn.canRedoAll
@@ -1030,6 +1059,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                     ),
                   IconButton(
                     key: const ValueKey('turn-menu-compact'),
+                    style: style,
                     tooltip: l.chatCompactContext,
                     icon: const Icon(Symbols.compress),
                     onPressed: live.turn.canCompact
@@ -1039,7 +1069,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
                 ],
               ],
             ),
-          menu(showUsageControl, showCacheControl),
+          menu(showUsageControl, showCacheControl, style),
         ],
       );
     }
