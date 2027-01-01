@@ -106,8 +106,8 @@ Future<String?> chooseProjectFolder(
 }
 
 /// The picker's content: one search field over the known projects and the
-/// server's folders, a directory browser in the same dialog and an explicit
-/// Open folder action for any absolute path.
+/// server's folders, a directory browser in the same dialog and one Open
+/// folder action, for the folder shown or for a typed absolute path.
 class ProjectPickerDialog extends StatefulWidget {
   const ProjectPickerDialog({
     super.key,
@@ -202,11 +202,24 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
     });
   }
 
+  /// Opens what is in sight: the folder shown, or the typed path.
+  VoidCallback? get _openFolder {
+    if (_picker.opening) return null;
+    if (_picker.browsing) {
+      final shown = _picker.browseDirectory;
+      return shown == null ? null : () => unawaited(_openPath(shown));
+    }
+    return _picker.canOpenPath
+        ? () => unawaited(_openPath(_picker.query, typed: true))
+        : null;
+  }
+
   /// Enter or the keyboard's Go opens the highlighted result, or the typed
-  /// absolute path when nothing matches it. An unfinished IME composition
-  /// never submits.
+  /// absolute path when nothing matches it, or the folder shown. An unfinished
+  /// IME composition never submits.
   void _submit() {
     if (_field.value.composing.isValid) return;
+    if (_picker.browsing) return _openFolder?.call();
     final results = _picker.results;
     if (results.isNotEmpty) {
       unawaited(_open(results[_picker.highlight.clamp(0, results.length - 1)]));
@@ -247,13 +260,24 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
         return CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.escape): _close,
-            const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
-            const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
-            const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
-                _move(1),
-            const SingleActivator(LogicalKeyboardKey.keyP, control: true): () =>
-                _move(-1),
-            const SingleActivator(LogicalKeyboardKey.tab): _complete,
+            // Of the results, which the folder browser hides.
+            if (!_picker.browsing) ...{
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                  _move(1),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                  _move(-1),
+              const SingleActivator(
+                LogicalKeyboardKey.keyN,
+                control: true,
+              ): () =>
+                  _move(1),
+              const SingleActivator(
+                LogicalKeyboardKey.keyP,
+                control: true,
+              ): () =>
+                  _move(-1),
+              const SingleActivator(LogicalKeyboardKey.tab): _complete,
+            },
           },
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -319,9 +343,7 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
                       ),
                     FilledButton.tonal(
                       key: const ValueKey('project-picker-open-folder'),
-                      onPressed: !_picker.opening && _picker.canOpenPath
-                          ? () => _openPath(_picker.query, typed: true)
-                          : null,
+                      onPressed: _openFolder,
                       child: Text(
                         widget.choose == null
                             ? l10n.workspaceOpenFolder
@@ -434,7 +456,7 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (directory != null) ...[
+        if (directory != null)
           Text(
             l10n.workspaceCurrentDirectory(directory),
             textDirection: TextDirection.ltr,
@@ -442,19 +464,6 @@ class _ProjectPickerDialogState extends State<ProjectPickerDialog> {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall,
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey('project-picker-open-browsed'),
-              onPressed: _picker.opening ? null : () => _openPath(directory),
-              child: Text(
-                widget.choose == null
-                    ? l10n.workspaceOpenFolder
-                    : l10n.sessionMoveChoose,
-              ),
-            ),
-          ),
-        ],
         Expanded(
           child: ListView(
             children: [

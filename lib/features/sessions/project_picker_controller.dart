@@ -190,8 +190,10 @@ class ProjectPickerController extends ChangeNotifier {
     return [for (final (_, _, entry) in ranked.take(maxResults)) entry];
   }
 
+  /// Typing searches, so it leaves the directory browser.
   void setQuery(String value) {
     if (_disposed || value == _query) return;
+    stopBrowsing();
     _query = value;
     _highlight = 0;
     // A failure belongs to the query that caused it.

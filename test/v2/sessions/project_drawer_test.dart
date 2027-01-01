@@ -1154,15 +1154,57 @@ void main() {
     expect(source.listReads.last.$2, '/work/alpha/lib');
     source.listReads.last.$3.completion.complete([]);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('project-picker-open-browsed')));
+    // One button, for the folder in sight (#785).
+    await tester.tap(find.text('Open folder'));
     await tester.pump();
     await tester.pump();
+    expect(source.locationReads.last.$1, '/work/alpha/lib');
     source.locationReads.last.$2.completion.complete(
       const ProjectRef(HostId('profile_a'), '/work/alpha/lib'),
     );
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
     expect(contexts.active, '/work/alpha/lib');
+    await _closeApp(tester);
+  });
+
+  testWidgets('what is hidden while browsing is never opened', (tester) async {
+    final (_, rig, _) = await _open(tester);
+    final contexts = _contexts(tester);
+    await tester.tap(find.byKey(const ValueKey('sessions-projects')));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('project-picker-field'));
+    final button = find.byKey(const ValueKey('project-picker-open-folder'));
+    await tester.enterText(field, '/opt/typed');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('project-picker-browse')));
+    await tester.pump();
+    await tester.pump();
+    final source = rig.sources.single;
+    source.listReads.single.$3.completion.complete([]);
+    await tester.pumpAndSettle();
+    expect(button, findsOneWidget);
+    // Neither the typed path nor a result: the folder shown.
+    await tester.showKeyboard(field);
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pump();
+    expect(source.locationReads.single.$1, '/work/alpha');
+    source.locationReads.single.$2.completion.completeError(StateError('no'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    // Typing goes back to the search, and the button to the typed path.
+    await tester.enterText(field, '/opt/other');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('project-picker-browse')), findsOneWidget);
+    await tester.tap(button);
+    await tester.pump();
+    expect(source.locationReads.last.$1, '/opt/other');
+    source.locationReads.last.$2.completion.complete(
+      const ProjectRef(HostId('profile_a'), '/opt/other'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(contexts.active, '/opt/other');
     await _closeApp(tester);
   });
 
