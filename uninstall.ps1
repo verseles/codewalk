@@ -2,6 +2,9 @@
 # Usage: irm https://raw.githubusercontent.com/<owner>/<repo>/main/uninstall.ps1 | iex
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "CodeWalk"
+# Programs that came with CodeWalk run from here, so that they never hold the
+# folder above.
+$ToolsDir = Join-Path $env:LOCALAPPDATA "CodeWalk.tools"
 $RunOnceKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce"
 $StartMenuShortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\CodeWalk.lnk"
 
@@ -67,6 +70,22 @@ function Remove-InstallDir {
   Info "Removed install directory: $InstallDir"
 }
 
+# An agent that CodeWalk started may outlive it, and holds only its own shell.
+function Remove-ToolsDir {
+  try {
+    Remove-Item -Recurse -Force -Path $ToolsDir -ErrorAction Stop
+    Info "Removed tools directory: $ToolsDir"
+    return
+  }
+  catch {
+    Warn "A program that CodeWalk started is still using $ToolsDir."
+  }
+  # Windows deletes a folder at the restart only once it is empty.
+  $left = @(Get-ChildItem -Recurse -Force -Path $ToolsDir -ErrorAction SilentlyContinue |
+      Sort-Object { $_.FullName.Length } -Descending | ForEach-Object { $_.FullName })
+  foreach ($path in $left + $ToolsDir) { Register-RebootDelete -Path $path }
+}
+
 # The user PATH as stored: reading it expanded would freeze every %VARIABLE%.
 function Get-UserPath {
   $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")
@@ -115,6 +134,10 @@ function Invoke-CodeWalkUninstallMain {
     $removedAny = $false
     if (Test-Path $InstallDir) {
       Remove-InstallDir
+      $removedAny = $true
+    }
+    if (Test-Path $ToolsDir) {
+      Remove-ToolsDir
       $removedAny = $true
     }
     # What an update may have left beside it, and at the next sign-in.
