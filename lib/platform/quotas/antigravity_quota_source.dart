@@ -34,6 +34,11 @@ final class AntigravityQuotaSource implements ProviderQuotaSource {
   /// the home directory and without input. When `agy usage` fails while an
   /// API-key login is in the environment (which has no usage and prints the
   /// same sign-in message as when signed out), it adds the shared marker.
+  ///
+  /// Unlike the read through OpenCode (#782), it never gives the CLI an
+  /// `SSH_CONNECTION`: over SSH there is a real one, and on this computer the
+  /// conversations run without it too, so a login that only it would find is
+  /// not the one they use.
   static final script = () {
     const command = antigravityUsageCommand;
     assert(command.startsWith('agy '));

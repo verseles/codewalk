@@ -15,11 +15,18 @@ final class OpenCodeAntigravityUsageClient {
   final OpenCodeFixedShellClient _shell;
 
   /// The fixed command; a server without the CLI exits 127. It runs under
-  /// `sh` whatever the user's shell, and when `agy usage` fails while an
-  /// API-key login is in the environment (no usage for those, and the same
+  /// `sh` whatever the user's shell.
+  ///
+  /// The CLI finds a login kept in a file only under `SSH_CONNECTION`, which a
+  /// server started as a service does not have, so a call that fails without
+  /// it is made once more with one (#782, ADR-074). That is for this read
+  /// alone. When both fail, the exit status is the first one's, and with an
+  /// API-key login in the environment (no usage for those, and the same
   /// sign-in message as when signed out) it adds `codewalk:api-key-login`.
   static const command =
       r"sh -c 'agy usage --json || { s=$?; "
+      r'[ $s -ne 127 ] && [ -z "${SSH_CONNECTION:-}" ] && '
+      'SSH_CONNECTION="127.0.0.1 0 127.0.0.1 22" agy usage --json && exit 0; '
       r'[ -n "${GEMINI_API_KEY:-}${GOOGLE_API_KEY:-}${GOOGLE_GENAI_USE_VERTEXAI:-}" ]'
       r" && echo codewalk:api-key-login; exit $s; }'";
 
