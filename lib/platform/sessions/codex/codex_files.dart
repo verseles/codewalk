@@ -49,8 +49,9 @@ String codexFolderPrefix(String directory, String absolute) {
 /// [folder] with what comes before a name in it. Codex tells a conversation by
 /// its exact folder, so no other separator gets into one of Windows.
 String _opened(String folder) {
-  if (folder.startsWith('/')) return '$folder/';
-  final separator = folder.contains(r'\') ? r'\' : '/';
+  final separator = !folder.startsWith('/') && folder.contains(r'\')
+      ? r'\'
+      : '/';
   return folder.endsWith(separator) ? folder : '$folder$separator';
 }
 
@@ -76,11 +77,11 @@ Future<Uint8List> codexReadFile(CodexServer server, String path) async {
   return base64.decode(answer['dataBase64'] as String? ?? '');
 }
 
-/// Codex says only in words why the machine refused a file. Windows has a
-/// second number, for a folder missing on the way.
+/// Codex says only in words why the machine refused a file. A folder missing
+/// on the way has a number of its own, on Windows and elsewhere.
 bool _missing(CodexCallException error) =>
     error.failure == CodexCallFailure.refused &&
-    (error.message ?? '').contains(RegExp(r'os error (2|3\))'));
+    (error.message ?? '').contains(RegExp(r'os error (2|3|20)\)'));
 
 /// The files of one project over Codex's own file calls.
 final class CodexProjectFiles implements ProjectFiles {
