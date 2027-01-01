@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 102,
+  "artifact_seq": 105,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1684,6 +1684,54 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "Re-review r2 of Codex on Windows (#763): four reports"
+    },
+    "A0103": {
+      "active": true,
+      "bytes": 74,
+      "created_at": "2027-01-01T06:06:13Z",
+      "evidence": "~/cw/review-784/r1/*.md",
+      "id": "A0103",
+      "impact": "Judge, fix in /home/ubuntu/cw/small787, metrics, rebase on main, gate, release v2.139.0",
+      "origin": "Haiku, Opus, Sonnet, DeepSeek; Sol and Astra without ChatGPT quota, Gemini excluded by the notice",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0103.md",
+      "purpose": "Independent review of df6e84b0e..2e0a8e0a4",
+      "rerun_when": "never",
+      "sha256": "6152869ac7d8c01a281c3bd743ac0935d7b3fec5b4bacd76511d2ffe8e11bd12",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of the four small fixes of v2.139.0: four reports"
+    },
+    "A0104": {
+      "active": true,
+      "bytes": 75,
+      "created_at": "2027-01-01T06:25:08Z",
+      "evidence": "~/cw/review-786/r1/*.md",
+      "id": "A0104",
+      "impact": "Judge, fix in /home/ubuntu/cw/files786, metrics, gate, release",
+      "origin": "Haiku, Opus, Sonnet; DeepSeek in its peak hours, Sol and Astra without ChatGPT quota, Gemini excluded",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0104.md",
+      "purpose": "Independent review of bb6799bbe..716795290",
+      "rerun_when": "never",
+      "sha256": "b8faec261ec35ce60e9cb0f4843af8296b6660df4fb081a4b03bd46bf03cffd1",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #786 (Files place and actions): three reports"
+    },
+    "A0105": {
+      "active": true,
+      "bytes": 564,
+      "created_at": "2027-01-01T06:36:48Z",
+      "evidence": "~/cw/plan-android-local/{codigo,opencode-no-android,regras-android-play}.md",
+      "id": "A0105",
+      "impact": "Give the owner the Termux test; then an issue with the two routes via issue-creator; embedding only after the test passes",
+      "origin": "pleno + two researchers",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0105.md",
+      "purpose": "Owner wants to use only the phone, with OpenCode running on it",
+      "rerun_when": "Android or Play rules change, or OpenCode gets an Android build",
+      "sha256": "df37630aec44b031a6187f02d723d4e73d81e3852d6523a6207564844ec49df5",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "OpenCode inside the phone: feasibility (code, OpenCode on Android, Android/Play rules)"
     }
   },
   "checklist": [
@@ -3892,18 +3940,71 @@
     {
       "at": "2027-01-01T05:50:18Z",
       "text": "State ~05:51Z. v2.139.0 = #784+#785+#787+#783, lane-787 2e0a8e0a4 in /home/ubuntu/cw/small787, notes release-notes/v2.139.0.md; review r1 running (sh_2cfcbf19b001XEoNVZ1BOcbeTH, op_73f247db6fd5, dir ~/cw/review-784, index r1-index.json); ADR-066 sentence being fixed there by a senior (commit it after). v2.140.0 = Codex on Windows, lane-763codex b7562c23e (+ release-notes/v2.140.0.md uncommitted), review closed after r2, metrics done, helpers closed. Windows test build for the owner: temporary branch preview-763 (worktree /home/ubuntu/cw/preview763, pushed; run 53096740128), artifact goes to ~/cw/preview763-out; DELETE the remote branch and worktree afterwards. v2.141.0 = #786 A+B, senior ses_d3035864bffeZ1poBcBK1DXPDI in /home/ubuntu/cw/files786 (branch lane-786 over b69fdd4b0)."
+    },
+    {
+      "at": "2027-01-01T05:57:32Z",
+      "text": "v2.138.0 (#779) CUT at 05:57Z: gate of df6e84b0e green (6109 app + 187, 3902 s on coolify), release commit f159d546f, tag pushed, watch-release active, #779 commented and closed, owner checkout at f159d546f. ROADMAP: #786 line being added in small787 by a junior (#784, #785, #783, #787 get none: they ship now)."
+    },
+    {
+      "at": "2027-01-01T05:59:04Z",
+      "text": "Codex-on-Windows test build (preview-763, run 53096740128, commit = lane-763codex b7562c23e + temporary workflow) extracted on neo at C:\\Users\\helio\\Downloads\\codewalk-teste-codex\\app\\codewalk.exe; steps sent to the owner by hey at ~06:00Z. CI of that branch: 'This computer on Windows', quality, web green; native_checks/foundations fail ONLY because the temporary workflow replaced v2-owner-preview.yml (test_v2_ci_alignment). codex 0.180.0 on neo, daemon not running before the test."
+    },
+    {
+      "at": "2027-01-01T05:59:58Z",
+      "text": "OWNER (06:0xZ): will test Codex on neo when they get home; no time given. Codex on Windows waits for that test and takes whatever version number is next then; it blocks nothing. Order now: v2.139.0 small fixes, then #786 A+B, Codex in between if the test comes first."
+    },
+    {
+      "at": "2027-01-01T06:08:03Z",
+      "text": "r1 of the small fixes (A0103) judged: no critical. ACCEPTED and applied in small787 (uncommitted, tests running, log ~/cw/logs/tsmall.log): kept waits carry modelProviderIds/accountSource (Opus, Sonnet, Haiku), waits kept when another tab or detection turns a service off (Haiku, Sonnet, DeepSeek), waits removed with the server (Haiku, DeepSeek), a fast flick at fitted size changes the gallery page (DeepSeek, reproduced by test), BusyBox case reports a skip (Haiku). REJECTED: wording of the release note (Haiku): the pairing in subconversation_resolver.dart does use createdAt. No re-review: local fixes, each with a test. #786 A+B delivered by the senior, checked and committed 1be38396b in /home/ubuntu/cw/files786 (lane-786 over b69fdd4b0); review payload template ready in ~/cw/review-786 (key, payload.tpl with @BASE@ and @SHA@), not dispatched."
+    },
+    {
+      "at": "2027-01-01T06:12:25Z",
+      "text": "~06:15Z. NOTICE: tests and builds go to neo (own copy, watch temperature) until 08:00 BRT; read-only agents free. Full gate of v2.139.0 (bb6799bbe, lane-787 rebased on f159d546f, pushed) runs on neo WSL via ~/cw/bin/cwneogate (out ~/cw/logs/gate-r2139.out, pid gate-r2139.pid, waiter sh_2cfdf5fa000144X0146bP5MOEx), ~13 min. Small-fixes review closed (metrics r1, helpers closed). #786 rebased 716795290 on lane-787; review r1 running without DeepSeek, refused for peak hours (sh_2cfdfd70c001grMvLGzLdt8z5C, op_8715a35d9cb8, ~/cw/review-786). Seniors started: #776 in /home/ubuntu/cw/fix776 (lane-776), #767 in /home/ubuntu/cw/fix767 (lane-767), both from bb6799bbe, tests through ~/cw/bin/cwwsl; and the plan of Claude Code on Windows -> ~/cw/plan-763/plano-claude-windows.md."
+    },
+    {
+      "at": "2027-01-01T06:18:07Z",
+      "text": "#767 delivered by the senior, checked and committed in lane-767 (/home/ubuntu/cw/fix767) over bb6799bbe: edits applied under runExclusive to what is stored; 38 focused tests green on neo. Other records with the same cross-tab problem (from reading): cw2.settings.shortcuts, session tabs, workspace store, project workspace store, model preferences, voice dictionary, goal marks, Claude choices, release announcements; smaller window: session mutes, tab icons, draft indexes, answered notifications, push ledger -> open ONE issue via issue-creator. Review together with #776 as one block."
+    },
+    {
+      "at": "2027-01-01T06:19:32Z",
+      "text": "Plan of Claude Code on Windows (#763) written: ~/cw/plan-763/plano-claude-windows.md, six slices, ~1150 production + 820 test lines; the person sees it only in slice 6. Two owner questions: (1) ship busybox-w32 (GPLv2) as a separate program with its source in the repository (recommend yes), (2) publish only after the owner's test on neo (recommend yes). Asked (1) at ~06:25Z; no slice started before the answer."
+    },
+    {
+      "at": "2027-01-01T06:23:00Z",
+      "text": "#788 opened (Web: two tabs can erase unsent drafts and undo each other's choices; medium for the loss of text). A senior fixes ONLY the unsent-text part in /home/ubuntu/cw/fix788 (lane-788 over lane-767 f90388ced). ROADMAP: add a line for the rest of #788 in the next docs commit."
+    },
+    {
+      "at": "2027-01-01T06:25:33Z",
+      "text": "r1 of #786 (A0104) judged: no critical, ALL findings accepted (no dissent needed); metrics recorded. Nine decisions sent to the same senior (ses_d3035864bffeZ1poBcBK1DXPDI) in /home/ubuntu/cw/files786: phone Back goes to the tree and keeps the other tabs; touch takes over the tree; no row shift during restore; link never erases the scroll; reveal tries; active tab in view; open file has Copy path and Add to chat; Add to chat respects held/offline and tells if it inserted; query cap 200. A re-review (r2) follows, since the changes are behavioral."
+    },
+    {
+      "at": "2027-01-01T06:31:05Z",
+      "text": "~06:30Z neo reached 99 C and its WSL stopped answering for ~1 min: my full gate + tests of three seniors (fix776, fix788, files786) + Emposse tests (tmp-emposse-641a100, another session). I killed only the processes of ~/cw/run-* there. cwwsl now has a lock (one lane at a time) and waits for < 92 C. Gate r2139 still in v2-native-check; cwneogate stops it at 98 C for 3 readings. If it stops: rerun only `make v2-native-check` on that SHA, or use coolify. Owner told by hey."
+    },
+    {
+      "at": "2027-01-01T06:33:04Z",
+      "text": "Gate r2139 on neo stopped by heat (99 C x3) in v2-native-check; on bb6799bbe phases check and tests PASSED there, and in native all package suites passed, the app re-run reached +5035 with no failure before the kill. `make v2-native-check` of the same SHA runs whole on coolify via the new ~/cw/bin/cwnative (out ~/cw/logs/native-r2139.out, waiter sh_2cff28d74001VLQF1HWyVtTZBr, ~30 min). Both together are the gate of v2.139.0. neo at 85 C at 06:33Z."
+    },
+    {
+      "at": "2027-01-01T06:34:14Z",
+      "text": "~06:35Z. Owner: 'coolify é fraco' (prefers neo). Native phase of v2.139.0 (bb6799bbe) runs on coolify (native-r2139.out); trying to finish only the missing app re-run on neo with few jobs while < 90 C. ANDROID: owner WANTS OpenCode running inside the phone, phone only. Research saved in ~/cw/plan-android-local/{codigo,opencode-no-android}.md: Termux (F-Droid/GitHub, not Play) has an official package: `pkg install opencode` = 2.7.0; CodeWalk Android already accepts http://127.0.0.1:port with a password. Second researcher (Play/Android rules, ses_d3012cefdffeJ0jCYVBwYBmbHH) pending, then tm capture op_fad6b18c4568. Recommend: first the owner's Termux test on the phone, then a guided setup in CodeWalk; embedding later."
+    },
+    {
+      "at": "2027-01-01T06:34:43Z",
+      "text": "~06:37Z. The missing app part of v2-native-check for v2.139.0 (bb6799bbe) runs on neo via the new ~/cw/bin/cwneofound (4 jobs, holds ~/cw/logs/.wsl.lock, stops at 97 C x3): out ~/cw/logs/neofound-r2139.out, waiter sh_2cff50c6c001dfORE85tzNSIR3. The whole native check also runs on coolify as a reserve: ~/cw/logs/native-r2139.out, waiter sh_2cff28d74001VLQF1HWyVtTZBr. NOT covered by neofound: import_rules/dependency tests and l10n --check, whose result before the heat stop is not confirmed: run them for that SHA, or take the coolify result."
+    },
+    {
+      "at": "2027-01-01T06:39:05Z",
+      "text": "#789 opened (phone only: OpenCode on the Android device itself; Termux route first, embedding later), not in ROADMAP. Owner has the Termux steps and was asked to test. For bb6799bbe, l10n --check and the import_rules/dependency tests passed on mercury (187), so a green neofound-r2139.out completes the gate of v2.139.0 without coolify."
+    },
+    {
+      "at": "2027-01-01T06:46:48Z",
+      "text": "Gate of v2.139.0 COMPLETE on bb6799bbe: check+tests on neo, package suites, neofound 6117 green (max 93 C), l10n and import_rules on mercury. Releasing now from ~/cw/reldir."
     }
   ],
-  "generation": 790,
-  "next_action": "Gate v2.138.0 (~/cw/logs/gate-q2138.out) green -> release from ~/cw/reldir, close #779, cwowner, hey, and start the next gate at once (lane-787 if reviewed, else lane-763codex). Preview ready -> put the zip on neo (Desktop or Downloads) and tell the owner the steps.",
-  "pending_operation": {
-    "expected_bytes": 25000,
-    "expected_seconds": 700,
-    "id": "op_73f247db6fd5",
-    "kind": "subagent",
-    "prepared_at": "2027-01-01T05:49:37Z",
-    "purpose": "Review r1 of the four small fixes (#784, #785, #787, #783) of v2.139.0, work item codewalk-small-fixes-2139-review, dir /home/ubuntu/cw/small787; Haiku, Opus, Sonnet, DeepSeek (Sol and Astra without quota, no Gemini); files in ~/cw/review-784"
-  },
+  "generation": 810,
+  "next_action": "If `git ls-remote --tags origin v2.139.0` is empty: ff main to bb6799bbe, rsync TM, make release V=stable. Then watch-release, close #784 #785 #783 #787, cwowner, hey, stop the coolify reserve (pid ~/cw/logs/native-r2139.pid).",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-26T23:22:59Z",
@@ -3966,7 +4067,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T05:50:18Z",
+  "updated_at": "2027-01-01T06:46:48Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
