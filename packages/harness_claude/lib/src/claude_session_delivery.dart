@@ -8,11 +8,6 @@ import 'claude_session_engine.dart';
 import 'claude_session_unattended.dart';
 import 'claude_watch.dart';
 
-/// How long each read after an unanswered write may take, and all of them
-/// together with the writes between them. Opening another run is not counted.
-const _readLimit = Duration(seconds: 15);
-const _recoveryLimit = Duration(seconds: 45);
-
 /// Delivery of a line to a run, once whatever the connection and the run do.
 extension ClaudeSessionDelivery on ClaudeSessionEngine {
   /// Whether the conversation has the message [uuid], or null when it was not
@@ -20,7 +15,7 @@ extension ClaudeSessionDelivery on ClaudeSessionEngine {
   Future<bool?> historyHasUuid(
     SessionRef ref,
     String uuid, {
-    Duration timeout = _readLimit,
+    required Duration timeout,
   }) async {
     try {
       final page = await history.newest(ref.nativeId).timeout(timeout);
@@ -64,8 +59,8 @@ extension ClaudeSessionDelivery on ClaudeSessionEngine {
     final recovery = Stopwatch()..start();
     // What the next read may take. Once the time is over, it fails at once.
     Duration allowed() {
-      final left = _recoveryLimit - recovery.elapsed;
-      return left < _readLimit ? left : _readLimit;
+      final left = recoveryLimit - recovery.elapsed;
+      return left < recoveryReadLimit ? left : recoveryReadLimit;
     }
 
     for (var attempt = 0; ; attempt++) {
@@ -101,6 +96,7 @@ extension ClaudeSessionDelivery on ClaudeSessionEngine {
       if (taken == null) continue;
       if (taken) return ClaudeSendOutcome.written;
       if (relaunched || !ours()) return ClaudeSendOutcome.dead;
+      recovery.stop();
       if (watch.run?.runId == target.runId) {
         await markRunEnded(ref, watch, reason: 'dead-before-retry');
       }
@@ -116,8 +112,8 @@ extension ClaudeSessionDelivery on ClaudeSessionEngine {
       unheard = false;
       beginCut(ref);
       rememberInput(watch, line);
+      recovery.start();
       outcome = await target.sendLine(line);
-      recovery.reset();
     }
   }
 }

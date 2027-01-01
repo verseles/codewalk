@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -8,6 +9,24 @@ import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';
 import 'support/claude_sessions_support.dart';
+
+/// One whose recovery has little time.
+final class _HurriedSessions extends ClaudeSessionsCore {
+  _HurriedSessions({
+    required super.runs,
+    required super.harness,
+    required super.history,
+    required super.claudePath,
+  }) : super(
+         uncertainRetryDelay: const Duration(milliseconds: 20),
+         startTimers: false,
+       );
+
+  @override
+  Duration get recoveryReadLimit => const Duration(milliseconds: 1500);
+  @override
+  Duration get recoveryLimit => const Duration(seconds: 2);
+}
 
 /// What the connection loses while a message is on its way, and what that
 /// message may become (#760).
@@ -210,5 +229,45 @@ void main() {
     there = false;
     final receipt = await send();
     expect(receipt.state.known, ReceiptState.uncertain);
+  });
+
+  test('all the reads share one limit, across the run opened meanwhile '
+      '(#760)', () async {
+    final hurried = _HurriedSessions(
+      runs: ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot),
+      harness: sessionHarnessRef,
+      history: FakeClaudeHistory(),
+      claudePath: harness.claudePath,
+    );
+    addTearDown(hurried.close);
+    final ref = (await hurried.create(project: projectRef(harness))).ref;
+    await waitFor(() => hurried.watches[ref]?.attached ?? false);
+    final first = hurried.watches[ref]!.run!;
+    final launches = tracking.launchCalls;
+    final sinceSecondWrite = Stopwatch();
+    tracking.beforeOnce[claudeWriteScript] = () async {
+      tracking.beforeOnce[claudeWriteScript] = () async {
+        sinceSecondWrite.start();
+        // As a connection that does not come back: before the shell counts.
+        Future<void> never() {
+          tracking.beforeOnce[claudeStateScript] = never;
+          return Completer<void>().future;
+        }
+
+        tracking.beforeOnce[claudeStateScript] = never;
+        throw StateError('dropped');
+      };
+      tracking.beforeOnce[claudeStateScript] = () =>
+          Future<void>.delayed(const Duration(milliseconds: 1200));
+      await end(first);
+    };
+    final receipt = await hurried.send(ref, id, text: 'SCRIPT:text');
+    expect(receipt.state.known, ReceiptState.uncertain);
+    expect(tracking.launchCalls, launches + 1);
+    // Less than what one read may take alone: 1.2 s were spent before.
+    expect(
+      sinceSecondWrite.elapsed,
+      lessThan(const Duration(seconds: 1, milliseconds: 400)),
+    );
   });
 }

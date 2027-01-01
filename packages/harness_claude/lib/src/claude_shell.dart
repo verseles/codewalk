@@ -120,3 +120,16 @@ final class _SshClaudeStdin implements ClaudeStdin {
   @override
   Future<void> close() => _stdin.close();
 }
+
+extension ClaudeTimedShell on ClaudeShell {
+  /// Runs [script] and gives up on the whole call after [limit], when there is
+  /// one: a shell counts its own timeout only once it has a connection.
+  Future<ClaudeShellResult> runWithin(
+    Duration? limit,
+    String script,
+    List<String> args,
+  ) {
+    final result = run(script, args, timeout: limit);
+    return limit == null ? result : result.timeout(limit);
+  }
+}

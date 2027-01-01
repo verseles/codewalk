@@ -4,6 +4,7 @@ import 'dart:math';
 import 'claude_runs.dart';
 import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
+import 'claude_shell.dart';
 
 /// Small reads of the runs' files; one that fails tells nothing.
 extension ClaudeRunReads on ClaudeRuns {
@@ -36,13 +37,14 @@ extension ClaudeRunReads on ClaudeRuns {
     }
   }
 
-  /// Whether [run] took the message [uuid], or null when that was not read.
+  /// Whether [run] took the message [uuid], or null when that was not read,
+  /// within [timeout] and with the wait for the connection.
   Future<bool?> hasUuid(ClaudeRun run, String uuid, {Duration? timeout}) async {
     try {
-      final result = await shell.run(claudeLogHasScript, [
+      final result = await shell.runWithin(timeout, claudeLogHasScript, [
         run.runDir,
         uuid,
-      ], timeout: timeout);
+      ]);
       return switch (result.exitCode) {
         0 => true,
         1 => false,

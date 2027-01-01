@@ -54,6 +54,12 @@ mixin ClaudeSessionEngine {
   Duration get controlAnswerTimeout;
   Duration get attachRetryDelay;
   Duration get uncertainRetryDelay;
+
+  /// How long each read after an unanswered write may take, and all of them
+  /// together with the writes between them. Opening another run is not
+  /// counted.
+  Duration get recoveryReadLimit => const Duration(seconds: 15);
+  Duration get recoveryLimit => const Duration(seconds: 45);
   Duration get idleUnwatchedLimit;
   int get rotateOutBytes;
   DateTime now();
