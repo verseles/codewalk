@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.138.0 - 2027-01-01
+
+> 📣 The Claude quota no longer fails on busy servers or ones with a long history: it is read in under a second, and a passing failure is tried again by itself.
+
+### Claude quota (#779)
+
+- **Fast and steady:** to tell the quota, Claude Code first read every conversation of the last week, which took about 15 seconds on a server with a long history and could pass the time limit. CodeWalk now asks for the limits alone, with the same numbers. It needs Claude Code 2.1.261 or later to be fast.
+- **The right reason:** when Claude Code cannot get the limits at that moment, the app says that the service is failing, no longer that the login is not supported.
+
+### Every quota
+
+- **Tried again by itself:** while a quota ring or panel is open, a connection or service failure is asked again after 1 and then 5 minutes, instead of staying for up to 20. A longer wait that the service asks for is respected.
+
 ## v2.137.0 - 2027-01-01
 
 > 📣 The Gemini quota now shows on OpenCode servers that run as a system service, where it said "not connected" although the server was signed in.

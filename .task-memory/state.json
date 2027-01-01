@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 97,
+  "artifact_seq": 102,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1604,6 +1604,86 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "Review r1 of #782 and the recovery limit: four reports"
+    },
+    "A0098": {
+      "active": true,
+      "bytes": 107,
+      "created_at": "2027-01-01T04:06:05Z",
+      "evidence": "~/cw/review-779/r1/*.md",
+      "id": "A0098",
+      "impact": "Judge before pushing #779",
+      "origin": "Haiku-5.5-max, Opus-5.6-max-F, Sonnet-5.6-max-F, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F; DeepSeek skipped (peak hours), both Gemini failed the handshake",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0098.md",
+      "purpose": "Independent review of 7675f7e82..4178eb372",
+      "rerun_when": "never",
+      "sha256": "768828b0ecb2469ab3819262a84fc985db37e795e1b31b8c1cb821393ba4d86d",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #779: five reports"
+    },
+    "A0099": {
+      "active": true,
+      "bytes": 106,
+      "created_at": "2027-01-01T04:36:19Z",
+      "evidence": "~/cw/review-779/r2/*.md",
+      "id": "A0099",
+      "impact": "Judge before the final gate and v2.138.0",
+      "origin": "Opus-5.6-max-F, Haiku-5.5-max, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, DeepSeek-41-flash-low, Gemini-helium-xhigh-F; Sonnet failed with exit 1 after the server restart, Gemini-4-neon failed the handshake",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0099.md",
+      "purpose": "Re-review of the fix commit f4d6227f2",
+      "rerun_when": "never",
+      "sha256": "d06d40207f11ad76275dfa7d22fa4f76c803530d3f072b0298998474d3dee044",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Re-review r2 of #779: six reports"
+    },
+    "A0100": {
+      "active": true,
+      "bytes": 106,
+      "created_at": "2027-01-01T04:50:06Z",
+      "evidence": "~/cw/review-779/r3/*.md",
+      "id": "A0100",
+      "impact": "Judge before releasing v2.138.0",
+      "origin": "Opus-5.6-max-F, Sonnet-5.6-max-F, Haiku-5.5-max, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F, DeepSeek-41-flash-low; both Gemini excluded by the quota notice",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0100.md",
+      "purpose": "Last re-review of 46392c9ec",
+      "rerun_when": "never",
+      "sha256": "69f194ce58a8630a6a9c1692c2267e0464c4368d4eb652a9fbd3470f18f79e0e",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Re-review r3 of #779: six reports"
+    },
+    "A0101": {
+      "active": true,
+      "bytes": 82,
+      "created_at": "2027-01-01T05:29:26Z",
+      "evidence": "~/cw/review-763c/r1/*.md",
+      "id": "A0101",
+      "impact": "Judge, fix in /home/ubuntu/cw/codexwin763, record metrics (rid ~/cw/review-763c/rid), then gate and owner acceptance before v2.139.0",
+      "origin": "Haiku, Opus, Sonnet, DeepSeek, Sol, Astra; Gemini excluded by the notice",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0101.md",
+      "purpose": "Independent review of df6e84b0e..6b55a631f",
+      "rerun_when": "never",
+      "sha256": "f76db62d286f4278258636ec57726ec196d3207b5ae53cda20f1b69f95f88a5e",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of Codex on Windows (#763): six reports"
+    },
+    "A0102": {
+      "active": true,
+      "bytes": 75,
+      "created_at": "2027-01-01T05:47:01Z",
+      "evidence": "~/cw/review-763c/r2/*.md",
+      "id": "A0102",
+      "impact": "Judge, fix, metrics, then gate of the Codex version (v2.140.0)",
+      "origin": "Haiku, Opus, Sonnet, DeepSeek; Sol and Astra without ChatGPT quota, Gemini excluded by the notice",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0102.md",
+      "purpose": "Verify the fixes of r1 at bc27377fb",
+      "rerun_when": "never",
+      "sha256": "dedc2b285895303c635c05cb2f202ac851dfa3037304b126dbe681a37061a6c1",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Re-review r2 of Codex on Windows (#763): four reports"
     }
   },
   "checklist": [
@@ -3648,11 +3728,182 @@
     {
       "at": "2027-01-01T03:16:04Z",
       "text": "Gate GREEN for d31a989e5 (v2.137.0, 6095 tests). Releasing now from ~/cw/reldir; if interrupted, check git ls-remote --tags origin v2.137.0 first."
+    },
+    {
+      "at": "2027-01-01T03:16:18Z",
+      "text": "v2.137.0 tagged (main 7675f7e82), watch-release started, #782 closed, owner checkout updated."
+    },
+    {
+      "at": "2027-01-01T03:38:07Z",
+      "text": "v2.136.0 and v2.137.0 released, worktrees removed. Owner said avançar: unit #779 (Claude quota fails often) starts. avançar = no release."
+    },
+    {
+      "at": "2027-01-01T03:40:34Z",
+      "text": "#779 root cause MEASURED on mercury (Claude Code 2.1.358): `claude -p /usage` also scans 7 days of transcripts (5.5 GB, 2327 files) for 'What's contributing to your usage': 14 s every time, against 0.48 s with an empty config dir and the same login; network blocked makes no difference (last numbers come from its cache). The app's deadline is 30 s (claude_quota_source.dart, and the OpenCode fixed shell), so a cold disk or busy host gives 'unreachable' and later it works. Rejected: temp CLAUDE_CONFIG_DIR with a linked credentials file (a token refresh would replace the link and could sign the user out; macOS keychain differs)."
+    },
+    {
+      "at": "2027-01-01T03:45:10Z",
+      "text": "Owner reported the v2.137.0 release failed: run 53081008926 stopped in job plan, step 'Require a versionCode above every published APK', because `gh release download v2.108.0` failed once (asset exists, HTTP 200). Rerun of the failed jobs on the same tag dispatched at 03:46Z, make watch-release restarted (log ~/cw/logs/watch2137b.log). Fragility to fix: tool/release/build_codes.py downloads every APK published since the baseline in published_android_codes.json, without retry. #779 fix MEASURED: control_request get_usage with skip_behaviors:true answers in 0.3 s (14-16 s without it), same numbers, no session, no turn."
+    },
+    {
+      "at": "2027-01-01T03:49:45Z",
+      "text": "#779 implemented, uncommitted, in /home/ubuntu/cw/quota779 (branch lane-779, base 7675f7e82): control request get_usage+skip_behaviors (CLI 2.1.261+; `-p /usage` report needed 2.1.273, so no fallback) in claude_usage.dart, claude_usage_client.dart and claude_quota_source.dart; readClaudeUsage maps rate_limits_available:false to unsupportedLogin and a plan with null limits (Claude Code could not fetch) to providerError, which was shown as 'login not supported'; controller retries 1 and 5 min after network/providerError while a keepFresh lease is open. PowerShell quoting verified on neo. Also: build_codes.py 3 tries and baseline v2.136.0 (1798773102, proven by the rerun of run 53081008926); flaky lock listing in claude_fake_scenarios.dart."
+    },
+    {
+      "at": "2027-01-01T03:51:33Z",
+      "text": "lane-779 committed: 3fc991704 (release tool), 0037507ab (flaky scenario listing), 4178eb372 (#779 with ADR-066 amendment, BEHAVIOR, v2-plan); 182 quota tests, 2 package tests and 121 release tests green. Dispatched now in parallel: review (WORK ITEM codewalk-779-claude-quota-review, job key codewalk-779-claude-quota-review-20270101T035109Z-71bc, metrics rvw_20270101T035109Z_6d732f36, payload ~/cw/review-779/payload.md, index ~/cw/review-779/r1-index.json, dir /home/ubuntu/cw/quota779, all helpers) and the gate on coolify (cwgate quota779 native, log ~/cw/logs/gate-quota779-4178eb372.log). v2.137.0 rerun: plan and Linux x64 green, others building."
+    },
+    {
+      "at": "2027-01-01T04:08:23Z",
+      "text": "Review r1 of #779 judged (A0098): the get_usage change itself stands. All findings accepted and fixed, uncommitted in /home/ubuntu/cw/quota779: retry also for an unreachable server (Opus, Sonnet, Sol) and failedInBrowser (Haiku), after reopening the screen (Opus, Sonnet, Astra), attempt used only by a read that is made and lease rechecked (Sol), Retry-After of 503 kept (Opus, Sol), explicit null only as service failure plus request id (Opus, Sol, Astra), windows read when the limits list is missing (Opus), test PATH (Sonnet). Haiku's PowerShell exit 1 measured on neo and recorded as a known gap in the ADR. Nothing of a frontier helper rejected, so no dissent exchange."
+    },
+    {
+      "at": "2027-01-01T04:09:14Z",
+      "text": "v2.137.0 PUBLISHED 2027-01-01T03:59Z after the rerun (7 assets, all jobs green). #779 fix round committed as f4d6227f2 (190 tests green). Re-review r2 dispatched: same job key codewalk-779-claude-quota-review-20270101T035109Z-71bc, payload ~/cw/review-779/r2.md, index ~/cw/review-779/r2-index.json, all available helpers."
+    },
+    {
+      "at": "2027-01-01T04:13:10Z",
+      "text": "OpenCode server restart at ~04:12Z killed the r2 wave and the local end of the coolify gate. r2: Sol and Astra delivered (002.md in /tmp/opencode/helper-out/<job key>/); Haiku, Opus, Sonnet and DeepSeek lost, being resumed in one wave with ~/cw/review-779/r2b-manifest.json, index ~/cw/review-779/r2b-index.json. Pending operation op_9b449840d65d stays open until all arrive. HEAD of lane-779 is 5a2a214c9 (ROADMAP line out). Gate of 4178eb372 still runs orphaned on coolify in ~/cw/gate: never start another gate there before it ends or is stopped by PID."
+    },
+    {
+      "at": "2027-01-01T04:13:45Z",
+      "text": "Orphan gate of 4178eb372 stopped by its own process group (broken pipe, could not finish; 3896+ tests had passed, 0 failures). Full gate started on the final commit 5a2a214c9, detached with setsid so a server restart does not kill it: pid in ~/cw/logs/gate-q779-final.pid, output ~/cw/logs/gate-q779-final.out, log ~/cw/logs/gate-quota779-5a2a214c9.log. r2b wave running for Haiku, Opus, Sonnet and DeepSeek (index ~/cw/review-779/r2b-index.json)."
+    },
+    {
+      "at": "2027-01-01T04:14:04Z",
+      "text": "The owner restarted the server to fix the agy (Gemini) helpers. Both join round 2 of #779 in their own wave and job key codewalk-779-claude-quota-review-20270101T041404Z-ddb0 (the r2b wave holds the first key): payload ~/cw/review-779/r2-full.md, index ~/cw/review-779/r2g-index.json. Their result belongs to the same pending operation op_9b449840d65d; close this key too at the end."
+    },
+    {
+      "at": "2027-01-01T04:16:20Z",
+      "text": "Gemini helpers in this job: first own wave failed READY twice ('replied without a backend tool call', shim claude-agent/haiku#xhigh), although `agy -p` answers READY in 4 s and another session of the owner gets READY from both (native sessions, 04:12-04:15Z). Second and last wave running (index ~/cw/review-779/r2g2-index.json). If it fails too, mark both failed for this job and go on; do not touch the owner's helper config."
+    },
+    {
+      "at": "2027-01-01T04:22:02Z",
+      "text": "Owner asked which decisions are pending. Answered 3: (1) whether #779 and the next queue items get one minor each (ROADMAP block 1 says 'uma minor por item', order of 2026-12-31, while avançar never releases), recommended yes, AWAITING ANSWER; (2) #765: SSH scope, which installers besides OpenCode, one-tap update, login; (3) #752: Google developer verification and GitLab authorization. #776 unknown socket owner: agent will refuse, as on Windows. Notice until 2027-01-02 22:19 UTC: do not dispatch helperGemini-4-neon-high-F nor helperGemini-helium-xhigh-F, use --helpers instead of --all."
+    },
+    {
+      "at": "2027-01-01T04:23:21Z",
+      "text": "OWNER (2027-01-01): 'Lançar uma versão por item'. Each item of ROADMAP block 1 gets its own minor when ready, also under avançar, starting with #779 as v2.138.0."
+    },
+    {
+      "at": "2027-01-01T04:38:00Z",
+      "text": "r2 of #779 judged (A0099), all accepted, nothing rejected: one rule re-arms the retry when a start or a read ends without a result (Opus, Sol, Gemini), failures counted per enabled service (Gemini), retry cancelled with the bound server's last lease and when the failing service is off (Sol, Gemini), no consent-triggered read in the background (Sol), Retry-After date and long waits through the existing RetryAfterHint up to a day (Sol, Astra, Gemini), BEHAVIOR wording for a waiting service beside a failing one and the field comment (Haiku). DeepSeek approved. Sonnet failed this round. Uncommitted in /home/ubuntu/cw/quota779."
+    },
+    {
+      "at": "2027-01-01T04:39:10Z",
+      "text": "#779 second fix round committed 46392c9ec (194 tests green), notes b1b6d9976 = candidate of v2.138.0 (SHA in ~/cw/r2138.sha). Gate of 5a2a214c9 stopped at 5186 tests, 0 failures. Final gate on b1b6d9976 detached: pid ~/cw/logs/gate-q2138.pid, output ~/cw/logs/gate-q2138.out, log ~/cw/logs/gate-quota779-b1b6d9976.log. r3 (second re-review, last round unless critical) without both Gemini (notice): payload ~/cw/review-779/r3.md, index ~/cw/review-779/r3-index.json, job key ~/cw/review-779/key."
+    },
+    {
+      "at": "2027-01-01T04:51:12Z",
+      "text": "r3 of #779 (A0100), no critical, last round. Accepted, uncommitted in quota779: retry rechecks failures after fresh consent (Sol, Astra), model_scoped rows in the answer without limits (Opus), tests for an unreachable server beside a waiting service (Haiku), BEHAVIOR/ADR wording of the wait: a day at most, forgotten on a change of server, shared count (Haiku, Opus). Intended to reject for this release, dissent exchange with Sol running (~/cw/review-779/dissent.md): follow-up read after a service is enabled during a read, and cooldowns kept apart from the reports (to become an issue). Sonnet and DeepSeek approved. Gate of b1b6d9976 stopped on purpose at 694 s."
+    },
+    {
+      "at": "2027-01-01T04:52:04Z",
+      "text": "#779 review finished: Sol agreed with both deferrals (dissent exchange done), metrics of round 3 recorded, helper sessions closed. Final candidate of v2.138.0 is df6e84b0e (~/cw/r2138.sha), 193 tests green. Its full gate runs detached: pid ~/cw/logs/gate-q2138.pid, output ~/cw/logs/gate-q2138.out, log ~/cw/logs/gate-quota779-df6e84b0e.log. Issue about the wait forgotten on a change of server being created by pleno ses_d3068e81bffeJiWQuqowZjgXt7."
+    },
+    {
+      "at": "2027-01-01T04:52:44Z",
+      "text": "Issue #783 (quotas forget the wait a service asked for when the shown server changes) created, low priority; its ROADMAP line goes in after the release of v2.138.0. Read-only survey of #763 (Codex and Claude Code under This computer on Windows) running in a pleno subagent, report at ~/cw/plan-763/levantamento-windows.md; it reads /home/ubuntu/cw/quota779, so remove that worktree only after it returns."
+    },
+    {
+      "at": "2027-01-01T04:59:31Z",
+      "text": "#763 survey done (~/cw/plan-763/levantamento-windows.md): native Windows possible for both; Codex first (medium; `codex app-server daemon` and `proxy` exist in 0.180.0 on neo, proxy replaces the unix socket, no scripts), Claude Code second (large; Git Bash plus existing scripts, stdin by `tail -f in.jsonl`, after a proof on neo). openLocalHost refuses Windows today (local_host_io.dart:10-13). Known: claude on neo not logged in; SSH there is elevated, so the Codex daemon must be started from a non-elevated desktop session. Owner question to ask, not blocking Codex: may Claude Code under This computer on Windows require Git for Windows (recommended yes). Codex ships alone first, as the earlier slices of #763 did."
+    },
+    {
+      "at": "2027-01-01T05:00:00Z",
+      "text": "Codex slice of #763 (Codex under This computer on Windows) delegated to a senior in worktree /home/ubuntu/cw/codexwin763, branch lane-763codex from df6e84b0e. Design fixed: one seam in CodexSsh for 'start the daemon' and 'open a channel'; POSIX keeps today's shell and unix socket; Windows runs the real codex.exe directly (WindowsHost.find), `app-server daemon start`, and `app-server proxy` as a ByteChannel over a process kept in codewalk_ssh. No Git Bash, no PowerShell. Claude Code stays out. No planner: single design, over the seam of ADR-089/095, with the vendor's own mechanism."
+    },
+    {
+      "at": "2027-01-01T05:01:58Z",
+      "text": "OWNER (2027-01-01): 'Sim, pode exigir o Git for Windows' for Claude Code under This computer on Windows (#763). Recorded as a comment on #763. Design: Git Bash with the existing scripts, after a small proof on neo; a CodeWalk helper program only if the proof fails, and then the owner decides."
+    },
+    {
+      "at": "2027-01-01T05:02:31Z",
+      "text": "OWNER questioned requiring Git for Windows for Claude Code on Windows (#763): 'é meio estranho exigir isso. Precisa?'. The approval of minutes before is in doubt: before the Claude slice, the proof on neo must also try a way that requires nothing of the user (a small POSIX shell shipped with the app, such as busybox-w32 or MinGit; licence, antivirus and missing tools unverified). Do not build on the requirement until the owner confirms."
+    },
+    {
+      "at": "2027-01-01T05:03:00Z",
+      "text": "OWNER (2027-01-01): 'Testa primeiro sem exigir o Git'. Replaces the earlier approval of requiring Git for Windows (#763, Claude Code on Windows); #763 commented. A senior runs the proof on neo now: small POSIX shell shipped with the app (busybox-w32, MSYS2 sh), report at ~/cw/plan-763/prova-shell-embutido.md. If it fails, the owner chooses between requiring Git and a helper program."
+    },
+    {
+      "at": "2027-01-01T05:14:16Z",
+      "text": "Codex slice of #763 verified by me and committed as dd80898d7 in /home/ubuntu/cw/codexwin763 (branch lane-763codex): CodexMachine seam, windows_codex.dart, ProcessChannel, localInstallCommand/localUpdateCommand. Tests of the senior green (461 app + packages; 17 on neo with fakes); `make check` not run. ADR-095 amendment running in senior ses_d3054a624ffenfShCFNc0HUXDM. BEHAVIOR.md lines 1616, 1622, 1638 and a v2-plan §17 row still to write by me. Proof of the embedded shell on neo: senior ses_d305e94e4ffex1e8aXCC9wcy6z, report ~/cw/plan-763/prova-shell-embutido.md."
+    },
+    {
+      "at": "2027-01-01T05:14:36Z",
+      "text": "Codex on Windows (#763): BEHAVIOR.md and v2-plan committed on lane-763codex over dd80898d7; only the ADR-095 amendment (senior ses_d3054a624ffenfShCFNc0HUXDM, edits ADR.md there) is missing. Review ready to dispatch: WORK ITEM codewalk-763-codex-windows-review, key ~/cw/review-763c/key, metrics ~/cw/review-763c/rid, payload template ~/cw/review-763c/payload.tpl (replace @SHA@ by HEAD, save as payload.md), dir /home/ubuntu/cw/codexwin763, helpers: Haiku, Opus, Sonnet, Sol, Astra, and DeepSeek only before 06:00 UTC or after 10:00 UTC; no Gemini (notice)."
+    },
+    {
+      "at": "2027-01-01T05:14:59Z",
+      "text": "ADR-095 amendment checked and committed: lane-763codex HEAD 6b55a631f. Review r1 of Codex on Windows dispatched at 05:16Z (pending op_70aad6894e4b): Haiku, Opus, Sonnet, DeepSeek, Sol, Astra; no Gemini (notice); index ~/cw/review-763c/r1-index.json, payload ~/cw/review-763c/payload.md, key ~/cw/review-763c/key."
+    },
+    {
+      "at": "2027-01-01T05:15:48Z",
+      "text": "Draft notes of the Codex-on-Windows version are in ~/cw/review-763c/v2.139.0.md (copy to release-notes/ of lane-763codex before its final gate). All background work is unchanged: gate of v2.138.0 (waiter shell sh_2cf972184001QlPM20rFCr6GJD), review r1 of Codex on Windows (shell sh_2cfac2298001R6jpOWPO8cb7mS, op_70aad6894e4b), shell proof on neo (ses_d305e94e4ffex1e8aXCC9wcy6z)."
+    },
+    {
+      "at": "2027-01-01T05:16:07Z",
+      "text": "State at ~05:20Z: gate of df6e84b0e (v2.138.0) past 5757 app tests, 0 failures, native phase next (out ~/cw/logs/gate-q2138.out, waiter sh_2cf972184001QlPM20rFCr6GJD). Review r1 of Codex on Windows running (sh_2cfac2298001R6jpOWPO8cb7mS, op_70aad6894e4b, index ~/cw/review-763c/r1-index.json). Shell proof on neo running (ses_d305e94e4ffex1e8aXCC9wcy6z). Notes drafted: ~/cw/review-763c/v2.139.0.md. New issues go through issue-creator subagents only, not recorded here."
+    },
+    {
+      "at": "2027-01-01T05:19:33Z",
+      "text": "OWNER (2027-01-01) left the choice of #786 (file manager) to the agent: A and B first (reopen Files where it was; file actions on a visible button), commented on the issue; C and D later. New issues #784 (image zoom), #785 (two 'Abrir pasta' buttons) and #786 are open and NOT in ROADMAP yet; the owner's order is one minor per item: add them with #783 through the roadmap junior after the release of v2.138.0."
+    },
+    {
+      "at": "2027-01-01T05:29:37Z",
+      "text": "r1 of Codex on Windows (A0101): index read, no critical; all but none approve (fix_required x6). Warnings at codex_files.dart:19/49 (Opus, Sonnet, Sol), process_channel.dart:16-17/73 (DeepSeek, Astra, Sol), codex_catalog_source.dart:401 (Sol, Astra), codex_media.dart:57 (Sol), windows_codex.dart:114 and local_windows.dart:194 (Haiku). Bodies NOT read yet."
+    },
+    {
+      "at": "2027-01-01T05:29:43Z",
+      "text": "Shell proof on neo DONE (#763, Claude Code on Windows): works WITHOUT Git, busybox-w32 (684 KB, GPLv2, unsigned, Defender silent), design B, scripts need small edits; write ~1 s, input delay median 391 ms. Not proved: real claude.exe, desktop session, arm64. Report ~/cw/plan-763/prova-shell-embutido.md. Owner to be told and to confirm shipping a GPLv2 program. Side bug: BusyBox `grep -o` with two -e drops the sub-agent start time (Alpine over SSH): open an issue via issue-creator."
+    },
+    {
+      "at": "2027-01-01T05:29:52Z",
+      "text": "r1 Codex Windows: read Sol 1-3 only (relay outlives app exit; // UNC root escapes project; UNC attachment in transcript contacts SMB). All plausible, to verify."
+    },
+    {
+      "at": "2027-01-01T05:31:37Z",
+      "text": "r1 of Codex on Windows, draft judgment (all six read): ACCEPT late output after close in process_channel (Opus, Sonnet, Astra, DeepSeek, Haiku); folder prefix with '/' on Windows (Opus, Sonnet) plus C:/p canonical form; //UNC root (Sol); UNC path in file note (Sol); POSIX home with backslash (Sol, Astra); os error 3 (Opus); relay from managedCodexPath so the user's codex.exe stays free (Opus); drop unused stderr buffer (Haiku). REJECT job object (Sol, Haiku): real daemon 0.180.0 on mercury, relay ended within 5 ms of stdin close, 9 of 9; REJECT tree kill on a timed-out run (Haiku): it could kill a daemon still starting. Dissent exchange with Sol sent: ~/cw/review-763c/dissent1. Identity map ~/cw/review-763c/r1-id.json."
+    },
+    {
+      "at": "2027-01-01T05:32:03Z",
+      "text": "Shell proof published on #763 (comment). Chosen for the Claude Code slice: busybox-w32 shipped with the Windows app. Still to ask the owner, not blocking Codex: may the app ship a GPLv2 program (licence text and exact source beside it)? Recommend yes. Issue on BusyBox grep being written by pleno ses_d30445df0ffeWu3duXC4m74c32."
+    },
+    {
+      "at": "2027-01-01T05:34:44Z",
+      "text": "FINAL judgment of r1, Codex on Windows: fixes as in the draft judgment applied in /home/ubuntu/cw/codexwin763 (uncommitted), with tests; analyzer clean; focused tests running (~/cw/logs/t763-app.log, t763-hc.log). Sol's dissent UNAVAILABLE twice: ChatGPT subscription quota exhausted (GPT helpers Sol and Astra out for now); objection resolved by measurement (relay of the real 0.180.0 ends within 5 ms of stdin close, 9 of 9) plus a check for a leftover relay in the owner's acceptance on Windows. ADR-095 amendment being updated by senior. Issue #787 opened (BusyBox grep, low)."
+    },
+    {
+      "at": "2027-01-01T05:39:37Z",
+      "text": "Codex on Windows: r1 fixes committed bc27377fb, 461 app + 73 harness_codex tests green, r1 metrics recorded, hey sent; round 2 running (op_189f482f7027, shell sh_2cfc16d650010dUj4qvvGua3hv, index ~/cw/review-763c/r2-index.json; Haiku, Opus, Sonnet, DeepSeek). #784 (image zoom) done ahead in worktree /home/ubuntu/cw/zoom784, branch lane-784 from df6e84b0e, committed, 45 focused tests green, BEHAVIOR updated; not reviewed, not gated. Order of versions: v2.138.0 (#779), then Codex on Windows (waits for the owner's acceptance on neo), then #784, or #784 first if the owner is not there."
+    },
+    {
+      "at": "2027-01-01T05:43:31Z",
+      "text": "OWNER asked at 05:43Z (02:43 in Brazil) whether all can ship by 08:00 (11:00Z). Measured: gate 61-70 min, one at a time on coolify; release pipeline 12-22 min. Answer: not all; v2.138.0, #784, #785 and Codex on Windows (needs the owner's test on neo) fit with one version each; Claude Code on Windows does not. ASKED: group the small ones (#784, #785, #783, #787) in one version tonight (recommended, then #786 A+B fits too) or keep one per item. No answer yet. #785 (single Open folder button) written in /home/ubuntu/cw/picker785, branch lane-785 over lane-784, uncommitted, tests running (shell sh_2cfc3b4fd001JbdeEs9dRzcqdS, log ~/cw/logs/t785.log)."
+    },
+    {
+      "at": "2027-01-01T05:46:41Z",
+      "text": "OWNER (2027-01-01, ~05:50Z): 'se juntar agiliza, melhor': for tonight #784, #785, #783 and #787 ship in ONE version (v2.139.0), Codex on Windows after it (v2.140.0), then #786 A+B. Asked if not watching the release speeds up: answered no, the watcher is detached and the next gate does not wait for it; kept. Stack: lane-784 17abfc2b5, lane-785 71e61ff8e, lane-787 b69fdd4b0 (#787) + #783 uncommitted, in /home/ubuntu/cw/small787; tests of #783 running (sh_2cfc8af2f001vgbWlJKAuu1nRN, ~/cw/logs/t783.log). Review of the four as one block: dir ~/cw/review-784 (key, rid, payload.md to widen to lane-787 tip), not dispatched."
+    },
+    {
+      "at": "2027-01-01T05:47:28Z",
+      "text": "r2 of Codex on Windows judged (A0102): no critical; Opus, Sonnet and DeepSeek approve, Haiku fix_required. ACCEPTED and applied: typed /p on Windows stays as typed; `//` collapses on POSIX and going up to / no longer gives //opt; exact os error numbers (2, 3, 20); location() reads the live client without waiting; BEHAVIOR says attachments show as text when Codex's home is a network share. REJECTED: passing the platform flag everywhere (Haiku; the app no longer makes a // root on POSIX), remote drive letters (Haiku; the user's own mapping, same as a POSIX mount). Small local fixes: NO further round. Focused tests running (~/cw/logs/t763-r2.log)."
+    },
+    {
+      "at": "2027-01-01T05:50:18Z",
+      "text": "State ~05:51Z. v2.139.0 = #784+#785+#787+#783, lane-787 2e0a8e0a4 in /home/ubuntu/cw/small787, notes release-notes/v2.139.0.md; review r1 running (sh_2cfcbf19b001XEoNVZ1BOcbeTH, op_73f247db6fd5, dir ~/cw/review-784, index r1-index.json); ADR-066 sentence being fixed there by a senior (commit it after). v2.140.0 = Codex on Windows, lane-763codex b7562c23e (+ release-notes/v2.140.0.md uncommitted), review closed after r2, metrics done, helpers closed. Windows test build for the owner: temporary branch preview-763 (worktree /home/ubuntu/cw/preview763, pushed; run 53096740128), artifact goes to ~/cw/preview763-out; DELETE the remote branch and worktree afterwards. v2.141.0 = #786 A+B, senior ses_d3035864bffeZ1poBcBK1DXPDI in /home/ubuntu/cw/files786 (branch lane-786 over b69fdd4b0)."
     }
   ],
-  "generation": 738,
-  "next_action": "make watch-release in ~/cw/reldir, comment and close #782, ~/cw/bin/cwowner, remove worktree ssh760 and lane branches, hey.",
-  "pending_operation": null,
+  "generation": 790,
+  "next_action": "Gate v2.138.0 (~/cw/logs/gate-q2138.out) green -> release from ~/cw/reldir, close #779, cwowner, hey, and start the next gate at once (lane-787 if reviewed, else lane-763codex). Preview ready -> put the zip on neo (Desktop or Downloads) and tell the owner the steps.",
+  "pending_operation": {
+    "expected_bytes": 25000,
+    "expected_seconds": 700,
+    "id": "op_73f247db6fd5",
+    "kind": "subagent",
+    "prepared_at": "2027-01-01T05:49:37Z",
+    "purpose": "Review r1 of the four small fixes (#784, #785, #787, #783) of v2.139.0, work item codewalk-small-fixes-2139-review, dir /home/ubuntu/cw/small787; Haiku, Opus, Sonnet, DeepSeek (Sol and Astra without quota, no Gemini); files in ~/cw/review-784"
+  },
   "queued_followups": [
     {
       "at": "2026-12-26T23:22:59Z",
@@ -3715,7 +3966,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T03:16:04Z",
+  "updated_at": "2027-01-01T05:50:18Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
