@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -200,6 +201,18 @@ class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
     _room = room;
   }
 
+  /// At its fitted size an image has nowhere to go, so a drag with one finger
+  /// is left to what is around it, as the pages of a gallery: a fast one would
+  /// be taken here first. A pinch is told by the distance of the fingers.
+  Widget _dragsOnlyZoomed(BuildContext context, Widget view) => MediaQuery(
+    data: _zoomed
+        ? MediaQuery.of(context)
+        : MediaQuery.of(context).copyWith(
+            gestureSettings: const DeviceGestureSettings(touchSlop: 1e6),
+          ),
+    child: view,
+  );
+
   /// A small image opens in its own size and may grow past the whole view too.
   static double _maxScale(({int width, int height})? dims, Size room) {
     if (dims == null || dims.width <= 0 || dims.height <= 0) return _maxZoom;
@@ -216,7 +229,7 @@ class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
   void _changed() {
     final zoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
     if (zoomed == _zoomed) return;
-    _zoomed = zoomed;
+    setState(() => _zoomed = zoomed);
     widget.onZoomChanged?.call(zoomed);
   }
 
@@ -230,22 +243,25 @@ class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
       builder: (context, constraints) {
         final room = constraints.biggest;
         _resized(room);
-        return InteractiveViewer(
-          key: _view,
-          transformationController: _transform,
-          minScale: 1,
-          maxScale: _maxScale(dims, room),
-          child: Center(
-            child: Image.memory(
-              key: _image,
-              bytes,
-              cacheWidth: bounds.cacheWidth,
-              cacheHeight: bounds.cacheHeight,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(
-                Symbols.broken_image,
-                color: Colors.white70,
-                size: 48,
+        return _dragsOnlyZoomed(
+          context,
+          InteractiveViewer(
+            key: _view,
+            transformationController: _transform,
+            minScale: 1,
+            maxScale: _maxScale(dims, room),
+            child: Center(
+              child: Image.memory(
+                key: _image,
+                bytes,
+                cacheWidth: bounds.cacheWidth,
+                cacheHeight: bounds.cacheHeight,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Icon(
+                  Symbols.broken_image,
+                  color: Colors.white70,
+                  size: 48,
+                ),
               ),
             ),
           ),

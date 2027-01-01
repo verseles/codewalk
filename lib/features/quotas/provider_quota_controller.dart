@@ -383,6 +383,7 @@ class ProviderQuotaController extends ChangeNotifier {
     }
     if (_bound?.id == profile.id) {
       _fetchedFor = _fetchedFor.intersection(after);
+      _keepWaits(profile, [for (final p in removed) ?_view.reports[p]]);
       _view = ProviderQuotaView(
         loading: _task != null,
         availability: _view.availability,
@@ -721,6 +722,8 @@ class ProviderQuotaController extends ChangeNotifier {
             provider: report.provider,
             status: report.status,
             observedAt: report.observedAt,
+            modelProviderIds: report.modelProviderIds,
+            accountSource: report.accountSource,
             retryAfter: until,
           ),
     },
@@ -1153,6 +1156,7 @@ class ProviderQuotaController extends ChangeNotifier {
     _detected.remove(old.id);
     _detecting.remove(old.id);
     _advanceFrom.remove(old.id);
+    _waits.remove(old.id);
     _pendingWrites[_key(old)] = () =>
         _store.write(_key(old), jsonEncode(_Prefs.retire(old).toJson()));
   }
@@ -1226,6 +1230,7 @@ class ProviderQuotaController extends ChangeNotifier {
       // Quotas read from the old address go; the choices stay with the
       // server, read again for the new address.
       _drop();
+      _waits.remove(bound.id);
       _prefs.remove(_key(bound));
       _prefLoads.remove(_key(bound));
       notifyListeners();

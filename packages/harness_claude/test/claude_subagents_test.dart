@@ -13,7 +13,7 @@ void main() {
   final busybox = File('/usr/bin/busybox');
   for (final (shell, grep) in [
     for (final shell in availableShells()) (shell, null),
-    if (busybox.existsSync()) (availableShells().first, busybox.path),
+    (availableShells().first, busybox.path),
   ]) {
     test('[${shell.name}${grep == null ? '' : ', BusyBox grep'}] the '
         'sub-agents of a conversation, at any depth, name who started them '
@@ -146,6 +146,6 @@ void main() {
       expect(await subagents.read('gone'), isNull);
       expect(await subagents.read('../top'), isNull);
       expect(await subagents.of('top'), isEmpty);
-    });
+    }, skip: grep == null || busybox.existsSync() ? null : 'no BusyBox here');
   }
 }

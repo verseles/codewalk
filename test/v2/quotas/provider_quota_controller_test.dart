@@ -693,7 +693,11 @@ void main() {
     },
   );
 
-  for (final away in ['another server is shown', 'it is off']) {
+  for (final away in [
+    'another server is shown',
+    'it is off',
+    'another tab has it off',
+  ]) {
     test('what a service asked to wait holds while $away (#783)', () async {
       final quotas = controller();
       const asked = QuotaProvider.deepSeek;
@@ -711,6 +715,7 @@ void main() {
               provider: asked,
               status: ProviderQuotaStatus.rateLimited,
               observedAt: now,
+              modelProviderIds: const ['deepseek'],
               retryAfter: now.add(const Duration(minutes: 10)),
             ),
           ],
@@ -726,6 +731,17 @@ void main() {
           await quotas.setEnabled('server-aaaa', asked, false);
           expect(quotas.view('server-aaaa')!.reports, isEmpty);
           await quotas.setEnabled('server-aaaa', asked, true);
+        } else if (away == 'another tab has it off') {
+          final tab = controller();
+          for (final on in [false, true]) {
+            await tab.setEnabled('server-aaaa', asked, on);
+            await quotas.refreshConsent('server-aaaa');
+            for (var steps = 0; steps < 5; steps++) {
+              await settle();
+            }
+            if (!on) expect(quotas.view('server-aaaa')!.reports, isEmpty);
+          }
+          tab.dispose();
         } else {
           final b = quotas.watch('server-bbbb');
           await settle();
@@ -744,7 +760,10 @@ void main() {
         await leaveAndReturn();
         expect(asks(), 1);
         final view = quotas.view('server-aaaa')!;
-        expect(view.reports[asked]!.status, ProviderQuotaStatus.rateLimited);
+        final kept = view.reports[asked]!;
+        expect(kept.status, ProviderQuotaStatus.rateLimited);
+        // The model picker finds it by these.
+        expect(kept.modelProviderIds, {'deepseek'});
         expect(view.loading, isFalse);
       }
       now = now.add(const Duration(minutes: 7));

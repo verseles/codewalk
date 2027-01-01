@@ -705,6 +705,23 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1500);
     await tester.pumpAndSettle();
     expect(titles().last, startsWith('3/3 · '));
+    // Also one so fast that its first move is already a long one (#784).
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(titles().first, 'Two');
+    final flick = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)) + const Offset(150, 150),
+    );
+    for (var moves = 1; moves <= 4; moves++) {
+      await flick.moveBy(
+        const Offset(-90, 0),
+        timeStamp: Duration(milliseconds: 16 * moves),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await flick.up(timeStamp: const Duration(milliseconds: 80));
+    await tester.pumpAndSettle();
+    expect(titles().first, 'Three');
     // So do the arrow keys, and the side buttons of a wide window.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
