@@ -894,6 +894,111 @@ void main() {
       expect(tasks, hasLength(2));
     });
 
+    ProviderQuotaFetch fetched(
+      Map<QuotaProvider, (ProviderQuotaStatus, DateTime?)> states,
+    ) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: now,
+      reports: [
+        for (final MapEntry(key: provider, value: (status, until))
+            in states.entries)
+          ProviderQuotaReport(
+            provider: provider,
+            status: status,
+            observedAt: now,
+            retryAfter: until,
+          ),
+      ],
+    );
+
+    test('so is it when its screen comes back during the wait', () async {
+      final (quotas, lease, tasks) = await open();
+      tasks.last.completer.complete(
+        fetched({
+          QuotaProvider.deepSeek: (
+            ProviderQuotaStatus.providerError,
+            now.add(const Duration(seconds: 61)),
+          ),
+        }),
+      );
+      await settle();
+      lease.close();
+      // The result is old, but the service still may not be asked.
+      now = now.add(const Duration(milliseconds: 60900));
+      quotas.watch('server-aaaa', keepFresh: true);
+      await wait();
+      expect(tasks, hasLength(1));
+      now = now.add(const Duration(seconds: 1));
+      await wait();
+      expect(tasks, hasLength(2));
+    });
+
+    test('a retry that breaks off does not end them', () async {
+      final (_, _, tasks) = await open();
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(2));
+      tasks.last.completer.completeError(StateError('broken'));
+      await wait();
+      expect(tasks, hasLength(3));
+      tasks.last.completer.completeError(StateError('broken'));
+      await wait();
+      expect(tasks, hasLength(3));
+    });
+
+    test('nothing is asked once the service that failed is off', () async {
+      final (quotas, _, tasks) = await open();
+      tasks.last.answer(now);
+      await settle();
+      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+      await settle();
+      tasks.last.completer.complete(
+        fetched({
+          QuotaProvider.deepSeek: (ProviderQuotaStatus.ok, null),
+          QuotaProvider.openRouter: (ProviderQuotaStatus.network, null),
+        }),
+      );
+      await settle();
+      final asked = tasks.length;
+      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, false);
+      await wait();
+      expect(tasks, hasLength(asked));
+    });
+
+    test('an app that leaves during the check reads nothing, not even a '
+        'service turned on in another tab', () async {
+      // Seen once more, by the retry itself.
+      int? looks;
+      final quotas = controller(
+        retryAfterFailure: soon,
+        foreground: () {
+          final left = looks;
+          if (left == null) return true;
+          looks = left - 1;
+          return left > 0;
+        },
+      );
+      addTearDown(quotas.dispose);
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      final tasks = sources['server-aaaa']!.tasks;
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await settle();
+      final other = controller();
+      addTearDown(other.dispose);
+      await other.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+      looks = 1;
+      await wait();
+      expect(tasks, hasLength(1));
+      looks = null;
+      await wait();
+      expect(tasks.last.enabled, {
+        QuotaProvider.deepSeek,
+        QuotaProvider.openRouter,
+      });
+    });
+
     test('in the background it waits for the app to come back', () async {
       var foreground = true;
       final quotas = controller(

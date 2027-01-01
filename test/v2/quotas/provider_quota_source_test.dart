@@ -760,17 +760,25 @@ void main() {
     );
     expect(limited.status, ProviderQuotaStatus.rateLimited);
     expect(limited.retryAfter, DateTime.utc(2026, 11, 29, 12, 2));
-    final down = await answer(
-      json(
-        '',
-        status: 503,
-        headers: {
-          'retry-after': ['600'],
-        },
-      ),
-    );
-    expect(down.status, ProviderQuotaStatus.providerError);
-    expect(down.retryAfter, DateTime.utc(2026, 11, 29, 12, 10));
+    for (final (wait, until) in [
+      ('600', DateTime.utc(2026, 11, 29, 12, 10)),
+      ('7200', DateTime.utc(2026, 11, 29, 14)),
+      ('Sun, 29 Nov 2026 13:30:00 GMT', DateTime.utc(2026, 11, 29, 13, 30)),
+      ('9999999', DateTime.utc(2026, 11, 30, 12)),
+      ('soon', null),
+    ]) {
+      final down = await answer(
+        json(
+          '',
+          status: 503,
+          headers: {
+            'retry-after': [wait],
+          },
+        ),
+      );
+      expect(down.status, ProviderQuotaStatus.providerError);
+      expect(down.retryAfter, until, reason: wait);
+    }
   });
 
   test(

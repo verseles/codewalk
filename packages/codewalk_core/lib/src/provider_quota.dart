@@ -347,7 +347,8 @@ final class ProviderQuotaReport {
   /// The account that produced the reading, when it is not the connected one.
   final ProviderQuotaAccountSource accountSource;
 
-  /// When a rate-limited service may be asked again.
+  /// When a service that asked to wait, at its limit or failing, may be asked
+  /// again.
   final DateTime? retryAfter;
 }
 

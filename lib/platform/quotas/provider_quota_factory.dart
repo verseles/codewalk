@@ -634,10 +634,11 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     _ => null,
   };
 
+  /// When a service that asked to wait may be asked again, a day at most.
   DateTime? _retryAfter(String? header) {
-    final seconds = int.tryParse(header?.trim() ?? '');
-    if (seconds == null || seconds < 0) return null;
-    return _now().add(Duration(seconds: seconds.clamp(0, 3600)));
+    final now = _now();
+    final hint = RetryAfterHint.parse(header, now);
+    return hint.deferred ? now.add(const Duration(days: 1)) : hint.at;
   }
 }
 
