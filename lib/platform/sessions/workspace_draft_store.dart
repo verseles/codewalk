@@ -6,7 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/composer_mentions.dart';
+import '../storage/leaving_lock.dart';
 import '../storage/metadata_store.dart';
+import '../storage/origin_lock.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
 
@@ -140,6 +142,7 @@ final class WorkspaceDraftEntry {
     this.dictated = false,
     this.status = WorkspaceDraftStatus.ready,
     this.fenceCommandId,
+    this.sentText,
     this.createdSession,
     this.worktree,
   });
@@ -152,6 +155,9 @@ final class WorkspaceDraftEntry {
   final bool dictated;
   final WorkspaceDraftStatus status;
   final String? fenceCommandId;
+
+  /// What the attempt sent, whatever [text] became since.
+  final String? sentText;
   final SessionRef? createdSession;
 
   /// Null when the conversation starts in the project's own folder.
@@ -169,6 +175,7 @@ final class WorkspaceDraftEntry {
       dictated: next.dictated,
       status: next.status,
       fenceCommandId: next.fenceCommandId,
+      sentText: next.sentText,
       createdSession: next.createdSession,
       worktree: worktree,
     );
@@ -190,6 +197,7 @@ final class WorkspaceDraftEntry {
     fenceCommandId: status == WorkspaceDraftStatus.ready
         ? null
         : fenceCommandId ?? this.fenceCommandId,
+    sentText: status == WorkspaceDraftStatus.ready ? null : sentText,
     createdSession: status == WorkspaceDraftStatus.ready
         ? null
         : createdSession ?? this.createdSession,
@@ -206,6 +214,7 @@ final class WorkspaceDraftEntry {
           other.dictated == dictated &&
           other.status == status &&
           other.fenceCommandId == fenceCommandId &&
+          other.sentText == sentText &&
           other.createdSession == createdSession &&
           other.worktree == worktree;
 
@@ -217,6 +226,7 @@ final class WorkspaceDraftEntry {
     dictated,
     status,
     fenceCommandId,
+    sentText,
     createdSession,
     worktree,
   );
@@ -224,13 +234,19 @@ final class WorkspaceDraftEntry {
 
 /// Persists New Chat draft state per project context, including an attempt
 /// fence before sending create on first send.
+///
+/// Browser tabs share the record of a context (#788). Each change reads it
+/// again and touches only the draft this tab last showed or wrote; a draft of
+/// another tab stays beside it, the latest written first.
 final class WorkspaceDraftStore {
   WorkspaceDraftStore({
     required PayloadStore payloads,
     required V2MetadataStore index,
     this.delay = const Duration(milliseconds: 500),
+    OriginLock lock = runExclusive,
   }) : _payloads = payloads,
-       _index = index;
+       _index = index,
+       _lock = LeavingLock(lock);
 
   static const indexKey = 'cw2.workspace.drafts';
   static const version = 1;
@@ -242,10 +258,13 @@ final class WorkspaceDraftStore {
   final PayloadStore _payloads;
   final V2MetadataStore _index;
   final Duration delay;
+  final LeavingLock _lock;
   // One lane includes the index and payloads, so eviction cannot race a fence.
   final _executor = KeySerialExecutor();
-  final _saved = <WorkspaceDraftKey, WorkspaceDraftEntry>{};
-  final _loaded = <WorkspaceDraftKey>{};
+
+  /// The draft this tab last showed or wrote, as its text and attempt: how it
+  /// tells its own from another tab's.
+  final _mine = <WorkspaceDraftKey, ({String text, String? fence})>{};
   final _ownAttempts = <WorkspaceDraftKey, String>{};
   final _blocked = <WorkspaceDraftKey>{};
   final _pending = <WorkspaceDraftKey, String>{};
@@ -255,64 +274,115 @@ final class WorkspaceDraftStore {
   Timer? _timer;
 
   bool isUnreadable(WorkspaceDraftKey key) => _blocked.contains(key);
-  Future<WorkspaceDraftEntry?> read(WorkspaceDraftKey key) =>
-      _executor.run(indexKey, () async {
-        final stored = await _load(key);
-        final pending = _pending[key];
-        final pendingMentions = _pendingMentions[key];
-        // Reopening a context must include edits still waiting for debounce
-        // or retry, while its persisted attempt fence remains authoritative.
-        return pending == null
-            ? stored
-            : (stored ?? WorkspaceDraftEntry(key: key, text: pending)).copyWith(
-                text: pending,
-                mentions: pendingMentions,
-                dictated: _pendingDictated[key],
-              );
-      });
 
-  Future<WorkspaceDraftEntry?> _load(WorkspaceDraftKey key) async {
+  /// One change at a time, across every tab too.
+  Future<T> _exclusive<T>(Future<T> Function() change) =>
+      _executor.run(indexKey, () => _lock.run(indexKey, change));
+
+  /// The draft of [key]. This tab's own comes before one another tab wrote
+  /// later, which is given only to be [shown]: from then on it is this tab's.
+  Future<WorkspaceDraftEntry?> read(
+    WorkspaceDraftKey key, {
+    bool shown = true,
+  }) => _executor.run(indexKey, () async {
+    final drafts = await _load(key, show: shown);
+    final own = drafts == null ? -1 : _own(key, drafts, attempt: true);
+    final stored = own < 0 ? null : _settled(key, drafts![own]);
+    final pending = _pending[key];
+    final pendingMentions = _pendingMentions[key];
+    // Reopening a context must include edits still waiting for debounce
+    // or retry, while its persisted attempt fence remains authoritative.
+    return pending == null
+        ? stored
+        : (stored ?? WorkspaceDraftEntry(key: key, text: pending)).copyWith(
+            text: pending,
+            mentions: pendingMentions,
+            dictated: _pendingDictated[key],
+          );
+  });
+
+  /// The stored drafts of [key], or null when they cannot be read. To [show]
+  /// one makes it this tab's: its own, or else the latest. What was typed
+  /// meanwhile shows instead, and is a draft of its own.
+  Future<List<WorkspaceDraftEntry>?> _load(
+    WorkspaceDraftKey key, {
+    bool show = false,
+  }) async {
+    final drafts = await _stored(key);
+    if (drafts == null || !show || _pending.containsKey(key)) return drafts;
+    final own = _own(key, drafts, attempt: true);
+    final draft = own < 0 ? drafts.firstOrNull : drafts[own];
+    if (draft == null) {
+      _mine.remove(key);
+    } else {
+      _mine[key] = (text: draft.text, fence: draft.fenceCommandId);
+    }
+    return drafts;
+  }
+
+  /// The place of this tab's draft among the stored [drafts], or -1. One that
+  /// another tab began to send is no longer this tab's to edit. With [attempt]
+  /// this tab's own send finds its draft also when its text was changed.
+  int _own(
+    WorkspaceDraftKey key,
+    List<WorkspaceDraftEntry> drafts, {
+    bool attempt = false,
+  }) {
+    final mine = _mine[key];
+    if (mine == null) return -1;
+    if (mine.fence != null) {
+      final place = drafts.indexWhere(
+        (draft) => draft.fenceCommandId == mine.fence,
+      );
+      if (place >= 0) {
+        return attempt || drafts[place].text == mine.text ? place : -1;
+      }
+    }
+    return drafts.indexWhere(
+      (draft) => draft.fenceCommandId == null && draft.text == mine.text,
+    );
+  }
+
+  Future<List<WorkspaceDraftEntry>?> _stored(WorkspaceDraftKey key) async {
     final payloadKey = keyFor(key);
     try {
       if (await _payloads.contains(payloadKey)) {
         final raw = await _payloads.read(payloadKey);
-        final entry = decode(raw, key);
-        if (entry != null) {
-          _blocked.remove(key);
-          _loaded.add(key);
-          final unsettled = const {
-            WorkspaceDraftStatus.creating,
-            WorkspaceDraftStatus.confirming,
-            WorkspaceDraftStatus.bound,
-          }.contains(entry.status);
-          final current = unsettled && _ownAttempts[key] != entry.fenceCommandId
-              // Until its worktree is known no session was asked for.
-              ? entry.copyWith(
-                  status: entry.worktree?.unsettled ?? false
-                      ? WorkspaceDraftStatus.ready
-                      : WorkspaceDraftStatus.uncertain,
-                )
-              : entry;
-          _saved[key] = current;
-          return current;
-        }
-        if (raw != null || await _payloads.contains(payloadKey)) {
+        final drafts = decode(raw, key);
+        if (drafts == null &&
+            (raw != null || await _payloads.contains(payloadKey))) {
           _blocked.add(key);
           return null;
         }
+        _blocked.remove(key);
+        return drafts ?? const [];
       }
-      _loaded.add(key);
       _blocked.remove(key);
-      _saved.remove(key);
+      return const [];
     } on Object {
       _blocked.add(key);
+      return null;
     }
-    return null;
   }
 
-  Future<bool> _writable(WorkspaceDraftKey key) async {
-    if (!_loaded.contains(key) || _blocked.contains(key)) await _load(key);
-    return !_blocked.contains(key);
+  /// [entry] as this tab sees it: an attempt that is not its own is in doubt.
+  WorkspaceDraftEntry _settled(
+    WorkspaceDraftKey key,
+    WorkspaceDraftEntry entry,
+  ) {
+    final unsettled = const {
+      WorkspaceDraftStatus.creating,
+      WorkspaceDraftStatus.confirming,
+      WorkspaceDraftStatus.bound,
+    }.contains(entry.status);
+    return unsettled && _ownAttempts[key] != entry.fenceCommandId
+        // Until its worktree is known no session was asked for.
+        ? entry.copyWith(
+            status: entry.worktree?.unsettled ?? false
+                ? WorkspaceDraftStatus.ready
+                : WorkspaceDraftStatus.uncertain,
+          )
+        : entry;
   }
 
   void attach(WorkspaceDraftKey key, void Function(String text) forgotten) =>
@@ -343,15 +413,20 @@ final class WorkspaceDraftStore {
       _pendingDictated.remove(key);
     }
     unawaited(
-      _executor.run(indexKey, () async {
-        if (!await _writable(key) || _saved[key]?.text != text) return;
-        await _remove(key);
+      _exclusive(() async {
+        final drafts = await _load(key);
+        final place = drafts?.indexWhere((draft) => draft.text == text) ?? -1;
+        if (place < 0) return;
+        await _remove(key, drafts!, place);
         _owners[key]?.call(text);
       }),
     );
   }
 
-  Future<void> flush() async {
+  Future<void> flush({bool leaving = false}) =>
+      leaving ? _lock.leaving(_flush) : _flush();
+
+  Future<void> _flush() async {
     _timer?.cancel();
     _timer = null;
     final batch = Map.of(_pending);
@@ -361,7 +436,7 @@ final class WorkspaceDraftStore {
       // A sent prompt still being forgotten counts too (#743).
       _executor.run(indexKey, () async {}),
       for (final MapEntry(:key, :value) in batch.entries)
-        _executor.run(indexKey, () async {
+        _exclusive(() async {
           final mentions = mentionBatch[key] ?? const <MentionRef>[];
           final dictated = dictatedBatch[key] ?? false;
           // Reads ahead of this write must still see the pending edit. A
@@ -371,23 +446,25 @@ final class WorkspaceDraftStore {
             _pendingMentions.remove(key);
             _pendingDictated.remove(key);
           }
-          if (!await _writable(key)) {
+          final drafts = await _load(key);
+          if (drafts == null) {
             _pending.putIfAbsent(key, () => value);
             _pendingMentions.putIfAbsent(key, () => mentions);
             _pendingDictated.putIfAbsent(key, () => dictated);
             return;
           }
-          final current = _saved[key];
+          final own = _own(key, drafts);
+          final current = own < 0 ? null : _settled(key, drafts[own]);
           if (value.isEmpty &&
               current?.worktree == null &&
               (current == null ||
                   current.status == WorkspaceDraftStatus.ready)) {
-            await _remove(key);
+            await _remove(key, drafts, own);
             return;
           }
           final entry = (current ?? WorkspaceDraftEntry(key: key, text: value))
               .copyWith(text: value, mentions: mentions, dictated: dictated);
-          if (!await _reserve(key) || !await _persist(entry)) {
+          if (!await _reserve(key) || !await _persist(entry, drafts, own)) {
             _pending.putIfAbsent(key, () => value);
             _pendingMentions.putIfAbsent(key, () => mentions);
             _pendingDictated.putIfAbsent(key, () => dictated);
@@ -403,13 +480,23 @@ final class WorkspaceDraftStore {
     required String text,
     List<MentionRef> mentions = const [],
     bool dictated = false,
+    void Function()? sentElsewhere,
   }) async {
     await flush();
-    return _executor.run(indexKey, () async {
-      if (!await _writable(key) ||
-          commandId.isEmpty ||
-          (_saved[key] != null &&
-              _saved[key]!.status != WorkspaceDraftStatus.ready)) {
+    return _exclusive(() async {
+      final drafts = await _load(key);
+      if (drafts == null || commandId.isEmpty) return false;
+      final own = _own(key, drafts, attempt: true);
+      // Another tab may be sending this very text, or have sent it in doubt;
+      // a refused one made no session.
+      bool same(WorkspaceDraftEntry draft) =>
+          draft.status != WorkspaceDraftStatus.failed &&
+          (draft.text == text || draft.sentText == text);
+      bool open(WorkspaceDraftEntry draft) =>
+          _settled(key, draft).status != WorkspaceDraftStatus.ready;
+      if (own >= 0 && open(drafts[own])) return false;
+      if (drafts.any((draft) => same(draft) && open(draft))) {
+        sentElsewhere?.call();
         return false;
       }
       if (!await _reserve(key)) return false;
@@ -421,8 +508,11 @@ final class WorkspaceDraftStore {
           dictated: dictated,
           status: WorkspaceDraftStatus.creating,
           fenceCommandId: commandId,
-          worktree: _saved[key]?.worktree,
+          sentText: text,
+          worktree: own < 0 ? null : drafts[own].worktree,
         ),
+        drafts,
+        own,
       );
       if (written) _ownAttempts[key] = commandId;
       return written;
@@ -433,12 +523,21 @@ final class WorkspaceDraftStore {
     WorkspaceDraftKey key,
     WorkspaceDraftStatus status, {
     SessionRef? createdSession,
-  }) => _executor.run(indexKey, () async {
-    if (!await _writable(key)) return false;
-    final current = _saved[key];
-    if (current == null) return false;
+  }) => _exclusive(() async {
+    final drafts = await _load(key);
+    final own = drafts == null ? -1 : _own(key, drafts, attempt: true);
+    if (own < 0) return false;
+    final current = _settled(key, drafts![own]);
+    // Another tab discarded the attempt.
+    if (current.fenceCommandId == null &&
+        status != WorkspaceDraftStatus.ready) {
+      return false;
+    }
     return _persist(
       current.copyWith(status: status, createdSession: createdSession),
+      drafts,
+      own,
+      text: _mine[key]?.text,
     );
   });
 
@@ -449,20 +548,31 @@ final class WorkspaceDraftStore {
     DraftWorktree? worktree, {
     WorkspaceDraftStatus? status,
     String? replacing,
-  }) => _executor.run(indexKey, () async {
-    if (!await _writable(key)) return false;
-    final current =
-        _saved[key] ?? WorkspaceDraftEntry(key: key, text: _pending[key] ?? '');
-    if (worktree == null && _saved[key] == null) return true;
+  }) => _exclusive(() async {
+    final drafts = await _load(key);
+    if (drafts == null) return false;
+    final own = _own(key, drafts, attempt: true);
+    if (worktree == null && own < 0) return true;
+    final current = own < 0
+        ? WorkspaceDraftEntry(
+            key: key,
+            text: _pending[key] ?? _mine[key]?.text ?? '',
+          )
+        : _settled(key, drafts[own]);
     if (replacing != null && current.worktree?.name != replacing) return true;
     if (worktree == null &&
         (_pending[key] ?? current.text).isEmpty &&
         (status ?? current.status) == WorkspaceDraftStatus.ready) {
-      await _remove(key);
+      await _remove(key, drafts, own);
       return true;
     }
     if (!await _reserve(key)) return false;
-    return _persist(current.withWorktree(worktree, status: status));
+    return _persist(
+      current.withWorktree(worktree, status: status),
+      drafts,
+      own,
+      text: own < 0 ? null : _mine[key]?.text,
+    );
   });
 
   /// Only the original attempt may consume its draft after the outbox recorded
@@ -471,49 +581,88 @@ final class WorkspaceDraftStore {
     WorkspaceDraftKey key,
     String commandId,
     String text,
-  ) => _executor.run(indexKey, () async {
-    if (!await _writable(key)) return;
-    final current = _saved[key];
-    if (current == null || current.fenceCommandId != commandId) return;
-    final edited = _pending[key] ?? current.text;
+  ) => _exclusive(() async {
+    final drafts = await _load(key);
+    if (drafts == null) return;
+    final mine = _mine[key];
+    var place = drafts.indexWhere((draft) => draft.fenceCommandId == commandId);
+    if (place < 0) {
+      if (mine?.fence != commandId) return;
+      // Another tab discarded the attempt, and perhaps the draft.
+      place = _own(key, drafts);
+    }
+    final current = place < 0 ? null : drafts[place];
+    // What another tab wrote over the sent text stays as its draft.
+    final others = current != null && current.text != mine?.text;
+    final edited = others
+        ? current.text
+        : _pending[key] ?? current?.text ?? text;
     if (edited == text) {
       _pending.remove(key);
       _pendingMentions.remove(key);
       _pendingDictated.remove(key);
-      await _remove(key);
+      await _remove(key, drafts, place);
       _owners[key]?.call(text);
-    } else {
+    } else if (current != null) {
       await _persist(
         current
             .copyWith(
               text: edited,
-              dictated: _pendingDictated[key],
+              dictated: others ? null : _pendingDictated[key],
               status: WorkspaceDraftStatus.ready,
             )
             .withWorktree(null),
+        drafts,
+        place,
       );
+      if (others) {
+        _mine.remove(key);
+        _owners[key]?.call(text);
+      }
     }
   });
   Future<void> clear(WorkspaceDraftKey key) {
     _pending.remove(key);
     _pendingMentions.remove(key);
     _pendingDictated.remove(key);
-    return _executor.run(indexKey, () async {
-      if (await _writable(key)) await _remove(key);
+    return _exclusive(() async {
+      final drafts = await _load(key);
+      if (drafts == null) return;
+      await _remove(key, drafts, _own(key, drafts, attempt: true));
     });
   }
 
-  Future<bool> _persist(WorkspaceDraftEntry entry) async {
+  static List<WorkspaceDraftEntry> _without(
+    List<WorkspaceDraftEntry> drafts,
+    int place,
+  ) => [
+    for (final (i, draft) in drafts.indexed)
+      if (i != place) draft,
+  ];
+
+  /// Writes [entry] in the place of this tab's draft among [drafts], or beside
+  /// them when it has none. [text] is what this tab knows of it, when not all.
+  Future<bool> _persist(
+    WorkspaceDraftEntry entry,
+    List<WorkspaceDraftEntry> drafts,
+    int place, {
+    String? text,
+  }) async {
+    final key = entry.key;
     if (utf8.encode(entry.text).length > maxDraftBytes) return false;
     try {
-      if (await _payloads.write(keyFor(entry.key), encode(entry)) ==
+      if (await _payloads.write(
+            keyFor(key),
+            encode([entry, ..._without(drafts, place)]),
+          ) ==
           PayloadWriteResult.refusedOversized) {
         return false;
       }
-      _loaded.add(entry.key);
-      _saved[entry.key] = entry;
-      if (entry.status == WorkspaceDraftStatus.ready) {
-        _ownAttempts.remove(entry.key);
+      _mine[key] = (text: text ?? entry.text, fence: entry.fenceCommandId);
+      if (entry.status == WorkspaceDraftStatus.ready &&
+          place >= 0 &&
+          drafts[place].fenceCommandId == _ownAttempts[key]) {
+        _ownAttempts.remove(key);
       }
       return true;
     } on Object {
@@ -521,11 +670,27 @@ final class WorkspaceDraftStore {
     }
   }
 
-  Future<void> _remove(WorkspaceDraftKey key) async {
+  /// Removes the draft at [place]; below 0 this tab's is gone already.
+  Future<void> _remove(
+    WorkspaceDraftKey key,
+    List<WorkspaceDraftEntry> drafts,
+    int place,
+  ) async {
     try {
-      await _payloads.remove(keyFor(key));
-      _saved.remove(key);
-      _ownAttempts.remove(key);
+      final gone = place < 0 ? null : drafts[place];
+      if (gone == null) {
+        _mine.remove(key);
+        return;
+      }
+      final left = _without(drafts, place);
+      if (left.isNotEmpty) {
+        await _payloads.write(keyFor(key), encode(left));
+      } else {
+        await _payloads.remove(keyFor(key));
+      }
+      if (gone.text == _mine[key]?.text) _mine.remove(key);
+      if (gone.fenceCommandId == _ownAttempts[key]) _ownAttempts.remove(key);
+      if (left.isNotEmpty) return;
       final keys = await _readIndex();
       if (keys != null && keys.contains(key.storageKey)) {
         await _writeIndex([...keys.where((id) => id != key.storageKey)]);
@@ -544,11 +709,13 @@ final class WorkspaceDraftStore {
     if (next.length >= maxDrafts) {
       for (final id in keys) {
         final other = WorkspaceDraftKey.fromStorageKey(id);
-        final entry = await _load(other);
-        if (!_blocked.contains(other) &&
-            (entry == null ||
-                entry.status == WorkspaceDraftStatus.ready &&
-                    entry.worktree?.name == null)) {
+        final drafts = await _stored(other);
+        if (drafts != null &&
+            drafts.every(
+              (draft) =>
+                  _settled(other, draft).status == WorkspaceDraftStatus.ready &&
+                  draft.worktree?.name == null,
+            )) {
           evicted = other;
           next.remove(id);
           break;
@@ -562,7 +729,7 @@ final class WorkspaceDraftStore {
     if (evicted != null) {
       try {
         await _payloads.remove(keyFor(evicted));
-        _saved.remove(evicted);
+        _mine.remove(evicted);
       } on Object {
         /* A failed cleanup does not weaken any attempt fence. */
       }
@@ -590,8 +757,16 @@ final class WorkspaceDraftStore {
     }
   }
 
+  /// The record of [drafts], the latest written first. Only the first is
+  /// where older builds look.
   @visibleForTesting
-  static String encode(WorkspaceDraftEntry entry) => jsonEncode({
+  static String encode(List<WorkspaceDraftEntry> drafts) => jsonEncode({
+    ..._json(drafts.first),
+    if (drafts.length > 1)
+      'others': [for (final draft in drafts.skip(1)) _json(draft)],
+  });
+
+  static Map<String, Object?> _json(WorkspaceDraftEntry entry) => {
     'version': version,
     'profileId': entry.key.profileId,
     'harnessId': entry.key.harnessId,
@@ -602,15 +777,32 @@ final class WorkspaceDraftStore {
     if (entry.dictated) 'dictated': true,
     'status': entry.status.name,
     if (entry.fenceCommandId != null) 'fenceCommandId': entry.fenceCommandId,
+    // Left out while it is the text, and ignored by older builds.
+    if (entry.sentText != entry.text) 'sentText': ?entry.sentText,
     if (entry.createdSession != null)
       'createdSession': entry.createdSession!.storageKey,
     if (entry.worktree != null) 'worktree': entry.worktree!.toJson(),
-  });
+  };
+
   @visibleForTesting
-  static WorkspaceDraftEntry? decode(String? raw, WorkspaceDraftKey key) {
+  static List<WorkspaceDraftEntry>? decode(String? raw, WorkspaceDraftKey key) {
     if (raw == null) return null;
     try {
       final json = jsonDecode(raw);
+      final drafts = [
+        _entry(json, key),
+        for (final other in (json as Map)['others'] as List? ?? const [])
+          _entry(other, key),
+      ];
+      // One this version cannot read keeps the whole record as it is.
+      return drafts.contains(null) ? null : [...drafts.nonNulls];
+    } on Object {
+      return null;
+    }
+  }
+
+  static WorkspaceDraftEntry? _entry(Object? json, WorkspaceDraftKey key) {
+    try {
       if (json is! Map<String, dynamic> ||
           json['version'] != version ||
           json['profileId'] != key.profileId ||
@@ -649,6 +841,9 @@ final class WorkspaceDraftStore {
         dictated: json['dictated'] == true,
         status: status,
         fenceCommandId: fence,
+        sentText: fence == null
+            ? null
+            : json['sentText'] as String? ?? json['text'] as String,
         createdSession: ref,
         worktree: DraftWorktree.fromJson(json['worktree']),
       );

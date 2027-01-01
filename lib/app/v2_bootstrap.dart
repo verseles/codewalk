@@ -156,8 +156,8 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
 
   Future<void> _writeDrafts() async {
     await Future.wait([
-      ?widget.dependencies.sessionDrafts?.flush(),
-      ?widget.dependencies.workspaceDrafts?.flush(),
+      ?widget.dependencies.sessionDrafts?.flush(leaving: true),
+      ?widget.dependencies.workspaceDrafts?.flush(leaving: true),
     ]);
   }
 

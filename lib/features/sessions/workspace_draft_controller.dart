@@ -340,12 +340,15 @@ class WorkspaceDraftController extends ChangeNotifier {
         handoff.text,
       );
       if (handoff.attachments.isNotEmpty) {
-        await attachments.clearScope('ws:${handoff.key.storageKey}');
+        await attachments.clearScope(
+          'ws:${handoff.key.storageKey}',
+          handoff.attachments,
+        );
       }
     }
     if (!_disposed && _currentKey == handoff.key) {
       final generation = _restoreGeneration;
-      final entry = await _store.read(handoff.key);
+      final entry = await _store.read(handoff.key, shown: false);
       if (!_disposed &&
           _currentKey == handoff.key &&
           generation == _restoreGeneration) {
@@ -355,7 +358,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     }
   }
 
-  Future<void> flush() => _store.flush();
+  Future<void> flush({bool leaving = false}) => _store.flush(leaving: leaving);
 
   void _catalogChanged() {
     if (_disposed) return;
@@ -438,7 +441,7 @@ class WorkspaceDraftController extends ChangeNotifier {
   /// Reads what the store now holds of the draft's worktree.
   Future<void> _worktreeChanged(WorkspaceDraftKey key) async {
     if (_disposed || _currentKey != key) return;
-    final entry = await _store.read(key);
+    final entry = await _store.read(key, shown: false);
     if (_disposed || _currentKey != key) return;
     _entry = entry;
     _notify();
@@ -607,7 +610,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       return;
     }
     if (_disposed || _currentKey != key || intent != _intent) return;
-    final entry = await _store.read(key);
+    final entry = await _store.read(key, shown: false);
     if (_disposed || _currentKey != key || intent != _intent) return;
     _entry = entry;
     _notice = WorkspaceDraftNotice.none;
@@ -656,19 +659,21 @@ class WorkspaceDraftController extends ChangeNotifier {
     try {
       final sendMentions = List<MentionRef>.unmodifiable(mentions ?? _mentions);
       Future<bool> fence() async {
+        var refused = WorkspaceDraftNotice.fenceFailed;
         if (!await _store.setAttemptFence(
           key,
           commandId: id.value,
           text: text,
           mentions: sendMentions,
           dictated: marked,
+          sentElsewhere: () => refused = WorkspaceDraftNotice.uncertain,
         )) {
-          if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
+          if (wanted()) _notice = refused;
           return false;
         }
         fenced = true;
         if (going()) {
-          _entry = await _store.read(key);
+          _entry = await _store.read(key, shown: false);
           _notify();
           if (going()) return true;
         }
@@ -752,7 +757,7 @@ class WorkspaceDraftController extends ChangeNotifier {
               : null,
         );
         if (wanted()) {
-          _entry = await _store.read(key);
+          _entry = await _store.read(key, shown: false);
           _notice = state == WorkspaceDraftStatus.uncertain
               ? WorkspaceDraftNotice.uncertain
               : result.outcome == SessionActionOutcome.rejected
@@ -783,7 +788,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       if (summary?.info.ref != validRef || !wanted()) {
         await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
         if (wanted()) {
-          _entry = await _store.read(key);
+          _entry = await _store.read(key, shown: false);
           _notice = WorkspaceDraftNotice.uncertain;
         }
         return false;
@@ -796,7 +801,7 @@ class WorkspaceDraftController extends ChangeNotifier {
           !wanted()) {
         return false;
       }
-      _entry = await _store.read(key);
+      _entry = await _store.read(key, shown: false);
       if (!wanted()) return false;
       _handoff = WorkspaceFirstPrompt(
         key: key,
@@ -817,7 +822,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
       }
       if (wanted()) {
-        _entry = await _store.read(key);
+        _entry = await _store.read(key, shown: false);
         _notice = fenced
             ? WorkspaceDraftNotice.uncertain
             : WorkspaceDraftNotice.unavailable;
@@ -825,7 +830,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       return false;
     } finally {
       if (!_disposed && _currentKey == key && isDraftActive) {
-        final current = await _store.read(key);
+        final current = await _store.read(key, shown: false);
         if (!_disposed && _currentKey == key) _entry = current;
       }
       if (identical(_send, send)) _send = null;

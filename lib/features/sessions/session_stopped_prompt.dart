@@ -237,7 +237,8 @@ final class SessionStoppedPrompt {
   Future<bool> _saved(String text) async {
     final drafts = _live.drafts;
     if (drafts == null || !await _live.saveDraft()) return false;
-    return ((await drafts.readDraft(_live.session))?.text ?? '') == text;
+    final saved = await drafts.readDraft(_live.session, shown: false);
+    return (saved?.text ?? '') == text;
   }
 
   /// The attachments of [prompt] as this device holds them, from what it sent

@@ -458,6 +458,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                   : l10n.workspaceDraftUncertain
             : switch (c.notice) {
                 WorkspaceDraftNotice.fenceFailed => l10n.composerNoticeNotSaved,
+                // Another tab sent this very text, or is sending it.
+                WorkspaceDraftNotice.uncertain => l10n.workspaceDraftUncertain,
                 WorkspaceDraftNotice.rejected => l10n.sessionsActionFailed,
                 WorkspaceDraftNotice.unavailable =>
                   l10n.composerNoticeUnavailable,

@@ -374,9 +374,9 @@ void main() {
     final key = _key('/unknown');
     final data =
         jsonDecode(
-              WorkspaceDraftStore.encode(
+              WorkspaceDraftStore.encode([
                 WorkspaceDraftEntry(key: key, text: 'protected'),
-              ),
+              ]),
             )
             as Map<String, dynamic>;
     data['status'] = 'future-state';

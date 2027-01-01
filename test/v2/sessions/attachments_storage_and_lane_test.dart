@@ -341,10 +341,10 @@ void main() {
         id: 'att_2',
         location: GeoPoint(latitude: 10.0, longitude: 20.0, label: 'HQ'),
       );
-      expect(await staging.save('scope-a', [staged, loc]), isTrue);
+      expect(await staging.save('scope-a', [staged, loc], known: {}), isTrue);
       final loaded = await staging.load('scope-a');
       expect(loaded, [staged, loc]);
-      await staging.clear('scope-a');
+      await staging.save('scope-a', [], known: {'att_1', 'att_2'});
       expect(await staging.load('scope-a'), isEmpty);
     });
   });

@@ -371,10 +371,11 @@ void main() {
     // 1. Stage under ws:a, switch to ws:b and stage there, then clearScope(ws:a).
     await controller.bindScope('ws:a');
     await controller.addLocation(GeoPoint(latitude: 1, longitude: 2, label: 'A'));
+    final sent = controller.toAttachmentRefs();
     await controller.bindScope('ws:b');
     await controller.addLocation(GeoPoint(latitude: 3, longitude: 4, label: 'B'));
 
-    await controller.clearScope('ws:a');
+    await controller.clearScope('ws:a', sent);
     // Active scope ws:b stays intact in memory and storage; ws:a is cleared.
     expect(controller.items.single.location?.label, 'B');
     expect(await staging.load('ws:a'), isEmpty);

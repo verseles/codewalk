@@ -31,6 +31,10 @@ class ComposerAttachmentsController extends ChangeNotifier {
   List<StagedAttachment> _items = const [];
   String? _scopeKey;
 
+  /// Every attachment this composer had in this scope, by id: what is stored
+  /// besides them is of another tab (#788).
+  final _known = <String>{};
+
   /// The saved attachments of this scope, while they are read.
   Future<void>? _loading;
 
@@ -77,6 +81,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
     // Files on their way to this same scope count as an edit of it.
     if (_scopeKey == scopeKey && (_edited || picking)) return;
     _scopeKey = scopeKey;
+    _known.clear();
     final generation = ++_loadGeneration;
     _edited = false;
     // What the previous scope still reads never holds this one up.
@@ -104,6 +109,7 @@ class ComposerAttachmentsController extends ChangeNotifier {
     _loading = null;
     if (_edited) return;
     _items = loaded;
+    _known.addAll(loaded.map((item) => item.id));
     _notify();
   }
 
@@ -384,17 +390,16 @@ class ComposerAttachmentsController extends ChangeNotifier {
     _notify();
   }
 
-  /// Clears a specific [scopeKey] without mutating [_items] when the controller
+  /// Removes the [sent] attachments of [scopeKey], also when the controller
   /// has already been rebound to another scope.
-  Future<void> clearScope(
-    String scopeKey, {
-    AttachmentStagingStore? storeOverride,
-  }) async {
-    if (_scopeKey == scopeKey) {
-      await clear(storeOverride: storeOverride);
-      return;
-    }
-    await (storeOverride ?? _store)?.clear(scopeKey);
+  Future<void> clearScope(String scopeKey, List<AttachmentRef> sent) async {
+    final ids = {for (final ref in sent) ref.id};
+    await _store?.save(scopeKey, const [], known: ids);
+    if (_scopeKey != scopeKey) return;
+    await clearSent([
+      for (final item in _items)
+        if (ids.contains(item.id)) item,
+    ]);
   }
 
   /// Whether the list is saved; true where none is kept.
@@ -410,11 +415,8 @@ class ComposerAttachmentsController extends ChangeNotifier {
     final store = storeOverride ?? _store;
     if (key == null || store == null) return true;
     final snapshot = _items;
-    if (snapshot.isEmpty) {
-      await store.clear(key);
-      return true;
-    }
-    return store.save(key, snapshot);
+    _known.addAll(snapshot.map((item) => item.id));
+    return store.save(key, snapshot, known: {..._known});
   }
 
   @override

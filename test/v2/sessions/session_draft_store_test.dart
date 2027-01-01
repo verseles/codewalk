@@ -293,7 +293,7 @@ void main() {
     final device = _Device();
     final ref = _ref('s1');
     device.backend.values[SessionDraftStore.keyFor(ref)] =
-        SessionDraftStore.encode(_ref('s2'), _notYours);
+        SessionDraftStore.encode(_ref('s2'), const [_notYours]);
     expect(await device.store().read(ref), isNull);
   });
 
