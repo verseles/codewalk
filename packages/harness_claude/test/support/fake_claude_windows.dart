@@ -29,7 +29,25 @@ Future<void> main(List<String> arguments) async {
     case ['auth', 'status']:
       return stdout.writeln('{"loggedIn": true, "authMethod": "claude.ai"}');
     case ['agents', ...]:
-      return stdout.writeln('[]');
+      // The real one lists each conversation that is open, by its own number.
+      final file = File('${variables['FAKE_DIR']}\\fake.log');
+      final rows = [
+        if (file.existsSync())
+          for (final line in file.readAsLinesSync()) jsonDecode(line) as Map,
+      ];
+      return stdout.writeln(
+        jsonEncode([
+          for (final row in rows)
+            if (row['start'] case final List<Object?> start
+                when start.contains('--session-id'))
+              {
+                'pid': row['pid'],
+                'sessionId': start[start.indexOf('--session-id') + 1],
+                'cwd': row['cwd'],
+                'kind': 'interactive',
+              },
+        ]),
+      );
     case ['--child', final depth]:
       log({'child': depth});
       if (depth == '1') await child('2');

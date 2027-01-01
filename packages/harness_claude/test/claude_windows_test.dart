@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/local.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:test/test.dart';
@@ -162,6 +163,13 @@ void main() {
     return runs().open(sessionId: session, runId: id);
   }
 
+  /// The process around Claude Code, which a stop and `lives` go by.
+  int shellOf(ClaudeRun run) => int.parse(
+    File(
+      '${run.runDir}/meta',
+    ).readAsLinesSync().firstWhere((l) => l.startsWith('pid=')).substring(4),
+  );
+
   List<Object?> read() => [
     for (final row in log())
       if (row.containsKey('read')) row['uuid'],
@@ -238,6 +246,62 @@ void main() {
     await until(() => read().last == 'later', 'the line of the next app');
   });
 
+  test('a run is our own by what Claude Code tells of itself', () async {
+    final session = claudeNewId(), id = claudeNewId();
+    final result = await launchOf(session, id);
+    expect(result.exitCode, 0, reason: result.stderrText);
+    final told = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+    started.add(told);
+    await until(() => read().isNotEmpty, 'the first line');
+    expect(log().firstWhere((row) => row.containsKey('start'))['pid'], told);
+    expect(WindowsHost.process(told).image, endsWith(r'\claude.exe'));
+    final run = await runs().open(sessionId: session, runId: id);
+    expect((await run.state()).meta!.pid, told);
+
+    final listed = await SshClaudeShell(connection).run(claudeAgentsScript, [
+      '${temp.path}\\bin é\\claude.exe'.replaceAll(r'\', '/'),
+    ]);
+    final agents = claudeParseAgents(listed.stdoutText);
+    expect(agents.single.pid, told);
+    final ref = SessionRef(
+      HostId('here'),
+      HarnessInstanceId('claude'),
+      session,
+    );
+    final own = claudeOwnPids(ref, await runs().listRuns());
+    expect(claudeExternalOwner(ref, agents, own), isNull);
+    expect(claudeExternalOwner(ref, agents, const {}), isNotNull);
+    expect((await run.stop()).stopped, isTrue);
+  });
+
+  test('a list of 300 conversations', () async {
+    final projects = '${temp.path}\\home\\.claude\\projects';
+    for (var i = 0; i < 300; i++) {
+      File('$projects\\C--p${i % 6}\\${claudeNewId()}.jsonl')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{"cwd":"C:\\\\p"}\n');
+    }
+    final args = ['${root()}/.claude', '40'];
+    Future<(int, String)> take(String script) async {
+      final watch = Stopwatch()..start();
+      final result = await connection.runScript(script, args);
+      expect(result.exitCode, 0, reason: utf8.decode(result.stderr));
+      final said = utf8.decode(result.stdout);
+      return (watch.elapsedMilliseconds, said);
+    }
+
+    // With another text it gets no form of its own: as it was before.
+    final (before, one) = await take(
+      claudeWindowsScript('$claudeSessionsScript\n'),
+    );
+    final (after, other) = await take(
+      claudeWindowsScript(claudeSessionsScript),
+    );
+    print('300 conversations: $before ms before, $after ms now');
+    expect('"path"'.allMatches(other).length, greaterThanOrEqualTo(40));
+    expect(other.length, one.length);
+  });
+
   test('a stop ends the input, and Claude Code leaves by itself', () async {
     final run = await launch();
     await until(() => read().isNotEmpty, 'the first line');
@@ -279,7 +343,7 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 1));
     final state = await run.state();
     expect(state.alive, isFalse);
-    expect(running(state.meta!.pid!), isFalse);
+    expect(running(shellOf(run)), isFalse);
   });
 
   test('the number of an ended run proves nothing once reused', () async {
@@ -378,7 +442,7 @@ void main() {
     print('journal to program: median ${delays[10]}, worst ${delays.last} ms');
 
     // At rest: what the processes of the run use, and whether there are others.
-    final pid = (await run.state()).meta!.pid!;
+    final pid = shellOf(run);
     final result = await Process.run('powershell', [
       '-NoProfile',
       '-Command',
