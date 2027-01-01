@@ -33,4 +33,6 @@ export 'src/claude_transcript_parser.dart';
 export 'src/claude_transcript_summary.dart';
 export 'src/claude_transcripts.dart';
 export 'src/claude_usage.dart';
+export 'src/claude_windows.dart';
+export 'src/claude_windows_scripts.dart';
 export 'src/light_models.dart';

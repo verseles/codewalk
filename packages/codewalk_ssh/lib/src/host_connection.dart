@@ -24,6 +24,27 @@ abstract interface class HostConnection {
   Future<ByteChannel> forwardLocalUnix(String path);
 }
 
+/// This computer, whatever its system.
+abstract interface class ThisComputer implements HostConnection {
+  /// The user's own folder.
+  String get home;
+}
+
+/// A machine that takes a script and its arguments apart, where a command is
+/// not one text for the user's shell.
+abstract interface class ScriptHost {
+  /// As [HostConnection.run].
+  Future<SshRunResult> runScript(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  });
+
+  /// As [HostConnection.start].
+  Future<HostProcess> startScript(String script, List<String> args);
+}
+
 /// A started command. Read both streams and close stdin to send EOF.
 abstract interface class HostProcess {
   HostStdin get stdin;

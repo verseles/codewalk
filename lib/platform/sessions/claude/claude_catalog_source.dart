@@ -790,8 +790,9 @@ final class ClaudeCatalogSource
     String directory,
   ) async {
     try {
-      final result = await connection.run(
-        claudeShellCommand(claudeDefaultModelScript, [directory]),
+      final result = await SshClaudeShell(connection).run(
+        claudeDefaultModelScript,
+        [directory],
         timeout: const Duration(seconds: 6),
       );
       return result.exitCode == 0

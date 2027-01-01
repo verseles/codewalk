@@ -70,6 +70,57 @@ void main() {
     // What a package manager writes for a POSIX shell.
     File('${temp.path}\\other').createSync();
     expect(await host().find('other'), isNull);
+    // A script may be asked for alone.
+    expect(
+      await host().find('tool', extensions: const ['.cmd']),
+      endsWith('tool.cmd'),
+    );
+  });
+
+  test('a program gets its input, its end and another environment', () async {
+    final result = await host().run(
+      '${Platform.environment['SystemRoot']}\\System32\\cmd.exe',
+      ['/c', 'set OWN & findstr x'],
+      stdin: utf8.encode('ax\r\nb\r\ncx\r\n'),
+      environment: {
+        'SystemRoot': Platform.environment['SystemRoot']!,
+        'Path': '${Platform.environment['SystemRoot']}\\System32',
+        'OWN': 'mine',
+      },
+    );
+    expect(const LineSplitter().convert(text(result.stdout)), [
+      'OWN=mine',
+      'ax',
+      'cx',
+    ]);
+  });
+
+  test('a command that takes too long can end with what it started', () async {
+    final child = File('test/support/relay_child.dart').absolute.path;
+    File('${temp.path}\\tool.cmd').writeAsStringSync(
+      '@echo off\r\n"${Platform.resolvedExecutable}" "$child" deaf '
+      '> "${temp.path}\\told"\r\n',
+    );
+    final here = host();
+    await expectLater(
+      here.run(
+        (await here.find('tool'))!,
+        const [],
+        timeout: const Duration(seconds: 10),
+        whole: true,
+      ),
+      throwsA(isA<TimeoutException>()),
+    );
+    final told = File('${temp.path}\\told').readAsLinesSync().first;
+    final pid = int.parse(told.split(' ').last);
+    for (
+      var tries = 0;
+      tries < 40 && WindowsHost.process(pid).image != null;
+      tries++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(WindowsHost.process(pid).image, isNull);
   });
 
   test('the path is what the registry has too, and never relative', () {

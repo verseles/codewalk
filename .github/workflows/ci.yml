@@ -109,6 +109,9 @@ jobs:
       - name: Speak to a stand-in for Codex through its relay
         working-directory: packages/harness_codex
         run: dart test test/codex_relay_test.dart
+      - name: Run Claude Code's scripts in the shell of the app
+        working-directory: packages/harness_claude
+        run: dart test test/claude_windows_test.dart
 
   v2_foundations:
     needs: quality
