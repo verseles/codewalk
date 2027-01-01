@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'claude_paths.dart';
+
 /// Looks for a program in the folders of Windows, with one of these endings.
 typedef ClaudeProgramFinder =
     Future<String?> Function(
@@ -46,6 +48,8 @@ Map<String, String> claudeWindowsVariables({
   String? program,
   String? configRoot,
 }) => {
-  'CODEWALK_CLAUDE': ?program?.replaceAll(r'\', '/'),
-  'CLAUDE_CONFIG_DIR': ?configRoot?.replaceAll(r'\', '/'),
+  'CODEWALK_CLAUDE': ?_path(program),
+  'CLAUDE_CONFIG_DIR': ?_path(configRoot),
 };
+
+String? _path(String? path) => path == null ? null : claudeScriptPath(path);

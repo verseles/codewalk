@@ -9,10 +9,14 @@ library;
 final _drive = RegExp(r'^[A-Za-z]:([\\/]|$)');
 final _separators = RegExp(r'[\\/]');
 
-final _elsewhere = RegExp(r':|^[. ]+$');
+final _elsewhere = RegExp(
+  r':|^[. ]+$|^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³]) *(\.|$)',
+  caseSensitive: false,
+);
 
 /// Whether Windows takes [name] for something else than a name in its folder: a
-/// drive or a stream of a file, or `.. `, which goes up as `..` does.
+/// drive or a stream of a file, `.. `, which goes up as `..` does, or a device
+/// such as `NUL`, also as `nul.txt`.
 bool leadsElsewhereOnWindows(String name) => _elsewhere.hasMatch(name);
 
 /// Whether [path] is absolute on a POSIX or Windows server: `/…`, a drive

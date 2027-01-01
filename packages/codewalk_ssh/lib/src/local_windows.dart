@@ -321,7 +321,10 @@ final class WindowsHost {
   /// process later: only what is not older than its parent is its child.
   static void endTree(int root) {
     final list = _list() ?? const {};
-    final tree = {root: int.tryParse(process(root).started ?? '')};
+    final first = int.tryParse(process(root).started ?? '');
+    // It ended, or is not the caller's.
+    if (first == null) return;
+    final tree = {root: first};
     // The list is not in the order of the births.
     for (var before = 0; before < tree.length;) {
       before = tree.length;

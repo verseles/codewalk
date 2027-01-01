@@ -26,8 +26,17 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
   late final Map<String, String> _environment;
   final _closed = Completer<void>();
   final _processes = <Process>{};
+  final _pending = <Completer<SshRunResult>>{};
 
   static const _gone = SshException(SshFailure.disconnected);
+
+  /// As the scripts compare them: with `/`, and the drive in upper case.
+  static String? _path(String? path) => path
+      ?.replaceAll(r'\', '/')
+      .replaceFirstMapped(
+        RegExp('^[a-z]:'),
+        (drive) => drive[0]!.toUpperCase(),
+      );
 
   /// The scripts take paths with `/`. The user's own variables keep their `\`,
   /// which is what `-X` is for.
@@ -35,14 +44,14 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
     WindowsHost host,
     Map<String, String> more,
   ) {
-    final home = host.home?.replaceAll(r'\', '/');
-    final state = host.variable('XDG_STATE_HOME')?.replaceAll(r'\', '/');
+    final home = _path(host.home);
+    final state = _path(host.variable('XDG_STATE_HOME'));
     final own = {
       'PATH': host.searchPath.join(';'),
       'HOME': ?home,
       'CODEWALK_USER_HOME': ?host.variable('HOME'),
       'CODEWALK_LOCAL': '1',
-      if (state != null && RegExp('^[A-Za-z]:/').hasMatch(state))
+      if (state != null && RegExp('^[A-Z]:/').hasMatch(state))
         'CODEWALK_STATE_HOME': state
       else if (home != null)
         'CODEWALK_STATE_HOME': '$home/.local/state',
@@ -52,7 +61,10 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
     };
     return {
       for (final MapEntry(:key, :value) in host.variables.entries)
-        if (!own.containsKey(key.toUpperCase())) key: value,
+        // The second would put programs of the path before the shell's own.
+        if (!own.containsKey(key.toUpperCase()) &&
+            key.toUpperCase() != 'BB_OVERRIDE_APPLETS')
+          key: value,
       ...own,
     };
   }
@@ -67,19 +79,27 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
   Future<void> close() async {
     if (_closed.isCompleted) return;
     _closed.complete();
+    for (final result in _pending.toList()) {
+      if (!result.isCompleted) result.completeError(_gone);
+    }
+    _pending.clear();
     for (final process in _processes.toList()) {
       WindowsHost.endTree(process.pid);
     }
   }
 
-  /// For commands that are a text already. A shell started by [command] has no
-  /// `-X`, so a harness gives its scripts to [runScript].
+  static Never _text() => throw UnsupportedError(
+    'A command in one text is for a POSIX system. This computer runs Windows, '
+    'which takes the form of a script made for it, through ScriptHost.',
+  );
+
+  /// Refused: see [runScript].
   @override
   Future<SshRunResult> run(
     String command, {
     List<int>? stdin,
     Duration? timeout,
-  }) => _run(['-c', command], stdin, timeout);
+  }) async => _text();
 
   @override
   Future<SshRunResult> runScript(
@@ -95,32 +115,37 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
     Duration? timeout,
   ) async {
     if (_closed.isCompleted) throw _gone;
-    try {
-      // A command in progress may be starting a run: closing stops waiting for
-      // it, as over SSH, and lets it finish.
-      return await Future.any([
-        _host.run(
-          shell,
-          ['sh', '-X', ...arguments],
-          stdin: stdin,
-          timeout: timeout,
-          environment: _environment,
-          // The shell stays between the app and the program it runs.
-          whole: true,
-        ),
-        done.then((_) => throw _gone),
-      ]);
-    } on TimeoutException {
-      rethrow;
-    } on SshException {
-      rethrow;
-    } on Object {
-      throw _gone;
-    }
+    // A command in progress may be starting a run: closing stops waiting for
+    // it, as over SSH, and lets it finish.
+    final result = Completer<SshRunResult>();
+    _pending.add(result);
+    unawaited(
+      _host
+          .run(
+            shell,
+            ['sh', '-X', ...arguments],
+            stdin: stdin,
+            timeout: timeout,
+            environment: _environment,
+            // The shell stays between the app and the program it runs.
+            whole: true,
+          )
+          .then(
+            (value) {
+              if (!result.isCompleted) result.complete(value);
+            },
+            onError: (Object error) {
+              if (result.isCompleted) return;
+              result.completeError(error is TimeoutException ? error : _gone);
+            },
+          )
+          .whenComplete(() => _pending.remove(result)),
+    );
+    return result.future;
   }
 
   @override
-  Future<HostProcess> start(String command) => _start(['-c', command]);
+  Future<HostProcess> start(String command) async => _text();
 
   @override
   Future<HostProcess> startScript(String script, List<String> args) =>
@@ -147,7 +172,10 @@ final class WindowsShellConnection implements ThisComputer, ScriptHost {
     return LocalProcess(
       process,
       // The shell stays between the app and the program it runs.
-      kill: () => WindowsHost.endTree(process.pid),
+      // Once it ended, its number may be of another program.
+      kill: () {
+        if (_processes.contains(process)) WindowsHost.endTree(process.pid);
+      },
     );
   }
 

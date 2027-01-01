@@ -21,6 +21,24 @@ void main() {
     expect(serverPathName(r'\\srv\share\repo'), 'repo');
   });
 
+  test('a device of Windows is no name in a folder', () {
+    for (final name in const [
+      'CON',
+      'nul',
+      'Nul.txt',
+      'com1',
+      'LPT9.a.b',
+      'COM¹',
+      'aux .c',
+      r'CONIN$', //
+    ]) {
+      expect(leadsElsewhereOnWindows(name), isTrue, reason: name);
+    }
+    for (final name in const ['console', 'null', 'com', 'com10', 'a.con']) {
+      expect(leadsElsewhereOnWindows(name), isFalse, reason: name);
+    }
+  });
+
   test('a parent stops at the root, a drive root stays a root', () {
     expect(serverPathParent('/work/app'), '/work');
     expect(serverPathParent('/work'), '/');

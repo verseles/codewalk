@@ -84,6 +84,8 @@ function Remove-ToolsDir {
   $left = @(Get-ChildItem -Recurse -Force -Path $ToolsDir -ErrorAction SilentlyContinue |
       Sort-Object { $_.FullName.Length } -Descending | ForEach-Object { $_.FullName })
   foreach ($path in $left + $ToolsDir) { Register-RebootDelete -Path $path }
+  # Only an administrator can leave that for the restart.
+  Warn "If $ToolsDir is still there after a restart, or once the agent ended, run this command again to remove it."
 }
 
 # The user PATH as stored: reading it expanded would freeze every %VARIABLE%.
