@@ -7,6 +7,7 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 ## 1. Fila atual (ordem do owner, 2026-12-31: issues dos últimos 10 dias; uma minor por item)
 
 - [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
+- [ ] #786 Gerenciador de arquivos: reabrir onde parou e ações à vista primeiro; criar, renomear, apagar e enviar depois
 - [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
 - [ ] #776 OpenCode deste computador (Linux e macOS): conferir o dono da porta antes de enviar a senha
 - [ ] #767 Web: lock/merge entre abas para cw2.settings.appBarActionsV2
