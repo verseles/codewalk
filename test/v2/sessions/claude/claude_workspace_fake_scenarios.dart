@@ -112,6 +112,9 @@ final class _FailingCreateSftp implements ClaudeWorkspaceSftp {
   final ClaudeWorkspaceSftp _inner;
 
   @override
+  bool get keepsModes => _inner.keepsModes;
+
+  @override
   Future<void> createFile(
     String path,
     Uint8List bytes, {

@@ -22,13 +22,32 @@ typedef LocalFileStat = ({
 /// The files of this computer with what SFTP offers for a server's, shared by
 /// the harnesses that read them for the app. It answers like OpenSSH does.
 abstract final class LocalFiles {
+  /// Whether a file keeps the permissions it is created with. On Windows it
+  /// takes those of its folder.
+  static bool get keepsModes => !Platform.isWindows;
+
+  /// What the system's error [code] means, which Windows numbers its own way.
+  static LocalFileFailure failureOf(int? code, {required bool windows}) =>
+      windows
+      ? switch (code) {
+          // No file, no folder on the way, no folder itself, and a link that
+          // leads nowhere.
+          2 || 3 || 267 || 1921 => LocalFileFailure.missing,
+          5 => LocalFileFailure.denied,
+          // 32 among them: another program holds the file.
+          _ => LocalFileFailure.unavailable,
+        }
+      : switch (code) {
+          // ENOENT, ENOTDIR and ELOOP, the last one of Linux and of macOS.
+          2 || 20 || 40 || 62 => LocalFileFailure.missing,
+          1 || 13 => LocalFileFailure.denied,
+          _ => LocalFileFailure.unavailable,
+        };
+
   static LocalFileException _failure(FileSystemException error) =>
-      LocalFileException(switch (error.osError?.errorCode) {
-        // ENOENT, ENOTDIR and ELOOP, the last one of Linux and of macOS.
-        2 || 20 || 40 || 62 => LocalFileFailure.missing,
-        1 || 13 => LocalFileFailure.denied,
-        _ => LocalFileFailure.unavailable,
-      });
+      LocalFileException(
+        failureOf(error.osError?.errorCode, windows: Platform.isWindows),
+      );
 
   static Future<T> _call<T>(Future<T> Function() call) async {
     try {
@@ -82,6 +101,8 @@ abstract final class LocalFiles {
         : type == FileSystemEntityType.directory;
   });
 
+  static final _separator = Platform.isWindows ? RegExp(r'[\\/]') : '/';
+
   static Stream<({String name, LocalFileStat stat})> entries(
     String directory,
   ) async* {
@@ -91,7 +112,7 @@ abstract final class LocalFiles {
         // Gone since it was listed.
         if (stat == null) continue;
         yield (
-          name: entry.path.substring(entry.path.lastIndexOf('/') + 1),
+          name: entry.path.substring(entry.path.lastIndexOf(_separator) + 1),
           stat: stat,
         );
       }
@@ -144,17 +165,30 @@ abstract final class LocalFiles {
     }
   }
 
-  static Future<void> mkdirPrivate(String path) =>
-      _shell(r'umask 077; exec mkdir -m 700 -- "$1"', [path]);
+  static Future<void> mkdirPrivate(String path) => keepsModes
+      ? _shell(r'umask 077; exec mkdir -m 700 -- "$1"', [path])
+      : _call(() async {
+          // `create` takes one that is already there for its own.
+          if (FileSystemEntity.typeSync(path, followLinks: false) !=
+              FileSystemEntityType.notFound) {
+            throw const LocalFileException(LocalFileFailure.unavailable);
+          }
+          await Directory(path).create();
+        });
 
-  /// Creates [path], which must not exist, with [bytes] and then [mode].
+  /// Creates [path], which must not exist, with [bytes] and then [mode], where
+  /// files keep one.
   static Future<void> createFile(
     String path,
     Uint8List bytes, {
     required int mode,
   }) async {
-    // Without clobbering, the shell creates it exclusively.
-    await _shell(r'umask 077; set -C; : > "$1"', [path]);
+    if (keepsModes) {
+      // Without clobbering, the shell creates it exclusively.
+      await _shell(r'umask 077; set -C; : > "$1"', [path]);
+    } else {
+      await _call(() => File(path).create(exclusive: true));
+    }
     try {
       await _call(() async {
         final file = await File(path).open(mode: FileMode.writeOnlyAppend);
@@ -165,7 +199,7 @@ abstract final class LocalFiles {
           await file.close();
         }
       });
-      if (mode != 0x180) {
+      if (keepsModes && mode != 0x180) {
         await _shell(r'exec chmod "$1" -- "$2"', [
           mode.toRadixString(8).padLeft(4, '0'),
           path,
@@ -182,8 +216,22 @@ abstract final class LocalFiles {
     }
   }
 
-  static Future<void> rename(String source, String target) =>
-      _call(() => File(source).rename(target));
+  /// On Windows an antivirus or an editor may hold either file for a moment.
+  static Future<void> rename(String source, String target) => _call(() async {
+    for (var wait = 50; ; wait *= 2) {
+      try {
+        await File(source).rename(target);
+        return;
+      } on FileSystemException catch (error) {
+        if (!Platform.isWindows ||
+            !const {5, 32}.contains(error.osError?.errorCode) ||
+            wait > 400) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: wait));
+      }
+    }
+  });
 
   static Future<void> removeFile(String path) => _call(() async {
     // `File.delete` refuses a link to a directory.

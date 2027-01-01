@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:harness_claude/harness_claude.dart';
 
+import '../../../shared/sessions/server_path.dart';
 import 'claude_local_files.dart';
 import 'claude_servers.dart';
 
@@ -177,50 +179,53 @@ final class SftpClaudeFiles implements ClaudeRemoteFiles {
   }
 }
 
-/// [raw] when it is an absolute POSIX path without `.` or `..` segments and
-/// without NUL, normalized with no trailing slash (but `/`). Null otherwise.
-String? claudeCleanAbsolute(String raw) {
-  if (raw.isEmpty || raw.startsWith('/') == false || raw.contains('\u0000')) {
-    return null;
-  }
+/// [raw] when it is an absolute path without `.` or `..` segments and without
+/// NUL, normalized with no trailing slash (but `/`). Null otherwise. With
+/// [followUp] its `..` segments are resolved instead. One of Windows comes as
+/// `C:/folder`, and only with names that stay in their folder.
+String? claudeCleanAbsolute(String raw, {bool followUp = false}) {
+  if (!claudeIsAbsolute(raw) || raw.contains('\u0000')) return null;
+  final windows = claudeIsWindowsPath(raw);
+  final root = windows ? claudeScriptPath(raw).substring(0, 3) : '/';
   final parts = <String>[];
-  for (final part in raw.split('/').skip(1)) {
+  for (final part in claudeScriptPath(raw).substring(root.length).split('/')) {
     if (part.isEmpty || part == '.') continue;
-    if (part == '..') return null;
+    if (part == '..') {
+      if (!followUp) return null;
+      if (parts.isNotEmpty) parts.removeLast();
+      continue;
+    }
+    if (windows && leadsElsewhereOnWindows(part)) return null;
     parts.add(part);
   }
-  return parts.isEmpty ? '/' : '/${parts.join('/')}';
+  return '$root${parts.join('/')}';
 }
 
 /// The relative path [raw] normalized to its non-empty segments, or null when
-/// it is absolute or has `.`/`..` segments. An empty result means the base.
-String? claudeCleanRelative(String raw) {
+/// it is absolute or has `.`/`..` segments. An empty result means the base,
+/// which [windows] tells to be a folder of Windows.
+String? claudeCleanRelative(String raw, {bool windows = false}) {
+  if (windows) raw = raw.replaceAll(r'\', '/');
   if (raw.contains('\u0000') || raw.startsWith('/')) return null;
   final parts = <String>[];
   for (final part in raw.split('/')) {
     if (part.isEmpty) continue;
     if (part == '.') continue;
     if (part == '..') return null;
+    if (windows && leadsElsewhereOnWindows(part)) return null;
     parts.add(part);
   }
   return parts.join('/');
 }
 
 /// Whether the canonical [path] stays inside the canonical [root].
-bool claudePathInside(String root, String path) {
-  if (path == root) return true;
-  if (root == '/') return path.startsWith('/');
-  return path.startsWith('$root/');
-}
+bool claudePathInside(String root, String path) =>
+    path == root || path.startsWith(root.endsWith('/') ? root : '$root/');
 
 /// The path prefix the entries of [at] carry relative to [base].
 String claudeEntryPrefix(String base, String at) {
   if (at == base) return '';
-  if (base == '/') {
-    return at.startsWith('/') ? '${at.substring(1)}/' : '$at/';
-  }
-  if (at.startsWith('$base/')) {
-    return '${at.substring(base.length + 1)}/';
-  }
+  final root = base.endsWith('/') ? base : '$base/';
+  if (at.startsWith(root)) return '${at.substring(root.length)}/';
   return at.endsWith('/') ? at : '$at/';
 }

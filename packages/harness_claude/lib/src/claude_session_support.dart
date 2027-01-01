@@ -6,6 +6,7 @@ import 'claude_initialize.dart';
 import 'claude_interactions.dart' show claudeGrant;
 import 'claude_items.dart' show claudePlanRefused;
 import 'claude_json.dart';
+import 'claude_paths.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
@@ -64,7 +65,10 @@ final class ClaudeAgent {
     return ClaudeAgent(
       pid: hasPid ? pid as int : null,
       sessionId: nonempty(json['sessionId'] ?? json['session_id']),
-      cwd: nonempty(json['cwd']),
+      cwd: switch (nonempty(json['cwd'])) {
+        final cwd? => claudeShownPath(cwd),
+        null => null,
+      },
       status: nonempty(json['status'] ?? json['state']),
       kind: nonempty(json['kind']),
       // It is shown as the session's title.

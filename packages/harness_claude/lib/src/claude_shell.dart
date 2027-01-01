@@ -2,10 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
+import 'claude_paths.dart';
 import 'claude_windows_scripts.dart';
 
 const claudeShellQuote = shellQuote;
 const claudeShellCommand = shellCommand;
+
+/// Whether [path] is absolute, on a POSIX system or on a drive of Windows.
+bool claudeIsAbsolute(String path) =>
+    path.startsWith('/') || claudeIsWindowsPath(path);
 
 Future<Map<String, Uri>> claudeProjectIcons(
   ClaudeShell shell,

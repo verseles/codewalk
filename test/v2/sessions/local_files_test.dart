@@ -106,6 +106,24 @@ void main() {
     );
   });
 
+  test('reads the error numbers of each system', () {
+    LocalFileFailure of(int? code, {required bool windows}) =>
+        LocalFiles.failureOf(code, windows: windows);
+    for (final code in [2, 3]) {
+      expect(of(code, windows: true), LocalFileFailure.missing);
+    }
+    expect(of(5, windows: true), LocalFileFailure.denied);
+    for (final code in [1, 13, 20, 32, null]) {
+      expect(of(code, windows: true), LocalFileFailure.unavailable);
+    }
+    // The same numbers say something else on POSIX.
+    for (final code in [3, 5, 32, null]) {
+      expect(of(code, windows: false), LocalFileFailure.unavailable);
+    }
+    expect(of(20, windows: false), LocalFileFailure.missing);
+    expect(of(13, windows: false), LocalFileFailure.denied);
+  });
+
   test('replaces and removes', () async {
     File(at('new')).writeAsBytesSync(bytes);
     File(at('old')).writeAsBytesSync([9]);

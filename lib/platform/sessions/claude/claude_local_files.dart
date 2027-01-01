@@ -1,8 +1,22 @@
+import 'dart:io' show Platform;
 import 'dart:typed_data';
+
+import 'package:harness_claude/harness_claude.dart';
 
 import '../local_files.dart';
 import 'claude_files.dart';
 import 'claude_workspace_sftp.dart';
+
+/// The real path of [path] with `/` between its names. On Windows only one on
+/// a drive of this computer, asked for and found.
+Future<String?> _canonical(String path) async {
+  if (!Platform.isWindows) return LocalFiles.canonical(path);
+  if (!claudeIsWindowsPath(path)) return null;
+  final real = await LocalFiles.canonical(path);
+  return real != null && claudeIsWindowsPath(real)
+      ? claudeScriptPath(real)
+      : null;
+}
 
 /// The project picker's reads on this computer.
 final class LocalClaudeFiles implements ClaudeRemoteFiles {
@@ -21,8 +35,7 @@ final class LocalClaudeFiles implements ClaudeRemoteFiles {
   Future<String?> home() => canonical(_home);
 
   @override
-  Future<String?> canonical(String path) =>
-      _call(() => LocalFiles.canonical(path));
+  Future<String?> canonical(String path) => _call(() => _canonical(path));
 
   @override
   Future<bool?> isDirectory(String path) =>
@@ -53,6 +66,9 @@ final class LocalClaudeFiles implements ClaudeRemoteFiles {
 final class LocalClaudeWorkspace implements ClaudeWorkspaceSftp {
   const LocalClaudeWorkspace();
 
+  @override
+  bool get keepsModes => LocalFiles.keepsModes;
+
   static ClaudeWorkspaceStat _stat(LocalFileStat stat) => (
     kind: switch (stat.kind) {
       LocalFileKind.file => ClaudeWorkspaceFileKind.file,
@@ -81,8 +97,7 @@ final class LocalClaudeWorkspace implements ClaudeWorkspaceSftp {
   }
 
   @override
-  Future<String?> canonical(String path) =>
-      _call(() => LocalFiles.canonical(path));
+  Future<String?> canonical(String path) => _call(() => _canonical(path));
 
   @override
   Future<ClaudeWorkspaceStat?> lstat(String path) => _call(() async {

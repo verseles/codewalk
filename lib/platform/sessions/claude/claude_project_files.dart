@@ -4,8 +4,10 @@ import 'dart:typed_data';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/command_ids.dart';
+import '../../../shared/sessions/server_path.dart';
 import '../../../shared/sessions/session_project_files.dart';
 import '../sftp_file_download.dart';
 import 'claude_files.dart';
@@ -67,12 +69,21 @@ final class ClaudeProjectFiles
         ),
   };
 
-  static String? _relative(String path) {
+  late final _windows = claudeIsWindowsPath(root);
+
+  String? _relative(String path) {
+    if (_windows) path = path.replaceAll(r'\', '/');
     final name = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
     if (name.contains('\u0000') ||
         name
             .split('/')
-            .any((part) => part.isEmpty || part == '.' || part == '..')) {
+            .any(
+              (part) =>
+                  part.isEmpty ||
+                  part == '.' ||
+                  part == '..' ||
+                  _windows && leadsElsewhereOnWindows(part),
+            )) {
       return null;
     }
     return name;
@@ -118,24 +129,6 @@ final class ClaudeProjectFiles
     return null;
   }
 
-  /// Absolute [raw] with `.` and `..` resolved lexically, or null when it is
-  /// not an absolute path or carries NUL.
-  static String? _cleanConfigRoot(String raw) {
-    if (raw.isEmpty || !raw.startsWith('/') || raw.contains('\u0000')) {
-      return null;
-    }
-    final parts = <String>[];
-    for (final part in raw.split('/').skip(1)) {
-      if (part.isEmpty || part == '.') continue;
-      if (part == '..') {
-        if (parts.isNotEmpty) parts.removeLast();
-        continue;
-      }
-      parts.add(part);
-    }
-    return parts.isEmpty ? '/' : '/${parts.join('/')}';
-  }
-
   /// Canonical paths this project must never expose: the server's Claude
   /// config root and, for the default `.claude` layout, its sibling
   /// `claude.json` (which holds credentials). Fails closed when the root
@@ -150,7 +143,7 @@ final class ClaudeProjectFiles
     if (raw == null) {
       throw const ProjectFileException(ProjectFileFailure.unavailable);
     }
-    final cleaned = _cleanConfigRoot(raw);
+    final cleaned = claudeCleanAbsolute(raw, followUp: true);
     if (cleaned == null) {
       throw const ProjectFileException(ProjectFileFailure.unavailable);
     }
@@ -191,7 +184,7 @@ final class ClaudeProjectFiles
     try {
       final stat = await files.lstat(path);
       if (stat?.kind != ClaudeWorkspaceFileKind.directory ||
-          stat?.permissions != 0x1C0 ||
+          (files.keepsModes && stat?.permissions != 0x1C0) ||
           await files.canonical(path) != path) {
         return;
       }
@@ -298,7 +291,7 @@ final class ClaudeProjectFiles
     required int limit,
   }) => _search(query, limit: limit.clamp(0, 200), mentions: true);
 
-  static bool _validName(String name) =>
+  bool _validName(String name) =>
       !name.contains('/') && _relative(name) != null;
 
   static const _largeTrees = {
@@ -539,9 +532,12 @@ final class ClaudeProjectFiles
           !listEquals(now, baseline)) {
         throw conflict;
       }
-      final parent = at.substring(0, at.lastIndexOf('/'));
+      final parent = claudeWorkspaceParent(at);
       await _reapStagingIn(files, parent);
-      final staging = '$parent/.codewalk-${mintCommandId().value}';
+      final staging = claudeWorkspaceChild(
+        parent,
+        '.codewalk-${mintCommandId().value}',
+      );
       final temp = '$staging/edit';
       job.check();
       await files.checkWritable(at);
@@ -550,14 +546,14 @@ final class ClaudeProjectFiles
       try {
         final stage = await files.lstat(staging);
         if (!_isDir(stage) ||
-            stage?.permissions != 0x1C0 ||
+            (files.keepsModes && stage?.permissions != 0x1C0) ||
             await files.canonical(staging) != staging) {
           throw untrusted;
         }
         await files.createFile(temp, payload, mode: stat.permissions!);
         final (latestPath, latestStat) = await resolve();
         if (latestPath != at ||
-            latestStat.permissions != stat.permissions ||
+            (files.keepsModes && latestStat.permissions != stat.permissions) ||
             !listEquals(
               await _bounded(files, at, latestStat, maxWriteBytes),
               now,

@@ -112,6 +112,9 @@ jobs:
       - name: Run Claude Code's scripts in the shell of the app
         working-directory: packages/harness_claude
         run: dart test test/claude_windows_test.dart
+      # `dart` alone: a Flutter test would first build what the app ships.
+      - name: Read and write files
+        run: dart --packages=.dart_tool/package_config.json test/v2/sessions/local_files_windows_test.dart
 
   v2_foundations:
     needs: quality

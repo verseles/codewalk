@@ -6,6 +6,8 @@ import 'package:codewalk/platform/sessions/claude/claude_workspace_sftp.dart';
 /// Local filesystem behind the SFTP seam: symlinks and permission bits are
 /// real, without an SSH daemon or the CLI.
 final class LocalWorkspaceSftp implements ClaudeWorkspaceSftp {
+  @override
+  bool keepsModes = true;
   int closes = 0;
   int reads = 0;
   int? lastReadLimit;

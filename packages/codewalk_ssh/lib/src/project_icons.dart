@@ -3,6 +3,9 @@ import 'dart:convert';
 typedef ProjectIconRun =
     Future<String> Function(List<String> roots, Duration timeout);
 
+/// A folder on a drive of Windows.
+final _ofDrive = RegExp(r'^[A-Za-z]:[\\/]');
+
 /// Read conventional PNG favicons
 /// in one bounded trip, without following links or executing project code.
 Future<Map<String, Uri>> readProjectIcons(
@@ -12,9 +15,11 @@ Future<Map<String, Uri>> readProjectIcons(
   final roots = projects
       .where(
         (root) =>
-            root.startsWith('/') &&
+            (root.startsWith('/') || _ofDrive.hasMatch(root)) &&
             !root.contains('\x00') &&
-            !root.split('/').contains('..') &&
+            !root
+                .split(_ofDrive.hasMatch(root) ? RegExp(r'[\\/]') : '/')
+                .contains('..') &&
             root.length <= 1024,
       )
       .take(64)

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
+import 'claude_paths.dart';
 
 /// Bytes read from the head and tail of a transcript for the session list,
 /// matching the official Agent SDK's lite read.
@@ -108,6 +109,12 @@ String? claudeTranscriptSessionId(String path) {
   return _uuidPattern.hasMatch(id) ? id : null;
 }
 
+String? _cwd(ClaudeTranscriptLite lite) =>
+    switch (nonempty(_firstStringField(lite.head, 'cwd'))) {
+      final cwd? => claudeShownPath(cwd),
+      null => null,
+    };
+
 /// One transcript's project directory and timestamps, read from the head.
 final class ClaudeTranscriptProject {
   const ClaudeTranscriptProject({
@@ -144,7 +151,7 @@ ClaudeTranscriptProject? claudeTranscriptProject(ClaudeTranscriptLite lite) {
   if (id == null) return null;
   final firstLine = _firstLine(lite.head);
   if (_hasJsonTrue(firstLine, 'isSidechain')) return null;
-  final directory = nonempty(_firstStringField(lite.head, 'cwd'));
+  final directory = _cwd(lite);
   if (directory == null) return null;
   final timestamp = nonempty(_firstStringField(lite.head, 'timestamp'));
   final created = timestamp == null ? null : DateTime.tryParse(timestamp);
@@ -191,7 +198,7 @@ SessionSummary? claudeTranscriptSummary(
   final branch =
       nonempty(_lastStringField(lite.tail, 'gitBranch')) ??
       nonempty(_firstStringField(lite.head, 'gitBranch'));
-  final cwd = nonempty(_firstStringField(lite.head, 'cwd'));
+  final cwd = _cwd(lite);
   String? tag;
   for (final line in lite.tail.split('\n').reversed) {
     if (line.startsWith('{"type":"tag"')) {

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:harness_claude/harness_claude.dart';
 
 import 'claude_local_files.dart';
 import 'claude_servers.dart';
@@ -16,8 +17,12 @@ typedef ClaudeWorkspaceStat = ({
 
 typedef ClaudeWorkspaceSftpOpener = Future<ClaudeWorkspaceSftp> Function();
 
-/// One operation-owned SFTP channel. All paths are remote POSIX paths.
+/// One operation-owned SFTP channel, or the files of this computer. All paths
+/// have `/` between their names, also those of Windows.
 abstract interface class ClaudeWorkspaceSftp {
+  /// Whether files keep the permissions they are created with. On Windows they
+  /// take those of their folder instead.
+  bool get keepsModes;
   Future<String?> canonical(String path);
   Future<ClaudeWorkspaceStat?> lstat(String path);
   Stream<({String name, ClaudeWorkspaceStat stat})> entries(String directory);
@@ -55,6 +60,9 @@ Future<ClaudeWorkspaceSftp> claudeWorkspaceOver(
 final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
   SftpClaudeWorkspace(this._sftp);
   final SftpClient _sftp;
+
+  @override
+  bool get keepsModes => true;
 
   static ClaudeWorkspaceStat _stat(SftpFileAttrs attrs) {
     final mode = attrs.mode?.value;
@@ -231,4 +239,11 @@ final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
 }
 
 String claudeWorkspaceChild(String directory, String name) =>
-    directory == '/' ? '/$name' : '$directory/$name';
+    directory.endsWith('/') ? '$directory$name' : '$directory/$name';
+
+/// The folder [path] is in; of `/` or `C:/`, itself.
+String claudeWorkspaceParent(String path) {
+  final slash = path.lastIndexOf('/');
+  final root = claudeIsWindowsPath(path) ? 2 : 0;
+  return path.substring(0, slash == root ? slash + 1 : slash);
+}

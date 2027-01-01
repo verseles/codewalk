@@ -31,8 +31,7 @@ String? codexProjectPath(String root, String path) {
       parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
     return null;
   }
-  // A drive or a stream of a file, and `.. `, which goes up as `..` does.
-  if (_ofWindows(root) && parts.any(RegExp(r':|^[. ]+$').hasMatch)) return null;
+  if (_ofWindows(root) && parts.any(leadsElsewhereOnWindows)) return null;
   if (!root.startsWith('/')) return resolveServerPath(root, trimmed);
   return '${root.endsWith('/') ? root : '$root/'}$trimmed';
 }

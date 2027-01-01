@@ -48,7 +48,7 @@ Future<({String? text, ClaudeSideFailure? failure})> askClaudeSideQuestion(
   Duration timeout = const Duration(minutes: 3),
 }) async {
   if (!isClaudeUuid(sessionId) ||
-      !projectDir.startsWith('/') ||
+      !claudeIsAbsolute(projectDir) ||
       question.trim().isEmpty) {
     return (text: null, failure: ClaudeSideFailure.unavailable);
   }

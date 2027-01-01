@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
+import 'claude_paths.dart';
 import 'claude_scripts.dart';
 import 'claude_shell.dart';
 
@@ -218,8 +219,8 @@ final class ClaudeSubagents {
       ),
       title: title == null ? null : safeText(title, 200),
       kind: kind == null ? null : safeText(kind, 200),
-      directory: directory != null && directory.startsWith('/')
-          ? directory
+      directory: directory != null && claudeIsAbsolute(directory)
+          ? claudeShownPath(directory)
           : null,
       createdAt: DateTime.tryParse(first['timestamp'] ?? '')?.toUtc(),
       finished: about['stoppedByUser'] == true

@@ -17,6 +17,7 @@ import 'claude_project_files.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 import 'claude_workspace.dart';
+import 'claude_workspace_sftp.dart';
 
 /// The conversations, projects and directories of one Claude Code server.
 ///
@@ -574,14 +575,24 @@ final class ClaudeCatalogSource
           if (real == null || await files.isDirectory(real) != true) {
             throw const SessionCatalogException(SessionCatalogFailure.notFound);
           }
-          return ProjectRef(harness.host, clean);
+          // Typed for a server of the other kind.
+          if (claudeIsWindowsPath(real) != claudeIsWindowsPath(clean)) {
+            throw const SessionCatalogException(SessionCatalogFailure.notFound);
+          }
+          // Windows takes any letter case, and conversations are told by it.
+          final told =
+              claudeIsWindowsPath(real) &&
+                  real.toLowerCase() == clean.toLowerCase()
+              ? real
+              : clean;
+          return ProjectRef(harness.host, claudeShownPath(told));
         }
         final home = await files.home();
         final clean = home == null ? null : claudeCleanAbsolute(home);
         if (clean == null) {
           throw const SessionCatalogException(SessionCatalogFailure.notFound);
         }
-        return ProjectRef(harness.host, clean);
+        return ProjectRef(harness.host, claudeShownPath(clean));
       } finally {
         await files.close();
       }
@@ -633,7 +644,7 @@ final class ClaudeCatalogSource
       throw const SessionCatalogException(SessionCatalogFailure.notFound);
     }
     final prefix = claudeEntryPrefix(base, target.at);
-    final project = ProjectRef(harness.host, base);
+    final project = ProjectRef(harness.host, claudeShownPath(base));
     final rows = <FileEntry>[];
     for (final entry in entries) {
       final name = entry.name;
@@ -662,17 +673,15 @@ final class ClaudeCatalogSource
     if (path == null || path.isEmpty) {
       return (at: base, absolute: false);
     }
-    if (path.startsWith('/')) {
+    final windows = claudeIsWindowsPath(base);
+    if (windows ? claudeIsWindowsPath(path) : path.startsWith('/')) {
       final clean = claudeCleanAbsolute(path);
       return clean == null ? null : (at: clean, absolute: true);
     }
-    final relative = claudeCleanRelative(path);
+    final relative = claudeCleanRelative(path, windows: windows);
     if (relative == null) return null;
     if (relative.isEmpty) return (at: base, absolute: false);
-    return (
-      at: base == '/' ? '/$relative' : '$base/$relative',
-      absolute: false,
-    );
+    return (at: claudeWorkspaceChild(base, relative), absolute: false);
   }
 
   @override
@@ -742,9 +751,7 @@ final class ClaudeCatalogSource
         final relative = current.relative.isEmpty
             ? name
             : '${current.relative}/$name';
-        final absolute = current.absolute == '/'
-            ? '/$name'
-            : '${current.absolute}/$name';
+        final absolute = claudeWorkspaceChild(current.absolute, name);
         if (name.toLowerCase().contains(needle) ||
             relative.toLowerCase().contains(needle)) {
           found.add((path: relative, name: name));
@@ -773,7 +780,7 @@ final class ClaudeCatalogSource
         final byRank = rank(a.name, a.path).compareTo(rank(b.name, b.path));
         return byRank != 0 ? byRank : a.path.compareTo(b.path);
       });
-    final project = ProjectRef(harness.host, base);
+    final project = ProjectRef(harness.host, claudeShownPath(base));
     return [
       for (final entry in matching.take(50))
         FileEntry(
@@ -901,7 +908,7 @@ final class ClaudeCatalogSource
     if (clean == null) return null;
     return claudeProjectFilesFor(
       lease.server,
-      ProjectRef(harness.host, clean),
+      ProjectRef(harness.host, claudeShownPath(clean)),
       () => !_closed && lease.server.phase != ClaudeServerPhase.closed,
       openSftp: _workspace,
     );
