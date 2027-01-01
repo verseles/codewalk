@@ -413,6 +413,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         return report(ProviderQuotaStatus.unknownAnswer);
       }
       final status = answer.status;
+      final asksToWait = status == 429 || status == 503;
       if (status == 200) {
         try {
           final empty = reader.emptyStatus(
@@ -450,7 +451,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         410 => ProviderQuotaStatus.endpointChanged,
         >= 500 => ProviderQuotaStatus.providerError,
         _ => ProviderQuotaStatus.unknownAnswer,
-      }, retryAfter: status == 429 ? _retryAfter(answer.retryAfter) : null);
+      }, retryAfter: asksToWait ? _retryAfter(answer.retryAfter) : null);
     }
   }
 

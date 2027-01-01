@@ -32,7 +32,7 @@ void main() {
 test "$*" = "-p --input-format stream-json --output-format stream-json --verbose --no-session-persistence --strict-mcp-config" || exit 127
 # The request alone, and then the end of the input.
 test "$(cat)" = '{"type":"control_request","request_id":"codewalk","request":{"subtype":"get_usage","skip_behaviors":true}}' || exit 1
-echo '{"type":"control_response","response":{"subtype":"success","response":{"rate_limits_available":true,"rate_limits":{"limits":[{"kind":"session","percent":37}]}}}}'
+echo '{"type":"control_response","response":{"subtype":"success","request_id":"codewalk","response":{"rate_limits_available":true,"rate_limits":{"limits":[{"kind":"session","percent":37}]}}}}'
 ''');
       expect((await Process.run('chmod', ['700', path])).exitCode, 0);
       const providers = {QuotaProvider.anthropic};

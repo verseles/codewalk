@@ -548,7 +548,11 @@ readClaudeUsage(String output, int? exit) {
     }
     if (json case {
       'type': 'control_response',
-      'response': {'subtype': 'success', 'response': final Map usage},
+      'response': {
+        'subtype': 'success',
+        'request_id': 'codewalk',
+        'response': final Map usage,
+      },
     }) {
       answer = usage;
     }
@@ -569,19 +573,26 @@ readClaudeUsage(String output, int? exit) {
   if (answer['rate_limits_available'] == false) {
     return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
   }
+  // A plan whose limits Claude Code could not get now: offline, refused, or
+  // slow to answer. It never says which.
+  if (answer case {'rate_limits_available': true, 'rate_limits': null}) {
+    return (status: ProviderQuotaStatus.providerError, windows: none);
+  }
   final limits = switch (answer['rate_limits']) {
     {'limits': final List<Object?> limits} => limits,
     _ => null,
   };
-  // A plan whose limits Claude Code could not get now: offline, refused, or
-  // slow to answer. It never says which.
+  // The rows of each model may be missing, as from Claude Code's own cache;
+  // the windows its SDK declares are then the whole answer.
   if (limits == null) {
-    return (
-      status: answer['rate_limits'] == null
-          ? ProviderQuotaStatus.providerError
-          : ProviderQuotaStatus.unknownAnswer,
-      windows: none,
-    );
+    try {
+      return (
+        status: ProviderQuotaStatus.ok,
+        windows: const _AnthropicReader().parse(answer['rate_limits']),
+      );
+    } on FormatException {
+      return (status: ProviderQuotaStatus.unknownAnswer, windows: none);
+    }
   }
   final windows = <ProviderQuotaWindow>[];
   for (final limit in limits) {

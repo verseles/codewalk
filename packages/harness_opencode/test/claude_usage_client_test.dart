@@ -15,10 +15,11 @@ void main() {
   );
   tearDown(() => temp.deleteSync(recursive: true));
 
-  Future<ProcessResult> run() => Process.run(
+  // A real Claude Code, where the system has one, is never found.
+  Future<ProcessResult> run({String system = ''}) => Process.run(
     '/bin/sh',
     ['-c', OpenCodeClaudeUsageClient.command],
-    environment: {'PATH': '${temp.path}:/usr/bin:/bin'},
+    environment: {'PATH': '${temp.path}$system'},
     includeParentEnvironment: false,
   );
 
@@ -32,7 +33,7 @@ void main() {
         'exit 3\n',
       );
     await Process.run('chmod', ['+x', claude.path]);
-    final result = await run();
+    final result = await run(system: ':/usr/bin:/bin');
     expect(result.stdout, 'answered\n');
     expect(result.exitCode, 3);
     final input = File('${temp.path}/input').readAsLinesSync();

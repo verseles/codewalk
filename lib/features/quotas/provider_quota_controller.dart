@@ -522,6 +522,10 @@ class ProviderQuotaController extends ChangeNotifier {
         if (_disposed || lease._closed) return;
         _bind(profile);
         _ensureFresh(profile);
+        // A failure still held is asked again, as when its screen stayed.
+        if (_task == null && _starting == null && _retryTimer == null) {
+          _planRetry();
+        }
       });
     }
     return lease;
@@ -637,24 +641,35 @@ class ProviderQuotaController extends ChangeNotifier {
   bool get _keptFresh =>
       _leases.any((l) => l.keepFresh && l.profileId == _bound?.id);
 
-  /// Plans the next of [retryAfterFailure] when a service just failed in a way
-  /// that may pass; a round without such a failure starts the count again.
+  /// Plans the next of [retryAfterFailure] when the server or a service just
+  /// failed in a way that may pass; a round without such a failure starts the
+  /// count again.
   void _planRetry() {
     _retryTimer?.cancel();
     _retryTimer = null;
-    final failed = _view.reports.values.any(
-      (report) =>
-          report.status == ProviderQuotaStatus.network ||
-          report.status == ProviderQuotaStatus.providerError,
-    );
-    if (!failed) _retries = 0;
-    if (!failed || !_keptFresh || _retries >= retryAfterFailure.length) return;
-    _retryTimer = Timer(retryAfterFailure[_retries], () {
+    final now = _now();
+    // How long each one asked to be left alone.
+    final waits = [
+      if (_view.availability == ProviderLoginAvailability.unreachable)
+        Duration.zero,
+      for (final report in _view.reports.values)
+        if (report.status == ProviderQuotaStatus.network ||
+            report.status == ProviderQuotaStatus.failedInBrowser ||
+            report.status == ProviderQuotaStatus.providerError)
+          report.retryAfter?.difference(now) ?? Duration.zero,
+    ];
+    if (waits.isEmpty) _retries = 0;
+    if (waits.isEmpty || !_keptFresh || _retries >= retryAfterFailure.length) {
+      return;
+    }
+    final planned = retryAfterFailure[_retries];
+    final asked = waits.reduce((a, b) => a < b ? a : b);
+    _retryTimer = Timer(asked > planned ? asked : planned, () {
+      _retryTimer = null;
+      if (!_keptFresh) return;
       // Nobody sees it now: the attempt is kept for when somebody does.
       if (!_foreground()) return _planRetry();
-      _retryTimer = null;
-      _retries++;
-      _start(_bound!, periodic: true);
+      _start(_bound!, periodic: true, retry: true);
     });
   }
 
@@ -765,6 +780,7 @@ class ProviderQuotaController extends ChangeNotifier {
   void _start(
     EndpointProfile profile, {
     bool periodic = false,
+    bool retry = false,
     void Function(Set<QuotaProvider> wanted)? onDispatched,
   }) {
     if (_disposed ||
@@ -790,10 +806,16 @@ class ProviderQuotaController extends ChangeNotifier {
       // Nobody watches any more, or a periodic read found the app in the
       // background: nothing to read for.
       if (!_leases.any((lease) => lease.profileId == profile.id) ||
-          (periodic && !_foreground())) {
+          (periodic && !_foreground()) ||
+          (retry && !_keptFresh)) {
+        if (retry) _planRetry();
         return;
       }
-      _startNow(profile, onDispatched: onDispatched);
+      _startNow(
+        profile,
+        // Only a read that is made uses an attempt.
+        onDispatched: retry ? (_) => _retries++ : onDispatched,
+      );
     }());
   }
 

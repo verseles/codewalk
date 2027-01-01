@@ -210,6 +210,7 @@ void main() {
           'type': 'control_response',
           'response': {
             'subtype': 'success',
+            'request_id': 'codewalk',
             'response': {
               'rate_limits_available': true,
               'rate_limits': {

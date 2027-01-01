@@ -760,6 +760,17 @@ void main() {
     );
     expect(limited.status, ProviderQuotaStatus.rateLimited);
     expect(limited.retryAfter, DateTime.utc(2026, 11, 29, 12, 2));
+    final down = await answer(
+      json(
+        '',
+        status: 503,
+        headers: {
+          'retry-after': ['600'],
+        },
+      ),
+    );
+    expect(down.status, ProviderQuotaStatus.providerError);
+    expect(down.retryAfter, DateTime.utc(2026, 11, 29, 12, 10));
   });
 
   test(

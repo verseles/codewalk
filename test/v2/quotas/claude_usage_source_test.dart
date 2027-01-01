@@ -218,6 +218,15 @@ void main() {
       ),
       ProviderQuotaStatus.unknownAnswer,
     );
+    // An answer of another shape is no failure of the service.
+    expect(
+      await status(output: _answer({})),
+      ProviderQuotaStatus.unknownAnswer,
+    );
+    expect(
+      await status(output: _answer({'rate_limits': null})),
+      ProviderQuotaStatus.unknownAnswer,
+    );
     // One too old to know the request.
     expect(
       await status(
@@ -241,6 +250,33 @@ void main() {
       ProviderQuotaStatus.unsupportedLogin,
     );
     expect(await status(createStatus: 500), ProviderQuotaStatus.providerError);
+  });
+
+  test('an answer without the list of limits still shows its windows '
+      '(#779)', () async {
+    for (final missing in [
+      const <String, Object?>{},
+      const {'limits': null},
+    ]) {
+      final report = await _Server(
+        output: _answer({
+          'rate_limits_available': true,
+          'rate_limits': {
+            'five_hour': {
+              'utilization': 12,
+              'resets_at': '2026-12-15T15:00:00+00:00',
+            },
+            'seven_day': {'utilization': 84, 'resets_at': null},
+            ...missing,
+          },
+        }),
+      ).read();
+      expect(report.status, ProviderQuotaStatus.ok);
+      expect(report.windows.map((w) => (w.kind, w.length, w.usedPercent)), [
+        (QuotaWindowKind.rolling, const Duration(hours: 5), 12),
+        (QuotaWindowKind.weekly, null, 84),
+      ]);
+    }
   });
 
   test('a run that never ends is stopped and removed (#616)', () async {

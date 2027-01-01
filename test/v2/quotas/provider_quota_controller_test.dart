@@ -813,6 +813,87 @@ void main() {
       expect(tasks, hasLength(2));
     });
 
+    Future<(ProviderQuotaController, ProviderQuotaLease, List<FakeTask>)>
+    open() async {
+      final quotas = controller(retryAfterFailure: soon);
+      addTearDown(quotas.dispose);
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      final lease = quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      return (quotas, lease, sources['server-aaaa']!.tasks);
+    }
+
+    test('a server out of reach is asked again too', () async {
+      final (_, _, tasks) = await open();
+      for (var asked = 1; asked <= 3; asked++) {
+        expect(tasks, hasLength(asked));
+        tasks.last.completer.complete(
+          ProviderQuotaFetch(
+            availability: ProviderLoginAvailability.unreachable,
+            fetchedAt: now,
+          ),
+        );
+        await wait();
+      }
+      expect(tasks, hasLength(3));
+    });
+
+    test('so is one whose screen is closed and opened again', () async {
+      final (quotas, lease, tasks) = await open();
+      tasks.last.answer(now, ProviderQuotaStatus.failedInBrowser);
+      await settle();
+      lease.close();
+      await wait();
+      expect(tasks, hasLength(1));
+      // Within the time a result is reused: nothing is read on opening.
+      quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      expect(tasks, hasLength(1));
+      await wait();
+      expect(tasks, hasLength(2));
+    });
+
+    test('a read under way uses none of the two', () async {
+      final (quotas, _, tasks) = await open();
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await settle();
+      now = now.add(const Duration(minutes: 1));
+      quotas.refresh('server-aaaa');
+      await wait();
+      expect(tasks, hasLength(2), reason: 'joined by the retry');
+      for (final asked in [3, 4]) {
+        tasks.last.answer(now, ProviderQuotaStatus.network);
+        await wait();
+        expect(tasks, hasLength(asked));
+      }
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(4));
+    });
+
+    test('a service that asked to wait is left alone until then', () async {
+      final (_, _, tasks) = await open();
+      tasks.last.completer.complete(
+        ProviderQuotaFetch(
+          availability: ProviderLoginAvailability.available,
+          fetchedAt: now,
+          reports: [
+            ProviderQuotaReport(
+              provider: QuotaProvider.deepSeek,
+              status: ProviderQuotaStatus.providerError,
+              observedAt: now,
+              retryAfter: now.add(const Duration(milliseconds: 150)),
+            ),
+          ],
+        ),
+      );
+      await wait();
+      expect(tasks, hasLength(1));
+      now = now.add(const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(tasks, hasLength(2));
+    });
+
     test('in the background it waits for the app to come back', () async {
       var foreground = true;
       final quotas = controller(
