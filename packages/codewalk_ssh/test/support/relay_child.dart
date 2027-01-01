@@ -6,7 +6,8 @@ import 'dart:io';
 Future<void> main(List<String> arguments) async {
   stdout.writeln('pid $pid');
   await stdout.flush();
-  stderr.write('${'x' * 9000}the end');
+  // More than a pipe holds.
+  stderr.write('x' * 200000);
   await stderr.flush();
   if (arguments.contains('quit')) exit(3);
   await stdin.forEach(stdout.add);

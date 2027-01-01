@@ -54,8 +54,10 @@ final class CodexMedia {
 // machine and named in a text part of its own, which any client can read and
 // this one shows as what it is.
 
+// A path of the network stays text: anyone can write a note, and only asking
+// about that file makes a Windows server sign in to another computer.
 final _fileNote = RegExp(
-  r'^\[Attached file: ((?:/|[A-Za-z]:[\\/]|\\\\)[^\n]+)\]$',
+  r'^\[Attached file: ((?:/(?![/\\])|[A-Za-z]:[\\/])[^\n]+)\]$',
 );
 final _placeNote = RegExp(
   r'^\[Location: (-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)'

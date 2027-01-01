@@ -47,8 +47,12 @@ final class _Relay implements Process, StreamConsumer<List<int>> {
 /// Codex for Windows on a computer of the test.
 final class _Rig {
   static const _program = r'C:\Users\me\.local\bin\codex.cmd';
+  static const _managed =
+      r'C:\Users\me\.codex\packages\app-server-daemon\current\bin\codex.exe';
   bool installed = true;
   bool running = false;
+  bool managed = true;
+  final relayed = <String>[];
   String? refusal;
   final calls = <(String, Duration)>[];
   final relays = <_Relay>[];
@@ -75,6 +79,7 @@ final class _Rig {
             ? said(
                 jsonEncode({
                   'status': 'started',
+                  'managedCodexPath': _managed,
                   'socketPath':
                       r'C:\Users\me\.codex\app-server-control\app-server-control.sock',
                   'appServerVersion': '0.180.0',
@@ -83,8 +88,11 @@ final class _Rig {
             : said('', 'Error: failed to connect to socket', 1);
       },
       start: (program, arguments) async {
-        expect(program, _program);
         expect(arguments, ['app-server', 'proxy']);
+        relayed.add(program);
+        if (program == _managed && !managed) {
+          throw const ProcessException(_managed, ['app-server', 'proxy']);
+        }
         final relay = _Relay(FakeAppServer());
         relays.add(relay);
         return relay;
@@ -195,6 +203,18 @@ void main() {
     expect(await link.projectIcons(['/x', r'C:\x']), isEmpty);
     await link.close();
     expect(rig.relays.single.ended, isTrue);
+  });
+
+  test('the relay runs from the daemon\'s copy, so that the user\'s stays '
+      'free', () async {
+    final codex = CodexSsh.on(rig.codex());
+    await codex.open();
+    expect(rig.relayed, [_Rig._managed]);
+    rig.managed = false;
+    await codex.open();
+    expect(rig.relayed.skip(1), [_Rig._managed, _Rig._program]);
+    await codex.close();
+    expect(rig.relays.map((relay) => relay.ended), everyElement(isTrue));
   });
 
   test('closing it stops waiting for a start', () async {

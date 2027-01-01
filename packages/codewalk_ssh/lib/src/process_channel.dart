@@ -14,9 +14,15 @@ final class ProcessChannel implements RelayedByteChannel {
     // The process may end without reading its input.
     unawaited(_process.stdin.done.then<void>((_) {}, onError: (Object _) {}));
     _reading = _process.stdout.listen(
-      _input.add,
+      (bytes) {
+        // What it started may still write after this is over.
+        if (!_input.isClosed) _input.add(bytes);
+      },
       onError: (Object _) {},
-      onDone: _ended,
+      onDone: () {
+        _silent.complete();
+        _ended();
+      },
     );
     _input
       ..onPause = _reading.pause
@@ -25,23 +31,17 @@ final class ProcessChannel implements RelayedByteChannel {
       ..onCancel = () {
         if (_reading.isPaused) _reading.resume();
       };
-    _process.stderr.listen((bytes) {
-      _errors.addAll(bytes);
-      if (_errors.length > maxErrorBytes) {
-        _errors.removeRange(0, _errors.length - maxErrorBytes);
-      }
-    }, onError: (Object _) {});
+    // Only read, so that a full pipe does not hold the process.
+    _process.stderr.listen((_) {}, onError: (Object _) {});
     unawaited(
       _process.exitCode.then((_) async {
-        // What it started may still read from here, or hold its output open.
+        // What it started may still read from here.
         _closeInput();
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await _lastOutput();
         _ended();
       }),
     );
   }
-
-  static const maxErrorBytes = 4096;
 
   final Process _process;
 
@@ -49,13 +49,10 @@ final class ProcessChannel implements RelayedByteChannel {
   final Duration patience;
   final Future<void> Function(Process process) _kill;
   final _input = StreamController<List<int>>();
-  final _errors = <int>[];
+  final _silent = Completer<void>();
   late final StreamSubscription<List<int>> _reading;
   bool _open = true;
   Future<void>? _closing;
-
-  /// The end of what the process wrote to stderr.
-  List<int> get errors => List.unmodifiable(_errors);
 
   Future<int> get exitCode => _process.exitCode;
 
@@ -79,8 +76,16 @@ final class ProcessChannel implements RelayedByteChannel {
     } on TimeoutException {
       await _kill(_process);
     }
+    await _lastOutput();
     _ended();
   }();
+
+  /// The system may tell the end of a process before the last it wrote, and
+  /// what it started may hold that output open for as long as it lives.
+  Future<void> _lastOutput() => _silent.future.timeout(
+    const Duration(milliseconds: 500),
+    onTimeout: () {},
+  );
 
   void _closeInput() {
     if (!_open) return;

@@ -5,6 +5,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:dartssh2/dartssh2.dart' show SSHSocket;
 
+import 'codex_json.dart';
+
 enum CodexSshFailure {
   unreachable,
 
@@ -244,16 +246,19 @@ String? codexCliVersion(String output) => RegExp(
 
 /// The version of the running app-server in the answer of
 /// `codex app-server daemon version`; null when none runs.
-String? codexRunningVersion(String output) {
+String? codexRunningVersion(String output) => _told(output, 'appServerVersion');
+
+/// The daemon's own copy of Codex in the answer of
+/// `codex app-server daemon start`.
+String? codexManagedPath(String output) => _told(output, 'managedCodexPath');
+
+String? _told(String output, String name) {
   final start = output.indexOf('{');
   final end = output.lastIndexOf('}');
   if (start < 0 || end < start) return null;
   try {
-    return switch (jsonDecode(output.substring(start, end + 1))) {
-      {'appServerVersion': final String version} when version.isNotEmpty =>
-        version,
-      _ => null,
-    };
+    final told = jsonDecode(output.substring(start, end + 1));
+    return told is Json ? jsonText(told[name]) : null;
   } on FormatException {
     return null;
   }

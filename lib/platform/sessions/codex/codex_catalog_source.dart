@@ -367,7 +367,13 @@ final class CodexCatalogSource
         if (found['isDirectory'] == false) {
           throw const SessionCatalogException(SessionCatalogFailure.notFound);
         }
-        return ProjectRef(harness.host, _trim(directory));
+        // Conversations are told by the exact folder, and Codex tells it with
+        // `\` where Windows takes either.
+        final client = await _server().link.ready();
+        return ProjectRef(
+          harness.host,
+          _trim(client.onWindows ? directory.replaceAll('/', r'\') : directory),
+        );
       }
       final answer = await _call('thread/list', {
         'limit': 1,
@@ -398,7 +404,11 @@ final class CodexCatalogSource
     final server = _server();
     final client = await server.link.ready();
     final home = client.codexHome;
-    return home == null ? '/' : serverPathParent(home) ?? home;
+    if (home == null) return '/';
+    // Elsewhere a `\` is part of a name.
+    if (client.onWindows) return serverPathParent(home) ?? home;
+    final cut = home.lastIndexOf('/');
+    return cut > 0 ? home.substring(0, cut) : '/';
   }
 
   static String _join(String directory, String? path) =>
