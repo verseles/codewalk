@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:harness_claude/harness_claude.dart' show claudeUsageCommand;
+import 'package:harness_claude/harness_claude.dart'
+    show claudeUsageCommand, claudeUsageRequest;
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../sessions/claude/claude_models.dart';
@@ -9,8 +11,8 @@ import '../sessions/claude/claude_servers.dart';
 import 'provider_quota_readers.dart';
 
 /// The plan limits of the account a Claude Code server is signed in to, as
-/// that Claude Code's own `/usage` tells them over the server's connection:
-/// no login leaves the server.
+/// that Claude Code itself tells them over the server's connection: no login
+/// leaves the server.
 final class ClaudeQuotaSource implements LiveProviderQuotaSource {
   ClaudeQuotaSource(
     EndpointProfile profile,
@@ -26,13 +28,13 @@ final class ClaudeQuotaSource implements LiveProviderQuotaSource {
     }
   }
 
-  /// Claude Code's own `/usage` command, started from the Claude Code the
-  /// probe found, in the home directory and without input.
+  /// What answers [claudeUsageRequest] on its input, started from the Claude
+  /// Code the probe found, in the home directory.
   static final script = () {
     const command = claudeUsageCommand;
     assert(command.startsWith('claude '));
     return 'cd "\$HOME" 2>/dev/null || cd /; '
-        'exec "\$1" ${command.substring('claude '.length)} </dev/null';
+        'exec "\$1" ${command.substring('claude '.length)}';
   }();
 
   late final ClaudeLease? _lease;
@@ -142,9 +144,12 @@ final class ClaudeQuotaSource implements LiveProviderQuotaSource {
       return fetch([report(ProviderQuotaStatus.network)]);
     }
     try {
-      final run = await lease.server.runs.shell.run(script, [
-        claude,
-      ], timeout: deadline);
+      final run = await lease.server.runs.shell.run(
+        script,
+        [claude],
+        stdin: utf8.encode('$claudeUsageRequest\n'),
+        timeout: deadline,
+      );
       if (_closed) throw const ProviderQuotaCancelled();
       final read = readClaudeUsage(run.stdoutText, run.exitCode);
       return fetch([report(read.status, read.windows)]);

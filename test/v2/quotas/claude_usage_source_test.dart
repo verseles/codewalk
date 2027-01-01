@@ -4,6 +4,8 @@ import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_claude/harness_claude.dart'
+    show claudeUsageCommand, claudeUsageRequest;
 import 'package:harness_opencode/harness_opencode.dart';
 
 import 'provider_quota_source_test.dart' show FakeTransport, json;
@@ -19,41 +21,48 @@ const _claudeAgent = {
 
 String _lines(List<Object?> events) => events.map(jsonEncode).join('\n');
 
-/// What `/usage` prints in stream-json: an init line, then the report.
-final _usage = _lines([
-  {'type': 'system', 'subtype': 'init', 'cwd': '/srv/project'},
+/// What Claude Code 2.1.358 answers to the request for its usage.
+String _answer(Map<String, Object?> usage) => _lines([
   {
-    'type': 'assistant',
-    'usage_report': {
-      'rate_limits': {
-        'limits': [
-          {
-            'kind': 'session',
-            'group': 'session',
-            'percent': 12,
-            'resets_at': '2026-12-15T15:00:00+00:00',
-          },
-          {
-            'kind': 'weekly_all',
-            'group': 'weekly',
-            'percent': 84,
-            'resets_at': '2026-12-18T11:00:00.016871+00:00',
-            'scope': null,
-          },
-          {
-            'kind': 'weekly_scoped',
-            'group': 'weekly',
-            'percent': 97,
-            'scope': {
-              'model': {'display_name': 'Fable'},
-            },
-          },
-        ],
-      },
+    'type': 'control_response',
+    'response': {
+      'subtype': 'success',
+      'request_id': 'codewalk',
+      'response': {'session': {}, 'behaviors': null, ...usage},
     },
   },
-  {'type': 'result', 'subtype': 'success', 'is_error': false},
 ]);
+
+final _usage = _answer({
+  'subscription_type': 'max',
+  'rate_limits_available': true,
+  'rate_limits': {
+    'five_hour': {'utilization': 12},
+    'limits': [
+      {
+        'kind': 'session',
+        'group': 'session',
+        'percent': 12,
+        'resets_at': '2026-12-15T15:00:00+00:00',
+      },
+      {
+        'kind': 'weekly_all',
+        'group': 'weekly',
+        'percent': 84,
+        'resets_at': '2026-12-18T11:00:00.016871+00:00',
+        'scope': null,
+      },
+      {
+        'kind': 'weekly_scoped',
+        'group': 'weekly',
+        'percent': 97,
+        'scope': {
+          'model': {'display_name': 'Fable'},
+        },
+      },
+    ],
+  },
+});
 
 /// One OpenCode server: the credential list, then the shell routes.
 final class _Server {
@@ -145,8 +154,13 @@ void main() {
       report.windows[1].resetsAt,
       DateTime.utc(2026, 12, 18, 11, 0, 0, 16, 871),
     );
-    // One fixed command, outside any session, never a token.
+    // One fixed command, outside any session, never a token: the same
+    // request as over SSH.
     expect(server.created?['command'], OpenCodeClaudeUsageClient.command);
+    expect(
+      OpenCodeClaudeUsageClient.command,
+      "echo '$claudeUsageRequest' | $claudeUsageCommand",
+    );
     expect(server.created?.keys, containsAll(['command', 'timeout']));
     expect(server.removed, isTrue);
   });
@@ -167,27 +181,58 @@ void main() {
       await status(output: 'bash: claude: command not found', exit: 127),
       ProviderQuotaStatus.unsupportedLogin,
     );
-    // Claude Code signed out.
+    // Claude Code that did not start.
+    expect(
+      await status(output: 'Illegal instruction', exit: 132),
+      ProviderQuotaStatus.providerError,
+    );
+    // Signed out, or a login without plan limits, such as an API key's.
     expect(
       await status(
-        output: _lines([
-          {'type': 'result', 'is_error': true, 'result': 'Not logged in'},
-        ]),
-        exit: 1,
+        output: _answer({
+          'subscription_type': null,
+          'rate_limits_available': false,
+          'rate_limits': null,
+        }),
       ),
-      ProviderQuotaStatus.loginExpired,
+      ProviderQuotaStatus.unsupportedLogin,
     );
-    // A login without plan limits, such as an API key's.
+    // A plan whose limits Claude Code could not get now is no other kind of
+    // login (#779).
+    expect(
+      await status(
+        output: _answer({
+          'subscription_type': 'max',
+          'rate_limits_available': true,
+          'rate_limits': null,
+        }),
+      ),
+      ProviderQuotaStatus.providerError,
+    );
+    expect(
+      await status(
+        output: _answer({
+          'rate_limits_available': true,
+          'rate_limits': {'five_hour': null},
+        }),
+      ),
+      ProviderQuotaStatus.unknownAnswer,
+    );
+    // One too old to know the request.
     expect(
       await status(
         output: _lines([
           {
-            'type': 'assistant',
-            'usage_report': {'session': {}},
+            'type': 'control_response',
+            'response': {
+              'subtype': 'error',
+              'request_id': 'codewalk',
+              'error': 'Unsupported control request subtype: get_usage',
+            },
           },
         ]),
       ),
-      ProviderQuotaStatus.unsupportedLogin,
+      ProviderQuotaStatus.unknownAnswer,
     );
     expect(await status(output: 'odd'), ProviderQuotaStatus.unknownAnswer);
     // A server without the shell route.

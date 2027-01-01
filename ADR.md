@@ -4323,6 +4323,22 @@ When the command fails without JSON, `agy usage` prints the same sign-in message
 - *Not tested:* macOS, and a desktop with the login in the keyring.
 - *Rollback:* remove the second call from the command in `packages/harness_opencode/lib/src/antigravity_usage_client.dart`.
 
+**Amendment (2027-01-01, issue #779).** Amends how the Claude plan is read (2026-12-15 and 2026-12-17) and the 20-minute round of item 5; the rest stands. The Claude quota failed often and came back later, for two reasons:
+
+- *Slow command:* `claude -p /usage`, used for OpenCode's Claude Agent login, in browsers, and on Claude Code servers over their own connection, also reads every transcript of the last 7 days to tell "What's contributing to your usage". On a server with 5.5 GB of them (2,327 files) it took 14 to 16 s each time, network or not, against a 30 s deadline, so a cold disk or a busy machine passed it. With the same login and no transcripts it took 0.5 s.
+- *Wrong state:* when Claude Code has the plan but cannot fetch its limits at that moment (offline, refused, its own 5 s limit), the report had none and the app said "login not supported".
+
+What changes:
+
+- *Decision:* the app sends one stream-json control request, `{"subtype":"get_usage","skip_behaviors":true}`, to `claude -p --input-format stream-json --output-format stream-json --verbose --no-session-persistence --strict-mcp-config`. It gives the same numbers in the same `limits` list, in 0.3 s. It starts no conversation and no turn, and no token leaves the server, as before.
+- *Versions:* `get_usage` exists since Claude Code 2.1.169 and `skip_behaviors` since 2.1.261; the structured report of `-p /usage` needed 2.1.273, so nothing that worked stops working and there is no fallback to the old command. Versions 2.1.169 to 2.1.260 ignore the flag and are only slow.
+- *States* (replace the 2026-12-15 mapping): `rate_limits_available: false` (signed out or an API key, which the answer does not tell apart) is "login not supported", as is exit 127; a plan with `rate_limits: null`, or no answer and another non-zero exit, is "the service is failing"; an error answer (too old) is "unexpected answer". This read no longer reports "login expired".
+- *Retry, for every service:* while a ring or panel that keeps itself fresh is open and the app is in the foreground, a round that ends with a connection or service failure is asked again after 1 and then 5 minutes, instead of staying until the 20-minute round.
+- ⚠️ *Risk:* the SDK marks this request as experimental (`usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`); `/usage` output was undocumented too. A change shows as "unexpected answer".
+- *Rollback:* the previous command in `packages/harness_claude/lib/src/claude_usage.dart` (run without input in `lib/platform/quotas/claude_quota_source.dart`) and in `packages/harness_opencode/lib/src/claude_usage_client.dart`, and its reader `readClaudeUsage` in `lib/platform/quotas/provider_quota_readers.dart`.
+- *Rejected:* a longer deadline (still slow, and the scan grows with use); a temporary `CLAUDE_CONFIG_DIR` with a link to the login (a token refresh could replace the link and sign the user out, and macOS keeps the login by folder).
+- *Verified* on Linux, and in Windows PowerShell 5.1 (the quoting of `echo '…' | claude`, signed out). *Not verified:* macOS, and `cmd.exe` as OpenCode's shell, where single quotes are not quotes.
+
 ### Rationale
 
 - The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
@@ -4339,7 +4355,7 @@ When the command fails without JSON, `agy usage` prints the same sign-in message
 - ⚠️ In the browser, providers that refuse cross-origin requests show no quota until server-side readers exist.
 - ⚠️ `/api/credential` still returns every secret once any read runs; unasked ones are dropped while parsing (unchanged).
 - ❌ (superseded for OpenCode Go by the 2026-12-23 amendment for #681; still so for the budgets) `GET /api/experimental/usage/limits` (official client path for Go meters + Console budgets, server-side, no device token) was evaluated and NOT adopted now: experimental, absent from the pinned v2 docs, needs Console OAuth with orgID, does not see an opencode-go key; it remains the preferred future path behind a capability.
-- ⚠️ (2026-12-15) The Claude Agent read runs a fixed server command per refresh (about 3.6 s) and depends on undocumented `/usage` print-mode output. The Web still shows Anthropic as unavailable in the browser (the descriptor gate runs before the login kind is known), and a server shared by several people shows the server's Claude account to all of them.
+- ⚠️ (2026-12-15) The Claude Agent read runs a fixed server command per refresh (about 3.6 s) and depends on undocumented `/usage` print-mode output (2027-01-01, #779: now `get_usage`, see the amendment). The Web still shows Anthropic as unavailable in the browser (the descriptor gate runs before the login kind is known), and a server shared by several people shows the server's Claude account to all of them.
 - ⚠️ (2026-12-16) Token-sharing quota now depends on the server's Codex CLI login and supported shell runtime. Missing CLI or Python, a signed-out account, timeout, malformed response or unsupported host leaves a visible failure without fabricated values.
 - ❌ Partially reverses D06's "only on the host, never in the app" for OpenCode quotas.
 
@@ -4636,7 +4652,7 @@ Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix
 
 **Amendment (2026-12-20, owner decision).** The Usage bullet of the 2026-12-18 amendment is superseded; the rest stands.
 
-- **Usage.** Limits no longer stay hidden until Claude Code emits a rate-limit event: CodeWalk reads the account limits by running the server's own Claude Code `/usage` over the same SSH connection (the same reading OpenCode servers already use, ADR-066 provider quota), with Claude's own command constant in `packages/harness_claude` (`claude_usage.dart`); when it cannot read them nothing is shown. Risk: the print-mode output is undocumented and may change; rollback is the quota source returning no quota.
+- **Usage.** Limits no longer stay hidden until Claude Code emits a rate-limit event: CodeWalk reads the account limits by running the server's own Claude Code `/usage` (2027-01-01, #779: now `get_usage`, see the ADR-066 amendment) over the same SSH connection (the same reading OpenCode servers already use, ADR-066 provider quota), with Claude's own command constant in `packages/harness_claude` (`claude_usage.dart`); when it cannot read them nothing is shown. Risk: the print-mode output is undocumented and may change; rollback is the quota source returning no quota.
 - **Goals.** A goal's met or active status is read from the transcript's `goal_status` attachment (`met: true` → complete; `met: false` with a reason stays active), live at turn end and on reopening. A typed `/goal <objective>` is tracked like the Goal control; `/goal clear|pause|resume` are not objectives; a queued `/goal` cancelled before it starts restores the previous goal; objectives are stored redacted.
 - **Title.** The session title comes from the transcript or listing, or from the name another `claude` process gave it, never the "Claude Code" placeholder.
 - **Project icons.** Claude Code and Codex servers reached over SSH read an optional `favicon.png` (root, `public/`, `web/`; PNG ≤48 KB; ≤256 KB total output; no symlinks; skipped while disconnected) through a shared reader in `packages/codewalk_ssh`; the canonical field is `ProjectInfo.icon`; no new capability (a missing icon keeps the folder glyph).

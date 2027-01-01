@@ -43,10 +43,15 @@ final class OpenCodeClaudeUsageClient {
   Duration get poll => _shell.poll;
   int get maxOutputBytes => _shell.maxOutputBytes;
 
-  /// The fixed command, which starts no MCP server and saves no session.
+  /// The fixed command, which starts no MCP server and saves no session. It
+  /// asks for the limits alone: `/usage` also reads every transcript of the
+  /// last week, which takes longer than a read may on a busy server (#779).
+  /// `echo` and single quotes mean the same to PowerShell.
   static const command =
-      'claude -p /usage --output-format stream-json --verbose '
-      '--no-session-persistence --strict-mcp-config';
+      'echo \'{"type":"control_request","request_id":"codewalk",'
+      '"request":{"subtype":"get_usage","skip_behaviors":true}}\' | '
+      'claude -p --input-format stream-json --output-format stream-json '
+      '--verbose --no-session-persistence --strict-mcp-config';
 
   /// Runs the command and returns its output or throws a
   /// [OpenCodeClaudeUsageException] after cleanup.

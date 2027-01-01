@@ -137,23 +137,28 @@ void main() {
   late List<(FakeSource, EndpointCredential)> created;
   late DateTime now;
 
-  ProviderQuotaController controller({Duration? keepFreshEvery}) =>
-      ProviderQuotaController(
-        hosts: hosts,
-        store: store,
-        // Only a source that reads quotas is kept; a detection's is not.
-        factory: (profile, credential) => FakeSource(
-          profile.id,
-          onRead: (source) {
-            if (sources[profile.id] == source) return;
-            sources[profile.id] = source;
-            created.add((source, credential));
-          },
-        ),
-        now: () => now,
-        keepFreshEvery: keepFreshEvery ?? const Duration(minutes: 20),
-        foreground: () => true,
-      );
+  ProviderQuotaController controller({
+    Duration? keepFreshEvery,
+    List<Duration>? retryAfterFailure,
+    bool Function()? foreground,
+  }) => ProviderQuotaController(
+    hosts: hosts,
+    store: store,
+    // Only a source that reads quotas is kept; a detection's is not.
+    factory: (profile, credential) => FakeSource(
+      profile.id,
+      onRead: (source) {
+        if (sources[profile.id] == source) return;
+        sources[profile.id] = source;
+        created.add((source, credential));
+      },
+    ),
+    now: () => now,
+    keepFreshEvery: keepFreshEvery ?? const Duration(minutes: 20),
+    retryAfterFailure:
+        retryAfterFailure ?? const [Duration(minutes: 1), Duration(minutes: 5)],
+    foreground: foreground ?? () => true,
+  );
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
@@ -750,6 +755,83 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(source.tasks.length, count, reason: 'no timer after the last lease');
     quotas.dispose();
+  });
+
+  group('after a failure that may pass (#779)', () {
+    const soon = [Duration(milliseconds: 20), Duration(milliseconds: 20)];
+    Future<void> wait() =>
+        Future<void>.delayed(const Duration(milliseconds: 60));
+
+    test('a screen that stays open asks again soon, twice at most', () async {
+      final quotas = controller(retryAfterFailure: soon);
+      addTearDown(quotas.dispose);
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      final tasks = sources['server-aaaa']!.tasks;
+      tasks.last.answer(now, ProviderQuotaStatus.providerError);
+      await wait();
+      expect(tasks, hasLength(2));
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(3));
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(3), reason: 'then only as often as always');
+      // Once it answers, the next failure is asked again too.
+      now = now.add(const Duration(minutes: 1));
+      quotas.refresh('server-aaaa');
+      await settle();
+      tasks.last.answer(now);
+      await wait();
+      expect(tasks, hasLength(4), reason: 'nothing failed');
+      now = now.add(const Duration(minutes: 1));
+      quotas.refresh('server-aaaa');
+      await settle();
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(6));
+    });
+
+    test('a failure that stays, or a screen that left, is not', () async {
+      final quotas = controller(retryAfterFailure: soon);
+      addTearDown(quotas.dispose);
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      final lease = quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      final tasks = sources['server-aaaa']!.tasks;
+      tasks.last.answer(now, ProviderQuotaStatus.loginExpired);
+      await wait();
+      expect(tasks, hasLength(1));
+      now = now.add(const Duration(minutes: 1));
+      quotas.refresh('server-aaaa');
+      await settle();
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await settle();
+      lease.close();
+      await wait();
+      expect(tasks, hasLength(2));
+    });
+
+    test('in the background it waits for the app to come back', () async {
+      var foreground = true;
+      final quotas = controller(
+        retryAfterFailure: soon,
+        foreground: () => foreground,
+      );
+      addTearDown(quotas.dispose);
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      quotas.watch('server-aaaa', keepFresh: true);
+      await settle();
+      final tasks = sources['server-aaaa']!.tasks;
+      foreground = false;
+      tasks.last.answer(now, ProviderQuotaStatus.network);
+      await wait();
+      expect(tasks, hasLength(1));
+      foreground = true;
+      await wait();
+      expect(tasks, hasLength(2));
+    });
   });
 
   test('a server without a readable credential reads nothing', () async {

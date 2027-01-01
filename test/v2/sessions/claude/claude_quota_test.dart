@@ -29,8 +29,10 @@ void main() {
       final path = '${target.environment['HOME']}/.local/bin/claude';
       Link(path).deleteSync();
       File(path).writeAsStringSync(r'''#!/bin/sh
-test "$*" = "-p /usage --output-format stream-json --verbose --no-session-persistence --strict-mcp-config" || exit 127
-echo '{"type":"assistant","usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":37}]}}}'
+test "$*" = "-p --input-format stream-json --output-format stream-json --verbose --no-session-persistence --strict-mcp-config" || exit 127
+# The request alone, and then the end of the input.
+test "$(cat)" = '{"type":"control_request","request_id":"codewalk","request":{"subtype":"get_usage","skip_behaviors":true}}' || exit 1
+echo '{"type":"control_response","response":{"subtype":"success","response":{"rate_limits_available":true,"rate_limits":{"limits":[{"kind":"session","percent":37}]}}}}'
 ''');
       expect((await Process.run('chmod', ['700', path])).exitCode, 0);
       const providers = {QuotaProvider.anthropic};
@@ -38,7 +40,10 @@ echo '{"type":"assistant","usage_report":{"rate_limits":{"limits":[{"kind":"sess
           .read(providers, stillEnabled: (_) async => false)
           .result;
       expect(disabled.reports, isEmpty);
-      expect(target.commands.where((s) => s.contains('/usage')), isEmpty);
+      expect(
+        target.commands.where((s) => s.contains('--strict-mcp-config')),
+        isEmpty,
+      );
       final report = (await source.read(providers).result).reports.single;
       expect(report.accountSource, ProviderQuotaAccountSource.claudeCode);
       expect(report.modelProviderIds, contains('anthropic'));

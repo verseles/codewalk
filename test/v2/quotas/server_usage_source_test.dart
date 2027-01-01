@@ -207,12 +207,16 @@ void main() {
       ),
       claude: (
         jsonEncode({
-          'type': 'assistant',
-          'usage_report': {
-            'rate_limits': {
-              'limits': [
-                {'kind': 'weekly_all', 'group': 'weekly', 'percent': 10},
-              ],
+          'type': 'control_response',
+          'response': {
+            'subtype': 'success',
+            'response': {
+              'rate_limits_available': true,
+              'rate_limits': {
+                'limits': [
+                  {'kind': 'weekly_all', 'group': 'weekly', 'percent': 10},
+                ],
+              },
             },
           },
         }),

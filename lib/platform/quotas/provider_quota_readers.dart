@@ -530,13 +530,13 @@ final class _OpenCodeZenReader implements ProviderQuotaReader {
       null;
 }
 
-/// What Claude Code's `/usage` reported on the server (#616): its plan's
-/// windows, or the state to show when it reported none. [output] is the
-/// command's stream-json lines; only the usage report is read.
+/// What Claude Code answered for its plan's limits on the server (#616,
+/// #779): its windows, or the state to show when it gave none. [output] is
+/// the command's stream-json lines; only the answer to the request is read.
 ({ProviderQuotaStatus status, List<ProviderQuotaWindow> windows})
 readClaudeUsage(String output, int? exit) {
-  Map<Object?, Object?>? report;
-  var failed = false;
+  const none = <ProviderQuotaWindow>[];
+  Map<Object?, Object?>? answer;
   for (final line in const LineSplitter().convert(output)) {
     final text = line.trim();
     if (!text.startsWith('{')) continue;
@@ -546,34 +546,42 @@ readClaudeUsage(String output, int? exit) {
     } on FormatException {
       continue;
     }
-    if (json is! Map) continue;
-    if (json['type'] == 'assistant' && json['usage_report'] is Map) {
-      report = json['usage_report'] as Map;
-    } else if (json['type'] == 'result' && json['is_error'] == true) {
-      failed = true;
+    if (json case {
+      'type': 'control_response',
+      'response': {'subtype': 'success', 'response': final Map usage},
+    }) {
+      answer = usage;
     }
   }
-  const none = <ProviderQuotaWindow>[];
-  if (report == null) {
-    // A shell without the command answers 127; any other failure is a
-    // Claude Code that is not signed in.
-    if (exit == 127) {
-      return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
-    }
+  if (answer == null) {
     return (
-      status: failed || (exit != null && exit != 0)
-          ? ProviderQuotaStatus.loginExpired
-          : ProviderQuotaStatus.unknownAnswer,
+      status: switch (exit) {
+        // What a shell answers for a command it does not have.
+        127 => ProviderQuotaStatus.unsupportedLogin,
+        // One too old to know the request refuses it and ends well.
+        0 || null => ProviderQuotaStatus.unknownAnswer,
+        _ => ProviderQuotaStatus.providerError,
+      },
       windows: none,
     );
   }
-  final limits = switch (report['rate_limits']) {
+  // Signed out, or a login without plan limits, such as an API key's.
+  if (answer['rate_limits_available'] == false) {
+    return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
+  }
+  final limits = switch (answer['rate_limits']) {
     {'limits': final List<Object?> limits} => limits,
     _ => null,
   };
-  // A login without plan limits, such as an API key's, has none to show.
+  // A plan whose limits Claude Code could not get now: offline, refused, or
+  // slow to answer. It never says which.
   if (limits == null) {
-    return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
+    return (
+      status: answer['rate_limits'] == null
+          ? ProviderQuotaStatus.providerError
+          : ProviderQuotaStatus.unknownAnswer,
+      windows: none,
+    );
   }
   final windows = <ProviderQuotaWindow>[];
   for (final limit in limits) {
