@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
+import 'claude_windows_scripts.dart';
+
 const claudeShellQuote = shellQuote;
 const claudeShellCommand = shellCommand;
 
@@ -58,7 +60,8 @@ abstract interface class ClaudeShell {
   Future<ClaudeProcess> start(String script, List<String> args);
 }
 
-/// Runs the scripts over a connection to the machine, SSH or this computer.
+/// Runs the scripts over a connection to the machine, SSH or this computer. A
+/// [ScriptHost] is Windows, which has its own form of each script.
 final class SshClaudeShell implements ClaudeShell {
   SshClaudeShell(this.connection);
 
@@ -71,11 +74,19 @@ final class SshClaudeShell implements ClaudeShell {
     List<int>? stdin,
     Duration? timeout,
   }) async {
-    final result = await connection.run(
-      claudeShellCommand(script, args),
-      stdin: stdin,
-      timeout: timeout,
-    );
+    final result = await switch (connection) {
+      final ScriptHost host => host.runScript(
+        claudeWindowsScript(script),
+        args,
+        stdin: stdin,
+        timeout: timeout,
+      ),
+      final host => host.run(
+        claudeShellCommand(script, args),
+        stdin: stdin,
+        timeout: timeout,
+      ),
+    };
     return ClaudeShellResult(
       exitCode: result.exitCode,
       stdout: result.stdout,
@@ -85,9 +96,13 @@ final class SshClaudeShell implements ClaudeShell {
 
   @override
   Future<ClaudeProcess> start(String script, List<String> args) async =>
-      _SshClaudeProcess(
-        await connection.start(claudeShellCommand(script, args)),
-      );
+      _SshClaudeProcess(await switch (connection) {
+        final ScriptHost host => host.startScript(
+          claudeWindowsScript(script),
+          args,
+        ),
+        final host => host.start(claudeShellCommand(script, args)),
+      });
 }
 
 final class _SshClaudeProcess implements ClaudeProcess {

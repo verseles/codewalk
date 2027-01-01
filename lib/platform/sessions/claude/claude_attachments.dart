@@ -76,10 +76,9 @@ final class ClaudeAttachments
 
   static Future<ClaudeUploadTarget> _uploadTarget(ClaudeServer server) async {
     final connection = await server.ready();
-    final result = await connection.run(
-      claudeShellCommand(stateHomeScript, const []),
-      timeout: const Duration(seconds: 20),
-    );
+    final result = await SshClaudeShell(
+      connection,
+    ).run(stateHomeScript, const [], timeout: const Duration(seconds: 20));
     if (result.exitCode != 0) throw _uploadFailed;
     final stateHome = utf8.decode(result.stdout);
     if (_control.hasMatch(stateHome) ||

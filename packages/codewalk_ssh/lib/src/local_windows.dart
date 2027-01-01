@@ -94,14 +94,18 @@ final class WindowsHost {
 
   /// The program that `[name]` starts in a terminal: a real one, or the script
   /// that a package manager puts in its place. All folders are asked at once,
-  /// so one on a network that does not answer only costs its own turn.
-  Future<String?> find(String name) async {
+  /// so one on a network that does not answer only costs its own turn. Of two
+  /// [extensions], the first wins within a folder.
+  Future<String?> find(
+    String name, {
+    List<String> extensions = const ['.exe', '.cmd'],
+  }) async {
     final late = Completer<bool>();
     final timer = Timer(_patience, () => late.complete(false));
     final asked =
         [
               for (final folder in searchPath)
-                for (final extension in const ['.exe', '.cmd'])
+                for (final extension in extensions)
                   '${folder.endsWith(r'\') ? folder : '$folder\\'}$name$extension',
             ]
             .map(
@@ -122,22 +126,31 @@ final class WindowsHost {
   }
 
   /// Runs [program] in the user's folder, without a window, and beside the
-  /// interface: Windows may take long to start one from a slow disk.
+  /// interface: Windows may take long to start one from a slow disk. It gets
+  /// [stdin] and its end, and [environment] in place of the usual one. Without
+  /// a [timeout] it may take as long as it needs; after one it is ended, with
+  /// all it started when [whole].
   Future<SshRunResult> run(
     String program,
     List<String> arguments, {
-    Duration timeout = const Duration(seconds: 15),
+    Duration? timeout = const Duration(seconds: 15),
+    List<int>? stdin,
+    Map<String, String>? environment,
+    bool whole = false,
   }) {
-    final environment = _environment;
+    final variables = environment ?? _environment;
     final home = this.home;
     return Isolate.run(
-      () => _run(program, arguments, environment, home, timeout),
+      () => _run(program, arguments, variables, home, timeout, stdin, whole),
     );
   }
 
   /// Starts [program] as [run] does, and leaves it to the caller.
-  Future<Process> start(String program, List<String> arguments) =>
-      _start(program, arguments, _environment, home);
+  Future<Process> start(
+    String program,
+    List<String> arguments, {
+    Map<String, String>? environment,
+  }) => _start(program, arguments, environment ?? _environment, home);
 
   Map<String, String> get _environment => {
     ...variables,
@@ -169,10 +182,15 @@ final class WindowsHost {
     List<String> arguments,
     Map<String, String> environment,
     String? home,
-    Duration timeout,
+    Duration? timeout,
+    List<int>? stdin,
+    bool whole,
   ) async {
     final process = await _start(program, arguments, environment, home);
-    unawaited(process.stdin.close().catchError((Object _) {}));
+    // The program may end without reading its input.
+    unawaited(process.stdin.done.then<void>((_) {}, onError: (Object _) {}));
+    if (stdin != null) process.stdin.add(stdin);
+    unawaited(process.stdin.close().then<void>((_) {}, onError: (Object _) {}));
     final out = BytesBuilder(copy: false), err = BytesBuilder(copy: false);
     final outDone = Completer<void>(), errDone = Completer<void>();
     final reads = [
@@ -188,13 +206,15 @@ final class WindowsHost {
       ),
     ];
     try {
-      final code = await process.exitCode.timeout(
-        timeout,
-        onTimeout: () {
-          process.kill();
-          throw TimeoutException('Local command timed out', timeout);
-        },
-      );
+      final code = timeout == null
+          ? await process.exitCode
+          : await process.exitCode.timeout(
+              timeout,
+              onTimeout: () {
+                whole ? endTree(process.pid) : process.kill();
+                throw TimeoutException('Local command timed out', timeout);
+              },
+            );
       // A service that it left running may hold the other end open.
       await Future.wait([outDone.future, errDone.future]).timeout(
         const Duration(milliseconds: 500),
@@ -250,37 +270,64 @@ final class WindowsHost {
   /// that belongs to somebody else. A list without this app is not whole, and
   /// proves nothing of the others.
   static WindowsProcess _listed(int pid) {
-    const none = (known: true, image: null, started: null);
-    const unknown = (known: false, image: null, started: null);
+    final list = _list();
+    if (list == null) return (known: false, image: null, started: null);
+    return (known: true, image: list[pid]?.name, started: null);
+  }
+
+  /// The running processes by number, or null when Windows does not give the
+  /// whole list.
+  static Map<int, ({int parent, String name})>? _list() {
     // TH32CS_SNAPPROCESS
     final list = _createSnapshot(0x2, 0);
-    if (list == -1) return unknown;
+    if (list == -1) return null;
     return using((arena) {
       try {
-        // PROCESSENTRY32W: its size at 0, the process at 8 and the name at 44
-        // (36 on 32 bits), 568 bytes in all (556).
+        // PROCESSENTRY32W: its size at 0, the process at 8, its parent at 32
+        // (24 on 32 bits) and the name at 44 (36), 568 bytes in all (556).
         final wide = sizeOf<IntPtr>() == 8;
-        final own = _ownPid;
-        var whole = false;
         final size = wide ? 568 : 556;
         final entry = arena<Uint8>(size);
         entry.cast<Uint32>().value = size;
+        final found = <int, ({int parent, String name})>{};
         for (
           var more = _firstProcess(list, entry);
           more != 0;
           more = _nextProcess(list, entry)
         ) {
-          final listed = (entry + 8).cast<Uint32>().value;
-          whole = whole || listed == own;
-          if (listed != pid) continue;
-          final name = (entry + (wide ? 44 : 36)).cast<Utf16>().toDartString();
-          return (known: true, image: name, started: null);
+          found[(entry + 8).cast<Uint32>().value] = (
+            parent: (entry + (wide ? 32 : 24)).cast<Uint32>().value,
+            name: (entry + (wide ? 44 : 36)).cast<Utf16>().toDartString(),
+          );
         }
-        return whole ? none : unknown;
+        return found.containsKey(_ownPid) ? found : null;
       } finally {
         _closeHandle(list);
       }
     });
+  }
+
+  /// Ends process [root], which the caller started, and all it started.
+  ///
+  /// Windows keeps the number of a parent that ended, and gives it to another
+  /// process later: only what is not older than its parent is its child.
+  static void endTree(int root) {
+    final list = _list() ?? const {};
+    final tree = {root: int.tryParse(process(root).started ?? '')};
+    // The list is not in the order of the births.
+    for (var before = 0; before < tree.length;) {
+      before = tree.length;
+      for (final MapEntry(key: pid, :value) in list.entries) {
+        final parent = tree[value.parent];
+        if (parent == null || tree.containsKey(pid)) continue;
+        final born = int.tryParse(process(pid).started ?? '');
+        if (born != null && born >= parent) tree[pid] = born;
+      }
+    }
+    // The parents first, so that they start nothing more.
+    for (final pid in tree.keys) {
+      Process.killPid(pid, ProcessSignal.sigkill);
+    }
   }
 
   /// Whether process [pid] is at the other end of [socket], a connection to

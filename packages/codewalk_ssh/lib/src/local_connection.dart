@@ -5,11 +5,12 @@ import 'dart:typed_data';
 import 'byte_channel.dart';
 import 'host_connection.dart';
 import 'local_environment.dart';
+import 'local_process.dart';
 import 'ssh_connection.dart' show SshException, SshFailure, SshRunResult;
 
 /// This computer, without SSH. Closing it ends what only this app reads, never
 /// a run that a script detached.
-final class LocalHostConnection implements HostConnection {
+final class LocalHostConnection implements ThisComputer {
   LocalHostConnection(this.environment);
 
   static Future<LocalHostConnection> open({bool refresh = false}) async =>
@@ -22,6 +23,9 @@ final class LocalHostConnection implements HostConnection {
   final _sockets = <Socket>{};
 
   static const _gone = SshException(SshFailure.disconnected);
+
+  @override
+  String get home => environment.home;
 
   @override
   Future<void> get done => _closed.future;
@@ -74,7 +78,7 @@ final class LocalHostConnection implements HostConnection {
       unawaited(process.stderr.drain<void>());
       throw _gone;
     }
-    final input = _LocalStdin(process.stdin);
+    final input = LocalStdin(process.stdin);
     final stdout = BytesBuilder(copy: false);
     final stderr = BytesBuilder(copy: false);
     Future<SshRunResult> collect() async {
@@ -134,7 +138,7 @@ final class LocalHostConnection implements HostConnection {
     }
     _processes.add(process);
     unawaited(process.exitCode.then((_) => _processes.remove(process)));
-    return _LocalProcess(process);
+    return LocalProcess(process);
   }
 
   @override
@@ -161,53 +165,6 @@ final class LocalHostConnection implements HostConnection {
           .whenComplete(() => _sockets.remove(socket)),
     );
     return _LocalChannel(socket);
-  }
-}
-
-final class _LocalProcess implements HostProcess {
-  _LocalProcess(this._process) : stdin = _LocalStdin(_process.stdin);
-
-  final Process _process;
-
-  @override
-  final HostStdin stdin;
-  @override
-  Stream<List<int>> get stdout => _process.stdout;
-  @override
-  Stream<List<int>> get stderr => _process.stderr;
-  @override
-  late final Future<int?> exitCode = _process.exitCode.then(
-    (code) => code < 0 ? null : code,
-  );
-  @override
-  void kill() => _process.kill(ProcessSignal.sigkill);
-  @override
-  void close() => kill();
-}
-
-final class _LocalStdin implements HostStdin {
-  _LocalStdin(this._sink) {
-    // The command may end without reading its input.
-    unawaited(_sink.done.then<void>((_) {}, onError: (Object _) {}));
-  }
-
-  final IOSink _sink;
-  bool _closed = false;
-
-  @override
-  void add(List<int> bytes) {
-    if (!_closed) _sink.add(bytes);
-  }
-
-  @override
-  Future<void> close() async {
-    if (_closed) return;
-    _closed = true;
-    try {
-      await _sink.close();
-    } on Object {
-      // Same: the other side may already be gone.
-    }
   }
 }
 
