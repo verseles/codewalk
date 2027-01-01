@@ -13,7 +13,10 @@ import '../storage/storage_support.dart';
 /// not grant standing approval authority.
 final class PermissionModeStore extends ChangeNotifier
     implements EditablePermissionModePolicy, SeparateUnrestrictedPolicy {
-  PermissionModeStore({required V2MetadataStore store}) : _store = store;
+  /// [shared] says whether other tabs write the same storage.
+  PermissionModeStore({required V2MetadataStore store, bool shared = kIsWeb})
+    : _store = store,
+      _shared = shared;
 
   /// Global default: `ask` | `allowAll`. Absent means the new-install default
   /// (Allow all ON). The v1 importer writes the same key with `ask` for a
@@ -36,6 +39,7 @@ final class PermissionModeStore extends ChangeNotifier
   static const maxOverrides = 256;
 
   final V2MetadataStore _store;
+  final bool _shared;
   final _executor = KeySerialExecutor();
   final _overrides = <String, PermissionMode>{};
   final _separate = <String>{};
@@ -94,74 +98,110 @@ final class PermissionModeStore extends ChangeNotifier
   @override
   bool get overridesUnreadable => _overridesUnreadable;
 
+  /// One change or reading of the whole policy at a time, across tabs too, so
+  /// nobody sees the default of one moment with the choices of another.
+  Future<T> _exclusive<T>(Future<T> Function() operation) =>
+      _executor.exclusive(overridesKey, operation);
+
   Future<void> initialize() async {
     if (_loaded) return;
-    final (rawGlobal, globalFailed) = await _read(globalKey);
-    if (globalFailed) {
-      // A failed read is not an absent value: fail closed and stay explicit.
-      _global = null;
-      _reason = 'unreadable';
-    } else {
-      _applyGlobal(rawGlobal);
-    }
-    final (rawOverrides, overridesFailed) = await _read(overridesKey);
-    if (overridesFailed) {
-      // Their content is unknown, so no session keeps standing approval and
-      // a later write must not overwrite the unread blob.
-      _overrides.clear();
-      _overridesUnreadable = true;
-    } else {
-      _applyOverrides(rawOverrides);
-    }
-    if (!_overridesUnreadable) await _readSeparate();
-    _loaded = true;
-    notifyListeners();
+    await _exclusive(() async {
+      if (_loaded) return;
+      final (rawGlobal, globalFailed) = await _read(globalKey);
+      if (globalFailed) {
+        // A failed read is not an absent value: fail closed and stay explicit.
+        _global = null;
+        _reason = 'unreadable';
+      } else {
+        _applyGlobal(rawGlobal);
+      }
+      final (rawOverrides, overridesFailed) = await _read(overridesKey);
+      // Without them their content is unknown, so no session keeps standing
+      // approval and a later write must not overwrite the unread blob.
+      _applyOverrides(overridesFailed ? null : _parseOverrides(rawOverrides));
+      if (!_overridesUnreadable) await _readSeparate(_overrides);
+      _loaded = true;
+      notifyListeners();
+    });
   }
 
-  Future<void> _readSeparate() async {
+  @override
+  Future<bool>? refresh() => _shared && _loaded ? _refresh() : null;
+
+  Future<bool> _refresh() => _exclusive(() async {
+    final (rawGlobal, globalFailed) = await _read(globalKey);
+    final (rawOverrides, overridesFailed) = await _read(overridesKey);
+    if (globalFailed || overridesFailed || _choices.isClosed) return false;
+    // Neither is ever removed by this store: the site's data was cleared, which
+    // is no looser choice of anybody.
+    if (rawOverrides == null && _overrides.isNotEmpty ||
+        rawGlobal == null && _globalSource == PermissionModeSource.global) {
+      return false;
+    }
+    final before = (_global, _globalSource, _reason, _overridesUnreadable);
+    final overrides = {..._overrides};
+    _applyGlobal(rawGlobal);
+    _applyOverrides(_parseOverrides(rawOverrides));
+    if (before != (_global, _globalSource, _reason, _overridesUnreadable) ||
+        !mapEquals(overrides, _overrides)) {
+      notifyListeners();
+    }
+    return true;
+  });
+
+  /// The overrides stored now, which another tab may have written (#788), for
+  /// a change to start from; null when it must be refused, which is told.
+  Future<Map<String, PermissionMode>?> _stored() async {
+    final (raw, failed) = await _read(overridesKey);
+    final stored = failed ? null : _parseOverrides(raw);
+    if (stored == null) {
+      // Rewriting would drop overrides that cannot be read, so the corrupted
+      // blob stays intact until an explicit repair exists.
+      if (!failed) _applyOverrides(null);
+      _persistenceError = true;
+      notifyListeners();
+      return null;
+    }
+    // Cleared with the site's data, see [_refresh]: the ones known here are
+    // stored again with the change.
+    if (raw == null) stored.addAll(_overrides);
+    await _readSeparate(raw == null ? const {} : stored);
+    return Map.unmodifiable(stored);
+  }
+
+  Future<void> _readSeparate(Map<String, PermissionMode> overrides) async {
     final (raw, failed) = await _read(separateKey);
-    _separateUnread = failed;
-    if (failed) return;
     final (rawLeft, leftFailed) = await _read(chosenAfterKey);
-    if (leftFailed) {
-      // Nobody can say which Ask is the later one, so each means what it says.
-      _separateUnread = true;
-      return;
-    }
-    try {
-      if (rawLeft is String) {
-        _left.addAll((jsonDecode(rawLeft) as List).whereType<String>());
-      }
-    } on Object {
-      _separateCorrupt = true;
-      return;
-    }
-    if (raw == null) {
-      _separate.addAll([
-        for (final MapEntry(:key, :value) in _overrides.entries)
-          if (value == PermissionMode.ask && !_left.contains(key)) key,
-      ]);
-      if (_separate.isNotEmpty) await _writeSeparate();
-      return;
-    }
-    _separateStored = true;
-    try {
-      if (raw is String) {
-        if (jsonDecode(raw) case final List<Object?> keys) {
-          _separate.addAll(
-            keys.whereType<String>().where((key) => !_left.contains(key)),
-          );
-          return;
+    // Without the second nobody can say which Ask is the later one, so each
+    // means what it says.
+    _separateUnread = failed || leftFailed;
+    _separateCorrupt = false;
+    final separate = <String>{};
+    if (!_separateUnread) {
+      _separateStored = raw != null;
+      try {
+        if (rawLeft is String) {
+          _left.addAll((jsonDecode(rawLeft) as List).whereType<String>());
         }
+        separate.addAll(
+          raw == null
+              ? [
+                  for (final MapEntry(:key, :value) in overrides.entries)
+                    if (value == PermissionMode.ask) key,
+                ]
+              : (jsonDecode(raw as String) as List).whereType<String>(),
+        );
+      } on Object {
+        _separateCorrupt = true;
       }
-    } on FormatException {
-      // Below.
     }
-    _separateCorrupt = true;
+    _separate
+      ..clear()
+      ..addAll(separate.difference(_left));
+    if (!_separateStored && _separate.isNotEmpty) await _writeSeparate();
   }
 
   Future<bool> _writeSeparate() async {
-    if (_separateUnread) await _readSeparate();
     if (_separateUnread) return false;
     if (_separateCorrupt) return true;
     final written = await _write(separateKey, jsonEncode([..._separate]));
@@ -173,7 +213,6 @@ final class PermissionModeStore extends ChangeNotifier
   /// here, and for the next start once this is true. A choice counts only
   /// then, or the next start could take an Ask for an earlier one.
   Future<bool> _leaveSeparate(String key) async {
-    if (_separateUnread) await _readSeparate();
     if (_separateUnread) return false;
     if (_separate.remove(key)) _left.add(key);
     if (_left.isEmpty) return true;
@@ -191,20 +230,24 @@ final class PermissionModeStore extends ChangeNotifier
 
   @override
   Future<void> joinUnrestricted(SessionRef session, {required bool wasOn}) =>
-      _executor.run(overridesKey, () async {
+      _exclusive(() async {
         final key = session.storageKey;
         if (!_separate.contains(key)) return;
+        final stored = await _stored();
+        // Chosen anew in another tab, it is no Ask from before.
+        if (stored == null) return;
+        if (!_separate.contains(key)) return _show(stored);
         // Without an override of its own, it follows the default by now.
-        if (wasOn && _overrides.containsKey(key)) {
-          const mode = PermissionMode.allowAll;
-          if (!await _write(
-            overridesKey,
-            _encode({..._overrides, key: mode}),
-          )) {
-            return;
-          }
-          _overrides[key] = mode;
+        final next = {
+          ...stored,
+          if (wasOn && stored.containsKey(key)) key: PermissionMode.allowAll,
+        };
+        if (wasOn &&
+            stored.containsKey(key) &&
+            !await _write(overridesKey, _encode(next))) {
+          return _show(stored);
         }
+        _applyOverrides(next);
         await _leaveSeparate(key);
         notifyListeners();
       });
@@ -236,41 +279,35 @@ final class PermissionModeStore extends ChangeNotifier
     _reason = null;
   }
 
-  void _applyOverrides(Object? raw) {
-    _overrides.clear();
-    _overridesUnreadable = false;
-    if (raw == null) return;
-    if (raw is! String || raw.isEmpty) {
-      _overridesUnreadable = true;
-      return;
-    }
-    if (raw.length > V2MetadataStore.maxPreferenceChars) {
-      _overridesUnreadable = true;
-      return;
+  /// Null for overrides nobody can read.
+  void _applyOverrides(Map<String, PermissionMode>? overrides) {
+    _overridesUnreadable = overrides == null;
+    _overrides
+      ..clear()
+      ..addAll({...?overrides});
+  }
+
+  /// Null when [raw] is not a map of known modes.
+  static Map<String, PermissionMode>? _parseOverrides(Object? raw) {
+    if (raw == null) return {};
+    if (raw is! String || raw.length > V2MetadataStore.maxPreferenceChars) {
+      return null;
     }
     final Object? decoded;
     try {
       decoded = jsonDecode(raw);
     } on FormatException {
-      _overridesUnreadable = true;
-      return;
+      return null;
     }
-    if (decoded is! Map) {
-      _overridesUnreadable = true;
-      return;
-    }
+    if (decoded is! Map) return null;
     final parsed = <String, PermissionMode>{};
     for (final entry in decoded.entries) {
       final key = entry.key;
       final mode = entry.value is String ? _parse(entry.value) : null;
-      if (key is! String || key.isEmpty || mode == null) {
-        _overridesUnreadable = true;
-        _overrides.clear();
-        return;
-      }
+      if (key is! String || key.isEmpty || mode == null) return null;
       parsed[key] = mode;
     }
-    _overrides.addAll(parsed);
+    return parsed;
   }
 
   static PermissionMode? _parse(Object? raw) => switch (raw) {
@@ -310,100 +347,81 @@ final class PermissionModeStore extends ChangeNotifier
 
   PermissionMode? get defaultMode => _global;
 
-  Future<bool> setDefaultMode(PermissionMode mode) =>
-      _executor.run(globalKey, () async {
-        // The requested value only takes effect once it is persisted, so the
-        // automatic responder never answers under a mode the app then reverts.
-        // An already stored equal value counts as success, and an explicit
-        // choice records the global source instead of the install default.
-        final written = await _write(globalKey, _name(mode));
-        if (!written) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        _global = mode;
-        _globalSource = PermissionModeSource.global;
-        _reason = null;
-        _chosen(null);
-        return true;
-      });
+  Future<bool> setDefaultMode(PermissionMode mode) => _exclusive(() async {
+    // The requested value only takes effect once it is persisted, so the
+    // automatic responder never answers under a mode the app then reverts.
+    // An already stored equal value counts as success, and an explicit
+    // choice records the global source instead of the install default.
+    final written = await _write(globalKey, _name(mode));
+    if (!written) {
+      _persistenceError = true;
+      notifyListeners();
+      return false;
+    }
+    _global = mode;
+    _globalSource = PermissionModeSource.global;
+    _reason = null;
+    _chosen(null);
+    return true;
+  });
 
   @override
   Future<bool> setSessionMode(SessionRef session, PermissionMode mode) =>
-      _executor.run(overridesKey, () async {
+      _exclusive(() async {
         final key = session.storageKey;
-        // Before the first read the in-memory map is empty, and writing it
-        // back would drop every stored override.
+        // Before the first read nothing says what may be written back.
         if (!_loaded) return false;
-        if (_overridesUnreadable) {
-          // Rewriting would drop overrides that cannot be read, so the
-          // corrupted blob stays intact until an explicit repair exists.
-          _persistenceError = true;
-          notifyListeners();
-          return false;
+        final stored = await _stored();
+        if (stored == null) return false;
+        if (!await _leaveSeparate(key)) return _refused(stored);
+        final next = {...stored, key: mode};
+        final previous = stored[key];
+        if (previous != mode) {
+          if (previous == null && stored.length >= maxOverrides) {
+            return _refused(stored);
+          }
+          // First, or this Ask would pass for an earlier one at the next start.
+          final written =
+              (_separateStored || await _writeSeparate()) &&
+              await _write(overridesKey, _encode(next));
+          if (!written) return _refused(stored);
         }
-        if (!await _leaveSeparate(key)) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        final previous = _overrides[key];
-        if (previous == mode) {
-          _chosen(session);
-          return true;
-        }
-        if (previous == null && _overrides.length >= maxOverrides) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        // First, or this Ask would pass for an earlier one at the next start.
-        final written =
-            (_separateStored || await _writeSeparate()) &&
-            await _write(overridesKey, _encode({..._overrides, key: mode}));
-        if (!written) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        _overrides[key] = mode;
+        _applyOverrides(next);
         _chosen(session);
         return true;
       });
 
+  /// The change was not made; what was [stored] shows.
+  bool _refused(Map<String, PermissionMode> stored) {
+    _persistenceError = true;
+    _show(stored);
+    return false;
+  }
+
+  void _show(Map<String, PermissionMode> stored) {
+    _applyOverrides(stored);
+    notifyListeners();
+  }
+
   @override
-  Future<bool> clearSessionMode(SessionRef session) =>
-      _executor.run(overridesKey, () async {
-        final key = session.storageKey;
-        // Before the first read the in-memory map is empty, and writing it
-        // back would drop every stored override.
-        if (!_loaded) return false;
-        if (_overridesUnreadable) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        if (!_overrides.containsKey(key)) {
-          if (_persistenceError) {
-            _persistenceError = false;
-            notifyListeners();
-          }
-          return true;
-        }
-        final next = Map<String, PermissionMode>.from(_overrides)..remove(key);
-        final written =
-            await _leaveSeparate(key) &&
-            await _write(overridesKey, _encode(next));
-        if (!written) {
-          _persistenceError = true;
-          notifyListeners();
-          return false;
-        }
-        _overrides.remove(key);
-        _chosen(session);
-        return true;
-      });
+  Future<bool> clearSessionMode(SessionRef session) => _exclusive(() async {
+    final key = session.storageKey;
+    if (!_loaded) return false;
+    final stored = await _stored();
+    if (stored == null) return false;
+    if (!stored.containsKey(key)) {
+      _persistenceError = false;
+      _show(stored);
+      return true;
+    }
+    final next = {...stored}..remove(key);
+    final written =
+        await _leaveSeparate(key) && await _write(overridesKey, _encode(next));
+    if (!written) return _refused(stored);
+    _applyOverrides(next);
+    _chosen(session);
+    return true;
+  });
 
   /// Dismisses the "could not be applied" indicator; nothing is retried, so
   /// the settings surface asks the user again instead.

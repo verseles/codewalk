@@ -26,6 +26,9 @@ final class WorkspaceStore extends ChangeNotifier {
   String? _default;
   Map<String, Object?> _raw = {};
 
+  /// What is stored, as this tab last read or wrote it.
+  Object? _text;
+
   /// The last project of each server, by profile id, oldest first.
   final _projects = <String, String>{};
   bool _loaded = false;
@@ -75,7 +78,7 @@ final class WorkspaceStore extends ChangeNotifier {
     if (_disposed) return;
     await _executor.run(key, () async {
       try {
-        _apply(await _store.read(key));
+        _merge(await _store.read(key));
       } on Object {
         _reset(unreadable: true);
       }
@@ -95,36 +98,54 @@ final class WorkspaceStore extends ChangeNotifier {
 
   void _apply(Object? raw) {
     _reset(unreadable: false);
-    if (raw == null) return;
-    if (raw is! String || raw.isEmpty) return _reset(unreadable: true);
-    final Object? decoded;
     try {
-      decoded = jsonDecode(raw);
-    } on FormatException {
-      return _reset(unreadable: true);
+      _take(raw);
+    } on Object {
+      _reset(unreadable: true);
     }
+  }
+
+  /// Throws, changing nothing, for a record that is not this store's or a
+  /// newer version's.
+  void _take(Object? raw) {
+    final Object? decoded = raw == null
+        ? const <String, Object?>{'v': _version}
+        : jsonDecode(raw as String);
     if (decoded is! Map<String, Object?> ||
         decoded['v'] != _version ||
         decoded['active'] is! String? ||
         decoded['default'] is! String? ||
         decoded['projects'] is! Map<String, Object?>?) {
-      return _reset(unreadable: true);
+      throw const FormatException();
     }
     final active = decoded['active'] as String?;
     final defaultProfile = decoded['default'] as String?;
     final projects = decoded['projects'] as Map<String, Object?>? ?? const {};
-    if (active == '' || defaultProfile == '' || projects.length > maxProjects) {
-      return _reset(unreadable: true);
+    if (active == '' ||
+        defaultProfile == '' ||
+        projects.length > maxProjects ||
+        projects.entries.any(
+          (entry) => entry.key.isEmpty || (entry.value ?? '') == '',
+        )) {
+      throw const FormatException();
     }
-    for (final MapEntry(:key, :value) in projects.entries) {
-      if (key.isEmpty || value is! String || value.isEmpty) {
-        return _reset(unreadable: true);
-      }
-      _projects[key] = value;
-    }
+    final kept = projects.map((key, value) => MapEntry(key, value! as String));
+    _projects
+      ..clear()
+      ..addAll(kept);
     _active = active;
     _default = defaultProfile;
     _raw = decoded;
+    _text = raw;
+    _unreadable = false;
+  }
+
+  /// Takes what another tab stored. The server in use here stays: for it the
+  /// last tab to write wins (#788).
+  void _merge(Object? raw) {
+    final active = _active;
+    _take(raw);
+    _active = active ?? _active;
   }
 
   /// Records [profile] as the server the workspace uses.
@@ -185,11 +206,27 @@ final class WorkspaceStore extends ChangeNotifier {
   ) async {
     if (_disposed || !_loaded || _unreadable) return false;
     var written = false;
-    await _executor.run(key, () async {
+    await _executor.exclusive(key, () async {
       if (!_loaded || _unreadable) return;
+      var merged = false;
+      try {
+        final stored = await _store.read(key);
+        if (stored != _text) {
+          _merge(stored);
+          merged = true;
+        }
+      } on Object {
+        // Kept as it is, and so is what this tab shows.
+        _persistenceError = true;
+        _notify();
+        return;
+      }
       // Equality and existence are checked here, after earlier writes settle.
       final state = next(Map.unmodifiable(_projects));
-      if (state == null) return;
+      if (state == null) {
+        if (merged) _notify();
+        return;
+      }
       final (active, defaultProfile, projects) = state;
       final data = <String, Object?>{
         ..._raw,
@@ -208,8 +245,8 @@ final class WorkspaceStore extends ChangeNotifier {
       } on Object {
         try {
           final actual = await _store.read(key);
-          _apply(actual);
-          written = !_unreadable && actual == payload;
+          written = actual == payload;
+          written ? _take(actual) : _merge(actual);
         } on Object {
           _reset(unreadable: true);
         }

@@ -37,6 +37,11 @@ abstract class PermissionModePolicy extends ChangeNotifier {
   /// default, and unknown or unreadable values stay explicit.
   SessionPermissionModeState effectiveFor(SessionRef session);
 
+  /// Reads the policy again where another tab may have changed it since, for
+  /// what is about to act on Allow all (#788); null where none can. False when
+  /// it could not be read: then nothing may be approved.
+  Future<bool>? refresh() => null;
+
   /// Each choice the user made, once it is in force: the conversation it is
   /// for, or null for the default of all. Any other change of the effective
   /// policy, such as a read or a late lineage, is none.

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../platform/storage/metadata_store.dart';
 import '../platform/storage/origin_lock.dart';
+import '../platform/storage/storage_support.dart';
 import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
@@ -89,7 +90,11 @@ class AppPreferencesController extends ChangeNotifier {
   Future<void> _actionsSaveTail = Future.value();
   bool _hasPhysicalKeyboard = false;
   Map<String, dynamic> _shortcutOverrides = {};
+
+  /// The edits not in storage yet; each save applies them to what is stored
+  /// then, which another tab may have changed (#788).
   final Map<String, String?> _shortcutEdits = {};
+  final _shortcutSaves = KeySerialExecutor();
   Future<void>? _initialization;
   final Map<String, int> _revisions = {};
   final Set<String> _failedKeys = {};
@@ -1096,30 +1101,48 @@ class AppPreferencesController extends ChangeNotifier {
 
   void _hydrateShortcuts(Object? raw) {
     try {
-      var loaded = <String, dynamic>{};
-      if (raw != null) {
-        if (raw is! String || raw.length > V2MetadataStore.maxPreferenceChars) {
-          throw const FormatException('Invalid shortcut metadata');
-        }
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map<String, dynamic>) {
-          throw const FormatException('Invalid shortcut metadata');
-        }
-        loaded = decoded;
-      }
-      for (final edit in _shortcutEdits.entries) {
-        if (edit.value == null) {
-          loaded.remove(edit.key);
-        } else {
-          loaded[edit.key] = edit.value;
-        }
-      }
-      _shortcutOverrides = loaded;
+      _shortcutOverrides = _editedShortcuts(raw);
       _shortcutLoadFailed = false;
     } on FormatException {
       // Do not turn an unrelated edit into destruction of unreadable metadata.
       _shortcutLoadFailed = true;
     }
+  }
+
+  /// The stored shortcuts with the edits storage does not have yet.
+  Map<String, dynamic> _editedShortcuts(Object? raw) {
+    var loaded = <String, dynamic>{};
+    if (raw != null) {
+      if (raw is! String || raw.length > V2MetadataStore.maxPreferenceChars) {
+        throw const FormatException('Invalid shortcut metadata');
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Invalid shortcut metadata');
+      }
+      loaded = decoded;
+    }
+    for (final edit in _shortcutEdits.entries) {
+      if (edit.value == null) {
+        loaded.remove(edit.key);
+      } else {
+        loaded[edit.key] = edit.value;
+      }
+    }
+    // Keys that another tab gave to another action are the later edit's.
+    for (final binding in _shortcutEdits.values.nonNulls) {
+      final keys = ShortcutBindingCodec.fingerprint(binding);
+      for (final other in ShortcutAction.values) {
+        if (keys == null || _shortcutEdits.containsKey(other.key)) continue;
+        final held = loaded.containsKey(other.key)
+            ? loaded[other.key]
+            : other.defaultBinding;
+        if (held is String && ShortcutBindingCodec.fingerprint(held) == keys) {
+          loaded[other.key] = '';
+        }
+      }
+    }
+    return loaded;
   }
 
   static AppBarActionsHydration _decodeActions(Map<String, Object?> values) =>
@@ -1274,21 +1297,30 @@ class AppPreferencesController extends ChangeNotifier {
     return next;
   }
 
-  Future<bool> _persistShortcuts() async {
+  Future<void> _persistShortcuts() async {
     await initialize();
-    if (_shortcutLoadFailed) {
-      throw const FormatException('Shortcut metadata could not be loaded');
-    }
-    final store = _store!;
-    if (_shortcutOverrides.isEmpty) {
-      await _recordCleared('shortcuts', cleared: true);
-      return store.remove('cw2.settings.shortcuts');
-    }
-    await _recordCleared('shortcuts', cleared: false);
-    return store.write(
-      'cw2.settings.shortcuts',
-      jsonEncode(_shortcutOverrides),
-    );
+    const key = 'cw2.settings.shortcuts';
+    await _shortcutSaves.exclusive(key, () async {
+      final store = _store!;
+      final edits = {..._shortcutEdits};
+      final next = _editedShortcuts(await store.read(key));
+      await _recordCleared('shortcuts', cleared: next.isEmpty);
+      if (next.isEmpty) {
+        await store.remove(key);
+      } else {
+        await store.write(key, jsonEncode(next));
+      }
+      // One changed again meanwhile has its own save.
+      _shortcutEdits.removeWhere(
+        (action, binding) =>
+            edits.containsKey(action) && edits[action] == binding,
+      );
+      _shortcutLoadFailed = false;
+      final shown = _editedShortcuts(jsonEncode(next));
+      if (jsonEncode(shown) == jsonEncode(_shortcutOverrides)) return;
+      _shortcutOverrides = shown;
+      if (!_disposed) notifyListeners();
+    });
   }
 
   void _changed(String key) {

@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../platform/storage/metadata_store.dart';
+import '../../platform/storage/storage_support.dart';
 import 'voice_dictionary.dart';
 
 /// The words that send a dictated message when they end it (#669), kept on
@@ -27,8 +29,7 @@ final class VoiceSendWords extends ChangeNotifier {
   final V2MetadataStore? _metadata;
   var _entries = const <String>[];
   Future<void>? _loading;
-  Future<void> _saving = Future.value();
-  bool _unreadable = false;
+  final _queue = KeySerialExecutor();
   bool _disposed = false;
   RegExp? _pattern;
 
@@ -39,24 +40,23 @@ final class VoiceSendWords extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      final raw = await _metadata?.read(key);
-      if (raw == null) return;
-      final entries = <String>[];
-      for (final entry in jsonDecode(raw as String) as List) {
-        if (entry is String) {
-          // One too short for today's rule sends nothing, but stays listed
-          // to be removed.
-          entries.add(entry);
-        } else {
-          // The rest still applies, but saving would drop this one.
-          _unreadable = true;
-        }
-      }
-      _set(entries);
+      _set((await _read()).entries);
     } on Object {
-      // Never overwritten: that would lose what the user chose.
-      _unreadable = true;
+      // None apply; nor is the record written over, see [_change].
     }
+  }
+
+  /// What is stored; not [whole] with something in it that is no word: the
+  /// rest still applies, but saving would drop it.
+  Future<({List<String> entries, bool whole})> _read() async {
+    final metadata = _metadata;
+    if (metadata == null) return (entries: [..._entries], whole: true);
+    final raw = await metadata.read(key);
+    final stored = raw == null ? const [] : jsonDecode(raw as String) as List;
+    // One too short for today's rule sends nothing, but stays listed to be
+    // removed.
+    final entries = stored.whereType<String>().toList();
+    return (entries: entries, whole: entries.length == stored.length);
   }
 
   static final _letters = RegExp(r'\p{L}', unicode: true);
@@ -91,24 +91,29 @@ final class VoiceSendWords extends ChangeNotifier {
   /// The words of [text] alone, folded.
   static String spokenKey(String text) => _words(_fold(text).text).join(' ');
 
-  /// Changes run one after another, and count only once saved.
-  Future<bool> _change(bool Function(List<String> entries) change) {
-    final result = _saving.then((_) async {
-      await load();
-      if (_unreadable || _disposed) return false;
-      final next = [..._entries];
-      if (!change(next)) return false;
-      try {
-        await _metadata?.write(key, jsonEncode(next));
-      } on Object {
-        return false;
-      }
-      _set(next);
-      return true;
-    });
-    _saving = result.then((_) {});
-    return result;
-  }
+  /// Changes run one after another, in other tabs too, each on what is stored
+  /// by then (#788), and count only once saved.
+  Future<bool> _change(bool Function(List<String> entries) change) =>
+      _queue.exclusive(key, () async {
+        await load();
+        if (_disposed) return false;
+        try {
+          final (:entries, :whole) = await _read();
+          final next = [...entries];
+          var shown = entries;
+          try {
+            // Never overwritten: that would lose what the user chose.
+            if (!whole || !change(next)) return false;
+            await _metadata?.write(key, jsonEncode(next));
+            shown = next;
+            return true;
+          } finally {
+            if (!listEquals(shown, _entries)) _set(shown);
+          }
+        } on Object {
+          return false;
+        }
+      });
 
   void _set(List<String> entries) {
     _entries = List.unmodifiable(entries);

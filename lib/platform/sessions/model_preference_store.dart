@@ -322,10 +322,25 @@ final class ModelPreferenceStore extends ChangeNotifier {
 
   Future<bool> _change(_Saved? Function() next, {required bool valid}) async {
     if (!valid || !writable) return false;
-    return _executor.run(key, () async {
+    return _executor.exclusive(key, () async {
       if (!writable) return false;
+      // Read again: another tab may have starred or used a model (#788).
+      final _Saved? stored;
+      try {
+        stored = _parse(await _store.read(key));
+        if (stored == null) throw const FormatException();
+      } on Object {
+        _persistenceError = true;
+        notifyListeners();
+        return false;
+      }
+      final merged = stored.encode() != _saved.encode();
+      _saved = stored;
       final state = next();
-      if (state == null) return false;
+      if (state == null) {
+        if (merged) notifyListeners();
+        return false;
+      }
       try {
         await _store.write(key, state.encode());
       } on Object {

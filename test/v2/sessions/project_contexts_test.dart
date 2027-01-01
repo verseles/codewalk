@@ -323,8 +323,15 @@ void main() {
         expect(rig.catalog.sessions.directory, '/p');
         rig.backend
           ..failWrite = ProjectWorkspaceStore.key
-          ..failRead = true;
-        expect(await rig.contexts.openContext('/q'), isFalse);
+          ..blockedKey = ProjectWorkspaceStore.key
+          ..entered = Completer()
+          ..release = Completer();
+        final opening = rig.contexts.openContext('/q');
+        await rig.backend.entered!.future;
+        // Nobody can tell whether the write landed.
+        rig.backend.failRead = true;
+        rig.backend.release!.complete();
+        expect(await opening, isFalse);
         await settle();
         expect(rig.contexts.unreadable, isTrue);
         expect(rig.catalog.sessions.directory, isNull);

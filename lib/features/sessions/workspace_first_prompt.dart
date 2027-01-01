@@ -136,7 +136,15 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
     if (policy.loaded && live.canEnableUnrestricted) {
       _ruling = true;
       try {
-        await live.enableUnrestricted();
+        // Another tab may have changed the default to Ask since this one read
+        // it (#788); without an answer the conversation asks.
+        final reading = policy.refresh();
+        if (reading == null ||
+            await reading &&
+                mounted &&
+                live.permissionModeState.mode == PermissionMode.allowAll) {
+          await live.enableUnrestricted();
+        }
       } finally {
         _ruling = false;
       }

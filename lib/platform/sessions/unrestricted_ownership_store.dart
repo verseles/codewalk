@@ -146,6 +146,18 @@ final class UnrestrictedOwnershipStore implements UnrestrictedOwnershipLedger {
     _loaded = true;
   }
 
+  /// Takes what is stored now, which another tab may have written (#788);
+  /// false when nothing may be written over it.
+  Future<bool> _reread() async {
+    if (!_loaded || _unreadable) return false;
+    try {
+      _apply(await _store.read(key));
+    } on Object {
+      return false;
+    }
+    return !_unreadable;
+  }
+
   void _apply(Object? raw) {
     _records.clear();
     _unreadable = false;
@@ -212,8 +224,8 @@ final class UnrestrictedOwnershipStore implements UnrestrictedOwnershipLedger {
     SessionRef session,
     UnrestrictedOwnership record, {
     bool Function()? when,
-  }) => _executor.run(key, () async {
-    if (!_loaded || _unreadable || !(when?.call() ?? true)) return false;
+  }) => _executor.exclusive(key, () async {
+    if (!await _reread() || !(when?.call() ?? true)) return false;
     final id = recordKey(binding, session);
     if (!_records.containsKey(id) && _records.length >= maxRecords) {
       return false;
@@ -229,10 +241,17 @@ final class UnrestrictedOwnershipStore implements UnrestrictedOwnershipLedger {
     UnrestrictedBinding binding,
     SessionRef session, {
     bool Function()? when,
-  }) => _executor.run(key, () async {
-    if (!_loaded || _unreadable || !(when?.call() ?? true)) return false;
+  }) => _executor.exclusive(key, () async {
     final id = recordKey(binding, session);
-    if (!_records.containsKey(id)) return true;
+    final known = _records[id];
+    if (!await _reread() || !(when?.call() ?? true)) return false;
+    final stored = _records[id];
+    // One this tab never saw is the insertion another tab made since.
+    if (stored == null ||
+        known == null ||
+        _encode({id: stored}) != _encode({id: known})) {
+      return true;
+    }
     final next = Map.of(_records)..remove(id);
     if (!await _write(next)) return false;
     _records.remove(id);

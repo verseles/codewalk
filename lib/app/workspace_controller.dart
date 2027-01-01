@@ -63,6 +63,16 @@ class WorkspaceController extends ChangeNotifier {
   /// The server whose last project was already restored, for this selection.
   String? _restored;
 
+  /// The last project recorded, so that only a change made here is written
+  /// over another tab's (#788).
+  (String, String)? _recorded;
+
+  /// The servers this tab had in a complete list; null before the first.
+  Set<String>? _known;
+
+  /// Those it never had that are being looked for, or were found, in storage.
+  final _elsewhere = <String>{};
+
   Future<void> initialize() => _store.initialize();
 
   Future<void> retryPreferences() => _store.retry();
@@ -97,6 +107,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _storeChanged() {
+    if (!_disposed && _known == null) _forgetRemoved();
     _retry();
     if (!_disposed) notifyListeners();
   }
@@ -240,19 +251,36 @@ class WorkspaceController extends ChangeNotifier {
 
   void _hostsChanged() {
     if (_disposed) return;
+    _forgetRemoved();
+    _retry();
+  }
+
+  void _forgetRemoved() {
     final hosts = _catalog.hosts;
-    if (hosts.complete) {
-      final ids = {for (final profile in hosts.profiles) profile.id};
-      for (final saved in <String>{
-        ?_store.activeProfile,
-        ?_store.defaultProfile,
-      }) {
-        if (!ids.contains(saved)) {
-          unawaited(_store.forget(saved));
-        }
+    if (!hosts.complete || !_store.loaded) return;
+    final known = _known;
+    final ids = {for (final profile in hosts.profiles) profile.id};
+    _known = {...?known, ...ids};
+    for (final saved in <String>{
+      ?_store.activeProfile,
+      ?_store.defaultProfile,
+    }) {
+      if (ids.contains(saved)) continue;
+      if (known == null || known.contains(saved)) {
+        unawaited(_store.forget(saved));
+      } else if (_elsewhere.add(saved)) {
+        unawaited(_forgetUnlessSaved(saved));
       }
     }
-    _retry();
+  }
+
+  /// A server this tab never had may be one that another tab added, which
+  /// also forgets it when it is removed there (#788).
+  Future<void> _forgetUnlessSaved(String id) async {
+    final saved = await _catalog.hosts.isSaved(id);
+    if (saved == true || _disposed) return;
+    if (saved == false) await _store.forget(id);
+    _elsewhere.remove(id);
   }
 
   void _catalogChanged() {
@@ -294,7 +322,18 @@ class WorkspaceController extends ChangeNotifier {
     if (!_catalog.selectedProjectWasChosen) return;
     final project = _catalog.selectedProject?.project;
     if (project != null && isRealProject(project)) {
-      unawaited(_store.setLastProject(profile, project.storageKey));
+      unawaited(_record(profile, project.storageKey));
+    }
+  }
+
+  Future<void> _record(String profile, String project) async {
+    final pair = (profile, project);
+    if (pair == _recorded || !_store.loaded) return;
+    _recorded = pair;
+    await _store.setLastProject(profile, project);
+    // One that was not saved is tried again.
+    if (!_disposed && hasPersistenceError && _recorded == pair) {
+      _recorded = null;
     }
   }
 
@@ -306,6 +345,7 @@ class WorkspaceController extends ChangeNotifier {
       if (project != null &&
           isRealProject(project) &&
           project.storageKey == saved) {
+        _recorded = (profile, saved);
         _catalog.selectProject(project);
         return;
       }

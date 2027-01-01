@@ -160,6 +160,18 @@ class HostsController extends ChangeNotifier {
     _ => false,
   };
 
+  /// Whether the server [id] is saved, read again without touching
+  /// [profiles]: another tab may have added it (#788). Null when unknown.
+  Future<bool?> isSaved(String id) async {
+    try {
+      final saved = await repository.load();
+      if (saved.any((profile) => profile.id == id)) return true;
+      return _isPartial ? null : false;
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> load() async {
     if (_disposed || loading || _adding) return;
     loading = true;

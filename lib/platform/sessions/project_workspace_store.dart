@@ -86,12 +86,13 @@ final class ProjectWorkspace {
   }
 
   ProjectWorkspace _with({
+    String? active,
     Map<String, Set<String>>? pins,
     Map<String, ProjectCheckouts>? checkouts,
     Map<String, ProjectCheckouts>? closedCheckouts,
   }) => ProjectWorkspace(
     open: open,
-    active: active,
+    active: active ?? this.active,
     closed: closed,
     pins: pins ?? this.pins,
     shown: shown,
@@ -125,6 +126,12 @@ enum ProjectStoreResult {
   /// The write could not be acknowledged.
   failed,
 }
+
+typedef _Record = ({
+  Map<String, Object?> raw,
+  Map<String, ProjectWorkspace> servers,
+  SessionListPreferences list,
+});
 
 /// The project contexts of every server and the session list preferences,
 /// a local state the endpoint never sees.
@@ -160,6 +167,11 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
   final V2MetadataStore _store;
   final _executor = KeySerialExecutor();
   Map<String, Object?> _raw = {};
+
+  /// What is stored as this tab last read or wrote it, and the same as this
+  /// store writes it.
+  Object? _text;
+  String _payload = '';
   final _servers = <String, ProjectWorkspace>{};
   SessionListPreferences _list = const SessionListPreferences();
   bool _loaded = false;
@@ -480,21 +492,34 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       return ProjectStoreResult.unavailable;
     }
     var result = ProjectStoreResult.unavailable;
-    await _executor.run(key, () async {
+    await _executor.exclusive(key, () async {
       if (_disposed || !_loaded || _unreadable) return;
+      bool merged;
+      try {
+        merged = _merge(await _store.read(key));
+      } on Object {
+        // Kept as it is, and so is what this tab shows.
+        result = ProjectStoreResult.failed;
+        _persistenceError = true;
+        _notify();
+        return;
+      }
       // The change is computed here, after earlier writes settle.
       final state = next();
-      if (state == null) {
-        result = ProjectStoreResult.unchanged;
-        return;
-      }
-      final payload = _encode(state.$1, state.$2);
-      if (payload == _encode(_servers, _list)) {
-        result = ProjectStoreResult.unchanged;
-        return;
-      }
-      if (payload.length > V2MetadataStore.maxPreferenceChars) {
-        result = ProjectStoreResult.capacity;
+      final payload = state == null ? _payload : _encode(state.$1, state.$2);
+      if (payload == _payload ||
+          payload.length > V2MetadataStore.maxPreferenceChars) {
+        result = payload == _payload
+            ? ProjectStoreResult.unchanged
+            : ProjectStoreResult.capacity;
+        // Asked for here and stored by another tab already.
+        if (state != null &&
+            payload == _payload &&
+            _encode(_servers, _list) != _payload) {
+          _apply(_text);
+          merged = true;
+        }
+        if (merged) _notify();
         return;
       }
       try {
@@ -502,9 +527,11 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       } on Object {
         try {
           final actual = await _store.read(key);
-          _apply(actual);
-          if (!_unreadable && actual == payload) {
+          if (actual == payload) {
+            _apply(actual);
             result = ProjectStoreResult.saved;
+          } else {
+            _merge(actual);
           }
         } on Object {
           _reset(unreadable: true);
@@ -572,29 +599,65 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
     _unreadable = unreadable;
   }
 
+  /// Takes what another tab stored since, true when there was something. The
+  /// project and the search on screen here stay: for these the last tab to
+  /// write wins (#788).
+  bool _merge(Object? raw) {
+    if (raw == _text) return false;
+    final stored = _parse(raw);
+    final active = {
+      for (final MapEntry(:key, :value) in _servers.entries) key: value.active,
+    };
+    final list = _list;
+    _take(raw, stored);
+    for (final MapEntry(:key, :value) in active.entries) {
+      final state = _servers[key];
+      if (value != null && state != null && state.open.contains(value)) {
+        _servers[key] = state._with(active: value);
+      }
+    }
+    _list = list;
+    return true;
+  }
+
   void _apply(Object? raw) {
-    _reset(unreadable: false);
-    if (raw == null) return;
     try {
-      if (raw is! String || raw.isEmpty) throw const FormatException();
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, Object?> || decoded['v'] != _version) {
-        throw const FormatException();
-      }
-      final list = _preferences(decoded['list']);
-      final servers = decoded['servers'] ?? const <String, Object?>{};
-      if (servers is! Map<String, Object?> || servers.length > maxServers) {
-        throw const FormatException();
-      }
-      for (final MapEntry(:key, :value) in servers.entries) {
-        if (key.isEmpty) throw const FormatException();
-        _servers[key] = _workspace(value);
-      }
-      _list = list;
-      _raw = decoded;
+      _take(raw, _parse(raw));
     } on Object {
       _reset(unreadable: true);
     }
+  }
+
+  void _take(Object? raw, _Record stored) {
+    _reset(unreadable: false);
+    _raw = stored.raw;
+    _servers.addAll(stored.servers);
+    _list = stored.list;
+    _text = raw;
+    _payload = _encode(_servers, _list);
+  }
+
+  /// Throws for a record that is not this store's, or a newer version's.
+  static _Record _parse(Object? raw) {
+    if (raw == null) {
+      return (raw: {}, servers: {}, list: const SessionListPreferences());
+    }
+    if (raw is! String || raw.isEmpty) throw const FormatException();
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, Object?> || decoded['v'] != _version) {
+      throw const FormatException();
+    }
+    final servers = decoded['servers'] ?? const <String, Object?>{};
+    if (servers is! Map<String, Object?> ||
+        servers.length > maxServers ||
+        servers.containsKey('')) {
+      throw const FormatException();
+    }
+    return (
+      raw: decoded,
+      servers: servers.map((key, value) => MapEntry(key, _workspace(value))),
+      list: _preferences(decoded['list']),
+    );
   }
 
   static SessionListPreferences _preferences(Object? value) {

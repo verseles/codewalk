@@ -2125,6 +2125,64 @@ void main() {
       },
     );
 
+    test('a request is not answered once another tab chose Ask, nor while '
+        'that cannot be read (#788)', () async {
+      final backend = FakeMetadataBackend();
+      Future<PermissionModeStore> tab() async {
+        final store = PermissionModeStore(
+          store: V2MetadataStore(backend: backend),
+          shared: true,
+        );
+        await store.initialize();
+        addTearDown(store.dispose);
+        return store;
+      }
+
+      final policy = await tab();
+      final other = await tab();
+      for (final session in ['ses_one', 'ses_two']) {
+        server.permissions.add({
+          'id': 'per_1',
+          'sessionID': session,
+          'action': 'read',
+          'resources': ['src/a.txt'],
+        });
+      }
+      await other.setSessionMode(ref('ses_one'), PermissionMode.ask);
+      final directory = createSessionLiveDirectory(permissionModes: policy)!;
+      addTearDown(directory.close);
+      Future<void> open(String session) async {
+        final handle = await directory.open(
+          profile: p,
+          credential: credential,
+          session: ref(session),
+        );
+        addTearDown(handle.close);
+        await until(
+          handle,
+          (v) => v.phase == SessionLivePhase.live && v.state != null,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+
+      expect(policy.effectiveFor(ref('ses_one')).answering, isTrue);
+      await open('ses_one');
+      expect(server.replies, isEmpty);
+      expect(policy.effectiveFor(ref('ses_one')).answering, isFalse);
+      backend.failRead = true;
+      await open('ses_two');
+      expect(server.replies, isEmpty);
+      // Read again, the other conversation is still answered.
+      backend.failRead = false;
+      await policy.setSessionMode(ref('ses_two'), PermissionMode.allowAll);
+      await waitForReplies(1);
+      expect(server.replies, hasLength(1));
+      expect(
+        server.paths,
+        contains('/proxy/api/session/ses_two/permission/per_1/reply'),
+      );
+    });
+
     test('two sessions stay isolated, one auto each', () async {
       for (final session in ['ses_one', 'ses_two']) {
         server.permissions.add({

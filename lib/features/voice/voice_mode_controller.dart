@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../platform/storage/metadata_store.dart';
+import '../../platform/storage/storage_support.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/media/cue_sound.dart';
 import '../../shared/sessions/voice_instruction.dart';
@@ -177,6 +178,7 @@ class VoiceModeController extends ChangeNotifier {
     this.cues,
     DrivingSensors? sensors,
   }) : _metadata = metadata {
+    _saved = _json;
     if (sensors != null) _driving = DrivingDetector(sensors, _noticed);
   }
 
@@ -311,6 +313,7 @@ class VoiceModeController extends ChangeNotifier {
         ..clear()
         ..addAll(told.whereType<String>());
     }
+    _saved = _json;
     _changed();
   }
 
@@ -417,23 +420,66 @@ class VoiceModeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  Map<String, Object?> get _json => {
+    'v': 1,
+    ..._settings.toJson(),
+    'on': _on,
+    'hinted': _hinted,
+    'offered': _offered,
+    'told': [..._told],
+  };
+
+  final _queue = KeySerialExecutor();
+
+  /// What this tab last read or stored: a save takes only what changed since
+  /// to what is stored by then, which another tab may have written (#788).
+  late Map<String, Object?> _saved;
+
+  Future<void> _save() => _queue.exclusive(key, () async {
+    final metadata = _metadata;
+    if (metadata == null) return;
     try {
-      await _metadata?.write(
-        key,
-        jsonEncode({
-          'v': 1,
-          ..._settings.toJson(),
-          'on': _on,
-          'hinted': _hinted,
-          'offered': _offered,
-          'told': [..._told],
-        }),
-      );
+      final own = _json;
+      final raw = await metadata.read(key);
+      final stored = raw == null
+          ? own
+          : jsonDecode(raw as String) as Map<String, Object?>;
+      if ((stored['v'] ?? 1) != 1) return;
+      Set<String> told(Map<String, Object?> json) => {
+        if (json['told'] case final List<Object?> ids) ...ids.whereType(),
+      };
+      final (before, after) = (told(_saved), told(own));
+      final added = after.difference(before);
+      final merged = told(stored)
+        ..removeAll(before.difference(after))
+        ..removeAll(added)
+        ..addAll(added);
+      while (merged.length > maxTold) {
+        merged.remove(merged.first);
+      }
+      final next = {
+        ...withChangedFields(stored, _saved, own),
+        'told': [...merged],
+      };
+      await metadata.write(key, jsonEncode(next));
+      final settled = jsonEncode(own) == jsonEncode(_json);
+      _saved = own;
+      if (_disposed || !settled) return;
+      // Whether the mode is on is this tab's own.
+      _hinted = next['hinted'] == true;
+      _offered = next['offered'] == true;
+      _told
+        ..clear()
+        ..addAll(merged);
+      final settings = VoiceModeSettings.fromJson(next);
+      final changed = settings != _settings;
+      _settings = settings;
+      _saved = _json;
+      if (changed) _changed();
     } on Object {
       // The mode works until the app closes.
     }
-  }
+  });
 
   @override
   void dispose() {

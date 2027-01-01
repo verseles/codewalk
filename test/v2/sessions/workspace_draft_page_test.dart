@@ -7,6 +7,7 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/features/sessions/session_agent_color.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
+import 'package:codewalk/platform/sessions/permission_mode_store.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -99,6 +100,7 @@ void main() {
     PayloadStore Function(PayloadStore)? sessionPayloads,
     DraftDefaults defaults = const DraftDefaults(),
     SpeechDictation? dictation,
+    FakeMetadataBackend? shared,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -111,7 +113,7 @@ void main() {
       endpointSupport: const SessionActionSupport(SessionActionReason.none),
     );
     directory = LiveDirectory();
-    final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+    final metadata = V2MetadataStore(backend: shared ?? FakeMetadataBackend());
     final payloads = PreferencesPayloadStore(metadata);
     store = WorkspaceDraftStore(
       payloads: workspacePayloads?.call(payloads) ?? payloads,
@@ -131,6 +133,9 @@ void main() {
       ),
       workspaceDraftStore: store,
       speechDictation: dictation,
+      permissionModeStore: shared == null
+          ? null
+          : PermissionModeStore(store: metadata, shared: true),
     );
     app.preferences.setLocale(locale);
     await tester.pumpWidget(
@@ -851,6 +856,43 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  for (final unread in [false, true]) {
+    testWidgets('a new session gets no such rule once another tab '
+        '${unread ? 'may have changed' : 'set'} the default to Ask (#788)', (
+      tester,
+    ) async {
+      final backend = FakeMetadataBackend();
+      await open(tester, shared: backend);
+      await app.permissionModes!.initialize();
+      await startSend(tester);
+      final summary = source.row('created', directory: '/work/alpha');
+      source.reads.single.$2.completion.complete(summary);
+      await waitFor(tester, () => directory.opens.isNotEmpty);
+      if (unread) {
+        backend.failReadOf = PermissionModeStore.globalKey;
+      } else {
+        backend.values[PermissionModeStore.globalKey] = 'ask';
+      }
+      final outbox = FakeOutbox();
+      final handle = directory.grant(summary.info.ref, outbox: outbox)
+        ..unrestrictedAvailable = true
+        ..unrestrictedState = const SessionUnrestrictedState(
+          phase: SessionUnrestrictedPhase.off,
+        );
+      handle.emit(
+        SessionLiveView(
+          session: summary.info.ref,
+          phase: SessionLivePhase.live,
+          state: liveState(summary.info.ref),
+          lastSyncedAt: DateTime.utc(2026, 10, 25),
+        ),
+      );
+      await waitFor(tester, () => outbox.list.isNotEmpty);
+      expect(handle.unrestrictedCalls, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets('a failed first rules read still writes the rule once read', (
     tester,

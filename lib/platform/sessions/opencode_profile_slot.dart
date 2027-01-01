@@ -1294,7 +1294,7 @@ final class OpenCodeProfileSlot {
   /// Answers every eligible resident request of a watched session once. Only
   /// for a session with a watching lease and a current live state, so a
   /// session nobody is looking at is never answered on the user's behalf.
-  void _autoApprove(SessionRef ref) {
+  void _autoApprove(SessionRef ref, {bool fresh = false}) {
     if (isClosed) return;
     if (!handles.any((handle) => handle.session == ref && handle.watching)) {
       return;
@@ -1303,6 +1303,12 @@ final class OpenCodeProfileSlot {
     if (requests == null || requests.isEmpty) return;
     for (final request in requests.toList()) {
       if (!_canAutoApprove(ref, request)) continue;
+      // Another tab may have chosen Ask since this one read the policy (#788).
+      if (fresh ? null : permissionModes?.refresh() case final reading?) {
+        return unawaited(
+          reading.then((read) => read ? _autoApprove(ref, fresh: true) : null),
+        );
+      }
       // _send latches the canonical key before its first await.
       unawaited(
         _send(

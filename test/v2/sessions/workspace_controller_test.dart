@@ -320,6 +320,80 @@ void main() {
     },
   );
 
+  for (final saved in [true, false]) {
+    test('a default server this tab never had is '
+        '${saved ? 'kept while saved' : 'forgotten once not saved'} '
+        '(#788)', () async {
+      final rig = CatalogRig();
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      final backend = _MemoryBackend();
+      final workspace = _workspace(rig, backend);
+      await workspace.initialize();
+      workspace.restoreServer();
+      await pumpEventQueue();
+      // Another tab adds a server and makes it the default.
+      if (saved) await rig.save('new');
+      final other = WorkspaceStore(store: V2MetadataStore(backend: backend));
+      addTearDown(other.dispose);
+      await other.initialize();
+      await other.setDefaultProfile('profile_new');
+      await other.setLastProject('profile_new', 'project');
+      // A change here brings it in, and a health check follows.
+      final source = rig.sources.single;
+      source.respond([source.row('one', directory: '/work/alpha')]);
+      await pumpEventQueue();
+      rig.sessions.selectProject(rig.sessions.sessions.single.info.project);
+      await pumpEventQueue();
+      expect(workspace.defaultProfile, 'profile_new');
+      for (var i = 0; i < 2; i++) {
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        rig.hosts.notifyListeners();
+        await pumpEventQueue();
+      }
+      expect(_saved(backend)['default'], saved ? 'profile_new' : null);
+      expect(workspace.defaultProfile, saved ? 'profile_new' : null);
+      expect(
+        (_saved(backend)['projects']! as Map).containsKey('profile_new'),
+        saved,
+      );
+    });
+  }
+
+  test('an idle tab does not write its project over another (#788)', () async {
+    final rig = CatalogRig();
+    addTearDown(rig.dispose);
+    await rig.save('a');
+    final backend = _MemoryBackend();
+    final workspace = _workspace(rig, backend);
+    await workspace.initialize();
+    workspace.restoreServer();
+    await pumpEventQueue();
+    final source = rig.sources.single;
+    final alpha = source.row('one', directory: '/work/alpha');
+    final beta = source.row('two', directory: '/work/beta');
+    source.respond([alpha, beta]);
+    await pumpEventQueue();
+    rig.sessions.selectProject(alpha.info.project);
+    await pumpEventQueue();
+    final other = WorkspaceStore(store: V2MetadataStore(backend: backend));
+    addTearDown(other.dispose);
+    await other.initialize();
+    await other.setLastProject('profile_a', 'elsewhere');
+    await other.setActiveProfile('profile_b');
+    final stored = backend.values[WorkspaceStore.key];
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    rig.sessions.notifyListeners();
+    await pumpEventQueue();
+    expect(backend.values[WorkspaceStore.key], stored);
+    rig.sessions.selectProject(beta.info.project);
+    await pumpEventQueue();
+    expect(
+      (_saved(backend)['projects']! as Map)['profile_a'],
+      beta.info.project!.storageKey,
+    );
+  });
+
   test('the placeholder root is never restored nor saved', () async {
     final rig = CatalogRig();
     addTearDown(rig.dispose);

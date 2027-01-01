@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../platform/storage/metadata_store.dart';
+import '../../platform/storage/storage_support.dart';
 import '../../shared/media/audio_playback.dart';
 import '../../shared/voice/read_aloud.dart';
 import '../../shared/voice/speakable_text.dart';
@@ -211,7 +212,7 @@ class ReadAloudController extends ChangeNotifier {
     }
     final stored = ReadAloudSettings.decode(raw is String ? raw : null);
     if (_disposed) return;
-    if (stored != null) _settings = stored;
+    if (stored != null) _settings = _saved = stored;
     _loaded = true;
     notifyListeners();
   }
@@ -235,7 +236,47 @@ class ReadAloudController extends ChangeNotifier {
     // A later choice made while this one stopped the reading is stored
     // instead: an older one never overwrites it.
     if (revision != _revision) return;
-    await _metadata?.write(settingsKey, jsonEncode(next.toJson()));
+    await _queue.exclusive(settingsKey, _save);
+  }
+
+  final _queue = KeySerialExecutor();
+
+  /// What this tab last read or stored: a save takes only what changed since
+  /// to what is stored by then, which another tab may have written (#788).
+  ReadAloudSettings _saved = const ReadAloudSettings();
+
+  Future<void> _save() async {
+    final metadata = _metadata;
+    if (metadata == null) return;
+    final own = _settings;
+    final raw = await metadata.read(settingsKey);
+    final Object? stored;
+    try {
+      stored = raw == null ? own.toJson() : jsonDecode(raw as String);
+    } on Object {
+      return;
+    }
+    // Nobody here can read it, or a newer version wrote it.
+    if (stored is! Map<String, Object?> || (stored['v'] ?? 1) != 1) return;
+    final (before, after) = (_saved.toJson(), own.toJson());
+    // These belong to the service they were chosen for.
+    const ofService = {'provider', 'voice', 'model', 'baseUrl', 'instructions'};
+    if (stored['provider'] != after['provider'] &&
+        ofService.any((field) => before[field] != after[field])) {
+      for (final field in ofService) {
+        before.remove(field);
+        stored.remove(field);
+      }
+    }
+    final next = jsonEncode(withChangedFields(stored, before, after));
+    await metadata.write(settingsKey, next);
+    _saved = own;
+    final merged = ReadAloudSettings.decode(next);
+    if (_disposed || merged == null || own != _settings || merged == own) {
+      return;
+    }
+    _settings = _saved = merged;
+    notifyListeners();
   }
 
   /// Reads [text] as message [key]; a reading of another message stops
