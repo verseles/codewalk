@@ -9,11 +9,23 @@ import 'support/claude_harness.dart';
 
 void main() {
   const session = '00000000-0000-4000-8000-0000000000aa';
-  for (final shell in availableShells()) {
-    test('[${shell.name}] the sub-agents of a conversation, at any depth, name '
-        'who started them (#713)', () async {
+  // What Alpine has for a `grep` gives less than the others do (#787).
+  final busybox = File('/usr/bin/busybox');
+  for (final (shell, grep) in [
+    for (final shell in availableShells()) (shell, null),
+    if (busybox.existsSync()) (availableShells().first, busybox.path),
+  ]) {
+    test('[${shell.name}${grep == null ? '' : ', BusyBox grep'}] the '
+        'sub-agents of a conversation, at any depth, name who started them '
+        '(#713)', () async {
       final h = TestHarness.create(shell, installClaude: false);
       addTearDown(h.dispose);
+      var path = h.env['PATH']!;
+      if (grep != null) {
+        final tools = Directory('${h.config.path}/tools')..createSync();
+        Link('${tools.path}/grep').createSync(grep);
+        path = '${tools.path}:$path';
+      }
       final folder = Directory(
         '${h.config.path}/projects/subagents/$session/subagents',
       )..createSync(recursive: true);
@@ -94,7 +106,10 @@ void main() {
       Link('${folder.path}/agent-bare.meta.json').createSync(elsewhere.path);
 
       final subagents = ClaudeSubagents(
-        shell: LocalClaudeShell(sh: shell.path, environment: h.env),
+        shell: LocalClaudeShell(
+          sh: shell.path,
+          environment: {...h.env, 'PATH': path},
+        ),
         configRoot: h.config.path,
       );
       final all = {

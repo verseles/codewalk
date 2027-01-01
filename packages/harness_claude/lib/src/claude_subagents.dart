@@ -56,7 +56,7 @@ one() {
       done
     fi
   fi
-  start=$(head -c 65536 "$file" | grep -o -e '"timestamp": *"[^"]*"' -e '"cwd": *"[^"]*"' | head -n 4 | encode)
+  start=$(head -c 65536 "$file" | grep -oE '"(timestamp|cwd)": *"[^"]*"' | head -n 4 | encode)
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "${base##*/}" "$by" "$size" "$mtime" "$told" "$start"
 }
 if [ -n "$agent" ]; then
