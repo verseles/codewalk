@@ -90,6 +90,21 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(TARGETS codewalk_updater RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/updater"
   COMPONENT Runtime)
 
+# A POSIX shell for what runs on this computer: a separate program under the
+# GPL, with its license and the way to its source (third_party/busybox-w32).
+set(BUSYBOX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/busybox-w32")
+set(BUSYBOX_SHA256 "36b266923fc5765b42f5f981319f39568498fba60b53ccf26e8fc1e575e2a9a9")
+file(SHA256 "${BUSYBOX_DIR}/busybox64u.exe" BUSYBOX_FOUND_SHA256)
+if(NOT BUSYBOX_FOUND_SHA256 STREQUAL BUSYBOX_SHA256)
+  message(FATAL_ERROR "busybox64u.exe has SHA-256 ${BUSYBOX_FOUND_SHA256}, not ${BUSYBOX_SHA256}")
+endif()
+install(FILES "${BUSYBOX_DIR}/busybox64u.exe"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/busybox" COMPONENT Runtime)
+install(FILES "${BUSYBOX_DIR}/LICENSE"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/busybox" RENAME "LICENSE.txt" COMPONENT Runtime)
+install(FILES "${BUSYBOX_DIR}/README.md"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/busybox" RENAME "SOURCE.txt" COMPONENT Runtime)
+
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 

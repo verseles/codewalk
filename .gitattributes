@@ -7,3 +7,6 @@ test/contract/fixtures/**/*.pdf binary
 .task-memory/**/*.md whitespace=-blank-at-eol,blank-at-eof,space-before-tab
 # License texts are kept as published.
 assets/fonts/**/OFL.txt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+third_party/busybox-w32/LICENSE whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+third_party/busybox-w32/*.exe binary
+third_party/busybox-w32/*.tgz binary

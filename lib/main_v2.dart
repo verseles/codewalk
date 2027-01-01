@@ -4,6 +4,7 @@ import 'app/composition_root.dart';
 import 'app/old_data_gate.dart';
 import 'app/push_background.dart';
 import 'app/v2_bootstrap.dart';
+import 'platform/licenses/busybox_license.dart';
 import 'platform/notifications/attention_notices.dart';
 import 'platform/push/push_distributor.dart';
 import 'platform/storage/old_data_factory.dart';
@@ -17,6 +18,7 @@ Future<void> main([List<String> args = const []]) async {
   // A push arrived while the app is closed: nothing is drawn.
   if (args.contains('--unifiedpush-bg')) return runPushBackground();
   registerFontLicenses();
+  registerBusyboxLicense();
   Uri? link;
   for (final argument in args.take(8)) {
     if (argument.length <= 4096) {

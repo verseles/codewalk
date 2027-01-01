@@ -76,6 +76,9 @@ ASSETS = {
 }
 ELF_MACHINE = {"linux-x64": 62, "linux-arm64": 183}
 PE_MACHINE_AMD64 = 0x8664
+# The separate GPL program of the Windows build (third_party/busybox-w32).
+BUSYBOX_VERSION = "FRP-6354-g5f09fb446"
+BUSYBOX_SHA256 = "36b266923fc5765b42f5f981319f39568498fba60b53ccf26e8fc1e575e2a9a9"
 VC_RUNTIME = re.compile(rb"(?i)(?<![a-z0-9_])(?:msvc[pr]|vcruntime|concrt|vccorlib|vcomp|mfcm?)\d+[a-z0-9_]*\.dll")
 MACHO_CPU_TYPE_ARM64 = 0x0100000C
 MACHO_CPU_TYPE_X86_64 = 0x01000007
@@ -154,6 +157,16 @@ def require_vc_runtime(archive_name: str, files: dict[str, bytes]) -> None:
         if found < built:
             raise ValueError(f"{archive_name}: {name} {found[0]}.{found[1]} is older than the toolset "
                              f"{built[0]}.{built[1]} that built the app")
+
+
+def require_busybox(archive_name: str, read) -> None:
+    """The exact busybox-w32, never without its license and the way to its source."""
+    if sha256_bytes(read("busybox/busybox64u.exe")) != BUSYBOX_SHA256:
+        raise ValueError(f"{archive_name}: busybox64u.exe missing, or not {BUSYBOX_VERSION}")
+    for name, text in (("LICENSE.txt", b"GNU GENERAL PUBLIC LICENSE"),
+                       ("SOURCE.txt", f"busybox-w32-{BUSYBOX_VERSION}.tgz".encode())):
+        if text not in read(f"busybox/{name}"):
+            raise ValueError(f"{archive_name}: busybox/{name} missing, or not about {BUSYBOX_VERSION}")
 
 
 def _check_safe_relative(archive_name: str, raw_name: str) -> str:
@@ -399,6 +412,7 @@ def inspect_windows(path: Path) -> dict:
             raise ValueError(f"{path.name}: the updater needs runtime libraries it does not carry")
         require_vc_runtime(path.name, {name: read(name) for name in entries
                                        if "/" not in name and name.lower().endswith((".exe", ".dll"))})
+        require_busybox(path.name, read)
         require_v2_aot(path.name, read("data/app.so"))
         require_tinyasr(path.name, read("tinyasr.dll"), _is_pe_amd64,
                         read("data/flutter_assets/NativeAssetsManifest.json"), "windows_x64", "tinyasr.dll")

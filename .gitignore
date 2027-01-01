@@ -68,6 +68,7 @@ android/key.properties
 *.apk
 *.aab
 *.exe
+!third_party/busybox-w32/busybox64u.exe
 *.dmg
 *.ipa
 

@@ -23,6 +23,7 @@ NATIVE_ASSETS = json.dumps({"format-version": [1, 0, 0], "native-assets": {
 WRONG_TARGET = json.dumps({"native-assets": {
     "linux_riscv64": {"package:tinyasr/src/bindings.dart": ["absolute", "libtinyasr.so"]}}}).encode()
 WRONG_PATH = NATIVE_ASSETS.replace(b"tinyasr.", b"other.").replace(b"/tinyasr", b"/other")
+BUSYBOX = subject.ROOT / "third_party/busybox-w32"
 DEBUG_SIGNER = ("Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\n"
                 "Signer #1 certificate SHA-256 digest: " + "cd" * 32 + "\n")
 VERSION, CODE = "2.0.0-beta.1", 1792802000
@@ -123,6 +124,9 @@ class ArtifactFixture:
             "msvcp140.dll": vc_library(),
             "vcruntime140.dll": vc_library(),
             "vcruntime140_1.dll": vc_library(),
+            f"busybox{sep}busybox64u.exe": (BUSYBOX / "busybox64u.exe").read_bytes(),
+            f"busybox{sep}LICENSE.txt": (BUSYBOX / "LICENSE").read_bytes(),
+            f"busybox{sep}SOURCE.txt": (BUSYBOX / "README.md").read_bytes(),
             f"data{sep}flutter_assets{sep}NativeAssetsManifest.json": NATIVE_ASSETS,
             f"data{sep}icudtl.dat": b"icu",
             f"data{sep}app.so": app_so,
@@ -299,6 +303,34 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
         ):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra=extra)}))
+
+    def test_windows_bundle_carries_the_exact_busybox_with_its_license_and_source(self):
+        for extra, message in (
+            ({"busybox/busybox64u.exe": b""}, "busybox64u.exe missing"),
+            ({"busybox/busybox64u.exe": pe_exe()}, "busybox64u.exe missing, or not FRP-6354"),
+            ({"busybox/LICENSE.txt": b""}, "LICENSE.txt missing"),
+            ({"busybox/SOURCE.txt": b"busybox-w32-FRP-5857-g3681e397f.tgz"}, "SOURCE.txt missing, or not about"),
+        ):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(extra=extra)}))
+
+    def test_every_place_that_names_the_busybox_agrees_with_the_files(self):
+        source = BUSYBOX / f"busybox-w32-{subject.BUSYBOX_VERSION}.tgz"
+        self.assertEqual(subject.sha256_bytes((BUSYBOX / "busybox64u.exe").read_bytes()), subject.BUSYBOX_SHA256)
+        readme = (BUSYBOX / "README.md").read_text(encoding="utf-8")
+        self.assertIn(subject.sha256_bytes(source.read_bytes()), readme)
+        with tarfile.open(source) as archive:
+            self.assertEqual(archive.extractfile("busybox-w32/.frp_describe").read().decode().strip(),
+                             subject.BUSYBOX_VERSION)
+            self.assertEqual(archive.extractfile("busybox-w32/LICENSE").read().splitlines(),
+                             (BUSYBOX / "LICENSE").read_bytes().splitlines())
+        for name in ("third_party/busybox-w32/README.md", "windows/CMakeLists.txt",
+                     "packages/codewalk_ssh/lib/src/windows_tools.dart"):
+            with self.subTest(name=name):
+                self.assertIn(subject.BUSYBOX_SHA256, (subject.ROOT / name).read_text(encoding="utf-8"))
+        for name in ("NOTICE", "packages/codewalk_ssh/lib/src/windows_tools.dart"):
+            with self.subTest(name=name):
+                self.assertIn(subject.BUSYBOX_VERSION, (subject.ROOT / name).read_text(encoding="utf-8"))
 
     def test_macos_bundle_accepts_universal_fat_and_binary_plist_and_refuses_x64_only_or_bad_metadata(self):
         fat = self.fixture.macos(binary=macho_fat(), plist_fmt=plistlib.FMT_BINARY)

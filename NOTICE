@@ -26,6 +26,11 @@ Third-party components keep their own licenses. Among them:
   Reserved Font Name "Monaspace", in its release v1.400
   (monaspace-nerdfonts-v1.400.zip, MonaspaceNeonNF-Regular.otf), shipped as
   published. Full text: assets/fonts/monaspace_neon/OFL.txt.
+- busybox-w32 FRP-6354-g5f09fb446 (https://github.com/rmyorston/busybox-w32),
+  GPL-2.0-only: a separate program, unmodified, that only the Windows build
+  carries. Its icon is from GNOME's Adwaita theme, CC BY-SA 3.0. Full text:
+  third_party/busybox-w32/LICENSE. Complete source:
+  third_party/busybox-w32/busybox-w32-FRP-6354-g5f09fb446.tgz.
 - Lobe Icons (https://github.com/lobehub/lobe-icons), MIT: the OpenAI mark
   beside the Codex quotas, redrawn from its SVG path. Its notice:
 

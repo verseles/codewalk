@@ -317,10 +317,26 @@ try { Invoke-Expression `$text } catch { 'failed: ' + `$_.Exception.Message }
   $held.Dispose(); $held = $null
   Remove-Item $LockFile
   Assert-Installed "v1.5.0" "after a refused uninstallation"
+  # An agent still runs from the tools: all the rest goes, and they wait.
+  $shellCopy = Join-Path $env:LOCALAPPDATA "CodeWalk.tools\36b26692\busybox64u.exe"
+  New-Item -ItemType Directory -Force -Path (Split-Path $shellCopy) | Out-Null
+  Copy-Item (Join-Path $env:SystemRoot "System32\PING.EXE") $shellCopy
+  $running = Start-Process -FilePath $shellCopy -ArgumentList "-n", "120", "127.0.0.1" -WindowStyle Hidden -PassThru
+  $script:atRestart = @()
+  function Register-RebootDelete([string]$Path) { $script:atRestart += $Path }
   $script:userPath = "%USERPROFILE%\bin;$InstallDir;C:\two"
   Invoke-CodeWalkUninstallMain 6>$null
+  Assert-Equal $running.HasExited $false "the agent still runs"
+  Assert-Equal (($script:atRestart | Split-Path -Leaf) -join "|") "busybox64u.exe|36b26692|CodeWalk.tools" "left for the restart"
+  $running.Kill(); $running.WaitForExit(); $running = $null
   Assert-Equal (Test-Path $InstallDir) $false "uninstalled"
   Assert-Equal $script:userPath "%USERPROFILE%\bin;C:\two" "PATH after uninstalling"
+  # Once it ended, the script again removes them.
+  for ($try = 0; (Test-Path $ToolsDir) -and $try -lt 20; $try++) {
+    Invoke-CodeWalkUninstallMain 6>$null
+    Start-Sleep -Milliseconds 250
+  }
+  Assert-Equal (Test-Path $ToolsDir) $false "tools removed"
 }
 finally {
   if ($held) { $held.Dispose() }
