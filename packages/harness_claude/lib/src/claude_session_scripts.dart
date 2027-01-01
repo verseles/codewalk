@@ -39,7 +39,8 @@ is_uuid "$run" || exit 64
 tail -c "$bytes" "$rdir/out.jsonl"
 ''';
 
-/// Exits 0 when `out.jsonl` contains [needle] verbatim.
+/// Exits 0 when `out.jsonl` contains [needle] verbatim, 1 when the whole of it
+/// does not, and 3 when it is not there.
 ///
 /// Arguments: run directory, needle (a UUID).
 const claudeLogHasScript = r'''set -u
@@ -70,7 +71,7 @@ is_uuid "$session" || exit 64
 is_uuid "$run" || exit 64
 is_uuid "$needle" || exit 64
 [ "$rdir" = "$root/$session/$run" ] || exit 64
-[ -f "$rdir/out.jsonl" ] || exit 1
+[ -f "$rdir/out.jsonl" ] || exit 3
 grep -F -q -e "$needle" "$rdir/out.jsonl" 2>/dev/null
 ''';
 

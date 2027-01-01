@@ -36,12 +36,20 @@ extension ClaudeRunReads on ClaudeRuns {
     }
   }
 
-  Future<bool> hasUuid(ClaudeRun run, String uuid) async {
+  /// Whether [run] took the message [uuid], or null when that was not read.
+  Future<bool?> hasUuid(ClaudeRun run, String uuid, {Duration? timeout}) async {
     try {
-      final result = await shell.run(claudeLogHasScript, [run.runDir, uuid]);
-      return result.exitCode == 0;
+      final result = await shell.run(claudeLogHasScript, [
+        run.runDir,
+        uuid,
+      ], timeout: timeout);
+      return switch (result.exitCode) {
+        0 => true,
+        1 => false,
+        _ => null,
+      };
     } on Object {
-      return false;
+      return null;
     }
   }
 }

@@ -1260,9 +1260,9 @@ mixin ClaudeSessionEngine {
     }
   }
 
-  Future<ClaudeRunStatus> safeState(ClaudeRun run) async {
+  Future<ClaudeRunStatus> safeState(ClaudeRun run, {Duration? timeout}) async {
     try {
-      return ClaudeRunStatus.known(await run.state());
+      return ClaudeRunStatus.known(await run.state(timeout: timeout));
     } on Object {
       return const ClaudeRunStatus.unknown();
     }

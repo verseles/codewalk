@@ -22,6 +22,7 @@ import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_claude/harness_claude.dart';
 
@@ -108,8 +109,6 @@ final class _ProbeFiles implements ClaudeRemoteFiles {
 
   final LocalTestFiles inner;
   final canonicalPaths = <String>[];
-  Completer<void>? gate;
-  Completer<void>? entered;
   Completer<void>? closeGate;
   Completer<void>? closeEntered;
 
@@ -119,12 +118,6 @@ final class _ProbeFiles implements ClaudeRemoteFiles {
   @override
   Future<String?> canonical(String path) async {
     canonicalPaths.add(path);
-    final waitingForEntry = entered;
-    if (waitingForEntry != null && !waitingForEntry.isCompleted) {
-      waitingForEntry.complete();
-    }
-    final waitForRelease = gate;
-    if (waitForRelease != null) await waitForRelease.future;
     return inner.canonical(path);
   }
 
@@ -145,6 +138,58 @@ final class _ProbeFiles implements ClaudeRemoteFiles {
     await inner.close();
   }
 }
+
+/// The same machine, reached without SSH.
+final class _ThisComputer implements HostConnection {
+  _ThisComputer(this.inner);
+
+  final HostConnection inner;
+
+  @override
+  Future<void> get done => inner.done;
+  @override
+  Future<void> close() => inner.close();
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) => inner.run(command, stdin: stdin, timeout: timeout);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Holds the command that resolves a directory.
+final class _HeldDirectory implements SshConnection {
+  _HeldDirectory(this.inner);
+
+  final SshConnection inner;
+  final entered = Completer<void>();
+  final gate = Completer<void>();
+
+  @override
+  Future<void> get done => inner.done;
+  @override
+  Future<void> close() => inner.close();
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    if (_resolves(command)) {
+      if (!entered.isCompleted) entered.complete();
+      await gate.future;
+    }
+    return inner.run(command, stdin: stdin, timeout: timeout);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+bool _resolves(String command) =>
+    command.contains('pwd -P') && command.startsWith("sh -c 'cd -P");
 
 void defineFakeClaudeScenarios() {
   group('fake-only Claude scenarios', () {
@@ -169,12 +214,13 @@ void defineFakeClaudeScenarios() {
       PayloadStore? payloads,
       ClaudeFilesOpener? files,
       V2MetadataStore? kept,
+      ClaudeConnect? connect,
     }) async {
       final servers = ClaudeServers(
         catalogStore: kept,
         linger: Duration.zero,
         backoff: const [3600],
-        connect: target.connect,
+        connect: connect ?? target.connect,
         runShell: shell ?? target.shell,
       );
       final mode = ClaudeFixedMode(PermissionMode.ask);
@@ -861,10 +907,14 @@ void defineFakeClaudeScenarios() {
     });
 
     test(
-      'creation resolves the project directory with one SFTP walk',
+      'on this computer creation walks the project directory once',
       () async {
         final files = _ProbeFiles(LocalTestFiles('/'));
-        final h = await env(files: (_) async => files);
+        final h = await env(
+          files: (_) async => files,
+          connect: (endpoint, access) async =>
+              _ThisComputer(await target.connect(endpoint, access)),
+        );
         final made = await h.directory
             .creationFor(claudeProfile, claudeCredential)
             .create(directory: target.project, title: 'Single resolution');
@@ -873,23 +923,37 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test('creation resolves the project directory with one command '
+        '(#760)', () async {
+      final h = await env(files: (_) async => throw StateError('files'));
+      final made = await h.directory
+          .creationFor(claudeProfile, claudeCredential)
+          .create(directory: '${target.project}/.', title: 'One command');
+      expect(made.outcome, SessionActionOutcome.accepted);
+      // Once by the connection and once by the shell under it.
+      expect(target.commands.where(_resolves).toSet(), hasLength(1));
+      expect(target.commands.where(_resolves).length, lessThanOrEqualTo(2));
+    });
+
     test(
       'a pending directory resolution that loses currency launches nothing',
       () async {
-        final files = _ProbeFiles(LocalTestFiles('/'))
-          ..gate = Completer<void>()
-          ..entered = Completer<void>();
-        final h = await env(files: (_) async => files);
+        late _HeldDirectory held;
+        final h = await env(
+          connect: (endpoint, access) async =>
+              held = _HeldDirectory(await target.connect(endpoint, access)),
+        );
         final creating = h.directory
             .creationFor(claudeProfile, claudeCredential)
             .create(directory: target.project, title: 'Pending');
-        await files.entered!.future;
+        await until(() => target.commands.isNotEmpty, 'connected');
+        await held.entered.future;
         h.directory.reconcileProfiles(
           profiles: [claudeProfile],
           credentials: {claudeProfile.id: claudeCredential},
           available: false,
         );
-        files.gate!.complete();
+        held.gate.complete();
         final made = await creating;
         expect(made.outcome, SessionActionOutcome.unavailable);
         expect(
@@ -906,7 +970,11 @@ void defineFakeClaudeScenarios() {
         final files = _ProbeFiles(LocalTestFiles('/'))
           ..closeGate = Completer<void>()
           ..closeEntered = Completer<void>();
-        final h = await env(files: (_) async => files);
+        final h = await env(
+          files: (_) async => files,
+          connect: (endpoint, access) async =>
+              _ThisComputer(await target.connect(endpoint, access)),
+        );
         final creating = h.directory
             .creationFor(claudeProfile, claudeCredential)
             .create(directory: target.project, title: 'Closing');
@@ -1230,7 +1298,8 @@ void defineFakeClaudeScenarios() {
               handle.current.state!.timeline.whereType<UserInput>().length == 1,
           'single user row',
         );
-        expect(shell.successfulWrites, greaterThanOrEqualTo(1));
+        // The answer may come before the write that asked for it returns.
+        await until(() => shell.successfulWrites >= 1, 'write returned');
         final deadline = DateTime.now().add(const Duration(seconds: 10));
         OutboxEntry? entry;
         while (DateTime.now().isBefore(deadline)) {

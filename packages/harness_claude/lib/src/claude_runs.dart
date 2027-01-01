@@ -620,8 +620,10 @@ final class ClaudeRun {
   }
 
   /// Reads meta, liveness and out.jsonl size on the server.
-  Future<ClaudeRunState> state() async {
-    final result = await runs.shell.run(claudeStateScript, [runDir]);
+  Future<ClaudeRunState> state({Duration? timeout}) async {
+    final result = await runs.shell.run(claudeStateScript, [
+      runDir,
+    ], timeout: timeout);
     if (result.stdoutText.trim().isEmpty) {
       throw ClaudeRunException(
         'state failed',

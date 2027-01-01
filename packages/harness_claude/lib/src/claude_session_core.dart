@@ -14,6 +14,7 @@ import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_effort.dart';
 import 'claude_session_cut.dart';
+import 'claude_session_delivery.dart';
 import 'claude_session_engine.dart';
 import 'claude_session_owners.dart';
 import 'claude_session_observed.dart';
@@ -714,6 +715,11 @@ class ClaudeSessionsCore
     }
     if (run != null && !await settlePermissions(ref)) {
       return claudeUnavailable(id, ref, 'session.send', 'permissionsUnsettled');
+    }
+    // Settling the mode takes trips, and the conversation may have changed
+    // hands since.
+    if (!mayWrite(ref, watch)) {
+      return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
     }
     if (run == null || watch.run != run) {
       final refusal = watch.launchRefusal;
