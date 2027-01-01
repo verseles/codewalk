@@ -3636,10 +3636,22 @@
     {
       "at": "2027-01-01T02:04:57Z",
       "text": "Full gate GREEN on coolify for f14f36bd5 (6095 tests, native check, exit 0). Releasing v2.136.0 now from ~/cw/reldir; if interrupted, check `git ls-remote --tags origin v2.136.0` before repeating anything."
+    },
+    {
+      "at": "2027-01-01T02:05:27Z",
+      "text": "v2.136.0 tagged and pushed (main 2b233a244); watch-release started, #760, #643 and #781 commented and closed, owner checkout fast-forwarded (verify states once). Publication result comes by hey."
+    },
+    {
+      "at": "2027-01-01T02:05:42Z",
+      "text": "lane-782 rebased on main 2b233a244, HEAD d31a989e5 (SHA in ~/cw/r2137.sha). Its full gate starts now on coolify: ~/cw/bin/cwgate ssh760 native, log ~/cw/logs/gate-ssh760-<sha9>.log."
+    },
+    {
+      "at": "2027-01-01T03:16:04Z",
+      "text": "Gate GREEN for d31a989e5 (v2.137.0, 6095 tests). Releasing now from ~/cw/reldir; if interrupted, check git ls-remote --tags origin v2.137.0 first."
     }
   ],
-  "generation": 735,
-  "next_action": "Finish v2.136.0: make watch-release in ~/cw/reldir, close #760, #643, #781 with ~/cw/close-2136/*.md, ~/cw/bin/cwowner, remove worktrees hooks643 and ring781; then rebase lane-782 (/home/ubuntu/cw/ssh760) on main, ~/cw/bin/cwgate ssh760 native, release v2.137.0, close #782.",
+  "generation": 738,
+  "next_action": "make watch-release in ~/cw/reldir, comment and close #782, ~/cw/bin/cwowner, remove worktree ssh760 and lane branches, hey.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -3703,7 +3715,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T02:04:57Z",
+  "updated_at": "2027-01-01T03:16:04Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

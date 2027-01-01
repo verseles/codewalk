@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.137.0 - 2027-01-01
+
+> 📣 The Gemini quota now shows on OpenCode servers that run as a system service, where it said "not connected" although the server was signed in.
+
+### Gemini quota (#782)
+
+- **Found where it was missed:** on a server started by systemd, the Antigravity CLI did not find a login kept in a file. When the first read fails, CodeWalk now asks once more in the way that finds it.
+- **Which account it is:** the CLI does not say. If the server has an old login in a file, or a Google login beside an API key, the quota shown may be of that login.
+
+### Claude Code over SSH (#760)
+
+- **No long wait for an answer:** when the connection drops as you send a message, CodeWalk checks whether it arrived within one time limit, and otherwise marks it as not confirmed.
+
 ## v2.136.0 - 2027-01-01
 
 > 📣 Over SSH, Claude Code and Antigravity stop making you wait: on a distant server, sending a message or opening a conversation takes about half a second, instead of 2 to 5. And the quota rings now show every quota at once, each in its color.
