@@ -267,15 +267,26 @@ void main() {
               'resets_at': '2026-12-15T15:00:00+00:00',
             },
             'seven_day': {'utilization': 84, 'resets_at': null},
+            'seven_day_opus': {'utilization': 40, 'resets_at': null},
+            'model_scoped': [
+              {'display_name': 'Fable', 'utilization': 97, 'resets_at': null},
+              {'display_name': 'Opus', 'utilization': 40, 'resets_at': null},
+              {'display_name': 'Odd', 'utilization': null, 'resets_at': null},
+            ],
             ...missing,
           },
         }),
       ).read();
       expect(report.status, ProviderQuotaStatus.ok);
-      expect(report.windows.map((w) => (w.kind, w.length, w.usedPercent)), [
-        (QuotaWindowKind.rolling, const Duration(hours: 5), 12),
-        (QuotaWindowKind.weekly, null, 84),
-      ]);
+      expect(
+        report.windows.map((w) => (w.kind, w.length, w.scope, w.usedPercent)),
+        [
+          (QuotaWindowKind.rolling, const Duration(hours: 5), null, 12),
+          (QuotaWindowKind.weekly, null, null, 84),
+          (QuotaWindowKind.weekly, null, 'Opus', 40),
+          (QuotaWindowKind.weekly, null, 'Fable', 97),
+        ],
+      );
     }
   });
 

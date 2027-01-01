@@ -585,14 +585,33 @@ readClaudeUsage(String output, int? exit) {
   // The rows of each model may be missing, as from Claude Code's own cache;
   // the windows its SDK declares are then the whole answer.
   if (limits == null) {
+    final usage = answer['rate_limits'];
+    final List<ProviderQuotaWindow> windows;
     try {
-      return (
-        status: ProviderQuotaStatus.ok,
-        windows: const _AnthropicReader().parse(answer['rate_limits']),
-      );
+      windows = const _AnthropicReader().parse(usage);
     } on FormatException {
       return (status: ProviderQuotaStatus.unknownAnswer, windows: none);
     }
+    final named = {for (final window in windows) window.scope};
+    if (usage case {'model_scoped': final List<Object?> models}) {
+      for (final model in models) {
+        if (model case {
+          'display_name': final String name,
+        } when name.isNotEmpty && named.add(name)) {
+          final used = _percent(model['utilization']);
+          if (used == null) continue;
+          windows.add(
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.weekly,
+              scope: name,
+              usedPercent: used,
+              resetsAt: _instant(model['resets_at']),
+            ),
+          );
+        }
+      }
+    }
+    return (status: ProviderQuotaStatus.ok, windows: windows);
   }
   final windows = <ProviderQuotaWindow>[];
   for (final limit in limits) {

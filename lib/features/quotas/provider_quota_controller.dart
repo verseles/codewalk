@@ -829,7 +829,7 @@ class ProviderQuotaController extends ChangeNotifier {
       // background: nothing to read for.
       if (!_leases.any((lease) => lease.profileId == profile.id) ||
           hidden ||
-          (retry && !_keptFresh)) {
+          (retry && (!_keptFresh || _failures.isEmpty))) {
         return _keepRetry();
       }
       _startNow(

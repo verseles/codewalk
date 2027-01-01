@@ -965,6 +965,63 @@ void main() {
       expect(tasks, hasLength(asked));
     });
 
+    test('so is it when another tab turned that service off', () async {
+      final (quotas, _, tasks) = await open();
+      tasks.last.answer(now);
+      await settle();
+      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+      await settle();
+      final other = controller();
+      addTearDown(other.dispose);
+      await other.setEnabled('server-aaaa', QuotaProvider.openRouter, false);
+      tasks.last.completer.complete(
+        fetched({
+          QuotaProvider.deepSeek: (ProviderQuotaStatus.ok, null),
+          QuotaProvider.openRouter: (ProviderQuotaStatus.network, null),
+        }),
+      );
+      final asked = tasks.length;
+      await wait();
+      expect(tasks, hasLength(asked));
+      expect(quotas.view('server-aaaa')!.reports.keys, [
+        QuotaProvider.deepSeek,
+      ]);
+    });
+
+    test(
+      'a server out of reach is asked only for who is not waiting',
+      () async {
+        final (quotas, _, tasks) = await open();
+        tasks.last.answer(now);
+        await settle();
+        await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+        await settle();
+        tasks.last.completer.complete(
+          fetched({
+            QuotaProvider.deepSeek: (
+              ProviderQuotaStatus.providerError,
+              now.add(const Duration(hours: 1)),
+            ),
+            QuotaProvider.openRouter: (ProviderQuotaStatus.network, null),
+          }),
+        );
+        for (var round = 0; round < 2; round++) {
+          await wait();
+          expect(tasks.last.enabled, {QuotaProvider.openRouter});
+          tasks.last.completer.complete(
+            ProviderQuotaFetch(
+              availability: ProviderLoginAvailability.unreachable,
+              fetchedAt: now,
+            ),
+          );
+        }
+        final asked = tasks.length;
+        await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, false);
+        await wait();
+        expect(tasks, hasLength(asked));
+      },
+    );
+
     test('an app that leaves during the check reads nothing, not even a '
         'service turned on in another tab', () async {
       // Seen once more, by the retry itself.
