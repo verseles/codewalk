@@ -2,6 +2,21 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.140.0 - 2027-01-01
+
+> 📣 On the Web, two CodeWalk tabs no longer erase each other's unsent text.
+
+### CodeWalk in two browser tabs (#788)
+
+- **Each tab keeps its own text:** what you type in one tab, in a conversation or in New Chat, stays safe when another tab types, sends or clears. Attachments too.
+- **Drafts come back:** a tab you open later shows the last text written. Once that is sent or cleared, the one before comes back.
+- **No double send:** in New Chat, a text that another tab is sending, or sent without an answer, is not sent a second time. CodeWalk tells you that the conversation may already exist.
+- **On every platform:** if you start typing before a saved draft shows up, both are kept.
+
+### Also fixed
+
+- **Top bar buttons (#767):** pinning or moving buttons in two tabs keeps both changes.
+
 ## v2.139.0 - 2027-01-01
 
 > 📣 A zoomed picture now uses the whole screen, and the project picker has a single Open folder button.

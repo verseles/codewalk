@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 105,
+  "artifact_seq": 107,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1732,6 +1732,38 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "OpenCode inside the phone: feasibility (code, OpenCode on Android, Android/Play rules)"
+    },
+    "A0106": {
+      "active": true,
+      "bytes": 64,
+      "created_at": "2027-01-01T07:09:16Z",
+      "evidence": "~/cw/review-788/r1/*.md; index ~/cw/review-788/r1-index.json; key codewalk-788-tabs-drafts-review-20270101T065128Z-992b; review rvw_20270101T065128Z_a9e25dc4",
+      "id": "A0106",
+      "impact": "Fixes before the release of the tabs",
+      "origin": "haiku, opus, sonnet (helper_batch)",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0106.md",
+      "purpose": "Independent review of ffe2128fd..b61f1f876",
+      "rerun_when": "lane-788 changes",
+      "sha256": "2e91b531d790df64690828ebf75cfed4e6d84e86d4217928152e22c573260068",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS #767+#788 r1"
+    },
+    "A0107": {
+      "active": true,
+      "bytes": 89,
+      "created_at": "2027-01-01T07:45:33Z",
+      "evidence": "~/cw/review-776/r2r/*.md; ~/cw/review-788/r3r/*.md",
+      "id": "A0107",
+      "impact": "Last fixes of #776 before its gate",
+      "origin": "haiku, opus, sonnet (helper_batch)",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0107.md",
+      "purpose": "Re-review of ffe2128fd..cd51f39d0",
+      "rerun_when": "lane-776 changes",
+      "sha256": "257c8f545cafb7927b6add23399ffb9578b463791191697ae77b475ac443b168",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS #776 r2 (and #788 r3)"
     }
   },
   "checklist": [
@@ -4000,10 +4032,150 @@
     {
       "at": "2027-01-01T06:46:48Z",
       "text": "Gate of v2.139.0 COMPLETE on bb6799bbe: check+tests on neo, package suites, neofound 6117 green (max 93 C), l10n and import_rules on mercury. Releasing now from ~/cw/reldir."
+    },
+    {
+      "at": "2027-01-01T06:47:00Z",
+      "text": "v2.139.0 CUT: ffe2128fd, tag pushed, watch-release active."
+    },
+    {
+      "at": "2027-01-01T06:47:12Z",
+      "text": "v2.139.0: issues 784 785 783 787 closed, owner checkout at ffe2128fd. Left: hey, stop coolify reserve."
+    },
+    {
+      "at": "2027-01-01T06:47:31Z",
+      "text": "v2.139.0 fully done: hey sent, coolify reserve stopped and its leftovers killed."
+    },
+    {
+      "at": "2027-01-01T06:50:14Z",
+      "text": "#788 drafts part delivered by senior in /home/ubuntu/cw/fix788 (lane-788, UNCOMMITTED, 646 tests green on neo); not checked by me."
+    },
+    {
+      "at": "2027-01-01T06:50:54Z",
+      "text": "#788 drafts checked by me and committed: lane-788 = b61f1f876, over #767 (8f43b2260), both rebased on ffe2128fd (v2.139.0)."
+    },
+    {
+      "at": "2027-01-01T06:51:36Z",
+      "text": "Review r1 of #767+#788 (boundary ffe2128fd..b61f1f876, worktree /home/ubuntu/cw/fix788): ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-788-tabs-drafts-review, job key codewalk-788-tabs-drafts-review-20270101T065128Z-992b, review id rvw_20270101T065128Z_a9e25dc4, files in ~/cw/review-788. Roster: helperCC-haiku-5.5-max, helperCC-opus-5.6-max-F, helperCC-sonnet-5.6-max-F. Out: GPT Sol/Astra (ChatGPT quota exhausted), Gemini x2 (AVISOS), DeepSeek (peak 06-10 UTC, runner refuses). #776 gets its own review."
+    },
+    {
+      "at": "2027-01-01T06:52:26Z",
+      "text": "#776 delivered by senior in /home/ubuntu/cw/fix776 (lane-776, base bb6799bbe, UNCOMMITTED): isLocalPeer in packages/codewalk_ssh/lib/src/local_peer.dart for Linux (/proc), macOS (lsof, UNPROVEN) and Windows; 9/9 + 25/25 tests on Linux. Junior edited ROADMAP.md in fix788 (uncommitted, checked): drops #776/#767, adds rest of #788 and #789."
+    },
+    {
+      "at": "2027-01-01T06:53:40Z",
+      "text": "#776 checked by me and committed: lane-776 = 86aa624a0 over ffe2128fd. macOS proof: temporary branch preview-776 (worktree ~/cw/mac776, one workflow only, never merged), run 53103302118 on macos-15 and macos-26: local_peer tests, local_opencode tests and the real OpenCode; log to ~/cw/logs/mac776.log."
+    },
+    {
+      "at": "2027-01-01T06:58:06Z",
+      "text": "#776 macOS run 1 (53103302118): local_peer tests green on macOS 15 and 26; 12 app tests failed because the fake server's name given by `exec -a` is lost by the Python of macOS, and npm's opencode-ai is 1.19.6 (v1). Fixed the test helper (lane-776 = 47a4f1d18). Run 2 = 53103746260: same plus real OpenCode 2.7.0 and the tests of the published code as baseline; log ~/cw/logs/mac776b.log, waiter running. Same tests rerun on neo via cwwsl fix776."
+    },
+    {
+      "at": "2027-01-01T07:01:33Z",
+      "text": "#786: senior applied the nine r1 decisions in /home/ubuntu/cw/files786 (lane-786, base 716795290, UNCOMMITTED), 271 focused tests green on neo. Two additions of its own: last open tab shown on wide windows with none active; file with unsaved edits comes to the front if the conversation moves (no test). #776 fixed helper green on Linux (neo)."
+    },
+    {
+      "at": "2027-01-01T07:01:53Z",
+      "text": "#786 fixes checked and committed: lane-786 = 05fc035cb over 716795290. Review r2 dispatched: same WORK ITEM codewalk-786-files-place-actions-review, job key codewalk-786-files-place-actions-review-20270101T060759Z-d159, review id rvw_20270101T061054Z_2499688d, roster haiku/opus/sonnet, payload ~/cw/review-786/r2.md. prepare op_bb5953c91ba4 still covers r1 of #788."
+    },
+    {
+      "at": "2027-01-01T07:04:51Z",
+      "text": "#776 macOS run 2 (53103746260): 24/25 app tests green on macOS 15/26; the one left (dial falls back via 127.0.0.99) also fails on the published code (address absent on macOS). Real OpenCode said unreachable because flutter test passes for Android (openLocalHost refuses); test now opens LocalHostConnection itself. Run 3 = 53104458776 (real OpenCode 2.7.0 only, with diagnostics), log ~/cw/logs/mac776c.log. mercury is no good for this proof: its service listens on the tailnet address only."
+    },
+    {
+      "at": "2027-01-01T07:07:06Z",
+      "text": "#776 PROVEN on macOS 15 and 26 with real OpenCode 2.7.0 (run 53104458776): own 7-17 ms, stranger ~2 s. Review r1 dispatched: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-776-port-owner-review, dir /home/ubuntu/cw/fix776, boundary ffe2128fd..47a4f1d18, job key codewalk-776-port-owner-review-20270101T070706Z-c8ed, review id rvw_20270101T070706Z_a4b5a847, roster haiku/opus/sonnet (GPT quota, Gemini AVISOS, DeepSeek peak out)."
+    },
+    {
+      "at": "2027-01-01T07:10:15Z",
+      "text": "ART-REVIEW-JUDGMENT #767+#788 r1. Accepted: O1 own fence before same text; O2 keep the sent text in the fenced entry; O3/S1 flush on leaving must not wait for the Web Lock; O4/S2 unreadable attachment list left alone; S3 failed attempt does not block another tab; H2 (haiku, as warning) adopt only a draft that was shown; H5 in part: _evict rereads. Rejected (haiku only, no frontier dissent needed): H1 Reset of another tab's attempt (explicit choice, as before), H3 ids (same-text entries interchangeable), H4 cap per record, H6 8-item union (hidden ones show once others go). #767 itself: no finding."
+    },
+    {
+      "at": "2027-01-01T07:13:09Z",
+      "text": "r2 of #786 arrived, 3 of 3 delivered: ~/cw/review-786/r2/*.md. Judgment next."
+    },
+    {
+      "at": "2027-01-01T07:13:41Z",
+      "text": "ART-REVIEW-JUDGMENT #786 r2: the nine r1 fixes hold. Accepted nine: link inside Files vs pending scroll (all 3), ProjectTreeScroll owns the place, search keeps the tree scroll, rows keyed by id, last 50 folders, Back from a linked file to its source file, unsaved file to the front after Cancel, snippet button not silent, keyboard ends the restoring. Rejected half of haiku's: hold with no composer mounted. Sonnet's report had one prose line before the YAML; its findings are all in Opus's. Full suite was green on 05fc035cb."
+    },
+    {
+      "at": "2027-01-01T07:19:20Z",
+      "text": "#788: senior applied the six r1 decisions + _evict in fix788 (UNCOMMITTED): 655 focused tests and make v2-web-check green on neo, each fix proved by removal."
+    },
+    {
+      "at": "2027-01-01T07:19:39Z",
+      "text": "#788 fixes checked and committed on lane-788 over b61f1f876 (message: Apply the review of the drafts of each tab). r2 dispatched with key ~/cw/review-788/key, payload ~/cw/review-788/r2.md, roster haiku/opus/sonnet, review rvw_20270101T065128Z_a9e25dc4 round 2."
+    },
+    {
+      "at": "2027-01-01T07:20:09Z",
+      "text": "Owner asked ~07:25Z: 'PM já passou pelos decisors ou não precisa?' Read as: did the deliveries go through the reviewers? Answered on screen and hey with the state of each; asked to correct if it meant something else. Full tests of lane-788 32b3c4cee queued on neo (sh_2d01e799e001JgOj2D95AFeyai); r2 #788 = sh_2d01e638b001rpvI8jhLfexzhs."
+    },
+    {
+      "at": "2027-01-01T07:22:01Z",
+      "text": "The owner's 'PM / deciders' question was for the Emposse session (wrong session, owner said so). Nothing to do here; Emposse memory was only read."
+    },
+    {
+      "at": "2027-01-01T07:24:14Z",
+      "text": "r1 of #776 arrived, 3 of 3 delivered: ~/cw/review-776/r1/*.md. Judgment next."
+    },
+    {
+      "at": "2027-01-01T07:24:55Z",
+      "text": "ART-REVIEW-JUDGMENT #776 r1. Accepted: denied fd links decide by uid (newgrp docker; Opus+Sonnet), 127.0.0.2 client address (Opus+Sonnet; fix by extra pair, not by binding the source), only listeners that could take the connection (Opus), lsof ended on deadline (Sonnet+Haiku), 250 ms window for an unheld socket and spaced looks (Haiku), local_peer_test in build-macos.yml (Opus). Rejected: destroy on cancel during the check (Haiku)."
+    },
+    {
+      "at": "2027-01-01T07:30:28Z",
+      "text": "r2 of #788 arrived, 3 of 3 delivered: ~/cw/review-788/r2r/*.md. Full suite of 32b3c4cee green (6154). Judgment next."
+    },
+    {
+      "at": "2027-01-01T07:31:56Z",
+      "text": "ART-REVIEW-JUDGMENT #788 r2: seven resolutions hold. Accepted: LeavingLock kept every finished change in memory (all 3; rewritten by me to hold only waiting ones, a failed lock request never runs late); refusal by another tab's attempt now says the session may exist (Opus); BEHAVIOR lines. Rejected (haiku): eviction race of ms with 32+ drafts, own attempt lost in a 3-way race while sending, store-wide bypass while leaving (accepted tradeoff), attachments in the leaving flush. Next release = v2.140.0 with #767+#788; #786 becomes v2.141.0 (notes ~/cw/review-786/v2.141.0.md)."
+    },
+    {
+      "at": "2027-01-01T07:32:34Z",
+      "text": "v2.140.0 candidate = 64b13a48a (lane-788: #767 8f43b2260 + #788 squashed, notes release-notes/v2.140.0.md, ROADMAP with #776 kept), SHA in ~/cw/r2140.sha, pushed as lane-788. Gate on neo: cwneogate now holds the WSL lock, uses 4 jobs in every phase and runs v2-web-check with WEB=1; out ~/cw/logs/gate-r2140.out, pid gate-r2140.pid. r3 (last round) dispatched, payload ~/cw/review-788/r3.md."
+    },
+    {
+      "at": "2027-01-01T07:33:30Z",
+      "text": "#776: senior applied the seven r1 decisions in fix776 (UNCOMMITTED): local_peer 14/14, local_opencode 25/25 on neo; real OpenCode isolated on mercury 60/60, median 8 ms, sg adm 14 ms. His ADR-089 text is in his last message (session ses_d301f91beffeSXQynp0cREg11T)."
+    },
+    {
+      "at": "2027-01-01T07:34:04Z",
+      "text": "#776 fixes checked and committed: lane-776 = cd51f39d0 over 47a4f1d18. macOS run 53107529103 (preview-776 e3a7a1f54), log ~/cw/logs/mac776d.log. r2 dispatched, same key ~/cw/review-776/key, payload ~/cw/review-776/r2.md."
+    },
+    {
+      "at": "2027-01-01T07:34:37Z",
+      "text": "ADR-089 amendment for #776 checked and committed on lane-776 over cd51f39d0. Release notes draft: ~/cw/review-776/notes.md. Running: macOS 53107529103, r2 #776, r3 #788, gate r2140, senior on #786."
+    },
+    {
+      "at": "2027-01-01T07:38:30Z",
+      "text": "r3 of #788 arrived, 3 of 3 delivered: ~/cw/review-788/r3r/*.md. Judgment next."
+    },
+    {
+      "at": "2027-01-01T07:38:41Z",
+      "text": "ART-REVIEW-JUDGMENT #788 r3: 3 of 3 approve, no defect. One doc suggestion accepted for the next lane (do not touch 64b13a48a): BEHAVIOR.md:484 should say for New Chat what :611 says for conversations (draft written at once on leaving; typed-before-read shows in its place, saved one comes back). Review converged; helpers closed."
+    },
+    {
+      "at": "2027-01-01T07:45:57Z",
+      "text": "ART-REVIEW-JUDGMENT #776 r2. CRITICAL accepted (Opus+Sonnet): the uid fallback compared the socket with the registered pid's user, never with the app's: another user who gets the pid would be accepted. Fix: own euid from /proc/self/status must equal the process's and every socket's. Accepted: only 127.0.0.1 as the client of an IPv4 connection, so one row can match (Opus finding, Haiku's fix); ::ffff:0.0.0.0 counts as a listener (Opus+Sonnet); doc comment (Haiku). Rejected: macOS job in ci.yml on every push (Haiku): a macOS runner shortage would hold the Web deploy; it stays in build-macos.yml."
+    },
+    {
+      "at": "2027-01-01T07:47:24Z",
+      "text": "#776 critical fixed by me: lane-776 = d7f36aa0a (own euid must match; one client address; mapped zero listener; ADR-089 corrected). 16/16, three new tests red on the old code, systemd-resolved of another user refused. r3 dispatched, payload ~/cw/review-776/r3.md."
+    },
+    {
+      "at": "2027-01-01T07:53:05Z",
+      "text": "r3 of #776 arrived, 3 of 3 delivered: ~/cw/review-776/r3r/*.md. Judgment next."
+    },
+    {
+      "at": "2027-01-01T07:54:00Z",
+      "text": "ART-REVIEW-JUDGMENT #776 r3: no critical; Sonnet and Haiku approve. Accepted from Opus: compare the user on every look, not only when descriptors are denied (app running as root), and say in the comment that an address assigned on its own is refused. Done by me, 17/17, another user's service refused. No further round (cap after the second re-review, no critical)."
+    },
+    {
+      "at": "2027-01-01T07:56:11Z",
+      "text": "Gate of v2.140.0 green on 64b13a48a (4 phases, Chrome included, max 93 C). Releasing from ~/cw/reldir. #776 squashed = 176384f54 (lane-776, over ffe2128fd) with notes v2.141.0.md."
     }
   ],
-  "generation": 810,
-  "next_action": "If `git ls-remote --tags origin v2.139.0` is empty: ff main to bb6799bbe, rsync TM, make release V=stable. Then watch-release, close #784 #785 #783 #787, cwowner, hey, stop the coolify reserve (pid ~/cw/logs/native-r2139.pid).",
+  "generation": 854,
+  "next_action": "If `git ls-remote --tags origin v2.140.0` is empty: ff main to 64b13a48a, rsync TM, make release V=stable. Then watch-release, close #767, comment #788, cwowner, hey. Then rebase lane-776 on main, ROADMAP without #776 (junior), BEHAVIOR:484 note, macOS rerun, gate, release v2.141.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -4067,7 +4239,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T06:46:48Z",
+  "updated_at": "2027-01-01T07:56:11Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -4320,6 +4492,41 @@
       "criterion": null,
       "evidence": "median ms base -> R1: live message 1630 -> 506; open live 4830 -> 1158; open ended 2832 -> 850; message to ended 6277 -> 1738; create accepted 2047 -> 635, ready 4072 -> 252, first message 1221 -> 559. Logs ~/cw/plan-760/bench-{base,r1a,r1b}.log; rerun with ~/cw/bin/cwbench760 NAME.",
       "outcome": "info"
+    },
+    {
+      "at": "2027-01-01T06:54:12Z",
+      "check": "make v2-web-check (Chrome) + analyze, lane-788 b61f1f876, neo WSL",
+      "criterion": null,
+      "evidence": "exit=0, ~/cw/logs/fix788-wsl-065205-2OaF.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T07:11:03Z",
+      "check": "Full app tests + architecture guard of lane-786 05fc035cb on neo (-j 4)",
+      "criterion": null,
+      "evidence": "6165 green, 8 skipped; guard passed 1364 files; analyze 4 old issues = budget of make analyze. ~/cw/logs/files786-wsl-070202-sTVm.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T07:28:42Z",
+      "check": "Full app tests + architecture guard of lane-788 32b3c4cee on neo (-j 4)",
+      "criterion": null,
+      "evidence": "CWEXIT=0, ~/cw/logs/fix788-wsl-072008-GaSJ.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T07:38:47Z",
+      "check": "#776 cd51f39d0 on macOS 15 and 26 (run 53107529103)",
+      "criterion": null,
+      "evidence": "local_peer tests green; app tests 24/25, the one left (127.0.0.99 fallback) fails on the published code too; real OpenCode 2.7.0 20/20 accepted, 8-21 ms, stranger ~2.0-2.1 s. ~/cw/logs/mac776d.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T07:51:34Z",
+      "check": "#776 d7f36aa0a on macOS 15 and 26 (run 53108935059)",
+      "criterion": null,
+      "evidence": "local_peer tests green; real OpenCode 2.7.0 20/20 accepted each, 10-30 ms and 16-49 ms; stranger ~2.0-2.1 s. ~/cw/logs/mac776e.log",
+      "outcome": "pass"
     }
   ]
 }
