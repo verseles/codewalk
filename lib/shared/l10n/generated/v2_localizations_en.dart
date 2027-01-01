@@ -4240,6 +4240,12 @@ class V2LocalizationsEn extends V2Localizations {
   String get filesReplace => 'Replace';
 
   @override
+  String get filesCopyPath => 'Copy path';
+
+  @override
+  String get filesAddedToChat => 'Added to your message';
+
+  @override
   String get changesTitle => 'Changes';
 
   @override

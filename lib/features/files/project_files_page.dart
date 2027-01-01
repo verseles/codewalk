@@ -24,12 +24,15 @@ import 'project_file_editor_pane.dart';
 import 'project_file_export.dart';
 import 'project_file_tree.dart';
 import 'project_files_controller.dart';
+import 'project_files_memory.dart';
 
 /// Opens the files of a session's project (#289, #290): full screen on a
 /// compact window, a large dialog otherwise. [search] focuses Quick Open.
 /// When [owner] changes and [current] gives other files than [files], the
 /// session moved to another project and the browser says so instead of
-/// showing what it read; none at all (a reconnect) changes nothing.
+/// showing what it read; none at all (a reconnect) changes nothing. With the
+/// server's [profile] it opens where it was left (#786). [mentionFile] gives
+/// what adds a file to the conversation's message, while something does.
 Future<void> showProjectFiles(
   BuildContext context,
   ProjectFiles files, {
@@ -41,7 +44,9 @@ Future<void> showProjectFiles(
   bool? writesEnabled,
   bool? autosave,
   ValueChanged<bool>? onAutosaveChanged,
-  ValueChanged<String>? onAddToChat,
+  bool Function(String snippet)? onAddToChat,
+  EndpointProfile? profile,
+  bool Function(String path)? Function()? mentionFile,
   bool search = false,
   String? file,
   int? initialLine,
@@ -59,6 +64,9 @@ Future<void> showProjectFiles(
       : config.isError
       ? config.uri
       : router!.routeInformationProvider.value.uri;
+  final remembered = profile == null
+      ? null
+      : context.read<ProjectFilesMemory?>()?.slot(profile, files.root);
   return showDialog<void>(
     context: context,
     builder: (context) {
@@ -73,6 +81,8 @@ Future<void> showProjectFiles(
         autosave: autosave,
         onAutosaveChanged: onAutosaveChanged,
         onAddToChat: onAddToChat,
+        mentionFile: mentionFile,
+        remembered: remembered,
         focusSearch: search,
         initialFile: file,
         initialLine: initialLine,
@@ -104,6 +114,8 @@ class ProjectFilesView extends StatefulWidget {
     this.autosave,
     this.onAutosaveChanged,
     this.onAddToChat,
+    this.mentionFile,
+    this.remembered,
     this.autosaveDelay = const Duration(seconds: 30),
     this.focusSearch = false,
     this.initialFile,
@@ -133,7 +145,11 @@ class ProjectFilesView extends StatefulWidget {
   /// Explicit override for [AppPreferencesController.fileAutosave].
   final bool? autosave;
   final ValueChanged<bool>? onAutosaveChanged;
-  final ValueChanged<String>? onAddToChat;
+  final bool Function(String snippet)? onAddToChat;
+  final bool Function(String path)? Function()? mentionFile;
+
+  /// Where the browser was left, and where it keeps its place on leaving.
+  final ProjectFilesSlot? remembered;
   final Duration autosaveDelay;
   final bool focusSearch;
 
@@ -154,7 +170,11 @@ enum _UnsavedChoice { save, discard, cancel }
 
 class _ProjectFilesViewState extends State<ProjectFilesView>
     with WidgetsBindingObserver {
-  late final _controller = ProjectFilesController(widget.files)..start();
+  late final _place = widget.remembered?.place;
+  late final _controller = ProjectFilesController(
+    widget.files,
+    expanded: _place?.folders ?? const [],
+  )..start();
   late final ProjectFileEditorController _editor = () {
     final editor = ProjectFileEditorController(
       files: widget.files,
@@ -168,6 +188,12 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
         ...videosHandedOver(context, widget.files),
       },
     );
+    if (_place case final place?) {
+      editor.restore(
+        place.tabs,
+        active: widget.initialFile == null ? place.active : null,
+      );
+    }
     if (widget.initialFile case final file?) {
       editor.open(file, line: widget.initialLine, column: widget.initialColumn);
     }
@@ -195,8 +221,14 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   // The folder shown from Quick Open, or the file opened from outside the
   // list, scrolled to once its row is built.
   final _revealKey = GlobalKey();
-  final _tree = ScrollController();
-  bool _revealPending = false;
+  late final _treeScroll = ProjectTreeScroll(
+    _place?.scroll,
+    restore: widget.initialFile == null,
+    restoring: _place?.folders.isNotEmpty ?? false,
+  );
+  ScrollController get _tree => _treeScroll.controller;
+  bool get _revealPending => _treeScroll.revealPending;
+  set _revealPending(bool value) => _treeScroll.revealPending = value;
   int _revealJumps = 0;
   static const _maxRevealJumps = 6;
   (int, int)? _revealRow;
@@ -247,7 +279,31 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     if (widget.initialFile case final file?) {
       _revealPending = true;
       _controller.reveal(file, file: true);
+    } else if (_place?.query case final query?
+        when query.isNotEmpty && widget.files.canFind) {
+      // Selected for Quick Open, where the next word takes its place.
+      _search.value = TextEditingValue(
+        text: query,
+        selection: widget.focusSearch
+            ? TextSelection(baseOffset: 0, extentOffset: query.length)
+            : TextSelection.collapsed(offset: query.length),
+      );
+      _controller.search(query);
     }
+  }
+
+  @override
+  void deactivate() {
+    widget.remembered?.keep(
+      ProjectFilesPlace(
+        folders: _controller.openFolders,
+        scroll: _treeScroll.offset,
+        tabs: [for (final tab in _editor.tabs) tab.path],
+        active: _editor.activePath,
+        query: _controller.query,
+      ),
+    );
+    super.deactivate();
   }
 
   @override
@@ -366,6 +422,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       _routerDelegate = delegate..addListener(_routeChanged);
     } finally {
       _closing = false;
+      if (mounted && !_discarded) _showUnsaved();
     }
   }
 
@@ -402,6 +459,13 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     );
   }
 
+  /// Brings unsaved edits behind the tree to the front: they keep Files open.
+  void _showUnsaved() {
+    if (_editor.activeTab != null) return;
+    final dirty = _editor.tabs.where((tab) => tab.isDirty).firstOrNull;
+    if (dirty != null) _editor.activate(dirty.path);
+  }
+
   void _ownerChanged() {
     final next = widget.current?.call();
     if (_stale || next == null) {
@@ -413,6 +477,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       return;
     }
     _controller.halt();
+    _showUnsaved();
     _editor.markStale();
     setState(() => _stale = true);
   }
@@ -464,7 +529,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     _controller.dispose();
     _images.dispose();
     _search.dispose();
-    _tree.dispose();
+    _treeScroll.dispose();
     super.dispose();
   }
 
@@ -474,9 +539,10 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     if (!_wide && value.trim().isNotEmpty) {
       final active = _editor.activeTab;
       if (active != null && !active.isDirty && !active.saving) {
-        _editor.closeTabImmediate(active.path);
+        _editor.showTree();
       }
     }
+    _treeScroll.takeOver();
     _controller.search(value);
   }
 
@@ -490,21 +556,30 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     } else if (_controller.query.isEmpty) {
       _controller.toggle(entry.ref.path);
     } else {
-      _search.clear();
-      _revealPending = true;
-      _revealJumps = 0;
-      _controller.reveal(entry.ref.path);
+      _reveal(entry.ref.path);
     }
+  }
+
+  /// Shows [path] in the tree, in place of where it was left.
+  void _reveal(String path, {bool file = false}) {
+    _search.clear();
+    _treeScroll.forget();
+    _revealPending = true;
+    _revealJumps = 0;
+    _controller.reveal(path, file: file);
   }
 
   /// Opens a file a Markdown file links to and shows it in the tree (#689).
   void _openLinked(String path, int? line, int? column) {
     if (_stale) return;
-    _search.clear();
-    _editor.open(path, line: line, column: column);
-    _revealPending = true;
-    _revealJumps = 0;
-    _controller.reveal(path, file: true);
+    final from = _editor.activePath;
+    _editor.open(
+      path,
+      line: line,
+      column: column,
+      from: from == path ? null : from,
+    );
+    _reveal(path, file: true);
   }
 
   /// Shows a folder a Markdown file links to in the tree, which on a compact
@@ -520,30 +595,34 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       );
       return;
     }
-    while (!_wide) {
-      final active = _editor.activeTab;
-      if (active == null) break;
-      if (!await _requestCloseTab(active.path) || !mounted) return;
+    if (_editor.activeTab case final active? when !_wide) {
+      if (!await _requestCloseTab(active.path, toTree: true)) return;
+      if (!mounted) return;
     }
+    if (path.isNotEmpty) return _reveal(path);
     _search.clear();
-    if (path.isEmpty) {
-      _controller.search('');
-      if (_tree.hasClients) _tree.jumpTo(0);
-      return;
-    }
-    _revealPending = true;
-    _revealJumps = 0;
-    _controller.reveal(path);
+    _controller.search('');
+    _treeScroll.toTop();
   }
 
   Set<FileExportAction> _actionsFor(String path) =>
       _stale ? const {} : projectFileActions(context, widget.files, path);
 
-  void _fileMenu(BuildContext context, String path, Offset at) => unawaited(
-    showProjectFileMenu(
+  void _entryMenu(
+    BuildContext context,
+    String path,
+    Offset at, {
+    bool directory = false,
+  }) => unawaited(
+    showProjectEntryMenu(
       context,
+      files: widget.files,
+      path: path,
+      directory: directory,
       actions: _actionsFor(path),
       at: at,
+      mentionFile: _stale ? null : widget.mentionFile?.call(),
+      messenger: _messenger.currentState,
       onAction: (action) => unawaited(_export(path, action)),
     ),
   );
@@ -588,16 +667,34 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     _controller.retry(path);
   }
 
+  /// Beside the tree there is room for a tab a compact window left behind it.
+  void _showATab() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_wide || _stale || _editor.activeTab != null) return;
+    if (_editor.tabs.lastOrNull case final tab?) _editor.activate(tab.path);
+  });
+
   void _scrollToRevealed() {
-    if (!_revealPending) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _settleReveal());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_revealPending) _settleReveal();
+      if (_controller.reading) return;
+      _treeScroll.restoring = false;
+      _treeScroll.settle(ready: _controller.folder(null).entries != null);
+    });
+  }
+
+  void _reload() {
+    _treeScroll.takeOver();
+    _controller.refresh();
   }
 
   void _settleReveal() {
     if (!mounted || !_revealPending) return;
+    // Until then a listing may still push the row away.
+    final restoring = _treeScroll.restoring && _controller.reading;
     final row = _revealKey.currentContext;
     if (row != null) {
-      _revealPending = false;
+      _revealPending = restoring;
       unawaited(Scrollable.ensureVisible(row, alignment: 0.3));
       return;
     }
@@ -616,7 +713,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     final position = _tree.position;
     final average =
         (position.maxScrollExtent + position.viewportDimension) / target.$2;
-    _revealJumps++;
+    if (!restoring) _revealJumps++;
     _tree.jumpTo(
       (target.$1 * average - position.viewportDimension * 0.3).clamp(
         0,
@@ -694,18 +791,30 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     return ok;
   }
 
-  Future<bool> _requestCloseTab(String path) async {
+  /// On a compact window [back] closes the file for the one whose link opened
+  /// it or the tree, where the other tabs wait, and [toTree] always for the
+  /// tree; a conversation that moved has none to go to.
+  Future<bool> _requestCloseTab(
+    String path, {
+    bool toTree = false,
+    bool back = false,
+  }) async {
+    void close() => _editor.closeTabImmediate(
+      path,
+      toTree: toTree && !_stale,
+      back: back && !_stale,
+    );
     final tab = _editor.tabOf(path);
     if (tab == null) return true;
     if (!tab.isDirty && !tab.saving) {
-      _editor.closeTabImmediate(path);
+      close();
       return true;
     }
     if (_editor.autosave && !_editor.stale) {
       final ok = await _editor.flushTab(path);
       if (!mounted) return ok;
       if (ok && !(_editor.tabOf(path)?.isDirty ?? false)) {
-        _editor.closeTabImmediate(path);
+        close();
         return true;
       }
       final failure = _editor.tabOf(path)?.saveFailure;
@@ -718,7 +827,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       final choice = await _askUnsaved(canSave: false);
       if (!mounted) return false;
       if (choice == _UnsavedChoice.discard) {
-        _editor.closeTabImmediate(path);
+        close();
         return true;
       }
       return false;
@@ -735,10 +844,10 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
         if (!mounted || !ok || (_editor.tabOf(path)?.isDirty ?? false)) {
           return false;
         }
-        _editor.closeTabImmediate(path);
+        close();
         return true;
       case _UnsavedChoice.discard:
-        _editor.closeTabImmediate(path);
+        close();
         return true;
       case _UnsavedChoice.cancel:
       case null:
@@ -754,7 +863,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     }
     // On compact windows, Escape / system back closes the active file first.
     if (!_wide && !_stale && _editor.activeTab != null) {
-      await _requestCloseTab(_editor.activeTab!.path);
+      await _requestCloseTab(_editor.activeTab!.path, back: true);
       return;
     }
     if (!_editor.hasDirtyTabs && !_editor.hasSavingTabs) {
@@ -817,6 +926,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       }
     } finally {
       _closing = false;
+      if (mounted && !_discarded) _showUnsaved();
     }
   }
 
@@ -913,15 +1023,18 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
               activePath: active?.path,
               onActivate: _activate,
               revealKey: _revealKey,
-              scroll: _tree,
+              scroll: _treeScroll,
               onRows: (reveal, count) =>
                   _revealRow = reveal == null ? null : (reveal, count),
               onRetry: _retryFolder,
-              onMenu: _actionsFor('').isEmpty
-                  ? null
-                  : (context, file, at) =>
-                        _fileMenu(context, file.ref.path, at),
+              onMenu: (context, entry, at) => _entryMenu(
+                context,
+                entry.ref.path,
+                at,
+                directory: entry.kind.known == FileKind.directory,
+              ),
             );
+            if (wide && active == null) _showATab();
             _scrollToRevealed();
             Widget? pane;
             if (active != null) {
@@ -935,7 +1048,8 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                 showWriteChrome: _showWriteChrome,
                 onBack: wide
                     ? null
-                    : () => unawaited(_requestCloseTab(active.path)),
+                    : () =>
+                          unawaited(_requestCloseTab(active.path, back: true)),
                 onActivateTab: _editor.activate,
                 onCloseTab: (path) => unawaited(_requestCloseTab(path)),
                 onRetryRead: _editor.reload,
@@ -951,7 +1065,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                 onOpenFolder: (path) => unawaited(_openLinkedFolder(path)),
                 actions: _actionsFor(active.path),
                 onAction: (action) => unawaited(_export(active.path, action)),
-                onFileMenu: _actionsFor('').isEmpty ? null : _fileMenu,
+                onFileMenu: _stale ? null : _entryMenu,
                 onAddToChat: widget.onAddToChat,
               );
             }
@@ -1004,9 +1118,17 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                           },
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          l.filesTitle,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        ConstrainedBox(
+                          // Large text leaves room for the search.
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.35,
+                          ),
+                          child: Text(
+                            l.filesTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         if (widget.files.canFind && !_stale)
@@ -1029,6 +1151,15 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                           )
                         else
                           const Spacer(),
+                        // Where the tree is not on screen it would do nothing
+                        // that shows.
+                        if (!_stale && (wide || active == null))
+                          IconButton(
+                            key: const ValueKey('files-reload'),
+                            tooltip: l.filesReload,
+                            icon: const Icon(Symbols.refresh, size: 20),
+                            onPressed: _reload,
+                          ),
                       ],
                     ),
                   ),

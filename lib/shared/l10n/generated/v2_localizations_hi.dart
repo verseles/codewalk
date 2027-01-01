@@ -4239,6 +4239,12 @@ class V2LocalizationsHi extends V2Localizations {
   String get filesReplace => 'बदलें';
 
   @override
+  String get filesCopyPath => 'पाथ कॉपी करें';
+
+  @override
+  String get filesAddedToChat => 'आपके संदेश में जोड़ा गया';
+
+  @override
   String get changesTitle => 'बदलाव';
 
   @override

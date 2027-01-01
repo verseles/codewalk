@@ -40,6 +40,8 @@ NEW_KEYS = (
     "filesShareTooLarge",
     "filesReplaceQuestion",
     "filesReplace",
+    "filesCopyPath",
+    "filesAddedToChat",
 )
 
 COPY = {
@@ -83,6 +85,8 @@ COPY = {
         "This file is too large to share. Save it to the device instead.",
         "“{name}” already exists. Replace it?",
         "Replace",
+        "Copy path",
+        "Added to your message",
     ),
     "pt": (
         "Arquivos",
@@ -124,6 +128,8 @@ COPY = {
         "Este arquivo é grande demais para compartilhar. Salve-o no aparelho.",
         "“{name}” já existe. Substituir?",
         "Substituir",
+        "Copiar caminho",
+        "Adicionado à sua mensagem",
     ),
     "es": (
         "Archivos",
@@ -165,6 +171,8 @@ COPY = {
         "Este archivo es demasiado grande para compartirlo. Guárdalo en el dispositivo.",
         "«{name}» ya existe. ¿Reemplazarlo?",
         "Reemplazar",
+        "Copiar ruta",
+        "Añadido a tu mensaje",
     ),
     "fr": (
         "Fichiers",
@@ -206,6 +214,8 @@ COPY = {
         "Ce fichier est trop volumineux pour être partagé. Enregistrez-le plutôt sur l’appareil.",
         "« {name} » existe déjà. Le remplacer ?",
         "Remplacer",
+        "Copier le chemin",
+        "Ajouté à votre message",
     ),
     "de": (
         "Dateien",
@@ -247,6 +257,8 @@ COPY = {
         "Diese Datei ist zu groß zum Teilen. Speichere sie stattdessen auf dem Gerät.",
         "„{name}“ existiert bereits. Ersetzen?",
         "Ersetzen",
+        "Pfad kopieren",
+        "Zu deiner Nachricht hinzugefügt",
     ),
     "it": (
         "File",
@@ -288,6 +300,8 @@ COPY = {
         "Questo file è troppo grande per essere condiviso. Salvalo sul dispositivo.",
         "“{name}” esiste già. Sostituirlo?",
         "Sostituisci",
+        "Copia percorso",
+        "Aggiunto al tuo messaggio",
     ),
     "ru": (
         "Файлы",
@@ -329,6 +343,8 @@ COPY = {
         "Этот файл слишком большой, чтобы им поделиться. Сохраните его на устройство.",
         "«{name}» уже существует. Заменить?",
         "Заменить",
+        "Скопировать путь",
+        "Добавлено в ваше сообщение",
     ),
     "ja": (
         "ファイル",
@@ -370,6 +386,8 @@ COPY = {
         "このファイルは大きすぎて共有できません。代わりにデバイスに保存してください。",
         "「{name}」は既に存在します。置き換えますか？",
         "置き換える",
+        "パスをコピー",
+        "メッセージに追加しました",
     ),
     "ko": (
         "파일",
@@ -411,6 +429,8 @@ COPY = {
         "이 파일은 너무 커서 공유할 수 없습니다. 대신 기기에 저장하세요.",
         "“{name}” 파일이 이미 있습니다. 바꿀까요?",
         "바꾸기",
+        "경로 복사",
+        "메시지에 추가했습니다",
     ),
     "zh": (
         "文件",
@@ -452,6 +472,8 @@ COPY = {
         "此文件太大，无法分享。请改为保存到设备。",
         "“{name}”已存在。要替换吗？",
         "替换",
+        "复制路径",
+        "已添加到你的消息",
     ),
     "ar": (
         "الملفات",
@@ -493,6 +515,8 @@ COPY = {
         "هذا الملف أكبر من أن يُشارك. احفظه على الجهاز بدلًا من ذلك.",
         "“{name}” موجود بالفعل. هل تريد استبداله؟",
         "استبدال",
+        "نسخ المسار",
+        "أُضيف إلى رسالتك",
     ),
     "ur": (
         "فائلیں",
@@ -534,6 +558,8 @@ COPY = {
         "یہ فائل شیئر کرنے کے لیے بہت بڑی ہے۔ اس کے بجائے اسے ڈیوائس پر محفوظ کریں۔",
         "“{name}” پہلے سے موجود ہے۔ اسے تبدیل کریں؟",
         "تبدیل کریں",
+        "پاتھ کاپی کریں",
+        "آپ کے پیغام میں شامل ہو گیا",
     ),
     "hi": (
         "फ़ाइलें",
@@ -575,6 +601,8 @@ COPY = {
         "यह फ़ाइल शेयर करने के लिए बहुत बड़ी है। इसके बजाय इसे डिवाइस पर सहेजें।",
         "“{name}” पहले से मौजूद है। इसे बदलें?",
         "बदलें",
+        "पाथ कॉपी करें",
+        "आपके संदेश में जोड़ा गया",
     ),
     "bn": (
         "ফাইল",
@@ -616,6 +644,8 @@ COPY = {
         "এই ফাইলটি শেয়ার করার জন্য খুব বড়। এর বদলে ডিভাইসে সংরক্ষণ করুন।",
         "“{name}” আগে থেকেই আছে। প্রতিস্থাপন করবেন?",
         "প্রতিস্থাপন করুন",
+        "পাথ কপি করুন",
+        "আপনার বার্তায় যোগ করা হয়েছে",
     ),
 }
 

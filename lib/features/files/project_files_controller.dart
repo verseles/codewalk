@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../shared/sessions/server_path.dart';
 import '../../shared/sessions/session_project_files.dart';
 import 'project_file_text.dart';
 
@@ -35,7 +36,10 @@ class ProjectFilesController extends ChangeNotifier {
   ProjectFilesController(
     this.files, {
     this.searchDelay = const Duration(milliseconds: 250),
-  });
+    Iterable<String> expanded = const [],
+  }) {
+    _expanded.addAll(expanded);
+  }
 
   final ProjectFiles files;
   final Duration searchDelay;
@@ -52,6 +56,12 @@ class ProjectFilesController extends ChangeNotifier {
   ProjectFolder folder(String? path) =>
       _folders[_key(path)] ?? const ProjectFolder();
   bool expanded(String path) => _expanded.contains(_key(path));
+
+  /// Every open folder, also inside a closed one, but those that are gone.
+  List<String> get openFolders => [
+    for (final folder in _expanded)
+      if (_folders[folder]?.failure != ProjectFileFailure.notFound) folder,
+  ];
 
   /// One spelling per folder: `/` between names, no trailing separator.
   String? _key(String? path) {
@@ -226,8 +236,13 @@ class ProjectFilesController extends ChangeNotifier {
   /// is open: files the agent created, renamed or deleted show up.
   /// The rows already shown stay until each answer arrives, the reads go
   /// one at a time from the root, and a closed folder is read again only
-  /// when it is opened.
+  /// when it is opened. The results on screen are searched again.
   void refresh() {
+    final query = _query;
+    if (query.isNotEmpty) {
+      _query = '';
+      search(query);
+    }
     final closed = {
       ..._folders.keys,
       ..._folderReads.keys,
@@ -427,6 +442,17 @@ class ProjectFilesController extends ChangeNotifier {
     halt();
     super.dispose();
   }
+}
+
+/// The path on the server of the project file or folder at [path], spelled as
+/// its [root] is and without a folder's trailing separator.
+String projectServerPath(String root, String path) {
+  // On POSIX `\` is part of a name.
+  if (!root.startsWith('/')) return resolveServerPath(root, path);
+  final base = root.endsWith('/') ? root : '$root/';
+  return path.endsWith('/')
+      ? '$base${path.substring(0, path.length - 1)}'
+      : '$base$path';
 }
 
 /// The last name of a project path, without a folder's trailing separator;

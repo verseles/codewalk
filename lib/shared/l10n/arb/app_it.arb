@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "Sostituisci",
+  "filesCopyPath": "Copia percorso",
+  "filesAddedToChat": "Aggiunto al tuo messaggio",
   "changesTitle": "Modifiche",
   "changesUncommitted": "Senza commit",
   "changesBranch": "Branch",

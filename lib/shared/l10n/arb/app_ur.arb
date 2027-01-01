@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "تبدیل کریں",
+  "filesCopyPath": "پاتھ کاپی کریں",
+  "filesAddedToChat": "آپ کے پیغام میں شامل ہو گیا",
   "changesTitle": "تبدیلیاں",
   "changesUncommitted": "بغیر کمٹ",
   "changesBranch": "برانچ",

@@ -4311,6 +4311,12 @@ class V2LocalizationsDe extends V2Localizations {
   String get filesReplace => 'Ersetzen';
 
   @override
+  String get filesCopyPath => 'Pfad kopieren';
+
+  @override
+  String get filesAddedToChat => 'Zu deiner Nachricht hinzugefügt';
+
+  @override
   String get changesTitle => 'Änderungen';
 
   @override

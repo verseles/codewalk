@@ -3248,6 +3248,8 @@
     }
   },
   "filesReplace": "استبدال",
+  "filesCopyPath": "نسخ المسار",
+  "filesAddedToChat": "أُضيف إلى رسالتك",
   "changesTitle": "التغييرات",
   "changesUncommitted": "غير مودعة",
   "changesBranch": "الفرع",

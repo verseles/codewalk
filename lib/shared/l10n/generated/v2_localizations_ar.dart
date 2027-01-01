@@ -4196,6 +4196,12 @@ class V2LocalizationsAr extends V2Localizations {
   String get filesReplace => 'استبدال';
 
   @override
+  String get filesCopyPath => 'نسخ المسار';
+
+  @override
+  String get filesAddedToChat => 'أُضيف إلى رسالتك';
+
+  @override
   String get changesTitle => 'التغييرات';
 
   @override

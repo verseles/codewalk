@@ -424,6 +424,8 @@ class AppShell extends StatelessWidget {
         writer: live.keptProjectFileWriter,
         currentWriter: () => live.keptProjectFileWriter,
         preferences: context.read<AppPreferencesController?>(),
+        profile: live.profile,
+        mentionFile: () => live.draft.mentionFile,
         onAddToChat: (snippet) =>
             insertProjectFileSnippetIntoDraft(live.draft, snippet),
         search: true,

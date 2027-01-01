@@ -405,6 +405,8 @@ class _SessionLivePageState extends State<SessionLivePage>
         writer: controller.keptProjectFileWriter,
         currentWriter: () => controller.keptProjectFileWriter,
         preferences: context.read<AppPreferencesController?>(),
+        profile: controller.profile,
+        mentionFile: () => controller.draft.mentionFile,
         onAddToChat: (snippet) =>
             insertProjectFileSnippetIntoDraft(controller.draft, snippet),
         file: relative,

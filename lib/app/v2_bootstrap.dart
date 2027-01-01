@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/agent_rules/agent_rules_controller.dart';
+import '../features/files/project_files_memory.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/push/push_controller.dart';
 import '../features/quotas/provider_quota_controller.dart';
@@ -249,6 +250,10 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<VideoPlaybackPort?>.value(value: dependencies.videoPlayback),
         Provider<MessageImageSink?>.value(value: dependencies.messageImages),
         Provider<FileExportPort?>.value(value: dependencies.fileExport),
+        Provider<ProjectFilesMemory?>(
+          create: (_) => ProjectFilesMemory(dependencies.hosts),
+          dispose: (_, memory) => memory?.dispose(),
+        ),
         Provider<ExternalImageFetcher?>.value(
           value: dependencies.externalImageFetcher,
         ),

@@ -340,6 +340,7 @@ void main() {
           );
         final writer = _FakeWriter();
         final snippets = <String>[];
+        var held = false;
 
         await tester.pumpWidget(
           _host(
@@ -347,7 +348,11 @@ void main() {
               files: files,
               writer: writer,
               writesEnabled: true,
-              onAddToChat: snippets.add,
+              onAddToChat: (snippet) {
+                if (held) return false;
+                snippets.add(snippet);
+                return true;
+              },
             ),
           ),
         );
@@ -430,6 +435,12 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('files-add-to-chat')));
         await tester.pump();
         expect(snippets, ['main.dart:2\n```dart\nline2\n```']);
+        // The message box is held by a send.
+        held = true;
+        await tester.tap(find.byKey(const ValueKey('files-add-to-chat')));
+        await tester.pump();
+        expect(snippets, hasLength(1));
+        expect(find.text(V2LocalizationsEn().goalUnavailable), findsOneWidget);
 
         // Close both tabs -> editor bar disappears cleanly.
         await tester.tap(

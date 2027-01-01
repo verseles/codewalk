@@ -4051,6 +4051,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesReplace => '바꾸기';
 
   @override
+  String get filesCopyPath => '경로 복사';
+
+  @override
+  String get filesAddedToChat => '메시지에 추가했습니다';
+
+  @override
   String get changesTitle => '변경 사항';
 
   @override

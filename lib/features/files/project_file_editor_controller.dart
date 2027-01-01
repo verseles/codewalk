@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show TextEditingController, TextRange;
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/markdown_image_source.dart';
 import '../../shared/sessions/session_project_files.dart';
+import '../sessions/composer_text_controller.dart';
 import 'project_file_media.dart';
 import 'project_file_text.dart';
 import 'project_files_controller.dart';
@@ -41,6 +42,9 @@ final class ProjectFileTab {
   MarkdownImageFailure? pictureFailure;
 
   bool loading;
+
+  /// A tab brought back (#786), read when it is first shown.
+  bool unread = false;
   ProjectFileText? text;
   ProjectFileFailure? readFailure;
 
@@ -57,6 +61,9 @@ final class ProjectFileTab {
 
   int? initialLine;
   int? initialColumn;
+
+  /// The open file whose link opened this one, where Back returns (#786).
+  String? openedFrom;
 
   /// The file had nothing to format when it was read: it stays in its source
   /// while it is written (#689).
@@ -223,11 +230,12 @@ class ProjectFileEditorController extends ChangeNotifier {
 
   /// Opens [path] in a tab (focusing the existing tab if already open without
   /// overwriting unsaved edits).
-  void open(String path, {int? line, int? column}) {
+  void open(String path, {int? line, int? column, String? from}) {
     if (_disposed) return;
     final existing = tabOf(path);
     if (existing != null) {
       _show(existing.path);
+      existing.openedFrom = from;
       if (line != null) {
         existing.initialLine = line;
         existing.initialColumn = column;
@@ -235,20 +243,32 @@ class ProjectFileEditorController extends ChangeNotifier {
       _notify();
       return;
     }
-    final tab = ProjectFileTab(
-      path: path,
-      media: projectFileMediaKind(
-        projectFileName(path, windows: windows),
-        audio: playsAudio,
-        videos: videos,
-      ),
-      loading: true,
-      initialLine: line,
-      initialColumn: column,
-    );
+    final tab = _newTab(path, line: line, column: column)..openedFrom = from;
     _tabs.add(tab);
     _show(tab.path);
     _loadTab(tab);
+  }
+
+  ProjectFileTab _newTab(String path, {int? line, int? column}) =>
+      ProjectFileTab(
+        path: path,
+        media: projectFileMediaKind(
+          projectFileName(path, windows: windows),
+          audio: playsAudio,
+          videos: videos,
+        ),
+        loading: true,
+        initialLine: line,
+        initialColumn: column,
+      );
+
+  /// Brings back the tabs Files was left with (#786); only the [active] one
+  /// is read now.
+  void restore(List<String> paths, {String? active}) {
+    for (final path in paths) {
+      if (tabOf(path) == null) _tabs.add(_newTab(path)..unread = true);
+    }
+    if (active != null && tabOf(active) != null) _show(active);
   }
 
   /// Moves to the tab at [path]. Only the active one keeps the bytes of its
@@ -259,7 +279,9 @@ class ProjectFileEditorController extends ChangeNotifier {
       if (tab.path != path) tab.picture = null;
     }
     final active = activeTab;
-    if (active != null && active._needsPicture) _loadTab(active);
+    if (active != null && (active.unread || active._needsPicture)) {
+      _loadTab(active);
+    }
   }
 
   /// Lets [path] show formatted again after a link to a line, or its blank
@@ -271,6 +293,14 @@ class ProjectFileEditorController extends ChangeNotifier {
       ..initialLine = null
       ..initialColumn = null
       ..openedBlank = false;
+    _notify();
+  }
+
+  /// Shows no file, for the tree that takes its place on a compact window;
+  /// every tab stays open.
+  void showTree() {
+    if (_disposed || _activePath == null) return;
+    _show(null);
     _notify();
   }
 
@@ -296,6 +326,7 @@ class ProjectFileEditorController extends ChangeNotifier {
   void _loadTab(ProjectFileTab tab) {
     final key = _canonical(tab.path);
     _reads.remove(key)?.cancel();
+    tab.unread = false;
     // Audio is read when it is played.
     if (tab.media == ProjectFileMediaKind.audio ||
         tab.media == ProjectFileMediaKind.video) {
@@ -601,8 +632,14 @@ class ProjectFileEditorController extends ChangeNotifier {
   }
 
   /// Removes [path] immediately without prompting (after confirmation, flush,
-  /// or when clean).
-  void closeTabImmediate(String path) {
+  /// or when clean). The next tab is shown in its place, or none when it goes
+  /// [toTree]; going [back] shows the file whose link opened it, if still
+  /// open, or none.
+  void closeTabImmediate(
+    String path, {
+    bool toTree = false,
+    bool back = false,
+  }) {
     if (_disposed) return;
     final key = _canonical(path);
     final index = _tabs.indexWhere((tab) => _canonical(tab.path) == key);
@@ -611,7 +648,9 @@ class ProjectFileEditorController extends ChangeNotifier {
     _reads.remove(key)?.cancel();
     _cancelAutosave(removed.path);
     if (_activePath == removed.path) {
-      if (_tabs.isEmpty) {
+      if (removed.openedFrom case final from? when back) {
+        _show(tabOf(from)?.path);
+      } else if (_tabs.isEmpty || toTree || back) {
         _show(null);
       } else {
         final nextIndex = index >= _tabs.length ? _tabs.length - 1 : index;
@@ -680,12 +719,17 @@ class ProjectFileEditorController extends ChangeNotifier {
 }
 
 /// Inserts a selected code snippet into a session composer draft controller
-/// cleanly at the current caret (or appended with newline separation).
-void insertProjectFileSnippetIntoDraft(
+/// cleanly at the current caret (or appended with newline separation); false
+/// when the message box takes no writing now.
+bool insertProjectFileSnippetIntoDraft(
   TextEditingController draftController,
   String snippet,
 ) {
-  if (snippet.isEmpty) return;
+  if (snippet.isEmpty) return false;
+  if (draftController is ComposerTextController &&
+      (draftController.fileMentions?.held ?? false)) {
+    return false;
+  }
   final value = draftController.value;
   final text = value.text;
   final selection = value.selection;
@@ -707,4 +751,5 @@ void insertProjectFileSnippetIntoDraft(
     selection: selection.copyWith(baseOffset: caret, extentOffset: caret),
     composing: TextRange.empty,
   );
+  return true;
 }

@@ -7,7 +7,7 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 ## 1. Fila atual (ordem do owner, 2026-12-31: issues dos últimos 10 dias; uma minor por item)
 
 - [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
-- [ ] #786 Gerenciador de arquivos: reabrir onde parou e ações à vista primeiro; criar, renomear, apagar e enviar depois
+- [ ] #786 Gerenciador de arquivos: criar, renomear, apagar e enviar (reabrir onde parou e ações à vista já entregues)
 - [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
 - [ ] #788 Web: caixa de saída do OpenCode entre abas (o resto já entregue)
 - [ ] #752 F-Droid: build livre sem ML Kit, Play Services, Parakeet e atualizador (perdas aceitas pelo owner em 2026-12-31)

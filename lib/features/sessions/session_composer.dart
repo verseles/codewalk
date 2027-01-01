@@ -377,10 +377,17 @@ class _SessionComposerState extends State<SessionComposer> {
     return editable.getLineAtOffset(position) == editable.getLineAtOffset(next);
   }
 
+  /// The field is read-only: a text that a failed resend hands back needs it
+  /// untouched until the send ends.
+  bool get _held =>
+      (widget.controller.holdsField && !_continuing) ||
+      widget.controller.live.endpointOffline;
+
   void _bindCompletion({bool notify = true}) {
     final live = widget.controller.live;
     _completion.bind(
-      catalog: live.composerCatalog,
+      // Without a message box nothing can be mentioned in it.
+      catalog: widget.onlyGoal ? null : live.composerCatalog,
       projectFiles: live.mentionFiles,
       directory: live.state?.info?.project?.canonicalDirectory,
       shellMode: _shellMode.active,
@@ -396,7 +403,7 @@ class _SessionComposerState extends State<SessionComposer> {
   @override
   void initState() {
     super.initState();
-    _completion = ComposerCompletionController(_text)
+    _completion = ComposerCompletionController(_text, held: () => _held)
       ..addListener(_completionChanged);
     _commands = SessionCommandMenu(
       _text,
@@ -433,7 +440,7 @@ class _SessionComposerState extends State<SessionComposer> {
         ..removeListener(_completionChanged)
         ..dispose();
       _commands.dispose();
-      _completion = ComposerCompletionController(_text)
+      _completion = ComposerCompletionController(_text, held: () => _held)
         ..addListener(_completionChanged);
       _commands = SessionCommandMenu(
         _text,
@@ -1218,11 +1225,7 @@ class _SessionComposerState extends State<SessionComposer> {
                               key: const ValueKey('live-composer-input'),
                               controller: _text,
                               focusNode: _focus,
-                              // A text that a failed resend hands back needs the
-                              // field untouched until the send ends.
-                              readOnly:
-                                  (c.holdsField && !_continuing) ||
-                                  c.live.endpointOffline,
+                              readOnly: _held,
                               minLines: 1,
                               // A closed phone composer stays one line.
                               // Dictated words show up to three lines, as

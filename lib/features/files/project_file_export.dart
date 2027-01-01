@@ -68,18 +68,30 @@ List<PopupMenuEntry<FileExportAction>> _menuItems(
   Set<FileExportAction> actions,
 ) => [
   for (final action in actions)
-    PopupMenuItem(
-      key: ValueKey('files-action-${action.name}'),
-      value: action,
-      child: Row(
-        children: [
-          Icon(_icon(action), size: 20),
-          const SizedBox(width: 12),
-          Flexible(child: Text(projectFileActionLabel(context.v2L10n, action))),
-        ],
-      ),
+    _menuItem(
+      'files-action-${action.name}',
+      action,
+      _icon(action),
+      projectFileActionLabel(context.v2L10n, action),
     ),
 ];
+
+PopupMenuItem<T> _menuItem<T>(
+  String key,
+  T value,
+  IconData icon,
+  String label,
+) => PopupMenuItem(
+  key: ValueKey(key),
+  value: value,
+  child: Row(
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 12),
+      Flexible(child: Text(label)),
+    ],
+  ),
+);
 
 /// Offers the actions of a file where it was pressed, and runs the picked one.
 Future<void> showProjectFileMenu(
@@ -87,23 +99,78 @@ Future<void> showProjectFileMenu(
   required Set<FileExportAction> actions,
   required Offset at,
   required ValueChanged<FileExportAction> onAction,
-}) async {
-  if (actions.isEmpty) return;
+}) => _showMenuAt(context, at, _menuItems(context, actions), onAction);
+
+/// The menu of a row of the tree or of an open file (#786): a file goes
+/// to the message as a mention through [mentionFile], any path is copied as
+/// the server spells it, and a file's [actions] follow.
+Future<void> showProjectEntryMenu(
+  BuildContext context, {
+  required ProjectFiles files,
+  required String path,
+  required bool directory,
+  required Offset at,
+  required Set<FileExportAction> actions,
+  required ValueChanged<FileExportAction> onAction,
+  bool Function(String path)? mentionFile,
+  ScaffoldMessengerState? messenger,
+}) {
+  final l = context.v2L10n;
+  final says = messenger ?? ScaffoldMessenger.maybeOf(context);
+  return _showMenuAt<VoidCallback>(context, at, [
+    if (!directory && mentionFile != null)
+      _menuItem(
+        'files-action-mention',
+        () {
+          if (mentionFile(path)) showAppSnackBar(says, l.filesAddedToChat);
+        },
+        Symbols.add_comment,
+        l.filesAddToChat,
+      ),
+    _menuItem(
+      'files-action-copy-path',
+      () async {
+        await Clipboard.setData(
+          ClipboardData(text: projectServerPath(files.root, path)),
+        );
+        showAppSnackBar(says, l.commonCopiedToClipboard);
+      },
+      Symbols.content_copy,
+      l.filesCopyPath,
+    ),
+    if (!directory)
+      for (final action in actions)
+        _menuItem(
+          'files-action-${action.name}',
+          () => onAction(action),
+          _icon(action),
+          projectFileActionLabel(l, action),
+        ),
+  ], (run) => run());
+}
+
+Future<void> _showMenuAt<T>(
+  BuildContext context,
+  Offset at,
+  List<PopupMenuEntry<T>> items,
+  ValueChanged<T> onPicked,
+) async {
+  if (items.isEmpty) return;
   final overlay =
       Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
   final point = overlay.globalToLocal(at);
-  final picked = await showMenu<FileExportAction>(
+  final picked = await showMenu<T>(
     context: context,
     position: RelativeRect.fromRect(
       point & Size.zero,
       Offset.zero & overlay.size,
     ),
-    items: _menuItems(context, actions),
+    items: items,
   );
-  if (picked != null) onAction(picked);
+  if (picked != null) onPicked(picked);
 }
 
-/// The viewer header's menu.
+/// The menu of a file the conversation's work left on the server.
 class ProjectFileActionsMenu extends StatelessWidget {
   const ProjectFileActionsMenu({
     super.key,

@@ -12,6 +12,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'project_files_controller.dart';
+import 'project_files_memory.dart';
 
 /// Quick Open results when a name is searched, the folder tree otherwise; the
 /// Files dialog and the wide workspace's sidebar (#588) share it. Each row is
@@ -31,9 +32,9 @@ class ProjectFileTree extends StatelessWidget {
     this.onMenu,
   });
 
-  /// Offers what can be done with a file's row, where it was pressed (#692);
-  /// null when nothing can.
-  final void Function(BuildContext context, FileEntry file, Offset at)? onMenu;
+  /// Offers what can be done with a file's or folder's row, where it was
+  /// pressed (#692, #786).
+  final void Function(BuildContext context, FileEntry entry, Offset at)? onMenu;
 
   /// The deepest level a row is indented to; a narrow pane lowers it so a
   /// deep row still has room for its icon and name.
@@ -41,7 +42,7 @@ class ProjectFileTree extends StatelessWidget {
   final ProjectFilesController controller;
   final String? activePath;
   final ValueChanged<FileEntry> onActivate;
-  final ScrollController scroll;
+  final ProjectTreeScroll scroll;
   final ValueChanged<String?> onRetry;
 
   /// Keys the revealed row, so it can be scrolled into view.
@@ -53,9 +54,12 @@ class ProjectFileTree extends StatelessWidget {
 
   void Function(BuildContext context, Offset at)? _menuOf(FileEntry entry) {
     final onMenu = this.onMenu;
-    return onMenu == null || entry.kind.known == FileKind.directory
-        ? null
-        : (context, at) => onMenu(context, entry, at);
+    return onMenu == null ? null : (context, at) => onMenu(context, entry, at);
+  }
+
+  void _activate(FileEntry entry) {
+    scroll.takeOver();
+    onActivate(entry);
   }
 
   @override
@@ -80,13 +84,15 @@ class ProjectFileTree extends StatelessWidget {
               label: entry.ref.path,
               keyPrefix: entryKeyPrefix,
               selected: activePath == entry.ref.path,
-              onTap: () => onActivate(entry),
+              onTap: () => _activate(entry),
               onMenu: _menuOf(entry),
             ),
         ],
       );
     }
     final rows = <Widget>[];
+    // What each row stands for: its path, or the folder it tells about.
+    final ids = <String>[];
     int? revealIndex;
     void addFolder(String? path, int depth) {
       final folder = controller.folder(path);
@@ -94,6 +100,7 @@ class ProjectFileTree extends StatelessWidget {
       final indent = ProjectFileEntryTile.indent(shownDepth);
       // A folder read again keeps its rows; the bar shows only for a first read.
       if (folder.loading && folder.entries == null) {
+        ids.add('in:$path');
         rows.add(
           Center(
             child: Padding(
@@ -105,6 +112,7 @@ class ProjectFileTree extends StatelessWidget {
         return;
       }
       if (folder.failure != null) {
+        ids.add('in:$path');
         rows.add(
           ListTile(
             dense: true,
@@ -129,6 +137,7 @@ class ProjectFileTree extends StatelessWidget {
       final entries = folder.entries;
       if (entries == null) return;
       if (entries.isEmpty) {
+        ids.add('in:$path');
         rows.add(
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -159,11 +168,12 @@ class ProjectFileTree extends StatelessWidget {
           expanded: open,
           keyPrefix: entryKeyPrefix,
           selected: revealed || activePath == entry.ref.path,
-          onTap: () => onActivate(entry),
+          onTap: () => _activate(entry),
           onMenu: _menuOf(entry),
         );
         final key = revealKey;
         if (revealed && key != null) revealIndex = rows.length;
+        ids.add('at:${entry.ref.path}');
         rows.add(
           revealed && key != null ? KeyedSubtree(key: key, child: tile) : tile,
         );
@@ -173,15 +183,48 @@ class ProjectFileTree extends StatelessWidget {
 
     addFolder(null, 0);
     onRows?.call(revealIndex, rows.length);
-    return ListView(
-      key: const PageStorageKey<String>('files-tree'),
-      controller: scroll,
-      prototypeItem: const ListTile(
-        dense: true,
-        leading: Icon(Symbols.folder, size: 20),
-        title: Text('x'),
+    final layout = scroll.rows(ids, MediaQuery.paddingOf(context));
+    return Listener(
+      onPointerDown: (press) => scroll.press(press.localPosition.dy),
+      onPointerUp: (_) => scroll.press(null),
+      onPointerCancel: (_) => scroll.press(null),
+      // The keyboard, which also scrolls without telling of it.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: (inside) {
+          if (inside) scroll.takeOver();
+        },
+        onKeyEvent: (_, _) {
+          scroll.takeOver();
+          return KeyEventResult.ignored;
+        },
+        // A wheel or a trackpad.
+        child: NotificationListener<UserScrollNotification>(
+          onNotification: (_) {
+            scroll.takeOver();
+            return false;
+          },
+          child: ListView(
+            key: const PageStorageKey<String>('files-tree'),
+            controller: scroll.controller,
+            // A new one has the list laid out again.
+            prototypeItem: ListTile(
+              key: ValueKey(layout),
+              dense: true,
+              leading: const Icon(Symbols.folder, size: 20),
+              title: const Text('x'),
+            ),
+            // By what it stands for, so that a press on a row stays with it
+            // when others arrive above.
+            children: [
+              for (final (i, row) in rows.indexed)
+                KeyedSubtree(key: ValueKey(ids[i]), child: row),
+            ],
+          ),
+        ),
       ),
-      children: rows,
     );
   }
 }
@@ -206,7 +249,8 @@ class ProjectFileEntryTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// A right click, a long press, the Menu key or a screen reader's action.
+  /// The row's button, a right click, a long press, the Menu key or a screen
+  /// reader's action.
   final void Function(BuildContext context, Offset at)? onMenu;
   final String keyPrefix;
 
@@ -233,7 +277,7 @@ class ProjectFileEntryTile extends StatelessWidget {
         selected: selected,
         contentPadding: EdgeInsetsDirectional.only(
           start: 8 + indent(depth),
-          end: 8,
+          end: onMenu == null ? 8 : 0,
         ),
         leading: Icon(
           directory
@@ -242,6 +286,17 @@ class ProjectFileEntryTile extends StatelessWidget {
           size: 20,
         ),
         title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        // The row's height bounds the button, so it never makes it taller.
+        trailing: onMenu == null
+            ? null
+            : Builder(
+                builder: (context) => IconButton(
+                  key: ValueKey('${keyPrefix}menu-${entry.ref.path}'),
+                  icon: const Icon(Symbols.more_vert, size: 20),
+                  tooltip: context.v2L10n.filesMoreActions,
+                  onPressed: () => _menuHere(context),
+                ),
+              ),
         onTap: onTap,
       ),
     );

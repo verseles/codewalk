@@ -4266,6 +4266,12 @@ class V2LocalizationsRu extends V2Localizations {
   String get filesReplace => 'Заменить';
 
   @override
+  String get filesCopyPath => 'Скопировать путь';
+
+  @override
+  String get filesAddedToChat => 'Добавлено в ваше сообщение';
+
+  @override
   String get changesTitle => 'Изменения';
 
   @override

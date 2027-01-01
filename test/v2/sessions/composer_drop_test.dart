@@ -976,12 +976,14 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('live-composer-send')));
       await tester.pump();
       expect(c.live.composer.holdsField, isTrue);
+      expect(c.live.draft.fileMentions!.held, isTrue);
       c.port.over(tester.getCenter(_bubble));
       await tester.pump();
       expect(_here, findsNothing);
       expect(c.port.accepted, isFalse);
       held.complete();
       await tester.pumpAndSettle();
+      expect(c.live.draft.fileMentions!.held, isFalse);
       expect(_here, findsOneWidget, reason: 'the files are still held there');
       expect(c.port.accepted, isTrue);
     });
@@ -995,6 +997,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(c.live.endpointOffline, isTrue);
+      expect(c.live.draft.fileMentions!.held, isTrue);
       expect(_here, findsNothing);
       expect(c.port.accepted, isFalse);
       c.port.drop(at, [textFile('no')]);

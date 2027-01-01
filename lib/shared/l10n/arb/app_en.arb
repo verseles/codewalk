@@ -5123,6 +5123,14 @@
   "@filesReplace": {
     "description": "Saving, sharing and opening a project file outside the app (#692)"
   },
+  "filesCopyPath": "Copy path",
+  "@filesCopyPath": {
+    "description": "A project file's menu in Files (#786)"
+  },
+  "filesAddedToChat": "Added to your message",
+  "@filesAddedToChat": {
+    "description": "A project file's menu in Files (#786)"
+  },
   "changesTitle": "Changes",
   "@changesTitle": {
     "description": "Changed files of a project and their diffs (#694)"

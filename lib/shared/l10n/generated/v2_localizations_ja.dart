@@ -4050,6 +4050,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesReplace => '置き換える';
 
   @override
+  String get filesCopyPath => 'パスをコピー';
+
+  @override
+  String get filesAddedToChat => 'メッセージに追加しました';
+
+  @override
   String get changesTitle => '変更';
 
   @override

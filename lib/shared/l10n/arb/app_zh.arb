@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "替换",
+  "filesCopyPath": "复制路径",
+  "filesAddedToChat": "已添加到你的消息",
   "changesTitle": "更改",
   "changesUncommitted": "未提交",
   "changesBranch": "分支",

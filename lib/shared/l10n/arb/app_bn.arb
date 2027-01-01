@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "প্রতিস্থাপন করুন",
+  "filesCopyPath": "পাথ কপি করুন",
+  "filesAddedToChat": "আপনার বার্তায় যোগ করা হয়েছে",
   "changesTitle": "পরিবর্তন",
   "changesUncommitted": "কমিট হয়নি",
   "changesBranch": "ব্রাঞ্চ",

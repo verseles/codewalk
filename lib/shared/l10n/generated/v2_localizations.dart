@@ -7354,6 +7354,18 @@ abstract class V2Localizations {
   /// **'Replace'**
   String get filesReplace;
 
+  /// A project file's menu in Files (#786)
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get filesCopyPath;
+
+  /// A project file's menu in Files (#786)
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your message'**
+  String get filesAddedToChat;
+
   /// Changed files of a project and their diffs (#694)
   ///
   /// In en, this message translates to:

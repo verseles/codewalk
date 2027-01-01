@@ -3983,6 +3983,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesReplace => '替换';
 
   @override
+  String get filesCopyPath => '复制路径';
+
+  @override
+  String get filesAddedToChat => '已添加到你的消息';
+
+  @override
   String get changesTitle => '更改';
 
   @override

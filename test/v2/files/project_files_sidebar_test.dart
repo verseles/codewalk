@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -10,6 +10,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../sessions/composer_fakes.dart';
@@ -40,6 +41,9 @@ final class _Files implements ProjectFiles {
   final lists = <String?>[];
   final reads = <String>[];
 
+  /// A listing of a folder waits for it.
+  Completer<void>? held;
+
   @override
   String get root => '/w';
 
@@ -50,14 +54,16 @@ final class _Files implements ProjectFiles {
   ProjectFileRead<List<FileEntry>> list({String? path}) {
     lists.add(path);
     return _Read(
-      Future.value([
-        for (final (name, kind)
-            in folders[path] ?? const <(String, FileKind)>[])
-          FileEntry(
-            ref: FileRef(project: ProjectRef(_host, root), path: name),
-            kind: OpenValue.known(kind),
-          ),
-      ]),
+      Future.value(path == null ? null : held?.future).then(
+        (_) => [
+          for (final (name, kind)
+              in folders[path] ?? const <(String, FileKind)>[])
+            FileEntry(
+              ref: FileRef(project: ProjectRef(_host, root), path: name),
+              kind: OpenValue.known(kind),
+            ),
+        ],
+      ),
     );
   }
 
@@ -302,6 +308,82 @@ void main() {
     final row = find.byKey(const ValueKey('files-entry-lib/main.dart'));
     expect(row, findsOneWidget);
     expect(tester.widget<ListTile>(row).selected, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a press on the sidebar drops the scroll it would restore', (
+    tester,
+  ) async {
+    final app = await launchWorkspace(tester);
+    final files = _Files();
+    files.folders[null] = [
+      ('lib/', FileKind.directory),
+      for (var i = 10; i < 80; i++) ('z$i.txt', FileKind.file),
+    ];
+    await _openSession(tester, app, files);
+    final tree = find.descendant(
+      of: _sidebar,
+      matching: find.byKey(const PageStorageKey<String>('files-tree')),
+    );
+    double offset() => tester
+        .state<ScrollableState>(
+          find.descendant(of: tree, matching: find.byType(Scrollable)).first,
+        )
+        .position
+        .pixels;
+    await tester.tap(find.byKey(const ValueKey('files-sidebar-entry-lib/')));
+    await settleWorkspace(tester);
+    await tester.drag(tree, const Offset(0, -900));
+    await settleWorkspace(tester);
+    final left = offset();
+    expect(left, greaterThan(300));
+
+    Future<void> again() async {
+      await tester.tap(find.byKey(const ValueKey('files-sidebar-hide')));
+      await settleWorkspace(tester);
+      await tester.tap(_toggle);
+      await settleWorkspace(tester);
+    }
+
+    await again();
+    expect(offset(), left);
+    final held = files.held = Completer<void>();
+    await again();
+    expect(offset(), 0);
+    final press = await tester.startGesture(tester.getCenter(tree));
+    await press.cancel();
+    held.complete();
+    await settleWorkspace(tester);
+    expect(offset(), 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the sidebar comes back with its folders open', (tester) async {
+    final app = await launchWorkspace(tester);
+    final files = _Files();
+    await _openSession(tester, app, files);
+    await tester.tap(find.byKey(const ValueKey('files-sidebar-entry-lib/')));
+    await settleWorkspace(tester);
+    // No composer here takes file mentions.
+    await tester.tap(
+      find.byKey(const ValueKey('files-sidebar-entry-menu-lib/main.dart')),
+    );
+    await settleWorkspace(tester);
+    expect(find.byKey(const ValueKey('files-action-mention')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('files-action-copy-path')),
+      findsOneWidget,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settleWorkspace(tester);
+    await tester.tap(find.byKey(const ValueKey('files-sidebar-hide')));
+    await settleWorkspace(tester);
+    await tester.tap(_toggle);
+    await settleWorkspace(tester);
+    expect(
+      find.byKey(const ValueKey('files-sidebar-entry-lib/main.dart')),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

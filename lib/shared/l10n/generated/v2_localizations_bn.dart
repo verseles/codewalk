@@ -4230,6 +4230,12 @@ class V2LocalizationsBn extends V2Localizations {
   String get filesReplace => 'প্রতিস্থাপন করুন';
 
   @override
+  String get filesCopyPath => 'পাথ কপি করুন';
+
+  @override
+  String get filesAddedToChat => 'আপনার বার্তায় যোগ করা হয়েছে';
+
+  @override
   String get changesTitle => 'পরিবর্তন';
 
   @override

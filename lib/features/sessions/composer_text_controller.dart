@@ -4,6 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
     show RenderEditable, RenderEditablePainter;
 
+/// Takes a project file as an `@` mention from outside the field (#786).
+abstract interface class ComposerFileMentions {
+  bool get takesFiles;
+
+  /// The field takes no writing now: a send runs, or the server is offline.
+  bool get held;
+
+  /// Whether the mention was added.
+  bool mentionFile(String path);
+}
+
 /// A composer draft that paints the mentions picked from the `@` list with
 /// a tinted, rounded background (#603), so a reference reads as one. Typed
 /// text that was never picked stays plain: only what is sent as a reference
@@ -18,6 +29,18 @@ class ComposerTextController extends TextEditingController {
   /// The picked mentions and their spans; setting them repaints nothing by
   /// itself, as the composer rebuilds whenever they change.
   List<MentionRef> mentions = const [];
+
+  /// The composer now showing this draft, if any.
+  ComposerFileMentions? fileMentions;
+
+  /// Adds a project file as an `@` mention; null while no composer shows this
+  /// draft or it takes no files.
+  bool Function(String path)? get mentionFile {
+    final composer = fileMentions;
+    return composer != null && composer.takesFiles && !composer.held
+        ? composer.mentionFile
+        : null;
+  }
 
   /// Whether the mic wrote part of this draft (#659): its prompt is sent with
   /// the dictation mark, which the field never shows. Setting it notifies

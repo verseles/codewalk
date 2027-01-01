@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "置き換える",
+  "filesCopyPath": "パスをコピー",
+  "filesAddedToChat": "メッセージに追加しました",
   "changesTitle": "変更",
   "changesUncommitted": "未コミット",
   "changesBranch": "ブランチ",

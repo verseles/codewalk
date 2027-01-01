@@ -540,6 +540,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
       writer: live.keptProjectFileWriter,
       currentWriter: () => live.keptProjectFileWriter,
       preferences: preferences,
+      profile: live.profile,
+      mentionFile: () => live.draft.mentionFile,
       onAddToChat: (snippet) =>
           insertProjectFileSnippetIntoDraft(live.draft, snippet),
       file: file,

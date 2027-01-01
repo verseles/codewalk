@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "बदलें",
+  "filesCopyPath": "पाथ कॉपी करें",
+  "filesAddedToChat": "आपके संदेश में जोड़ा गया",
   "changesTitle": "बदलाव",
   "changesUncommitted": "बिना कमिट",
   "changesBranch": "ब्रांच",

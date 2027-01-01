@@ -4275,6 +4275,12 @@ class V2LocalizationsPt extends V2Localizations {
   String get filesReplace => 'Substituir';
 
   @override
+  String get filesCopyPath => 'Copiar caminho';
+
+  @override
+  String get filesAddedToChat => 'Adicionado à sua mensagem';
+
+  @override
   String get changesTitle => 'Mudanças';
 
   @override

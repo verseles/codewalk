@@ -11,6 +11,7 @@ import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_file_export.dart';
 import '../features/files/project_file_tree.dart';
 import '../features/files/project_files_controller.dart';
+import '../features/files/project_files_memory.dart';
 import '../features/files/project_files_page.dart';
 import '../features/sessions/session_live_controller.dart';
 import '../shared/l10n/l10n_context.dart';
@@ -216,9 +217,46 @@ class ProjectFilesSidebar extends StatefulWidget {
 }
 
 class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
-  late final _controller = ProjectFilesController(widget.files)..start();
-  final _scroll = ScrollController();
+  late final _slot = context.read<ProjectFilesMemory?>()?.slot(
+    widget.live.profile,
+    widget.files.root,
+    sidebar: true,
+  );
+  late final ProjectFilesController _controller;
+  late final ProjectTreeScroll _scroll;
   String? _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    final place = _slot?.place;
+    _opened = place?.active;
+    _scroll = ProjectTreeScroll(place?.scroll);
+    _controller = ProjectFilesController(
+      widget.files,
+      expanded: place?.folders ?? const [],
+    )..start();
+  }
+
+  // Another conversation's sidebar may start before this one is disposed.
+  @override
+  void deactivate() {
+    _slot?.keep(
+      ProjectFilesPlace(
+        folders: _controller.openFolders,
+        scroll: _scroll.offset,
+        active: _opened,
+      ),
+    );
+    super.deactivate();
+  }
+
+  void _restoreScroll() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    _scroll.settle(
+      ready: !_controller.reading && _controller.folder(null).entries != null,
+    );
+  });
 
   @override
   void dispose() {
@@ -236,11 +274,15 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
     _open(file: entry.ref.path);
   }
 
-  void _fileMenu(BuildContext context, FileEntry file, Offset at) {
-    final path = file.ref.path;
+  void _entryMenu(BuildContext context, FileEntry entry, Offset at) {
+    final path = entry.ref.path;
     unawaited(
-      showProjectFileMenu(
+      showProjectEntryMenu(
         context,
+        files: widget.files,
+        path: path,
+        directory: entry.kind.known == FileKind.directory,
+        mentionFile: widget.live.draft.mentionFile,
         actions: projectFileActions(context, widget.files, path),
         at: at,
         onAction: (action) {
@@ -269,6 +311,8 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
         writer: live.keptProjectFileWriter,
         currentWriter: () => live.keptProjectFileWriter,
         preferences: widget.preferences,
+        profile: live.profile,
+        mentionFile: () => live.draft.mentionFile,
         onAddToChat: (snippet) =>
             insertProjectFileSnippetIntoDraft(live.draft, snippet),
         search: search,
@@ -299,7 +343,10 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
                 key: const ValueKey('files-sidebar-reload'),
                 tooltip: l.filesReload,
                 icon: const Icon(Symbols.refresh, size: 20),
-                onPressed: _controller.refresh,
+                onPressed: () {
+                  _scroll.takeOver();
+                  _controller.refresh();
+                },
               ),
               if (widget.files.canFind)
                 IconButton(
@@ -323,19 +370,24 @@ class _ProjectFilesSidebarState extends State<ProjectFilesSidebar> {
           child: LayoutBuilder(
             builder: (context, box) => ListenableBuilder(
               listenable: _controller,
-              builder: (context, _) => ProjectFileTree(
-                controller: _controller,
-                activePath: _opened,
-                onActivate: _activate,
-                scroll: _scroll,
-                onRetry: _controller.retry,
-                entryKeyPrefix: 'files-sidebar-entry-',
-                onMenu: projectFileActions(context, widget.files, '').isEmpty
-                    ? null
-                    : _fileMenu,
-                // A narrow pane keeps about 100 px for the icon and name.
-                maxIndentDepth: ((box.maxWidth - 100) / 16).floor().clamp(1, 8),
-              ),
+              builder: (context, _) {
+                _restoreScroll();
+                return ProjectFileTree(
+                  controller: _controller,
+                  activePath: _opened,
+                  onActivate: _activate,
+                  scroll: _scroll,
+                  onRetry: _controller.retry,
+                  entryKeyPrefix: 'files-sidebar-entry-',
+                  onMenu: _entryMenu,
+                  // A narrow pane keeps about 100 px for the icon and name,
+                  // beside the row's button.
+                  maxIndentDepth: ((box.maxWidth - 148) / 16).floor().clamp(
+                    1,
+                    8,
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -35,16 +35,20 @@ final class ComposerMentionSuggestion {
 /// edit, loads directory-scoped commands/skills/subagents from the active
 /// [SessionComposerCatalog] behind [ComposerCapabilities], and runs bounded,
 /// latest-query-wins project file search via [ProjectFiles.find].
-class ComposerCompletionController extends ChangeNotifier {
+class ComposerCompletionController extends ChangeNotifier
+    implements ComposerFileMentions {
   ComposerCompletionController(
     this.text, {
     this.fileSearchDebounce = const Duration(milliseconds: 120),
     this.onMentionsChanged,
-  }) : _lastText = text.text {
+    bool Function()? held,
+  }) : _held = held,
+       _lastText = text.text {
     text.addListener(_textChanged);
     // A field painted by an earlier composer shows nothing this one did not
     // pick.
     _mentions = const [];
+    if (text case final ComposerTextController field) field.fileMentions = this;
   }
 
   static const int maxFilesShown = 12;
@@ -58,6 +62,7 @@ class ComposerCompletionController extends ChangeNotifier {
   final TextEditingController text;
   final Duration fileSearchDebounce;
   final VoidCallback? onMentionsChanged;
+  final bool Function()? _held;
 
   SessionComposerCatalog? _catalog;
   ProjectFiles? _projectFiles;
@@ -368,17 +373,68 @@ class ComposerCompletionController extends ChangeNotifier {
       mention: ref,
       existing: _mentions,
     );
-    _mentions = result.mentions;
-    _lastText = result.text;
+    _place(result.text, result.caretOffset, result.mentions);
+  }
+
+  void _place(String next, int caret, List<MentionRef> mentions) {
+    _mentions = mentions;
+    _lastText = next;
     _mentionTrigger = null;
     _closedMentionFor = null;
     _activeMention = 0;
     text.value = TextEditingValue(
-      text: result.text,
-      selection: TextSelection.collapsed(offset: result.caretOffset),
+      text: next,
+      selection: TextSelection.collapsed(offset: caret),
     );
     onMentionsChanged?.call();
     notifyListeners();
+  }
+
+  @override
+  bool get takesFiles => !_disposed && !_shellMode && supportsMentionFiles;
+
+  @override
+  bool get held => _held?.call() ?? false;
+
+  /// Adds the project file at [path] at the caret, as picking it from the `@`
+  /// list does, apart from the words around it.
+  @override
+  bool mentionFile(String path) {
+    if (!takesFiles || held) return false;
+    final current = text.text;
+    final selection = text.selection;
+    var at = selection.isValid ? selection.end : current.length;
+    for (final ref in _mentions) {
+      if (ref.start! < at && at < ref.end!) at = ref.end!;
+    }
+    final space = RegExp(r'\s');
+    final lead = at > 0 && !space.hasMatch(current[at - 1]) ? ' ' : '';
+    final trail = at < current.length && space.hasMatch(current[at]) ? '' : ' ';
+    final inserted = '$lead@$path$trail';
+    final start = at + lead.length;
+    _place(
+      current.replaceRange(at, at, inserted),
+      at + inserted.length,
+      List.unmodifiable([
+        for (final ref in _mentions)
+          if (ref.end! <= at) ref,
+        MentionRef(
+          id: 'm_${++_mentionSeq}',
+          kind: const OpenValue.known(MentionKind.file),
+          label: path,
+          target: path,
+          start: start,
+          end: start + path.length + 1,
+        ),
+        for (final ref in _mentions)
+          if (ref.start! >= at)
+            ref.withRange(
+              ref.start! + inserted.length,
+              ref.end! + inserted.length,
+            ),
+      ]),
+    );
+    return true;
   }
 
   /// Closes the `@` mention picker until the text changes.
@@ -659,6 +715,10 @@ class ComposerCompletionController extends ChangeNotifier {
     _fileDebounce?.cancel();
     _activeFileRead?.cancel();
     text.removeListener(_textChanged);
+    if (text case final ComposerTextController field
+        when identical(field.fileMentions, this)) {
+      field.fileMentions = null;
+    }
     super.dispose();
   }
 }

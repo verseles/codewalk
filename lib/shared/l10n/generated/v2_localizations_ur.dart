@@ -4234,6 +4234,12 @@ class V2LocalizationsUr extends V2Localizations {
   String get filesReplace => 'تبدیل کریں';
 
   @override
+  String get filesCopyPath => 'پاتھ کاپی کریں';
+
+  @override
+  String get filesAddedToChat => 'آپ کے پیغام میں شامل ہو گیا';
+
+  @override
   String get changesTitle => 'تبدیلیاں';
 
   @override

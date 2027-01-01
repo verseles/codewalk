@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -13,6 +15,7 @@ import '../../shared/rendering/render_highlight_theme.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/theme/opencode_theme_presets.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/image_bytes_lightbox.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
@@ -86,7 +89,9 @@ class ProjectFileEditorPane extends StatefulWidget {
   final Set<FileExportAction> actions;
   final ValueChanged<FileExportAction>? onAction;
   final void Function(BuildContext context, String path, Offset at)? onFileMenu;
-  final ValueChanged<String>? onAddToChat;
+
+  /// Whether the text went into the message.
+  final bool Function(String snippet)? onAddToChat;
 
   @override
   State<ProjectFileEditorPane> createState() => _ProjectFileEditorPaneState();
@@ -99,6 +104,24 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
   /// The source was shown: from then on it stays built behind the formatted
   /// view, with its undo history, cursor and place.
   bool _sourceBuilt = false;
+
+  final _activeTab = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    // Each file shown has a pane of its own, whose strip starts at its start.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tab = _activeTab.currentContext;
+      if (!mounted || tab == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          tab,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    });
+  }
 
   @override
   void didUpdateWidget(ProjectFileEditorPane old) {
@@ -167,10 +190,21 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                 widget.onMarkdownSource(formatted);
               },
             ),
-          if (widget.actions.isNotEmpty && widget.onAction != null)
-            ProjectFileActionsMenu(
-              actions: widget.actions,
-              onAction: widget.onAction!,
+          if (widget.onFileMenu case final onFileMenu?)
+            Builder(
+              builder: (context) => IconButton(
+                key: const ValueKey('files-more'),
+                icon: const Icon(Symbols.more_vert, size: 20),
+                tooltip: l.filesMoreActions,
+                onPressed: () {
+                  final box = context.findRenderObject()! as RenderBox;
+                  onFileMenu(
+                    context,
+                    tab.path,
+                    box.localToGlobal(box.size.center(Offset.zero)),
+                  );
+                },
+              ),
             ),
         ]),
         if (tab.saving) const AppIndeterminateBar(),
@@ -284,87 +318,92 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
               onPressed: onBack,
             ),
           Expanded(
-            child: ListView.separated(
+            child: SingleChildScrollView(
               key: const ValueKey('files-tab-strip'),
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              itemCount: tabs.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 4),
-              itemBuilder: (context, index) {
-                final item = tabs[index];
-                final active = item.path == widget.tab.path;
-                final name = projectFileName(
-                  item.path,
-                  windows: widget.editor.windows,
-                );
-                final label = item.isDirty ? '$name *' : name;
-                final color = active
-                    ? theme.colorScheme.onSecondaryContainer
-                    : theme.colorScheme.onSurfaceVariant;
-                return Material(
-                  key: ValueKey('files-tab-${item.path}'),
-                  color: active
-                      ? theme.colorScheme.secondaryContainer
-                      : theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => widget.onActivateTab(item.path),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        10,
-                        4,
-                        4,
-                        4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            fileTypeIcon(item.path) ?? Symbols.description,
-                            key: ValueKey('files-tab-icon-${item.path}'),
-                            size: 16,
-                            color: color,
-                          ),
-                          const SizedBox(width: 6),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 180),
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: color,
-                                fontWeight: active
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            key: ValueKey('files-tab-close-${item.path}'),
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints.tightFor(
-                              width: 24,
-                              height: 24,
-                            ),
-                            tooltip: l.filesCloseTab,
-                            icon: const Icon(Symbols.close, size: 16),
-                            onPressed: () => widget.onCloseTab(item.path),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              child: Row(
+                spacing: 4,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final item in tabs) _buildTab(l, theme, item)],
+              ),
             ),
           ),
           ...actions,
         ],
       ),
+    );
+  }
+
+  Widget _buildTab(V2Localizations l, ThemeData theme, ProjectFileTab item) {
+    final active = item.path == widget.tab.path;
+    final name = projectFileName(item.path, windows: widget.editor.windows);
+    final label = item.isDirty ? '$name *' : name;
+    final color = active
+        ? theme.colorScheme.onSecondaryContainer
+        : theme.colorScheme.onSurfaceVariant;
+    final shown = Material(
+      key: ValueKey('files-tab-${item.path}'),
+      color: active
+          ? theme.colorScheme.secondaryContainer
+          : theme.colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => widget.onActivateTab(item.path),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 4, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                fileTypeIcon(item.path) ?? Symbols.description,
+                key: ValueKey('files-tab-icon-${item.path}'),
+                size: 16,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 180),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                key: ValueKey('files-tab-close-${item.path}'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 24,
+                  height: 24,
+                ),
+                tooltip: l.filesCloseTab,
+                icon: const Icon(Symbols.close, size: 16),
+                onPressed: () => widget.onCloseTab(item.path),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final onFileMenu = widget.onFileMenu;
+    return GestureDetector(
+      key: active ? _activeTab : null,
+      excludeFromSemantics: true,
+      onSecondaryTapUp: onFileMenu == null
+          ? null
+          : (press) => onFileMenu(context, item.path, press.globalPosition),
+      onLongPressStart: onFileMenu == null
+          ? null
+          : (press) => onFileMenu(context, item.path, press.globalPosition),
+      child: shown,
     );
   }
 
@@ -699,7 +738,13 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
           if (onAddToChat != null && snippet != null && !formatted)
             OutlinedButton.icon(
               key: const ValueKey('files-add-to-chat'),
-              onPressed: () => onAddToChat(snippet),
+              onPressed: () {
+                if (onAddToChat(snippet)) return;
+                showAppSnackBar(
+                  ScaffoldMessenger.maybeOf(context),
+                  l.goalUnavailable,
+                );
+              },
               icon: const Icon(Symbols.add_comment, size: 18),
               label: Text(l.filesAddToChat),
             ),

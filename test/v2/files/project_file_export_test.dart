@@ -494,7 +494,9 @@ void main() {
     expect(find.byKey(const ValueKey('files-notice-save')), findsNothing);
   });
 
-  testWidgets('file rows open the menu, folders do not', (tester) async {
+  testWidgets('file rows open the menu, folders without a copy', (
+    tester,
+  ) async {
     await open(tester);
     final row = find.byKey(const ValueKey('files-entry-a.bin'));
     for (final press in <Future<void> Function()>[
@@ -523,7 +525,9 @@ void main() {
       file: 'a.bin',
     );
     expect(find.text(_l.filesBinary), findsOneWidget);
-    expect(find.byKey(const ValueKey('files-more')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('files-more')));
+    await tester.pumpAndSettle();
+    expect(_action(FileExportAction.save), findsNothing);
     expect(find.byKey(const ValueKey('files-notice-save')), findsNothing);
   });
 

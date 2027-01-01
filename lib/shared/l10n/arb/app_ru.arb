@@ -3249,6 +3249,8 @@
     }
   },
   "filesReplace": "Заменить",
+  "filesCopyPath": "Скопировать путь",
+  "filesAddedToChat": "Добавлено в ваше сообщение",
   "changesTitle": "Изменения",
   "changesUncommitted": "Без коммита",
   "changesBranch": "Ветка",

@@ -3287,6 +3287,8 @@
     }
   },
   "filesReplace": "바꾸기",
+  "filesCopyPath": "경로 복사",
+  "filesAddedToChat": "메시지에 추가했습니다",
   "changesTitle": "변경 사항",
   "changesUncommitted": "커밋 안 됨",
   "changesBranch": "브랜치",

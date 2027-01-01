@@ -1211,7 +1211,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(Symbols.refresh), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const PageStorageKey<String>('files-tree')),
+          matching: find.byIcon(Symbols.refresh),
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
