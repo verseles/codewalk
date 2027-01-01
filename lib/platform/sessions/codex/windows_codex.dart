@@ -52,6 +52,10 @@ final class WindowsCodex implements CodexMachine {
   final _closed = Completer<void>();
   final _channels = <ProcessChannel>{};
 
+  /// The daemon's own copy of Codex. The relay runs from it, because Windows
+  /// replaces no program that is running and the user's is theirs to update.
+  String? _managed;
+
   static const _gone = CodexSshException(CodexSshFailure.disconnected);
 
   @override
@@ -84,7 +88,12 @@ final class WindowsCodex implements CodexMachine {
       // Too slow, or Windows refused to run it.
       throw const CodexSshException(CodexSshFailure.daemonFailed);
     }
-    if (result.exitCode == 0) return;
+    if (result.exitCode == 0) {
+      _managed = codexManagedPath(
+        utf8.decode(result.stdout, allowMalformed: true),
+      );
+      return;
+    }
     if (result.exitCode == 127) {
       throw const CodexSshException(CodexSshFailure.codexNotFound);
     }
@@ -96,17 +105,7 @@ final class WindowsCodex implements CodexMachine {
 
   @override
   Future<ByteChannel> openChannel() async {
-    final program = await _find('codex');
-    if (program == null) {
-      throw const CodexSshException(CodexSshFailure.codexNotFound);
-    }
-    if (_closed.isCompleted) throw _gone;
-    final ProcessChannel channel;
-    try {
-      channel = ProcessChannel(await _startProgram(program, relay));
-    } on Object {
-      throw const CodexSshException(CodexSshFailure.socketRefused);
-    }
+    final channel = ProcessChannel(await _startRelay());
     if (_closed.isCompleted) {
       unawaited(channel.close());
       throw _gone;
@@ -114,6 +113,28 @@ final class WindowsCodex implements CodexMachine {
     _channels.add(channel);
     unawaited(channel.exitCode.then((_) => _channels.remove(channel)));
     return channel;
+  }
+
+  Future<Process> _startRelay() async {
+    if (_closed.isCompleted) throw _gone;
+    if (_managed case final managed?) {
+      try {
+        return await _startProgram(managed, relay);
+      } on Object {
+        // Moved or removed meanwhile.
+        _managed = null;
+      }
+    }
+    final program = await _find('codex');
+    if (program == null) {
+      throw const CodexSshException(CodexSshFailure.codexNotFound);
+    }
+    if (_closed.isCompleted) throw _gone;
+    try {
+      return await _startProgram(program, relay);
+    } on Object {
+      throw const CodexSshException(CodexSshFailure.socketRefused);
+    }
   }
 
   /// None: they are read with a POSIX script.

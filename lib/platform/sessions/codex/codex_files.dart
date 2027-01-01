@@ -10,14 +10,17 @@ import '../../../shared/sessions/server_path.dart';
 import '../../../shared/sessions/session_project_files.dart';
 import 'codex_servers.dart';
 
+/// Whether [root] is a folder of Windows, also as a share told as
+/// `//server/share`.
+bool _ofWindows(String root) => !root.startsWith('/') || root.startsWith('//');
+
 /// [path] below [root], as Codex tells it, with `/` between its names: a
 /// server on Windows puts `\` there, which elsewhere is part of a name.
 String codexSlashed(String root, String path) =>
-    root.startsWith('/') ? path : path.replaceAll(r'\', '/');
+    _ofWindows(root) ? path.replaceAll(r'\', '/') : path;
 
 /// [path] inside [root], or null when it names something outside it.
 String? codexProjectPath(String root, String path) {
-  final windows = !root.startsWith('/');
   path = codexSlashed(root, path);
   final trimmed = path.endsWith('/')
       ? path.substring(0, path.length - 1)
@@ -28,25 +31,27 @@ String? codexProjectPath(String root, String path) {
       parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
     return null;
   }
-  if (windows) {
-    // A drive or a stream of a file, and `.. `, which goes up as `..` does.
-    final odd = RegExp(r':|^[. ]+$');
-    return parts.any(odd.hasMatch) ? null : resolveServerPath(root, trimmed);
-  }
+  // A drive or a stream of a file, and `.. `, which goes up as `..` does.
+  if (_ofWindows(root) && parts.any(RegExp(r':|^[. ]+$').hasMatch)) return null;
+  if (!root.startsWith('/')) return resolveServerPath(root, trimmed);
   return '${root.endsWith('/') ? root : '$root/'}$trimmed';
 }
 
 /// What the names in the folder [absolute] start with, seen from [directory].
 String codexFolderPrefix(String directory, String absolute) {
   if (absolute == directory) return '';
-  final windows = !directory.startsWith('/');
-  final root = windows && directory.endsWith(r'\')
-      ? directory
-      : '$directory${windows && directory.contains(r'\') ? r'\' : '/'}';
-  if (absolute.startsWith(root)) {
-    return '${codexSlashed(directory, absolute.substring(root.length))}/';
-  }
-  return '$absolute/';
+  final root = _opened(directory);
+  return absolute.startsWith(root)
+      ? '${codexSlashed(directory, absolute.substring(root.length))}/'
+      : _opened(absolute);
+}
+
+/// [folder] with what comes before a name in it. Codex tells a conversation by
+/// its exact folder, so no other separator gets into one of Windows.
+String _opened(String folder) {
+  if (folder.startsWith('/')) return '$folder/';
+  final separator = folder.contains(r'\') ? r'\' : '/';
+  return folder.endsWith(separator) ? folder : '$folder$separator';
 }
 
 /// The size of the file at [path] and whether it is a link; null for what is
@@ -71,10 +76,11 @@ Future<Uint8List> codexReadFile(CodexServer server, String path) async {
   return base64.decode(answer['dataBase64'] as String? ?? '');
 }
 
-/// Codex says only in words why the machine refused a file.
+/// Codex says only in words why the machine refused a file. Windows has a
+/// second number, for a folder missing on the way.
 bool _missing(CodexCallException error) =>
     error.failure == CodexCallFailure.refused &&
-    (error.message ?? '').contains('os error 2');
+    (error.message ?? '').contains(RegExp(r'os error (2|3\))'));
 
 /// The files of one project over Codex's own file calls.
 final class CodexProjectFiles implements ProjectFiles {
