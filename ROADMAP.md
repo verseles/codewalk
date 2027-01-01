@@ -6,7 +6,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 1. Fila atual (ordem do owner, 2026-12-31: issues dos últimos 10 dias; uma minor por item)
 
-- [ ] #779 Cota do Claude falha com frequência e volta a funcionar depois de um tempo
 - [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
 - [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
 - [ ] #776 OpenCode deste computador (Linux e macOS): conferir o dono da porta antes de enviar a senha
