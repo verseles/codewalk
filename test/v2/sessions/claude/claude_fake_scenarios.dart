@@ -286,26 +286,45 @@ void defineFakeClaudeScenarios() {
     Future<void> waitAnswer(ClaudeLiveHandle handle, {int count = 1}) =>
         until(() => answers(handle) >= count, 'answer $count');
 
+    /// What each run of [ref] wrote. A run makes and removes its lock while
+    /// this looks, so a folder that is gone is no failure.
+    List<File> outputs(SessionRef ref) {
+      List<FileSystemEntity> inside(Directory folder) {
+        try {
+          return folder.listSync();
+        } on PathNotFoundException {
+          return const [];
+        }
+      }
+
+      Iterable<File> files(Directory folder) => inside(folder).expand(
+        (entry) =>
+            entry is Directory ? files(entry) : [if (entry is File) entry],
+      );
+      return [
+        for (final file in files(
+          Directory(target.environment['XDG_STATE_HOME']!),
+        ))
+          if (file.path.contains(ref.nativeId) &&
+              file.path.endsWith('out.jsonl'))
+            file,
+      ];
+    }
+
     /// The permission requests the runs of [ref] wrote.
     Future<List<String>> asked(SessionRef ref) async => [
-      for (final file in Directory(
-        target.environment['XDG_STATE_HOME']!,
-      ).listSync(recursive: true).whereType<File>())
-        if (file.path.contains(ref.nativeId) && file.path.endsWith('out.jsonl'))
-          for (final line in file.readAsLinesSync())
-            if (line.contains('"can_use_tool"')) line,
+      for (final file in outputs(ref))
+        for (final line in file.readAsLinesSync())
+          if (line.contains('"can_use_tool"')) line,
     ];
 
     /// The mode the run of [ref] said last that it is in.
     String? told(SessionRef ref) => [
-      for (final file in Directory(
-        target.environment['XDG_STATE_HOME']!,
-      ).listSync(recursive: true).whereType<File>())
-        if (file.path.contains(ref.nativeId) && file.path.endsWith('out.jsonl'))
-          for (final match in RegExp(
-            r'"permissionMode": ?"(\w+)"',
-          ).allMatches(file.readAsStringSync()))
-            match[1]!,
+      for (final file in outputs(ref))
+        for (final match in RegExp(
+          r'"permissionMode": ?"(\w+)"',
+        ).allMatches(file.readAsStringSync()))
+          match[1]!,
     ].lastOrNull;
 
     Future<InteractionRequest> waitPermission(ClaudeLiveHandle handle) async {
