@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
+import 'claude_paths.dart';
 import 'claude_shell.dart';
 
 /// Prints the size of a background command's output, then up to so many of its
@@ -31,7 +32,11 @@ tail -c "+$(($2 + 1))" "$f" 2>/dev/null | head -c "$3"
 ''';
 
 final _taskOutput = RegExp(
-  r'Output is being written to: (/\S+/tasks/[A-Za-z0-9_-]+\.output)(?=[\s.]|$)',
+  r'Output is being written to: '
+  // A folder of Windows is often named after a person, with spaces.
+  r'(/\S+/tasks/[A-Za-z0-9_-]+\.output|'
+  r'[A-Za-z]:[\\/](?:[^\r\n]*?[\\/])?tasks[\\/][A-Za-z0-9_-]+\.output)'
+  r'(?=[\s.]|$)',
 );
 
 /// Where Claude Code says it writes what the background command [id] prints.
@@ -40,7 +45,9 @@ String? claudeTaskOutputPath(String id, Object? details, String? told) {
       nonempty(object(details)['backgroundOutputPath']) ??
       nonempty(object(details)['output_file']) ??
       (told == null ? null : _taskOutput.firstMatch(told)?.group(1));
-  return path != null && path.endsWith('/tasks/$id.output') ? path : null;
+  return path != null && claudeScriptPath(path).endsWith('/tasks/$id.output')
+      ? path
+      : null;
 }
 
 /// One page of [path] from the byte [cursor]; null when the file is gone.

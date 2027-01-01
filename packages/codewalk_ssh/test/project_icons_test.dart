@@ -16,6 +16,20 @@ ProjectIconRun run(String shell) => (roots, timeout) async {
 };
 
 void main() {
+  test('asks for folders of Windows too, never for one outside', () async {
+    const app = r'C:\João Silva\app';
+    List<String>? asked;
+    final icons = await readProjectIcons(
+      (roots, _) async {
+        asked = roots;
+        return '1 ${base64Encode(png)}\n';
+      },
+      [app, r'C:\a\..\b', 'C:/a/../b', 'C:app', r'\\server\share', r'/a\..\b'],
+    );
+    expect(asked, [app, r'/a\..\b']);
+    expect(icons.keys, [app]);
+  });
+
   for (final shell in ['/bin/dash', '/bin/bash']) {
     if (!File(shell).existsSync()) continue;
     test('$shell: quoted project paths and bounded PNG lookup', () async {

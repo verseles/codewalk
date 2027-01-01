@@ -432,8 +432,12 @@ final class ClaudeRuns {
     if (agent != null && !isClaudeLaunchToken(agent)) {
       throw ArgumentError.value(agent, 'agent', 'not allowed');
     }
-    if (!projectDir.startsWith('/') || projectDir.contains('\u0000')) {
-      throw ArgumentError.value(projectDir, 'projectDir', 'not a POSIX path');
+    if (!claudeIsAbsolute(projectDir) || projectDir.contains('\u0000')) {
+      throw ArgumentError.value(
+        projectDir,
+        'projectDir',
+        'not an absolute path',
+      );
     }
     final root = await stateRoot();
     final initializeId = claudeNewId();
@@ -766,8 +770,8 @@ String _normalizeRoot(String root) {
 }
 
 void _validatePath(String path, String name) {
-  if (!path.startsWith('/') || path.contains('\u0000')) {
-    throw ArgumentError.value(path, name, 'must be an absolute POSIX path');
+  if (!claudeIsAbsolute(path) || path.contains('\u0000')) {
+    throw ArgumentError.value(path, name, 'must be an absolute path');
   }
 }
 

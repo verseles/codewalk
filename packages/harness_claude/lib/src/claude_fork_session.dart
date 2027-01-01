@@ -11,6 +11,7 @@ import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_core.dart';
 import 'claude_session_support.dart';
+import 'claude_shell.dart';
 
 /// Transcript-level forking of a Claude Code session without starting a run.
 mixin ClaudeSessionFork {
@@ -80,7 +81,7 @@ mixin ClaudeSessionFork {
     final hinted =
         directory ?? watches[source]?.directory ?? projectDirs[source.nativeId];
     if (hinted != null &&
-        (!hinted.startsWith('/') || hinted.contains('\u0000'))) {
+        (!claudeIsAbsolute(hinted) || hinted.contains('\u0000'))) {
       return ClaudeCreateResult(
         ref: source,
         receipt: claudeUnavailable(
@@ -126,7 +127,7 @@ mixin ClaudeSessionFork {
     }
     final sessionId = outcome.sessionId!;
     final dir = hinted ?? outcome.sourceCwd;
-    if (dir == null || !dir.startsWith('/') || dir.contains('\u0000')) {
+    if (dir == null || !claudeIsAbsolute(dir) || dir.contains('\u0000')) {
       await claudeRemoveForkedTranscript(runs.shell, sessionId);
       await claudeRemoveForkedUploads(runs.shell, sessionId);
       return ClaudeCreateResult(

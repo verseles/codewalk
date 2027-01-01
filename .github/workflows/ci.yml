@@ -109,6 +109,9 @@ jobs:
       - name: Speak to a stand-in for Codex through its relay
         working-directory: packages/harness_codex
         run: dart test test/codex_relay_test.dart
+      # `dart` alone: a Flutter test would first build what the app ships.
+      - name: Read and write files
+        run: dart --packages=.dart_tool/package_config.json test/v2/sessions/local_files_windows_test.dart
 
   v2_foundations:
     needs: quality

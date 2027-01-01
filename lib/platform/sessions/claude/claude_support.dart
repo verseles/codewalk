@@ -220,7 +220,7 @@ String claudeVersion(ClaudeServer server) {
 /// `projects/`. It must be absolute, as the transcript scripts require.
 String claudeConfigRoot(ClaudeServer server) {
   final root = server.probe?.configRoot ?? '';
-  if (!root.startsWith('/')) {
+  if (!claudeIsAbsolute(root)) {
     throw const FormatException('Claude Code config root is not absolute');
   }
   return root;

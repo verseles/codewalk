@@ -50,6 +50,9 @@ final class _DotEntriesSftp implements ClaudeWorkspaceSftp {
   _DotEntriesSftp(this._inner);
   final ClaudeWorkspaceSftp _inner;
 
+  @override
+  bool get keepsModes => _inner.keepsModes;
+
   Future<ClaudeWorkspaceStat?> _dotStat() => _inner.lstat('/');
 
   @override

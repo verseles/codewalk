@@ -199,7 +199,7 @@ final class ClaudeSlot {
       );
 
   Future<String?> _canonical(String path) async {
-    if (!_current || !path.startsWith('/')) return null;
+    if (!_current || !claudeIsAbsolute(path)) return null;
     try {
       final connection = await server.ready();
       if (connection is SshConnection) {
@@ -210,9 +210,9 @@ final class ClaudeSlot {
       String? canonical;
       try {
         final resolved = await remote.canonical(path);
-        if (resolved == null || !resolved.startsWith('/')) return null;
+        if (resolved == null || !claudeIsAbsolute(resolved)) return null;
         final isDirectory = await remote.isDirectory(resolved) == true;
-        canonical = isDirectory ? resolved : null;
+        canonical = isDirectory ? claudeShownPath(resolved) : null;
       } finally {
         await remote.close();
       }

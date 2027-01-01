@@ -158,7 +158,7 @@ final class ClaudeAttachments
                 created.add(path);
                 final stat = await files.lstat(path);
                 if (stat?.kind != ClaudeWorkspaceFileKind.file ||
-                    stat?.permissions != 0x180 ||
+                    (files.keepsModes && stat?.permissions != 0x180) ||
                     stat?.size != item.bytes.length) {
                   throw _uploadFailed;
                 }
@@ -209,7 +209,7 @@ final class ClaudeAttachments
       await _mkdirIfMissing(files, directory);
       final stat = await files.lstat(directory);
       if (stat?.kind != ClaudeWorkspaceFileKind.directory ||
-          stat?.permissions != 0x1C0 ||
+          (files.keepsModes && stat?.permissions != 0x1C0) ||
           await files.canonical(directory) != directory) {
         throw _uploadFailed;
       }
@@ -231,13 +231,10 @@ final class ClaudeAttachments
       }
       return at;
     }
-    if (path == '/') throw _uploadFailed;
-    final slash = path.lastIndexOf('/');
-    final parent = await _ensureStateHome(
-      files,
-      slash == 0 ? '/' : path.substring(0, slash),
-    );
-    final at = claudeWorkspaceChild(parent, path.substring(slash + 1));
+    final above = claudeWorkspaceParent(path);
+    if (above == path) throw _uploadFailed;
+    final parent = await _ensureStateHome(files, above);
+    final at = claudeWorkspaceChild(parent, path.split('/').last);
     await _mkdirIfMissing(files, at);
     return _ensureStateHome(files, at);
   }

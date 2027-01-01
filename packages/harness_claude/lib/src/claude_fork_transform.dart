@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_images.dart';
 import 'claude_json.dart';
+import 'claude_paths.dart';
 import 'claude_transcript_parser.dart';
 
 /// A transcript could not be forked as requested.
@@ -111,7 +112,7 @@ String? claudeForkTranscriptCwd(List<int> source) {
   final parsed = parseClaudeTranscriptLines(source);
   for (final entry in parsed.entries) {
     final cwd = nonempty(entry.json['cwd']);
-    if (cwd != null) return cwd;
+    if (cwd != null) return claudeShownPath(cwd);
   }
   return null;
 }

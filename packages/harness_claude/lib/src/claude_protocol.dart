@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
+import 'claude_paths.dart';
 
 export 'claude_json.dart' show ClaudeJson;
 
@@ -82,7 +83,10 @@ sealed class ClaudeFrame {
 
 final class SystemInit extends ClaudeFrame {
   const SystemInit._(ClaudeJson raw) : super(raw, 'system');
-  String? get cwd => nonempty(_json['cwd']);
+  String? get cwd => switch (nonempty(_json['cwd'])) {
+    final cwd? => claudeShownPath(cwd),
+    null => null,
+  };
   String? get version => nonempty(_json['claude_code_version']);
   String? get model => nonempty(_json['model']);
   String? get permissionMode => nonempty(_json['permissionMode']);

@@ -34,7 +34,7 @@ ToolCall claudeTool(ItemMeta meta, ClaudeBlock block) {
   return ToolCall(
     meta: meta,
     kind: OpenValue.known(switch (name) {
-      'Bash' => ToolKind.shell,
+      'Bash' || 'PowerShell' => ToolKind.shell,
       'Read' => ToolKind.read,
       'Write' => ToolKind.write,
       'Edit' || 'MultiEdit' || 'NotebookEdit' => ToolKind.edit,

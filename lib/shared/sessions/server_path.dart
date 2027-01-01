@@ -9,6 +9,12 @@ library;
 final _drive = RegExp(r'^[A-Za-z]:([\\/]|$)');
 final _separators = RegExp(r'[\\/]');
 
+final _elsewhere = RegExp(r':|^[. ]+$');
+
+/// Whether Windows takes [name] for something else than a name in its folder: a
+/// drive or a stream of a file, or `.. `, which goes up as `..` does.
+bool leadsElsewhereOnWindows(String name) => _elsewhere.hasMatch(name);
+
 /// Whether [path] is absolute on a POSIX or Windows server: `/…`, a drive
 /// root such as `C:/` or `C:\`, or a native UNC path `\\server\share`. A
 /// bare `C:` is drive-relative, not absolute.

@@ -51,7 +51,7 @@ InteractionRequest claudeInteraction(
   final form = kind == InteractionKind.form ? _form(request.input) : null;
   final isPlan = kind == InteractionKind.planApproval;
   final described = nonempty(request.request['description']);
-  final command = request.toolName == 'Bash'
+  final command = const {'Bash', 'PowerShell'}.contains(request.toolName)
       ? nonempty(request.input['command'])
       : null;
   final shownCommand = command == null ? null : approvalText(command);
@@ -72,7 +72,7 @@ InteractionRequest claudeInteraction(
     for (final MapEntry(:key, :value) in request.input.entries)
       if (!(isPlan && key == 'plan') &&
           !(command != null && key == 'command') &&
-          // Bash's own words for the command, already whole in the title.
+          // The tool's own words for the command, already whole in the title.
           !(command != null &&
               key == 'description' &&
               value == described &&

@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_history_pages.dart';
 import 'claude_images.dart';
+import 'claude_paths.dart';
 import 'claude_scripts.dart';
 import 'claude_shell.dart';
 import 'claude_transcript_goal.dart';
@@ -35,7 +36,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     this.pageSize = claudeHistoryPageEntries,
     this.rememberImage,
   }) : _now = now ?? DateTime.now {
-    if (!configRoot.startsWith('/')) {
+    if (!claudeIsAbsolute(configRoot)) {
       throw ArgumentError.value(configRoot, 'configRoot', 'Must be absolute');
     }
     if (pageSize <= 0) {
@@ -316,7 +317,8 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
           candidates.reversed
               .map((entry) => entry.json['cwd'])
               .whereType<String>()
-              .where((path) => path.startsWith('/'))
+              .where(claudeIsAbsolute)
+              .map(claudeShownPath)
               .firstOrNull,
       olderCursor: start > 0 ? HistoryCursor('${selected.first.offset}') : null,
       skippedLines: skipped,

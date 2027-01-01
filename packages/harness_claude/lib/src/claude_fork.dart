@@ -99,7 +99,7 @@ Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
   final sourceCwd = claudeForkTranscriptCwd(sourceBytes);
   final projectDir = directory ?? sourceCwd;
   if (projectDir == null ||
-      !projectDir.startsWith('/') ||
+      !claudeIsAbsolute(projectDir) ||
       projectDir.contains('\u0000')) {
     return const ClaudeForkFileOutcome.failed(
       code: 'sourceUnavailable',
