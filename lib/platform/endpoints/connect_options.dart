@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 /// The systems whose app runs harnesses on its own computer (#763, #249).
-/// Most need POSIX scripts and Unix sockets, so Windows has only OpenCode,
-/// which has a service of its own; Antigravity stays Linux-only because its
+/// Most need POSIX scripts, so Windows has only OpenCode and Codex, which have
+/// a service of their own there; Antigravity stays Linux-only because its
 /// scripts read `/proc`.
 const _localSystems = {
   TargetPlatform.linux,
@@ -70,12 +70,19 @@ HarnessOptions createConnectOptions({
             ? HarnessAvailability.notInBrowser
             : HarnessAvailability.available,
         methods: {
-          if (local && !windows) HarnessConnectMethod.local,
+          if (local) HarnessConnectMethod.local,
           HarnessConnectMethod.ssh,
         },
         minimumVersion: '0.166.0',
         installCommand: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
         updateCommand: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
+        // The package that OpenAI's own release publishes to WinGet.
+        localInstallCommand: windows
+            ? 'winget install --id OpenAI.Codex --exact'
+            : null,
+        localUpdateCommand: windows
+            ? 'winget upgrade --id OpenAI.Codex --exact'
+            : null,
         setupHelpUrl: 'https://learn.chatgpt.com/docs/codex/cli',
       ),
       HarnessOption(

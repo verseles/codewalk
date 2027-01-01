@@ -11,6 +11,7 @@ import 'package:harness_omp/harness_omp.dart';
 import '../sessions/antigravity/antigravity_servers.dart';
 import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
+import '../sessions/codex/windows_codex.dart';
 import '../sessions/omp/omp_servers.dart';
 import 'local_host_io.dart';
 import 'local_opencode_io.dart';
@@ -27,11 +28,13 @@ EndpointProber? createLocalProber({
   bool startServices = true,
   LocalHostOpener open = openLocalHost,
   LocalOpenCode? openCode,
+  WindowsCodex? Function() windowsCodex = WindowsCodex.here,
 }) => _LocalProber(
   fresh,
   fresh && startServices,
   open,
   openCode ?? LocalOpenCode.shared,
+  windowsCodex,
 );
 
 /// Starts a local harness's background service on an explicit user open,
@@ -49,7 +52,13 @@ Future<EndpointAssessment?> prepareLocalEndpoint(
 }
 
 final class _LocalProber implements EndpointProber {
-  const _LocalProber(this._fresh, this._starts, this._open, this._openCode);
+  const _LocalProber(
+    this._fresh,
+    this._starts,
+    this._open,
+    this._openCode,
+    this._windowsCodex,
+  );
 
   final bool _fresh;
   final bool _starts;
@@ -59,6 +68,9 @@ final class _LocalProber implements EndpointProber {
   bool get _looks => _fresh && !_starts;
   final LocalHostOpener _open;
   final LocalOpenCode _openCode;
+
+  /// Codex where there is no POSIX shell; null elsewhere.
+  final WindowsCodex? Function() _windowsCodex;
 
   @override
   EndpointProbeTask start(
@@ -92,36 +104,52 @@ final class _LocalProber implements EndpointProber {
       if (!_fresh) {
         if (servers.known(endpoint, secret) case final known?) return known;
       }
-      final host = await _open(refresh: _fresh);
-      try {
-        final result = await host.run(
-          _fresh ? CodexSsh.localCliVersion : CodexSsh.localDaemonStatus,
-          timeout: const Duration(seconds: 15),
-        );
-        if (result.exitCode == 127) {
-          return const EndpointAssessment(EndpointStatus.harnessMissing);
-        }
-        final output = utf8.decode(result.stdout, allowMalformed: true);
-        if (_fresh) {
-          return codexAssessment(
-            result.exitCode == 0 ? codexCliVersion(output) : null,
-          );
-        }
-        final running = codexRunningVersion(output);
-        return running == null ? _stopped : codexAssessment(running);
-      } finally {
-        await host.close();
+      final result = await _askCodex();
+      if (result.exitCode == 127) {
+        return const EndpointAssessment(EndpointStatus.harnessMissing);
       }
+      final output = utf8.decode(result.stdout, allowMalformed: true);
+      if (_fresh) {
+        return codexAssessment(
+          result.exitCode == 0 ? codexCliVersion(output) : null,
+        );
+      }
+      final running = codexRunningVersion(output);
+      return running == null ? _stopped : codexAssessment(running);
     }
     final found = await CodexEndpointProber(
       clientVersion: '2',
-      connector: (_, _) async => CodexSsh.fromConnection(
-        await _open(refresh: true),
-        startCommand: CodexSsh.localDaemonStart,
-      ),
+      connector: (_, _) async => switch (_windowsCodex()) {
+        final windows? => CodexSsh.on(windows),
+        null => CodexSsh.fromConnection(
+          await _open(refresh: true),
+          startCommand: CodexSsh.localDaemonStart,
+        ),
+      },
     ).start(endpoint, secret).result;
     if (found.canUse) servers.recovered(endpoint, secret);
     return found;
+  }
+
+  /// The version of the installed CLI when [_fresh], else of the running
+  /// daemon; neither starts anything.
+  Future<SshRunResult> _askCodex() async {
+    const timeout = Duration(seconds: 15);
+    if (_windowsCodex() case final windows?) {
+      return windows.run(
+        _fresh ? WindowsCodex.cliVersion : WindowsCodex.daemonStatus,
+        timeout: timeout,
+      );
+    }
+    final host = await _open(refresh: _fresh);
+    try {
+      return await host.run(
+        _fresh ? CodexSsh.localCliVersion : CodexSsh.localDaemonStatus,
+        timeout: timeout,
+      );
+    } finally {
+      await host.close();
+    }
   }
 
   /// Claude Code and Antigravity have no service: looking at them starts nothing that stays.

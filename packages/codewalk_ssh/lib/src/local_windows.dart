@@ -128,10 +128,39 @@ final class WindowsHost {
     List<String> arguments, {
     Duration timeout = const Duration(seconds: 15),
   }) {
-    final environment = {...variables, 'Path': searchPath.join(';')};
+    final environment = _environment;
     final home = this.home;
     return Isolate.run(
       () => _run(program, arguments, environment, home, timeout),
+    );
+  }
+
+  /// Starts [program] as [run] does, and leaves it to the caller.
+  Future<Process> start(String program, List<String> arguments) =>
+      _start(program, arguments, _environment, home);
+
+  Map<String, String> get _environment => {
+    ...variables,
+    'Path': searchPath.join(';'),
+  };
+
+  static Future<Process> _start(
+    String program,
+    List<String> arguments,
+    Map<String, String> environment,
+    String? home,
+  ) async {
+    final there =
+        home != null &&
+        await FileSystemEntity.isDirectory(
+          home,
+        ).timeout(_patience, onTimeout: () => false);
+    return Process.start(
+      program,
+      arguments,
+      environment: environment,
+      includeParentEnvironment: false,
+      workingDirectory: there ? home : null,
     );
   }
 
@@ -142,18 +171,7 @@ final class WindowsHost {
     String? home,
     Duration timeout,
   ) async {
-    final there =
-        home != null &&
-        await FileSystemEntity.isDirectory(
-          home,
-        ).timeout(_patience, onTimeout: () => false);
-    final process = await Process.start(
-      program,
-      arguments,
-      environment: environment,
-      includeParentEnvironment: false,
-      workingDirectory: there ? home : null,
-    );
+    final process = await _start(program, arguments, environment, home);
     unawaited(process.stdin.close().catchError((Object _) {}));
     final out = BytesBuilder(copy: false), err = BytesBuilder(copy: false);
     final outDone = Completer<void>(), errDone = Completer<void>();

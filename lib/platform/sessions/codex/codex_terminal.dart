@@ -84,7 +84,10 @@ final class CodexTerminals {
     try {
       await _server.link.call('process/spawn', {
         // The user's own shell; a login one may start in another directory.
-        'command': ['/bin/sh', '-c', r'exec "${SHELL:-/bin/sh}" -i'],
+        // Windows names none, and always has this one.
+        'command': _server.link.client?.onWindows ?? false
+            ? const ['powershell.exe', '-NoLogo']
+            : const ['/bin/sh', '-c', r'exec "${SHELL:-/bin/sh}" -i'],
         'processHandle': terminal.id,
         'cwd': directory,
         'tty': true,

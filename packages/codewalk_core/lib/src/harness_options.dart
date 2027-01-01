@@ -34,6 +34,8 @@ final class HarnessOption {
     this.minimumVersion,
     this.installCommand,
     this.updateCommand,
+    this.localInstallCommand,
+    this.localUpdateCommand,
     this.loginCommand,
     this.setupHelpUrl,
     this.runsProjectHooks = false,
@@ -58,6 +60,11 @@ final class HarnessOption {
   /// runs on, and to update it; null when there is no such command to name.
   final String? installCommand;
   final String? updateCommand;
+
+  /// The same on the computer the app runs on, where they differ because of
+  /// its system; a server reached from it keeps the others.
+  final String? localInstallCommand;
+  final String? localUpdateCommand;
 
   /// Vendor guidance for a person working in a terminal on the target.
   /// These values are shown as text or links, not run by the app.

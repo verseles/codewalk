@@ -34,7 +34,7 @@ void main() {
     // Antigravity's scripts read /proc, so macOS excludes it.
     expect(local(TargetPlatform.macOS), {'opencode', 'codex', 'claude'});
     // Windows has none of the POSIX tools the others are run with.
-    expect(local(TargetPlatform.windows), {'opencode'});
+    expect(local(TargetPlatform.windows), {'opencode', 'codex'});
     for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
       expect(local(platform), isEmpty, reason: platform.name);
     }
@@ -97,6 +97,28 @@ void main() {
     expect(command(TargetPlatform.windows), startsWith('winget install '));
     expect(command(TargetPlatform.linux), contains('| bash'));
     expect(command(TargetPlatform.windows, browser: true), contains('| bash'));
+  });
+
+  test('Codex has commands of its own on a Windows computer only', () {
+    for (final platform in TargetPlatform.values) {
+      final codex = createConnectOptions(
+        browser: false,
+        platform: platform,
+      ).resolve('codex')!;
+      final windows = platform == TargetPlatform.windows;
+      expect(
+        (codex.localInstallCommand, codex.localUpdateCommand),
+        windows
+            ? (
+                'winget install --id OpenAI.Codex --exact',
+                'winget upgrade --id OpenAI.Codex --exact',
+              )
+            : (null, null),
+      );
+      // A server reached from there keeps its own.
+      expect(codex.installCommand, startsWith('curl '));
+      expect(codex.updateCommand, startsWith('curl '));
+    }
   });
 
   test('only a harness that pairs names a pairing command', () {

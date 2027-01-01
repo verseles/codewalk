@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/session_composer_catalog.dart';
+import 'codex_files.dart';
 import 'codex_servers.dart';
 
 /// What the message box can name on one Codex server: files and skills. It
@@ -77,8 +78,8 @@ final class CodexComposerCatalog implements SessionComposerCatalog {
     });
     return [
       for (final found in jsonObjects(answer['files']))
-        if (jsonText(found['path']) case final path?
-            when !path.startsWith('.git/'))
+        if (codexSlashed(directory, jsonText(found['path']) ?? '')
+            case final path when path.isNotEmpty && !path.startsWith('.git/'))
           found['match_type'] == 'directory' && !path.endsWith('/')
               ? '$path/'
               : path,

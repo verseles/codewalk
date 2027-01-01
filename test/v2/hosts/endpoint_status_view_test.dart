@@ -220,6 +220,38 @@ void main() {
       expect(find.textContaining('opencode'), findsNothing);
     });
 
+    testWidgets('commands of this computer are not those of a server', (
+      tester,
+    ) async {
+      const desk = HarnessOption(
+        kind: 'lamp',
+        displayName: 'Lamp',
+        availability: HarnessAvailability.available,
+        minimumVersion: '1.2.3',
+        installCommand: 'there install',
+        updateCommand: 'there update',
+        localInstallCommand: 'here install',
+        localUpdateCommand: 'here update',
+      );
+      for (final local in [true, false]) {
+        for (final (status, what) in [
+          (EndpointStatus.harnessMissing, 'install'),
+          (EndpointStatus.belowMinimum, 'update'),
+        ]) {
+          await show(
+            tester,
+            EndpointAssessment(status),
+            option: desk,
+            local: local,
+          );
+          expect(
+            find.text('${local ? 'here' : 'there'} $what'),
+            findsOneWidget,
+          );
+        }
+      }
+    });
+
     testWidgets('a service that cannot start shows what it said', (
       tester,
     ) async {

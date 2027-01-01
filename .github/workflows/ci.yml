@@ -105,7 +105,10 @@ jobs:
       # Only Windows itself can tell whether its own calls are used right.
       - name: Find programs and processes
         working-directory: packages/codewalk_ssh
-        run: dart test test/windows_host_test.dart
+        run: dart test test/windows_host_test.dart test/process_channel_test.dart
+      - name: Speak to a stand-in for Codex through its relay
+        working-directory: packages/harness_codex
+        run: dart test test/codex_relay_test.dart
 
   v2_foundations:
     needs: quality

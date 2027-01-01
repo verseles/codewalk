@@ -6,7 +6,6 @@ import 'package:codewalk_ssh/local.dart';
 
 import 'connect_options.dart';
 import 'local_host_io.dart';
-import 'local_opencode_host.dart';
 
 const _programs = {
   'opencode': 'opencode',
@@ -24,14 +23,19 @@ done
 ''';
 
 /// The harnesses whose program is on this computer, by kind. It runs none of
-/// them, and is a hint: one it does not find can still be chosen.
-Future<Set<String>> detectLocalHarnesses({HostConnection? on}) async {
+/// them, and is a hint: one it does not find can still be chosen. Windows has
+/// no shell to ask, so there [find] looks for each program.
+Future<Set<String>> detectLocalHarnesses({
+  HostConnection? on,
+  Future<String?> Function(String program)? find,
+}) async {
   try {
-    if (on == null && Platform.isWindows) {
+    final look =
+        find ?? (on == null && Platform.isWindows ? WindowsHost().find : null);
+    if (look != null) {
       return {
-        if (isLocalHarnessAllowed('opencode') &&
-            await WindowsOpenCodeHost(WindowsHost()).installed())
-          'opencode',
+        for (final MapEntry(key: kind, value: program) in _programs.entries)
+          if (isLocalHarnessAllowed(kind) && await look(program) != null) kind,
       };
     }
     final host = on ?? await openLocalHost();

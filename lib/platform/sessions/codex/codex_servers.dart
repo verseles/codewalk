@@ -5,6 +5,7 @@ import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../endpoints/local_host_io.dart';
+import 'windows_codex.dart';
 
 /// One saved Codex server in use: its connection and the threads followed on
 /// it, shared by the list, the conversations and every other reader.
@@ -204,10 +205,13 @@ final class CodexLease {
 }
 
 /// Codex on this computer, whose daemon starts if it does not run.
-Future<CodexSsh> openLocalCodex() async => CodexSsh.fromConnection(
-  await openLocalHost(),
-  startCommand: CodexSsh.localDaemonStart,
-);
+Future<CodexSsh> openLocalCodex() async => switch (WindowsCodex.here()) {
+  final windows? => CodexSsh.on(windows),
+  null => CodexSsh.fromConnection(
+    await openLocalHost(),
+    startCommand: CodexSsh.localDaemonStart,
+  ),
+};
 
 typedef CodexConnect = CodexLink Function(Uri endpoint, SshAccess? access);
 
