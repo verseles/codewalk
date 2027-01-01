@@ -4172,10 +4172,34 @@
     {
       "at": "2027-01-01T07:56:11Z",
       "text": "Gate of v2.140.0 green on 64b13a48a (4 phases, Chrome included, max 93 C). Releasing from ~/cw/reldir. #776 squashed = 176384f54 (lane-776, over ffe2128fd) with notes v2.141.0.md."
+    },
+    {
+      "at": "2027-01-01T07:56:23Z",
+      "text": "v2.140.0 CUT: 5073237bb, tag pushed, watch-release active."
+    },
+    {
+      "at": "2027-01-01T07:57:04Z",
+      "text": "v2.140.0 done: #767 closed, #788 commented, owner checkout at 5073237bb, hey sent. v2.141.0 candidate = 80109623a (lane-776 over 5073237bb; ROADMAP without #776; BEHAVIOR New Chat drafts line), SHA in ~/cw/r2141.sha, pushed. Gate: ~/cw/logs/gate-r2141.out (waits for the WSL lock). macOS final run 53109851883, log ~/cw/logs/mac776f.log."
+    },
+    {
+      "at": "2027-01-01T07:57:30Z",
+      "text": "Started the rest of #788 (open projects/pins, permission exceptions and default, favorite models, default server, shortcuts, dictation send words; outbox out) with senior ses_d301f70a6ffeEwOy6LAfk8cWRm in ~/cw/tabs788 (lane-788b over 5073237bb). Candidate for v2.143.0."
+    },
+    {
+      "at": "2027-01-01T08:00:24Z",
+      "text": "OWNER ~08:02Z: 'Sim, busybox só no Windows'. Approved: CodeWalk ships busybox-w32 in the WINDOWS build only (GPLv2, separate program, exact source in the repo), so Claude Code on Windows needs no Git for Windows. Not on Android. Unblocks the six slices of ~/cw/plan-763/plano-claude-windows.md."
+    },
+    {
+      "at": "2027-01-01T08:01:42Z",
+      "text": "Claude Code on Windows STARTED. Base = lane-763codex rebased on 5073237bb (SHA in ~/cw/claude763.base, e7778d54a). Three seniors in parallel: slice 1 package in ~/cw/claude763a (lane-763claude), slice 2 shell+scripts in ~/cw/claude763b (lane-763claude-b, session ses_d301f47e4ffef886YjxRsgLZyg), slices 4+5 paths+files in ~/cw/claude763c (lane-763claude-c). New runner ~/cw/bin/cwwin LANE 'ps' = native Windows on neo, C:\\Users\\helio\\cw-run\\LANE, same lock. Slice 3 (probe, live follower) after 2; slice 6 (turn on) last; publish only after the owner's own test (my recommendation, not asked yet). Codex lane stays at b7562c23e, its release waits for the owner's test."
+    },
+    {
+      "at": "2027-01-01T08:18:53Z",
+      "text": "Gate of v2.141.0 green on 80109623a (3 phases, 6147, max 95 C), macOS green on the same commit. Releasing from ~/cw/reldir."
     }
   ],
-  "generation": 854,
-  "next_action": "If `git ls-remote --tags origin v2.140.0` is empty: ff main to 64b13a48a, rsync TM, make release V=stable. Then watch-release, close #767, comment #788, cwowner, hey. Then rebase lane-776 on main, ROADMAP without #776 (junior), BEHAVIOR:484 note, macOS rerun, gate, release v2.141.0.",
+  "generation": 861,
+  "next_action": "If `git ls-remote --tags origin v2.141.0` is empty: ff main to 80109623a, rsync TM, make release V=stable. Then watch-release, close #776, cwowner, hey.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -4239,7 +4263,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T07:56:11Z",
+  "updated_at": "2027-01-01T08:18:53Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -4526,6 +4550,13 @@
       "check": "#776 d7f36aa0a on macOS 15 and 26 (run 53108935059)",
       "criterion": null,
       "evidence": "local_peer tests green; real OpenCode 2.7.0 20/20 accepted each, 10-30 ms and 16-49 ms; stranger ~2.0-2.1 s. ~/cw/logs/mac776e.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T08:00:18Z",
+      "check": "#776 final commit 80109623a on macOS 15 and 26 (run 53109851883)",
+      "criterion": null,
+      "evidence": "local_peer tests green; real OpenCode 2.7.0 20/20 each, 6-25 ms; stranger ~2.0-2.1 s. ~/cw/logs/mac776f.log. Branch preview-776 and worktree mac776 removed.",
       "outcome": "pass"
     }
   ]

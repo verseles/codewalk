@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.141.0 - 2027-01-01
+
+> 📣 The password of the OpenCode on your computer now goes only to OpenCode itself, on Linux and macOS too.
+
+### OpenCode on this computer (#776)
+
+- **The right program, every time:** CodeWalk checks which program is at the other end of each connection before it sends the password. If another one took the port, nothing is sent and OpenCode reads as unreachable. Windows already worked this way.
+- **No wait you would notice:** the check takes about a hundredth of a second.
+
 ## v2.140.0 - 2027-01-01
 
 > 📣 On the Web, two CodeWalk tabs no longer erase each other's unsent text.
