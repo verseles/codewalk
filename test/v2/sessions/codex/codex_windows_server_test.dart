@@ -137,6 +137,8 @@ void main() {
       // Its conversations are told with the other separator.
       ('C:/p/', r'C:\p'),
       ('//pc/share/p', r'\\pc\share\p'),
+      // Of a drive that only Codex knows.
+      ('/p', '/p'),
     ]) {
       expect(
         (await catalog.location(directory: given).result).canonicalDirectory,
@@ -173,6 +175,12 @@ void main() {
       (await catalog.location(directory: r'/a\b/').result).canonicalDirectory,
       r'/a\b',
     );
+    expect(
+      (await catalog.location(directory: '//opt').result).canonicalDirectory,
+      '/opt',
+    );
+    final top = await catalog.listDirectory('/home/me', path: '/').result;
+    expect(top.single.ref.path, '/deep');
   });
 
   test('a file whose folder is gone is missing', () async {

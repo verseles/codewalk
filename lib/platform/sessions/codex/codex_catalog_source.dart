@@ -367,13 +367,7 @@ final class CodexCatalogSource
         if (found['isDirectory'] == false) {
           throw const SessionCatalogException(SessionCatalogFailure.notFound);
         }
-        // Conversations are told by the exact folder, and Codex tells it with
-        // `\` where Windows takes either.
-        final client = await _server().link.ready();
-        return ProjectRef(
-          harness.host,
-          _trim(client.onWindows ? directory.replaceAll('/', r'\') : directory),
-        );
+        return ProjectRef(harness.host, _trim(_told(directory)));
       }
       final answer = await _call('thread/list', {
         'limit': 1,
@@ -389,6 +383,18 @@ final class CodexCatalogSource
         ref: FileRef(project: ProjectRef(harness.host, root), path: path),
         kind: OpenValue.known(directory ? FileKind.directory : FileKind.file),
       );
+
+  /// A typed [folder] in the one form Codex tells it with, since it finds
+  /// conversations by the exact folder: Windows takes either separator, and
+  /// other systems any number of them at the start.
+  String _told(String folder) {
+    if (!(_server().link.client?.onWindows ?? false)) {
+      return folder.replaceFirst(RegExp('^//+'), '/');
+    }
+    final told = folder.replaceAll('/', r'\');
+    // `/p` is of whatever drive Codex is in: only it can tell which.
+    return isAbsoluteServerPath(told) ? told : folder;
+  }
 
   static String _trim(String path) {
     final windows = !path.startsWith('/') && isAbsoluteServerPath(path);
