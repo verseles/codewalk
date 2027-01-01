@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -108,7 +109,37 @@ class ImageLightboxScaffold extends StatelessWidget {
   }
 }
 
-/// Interactive pan/zoom canvas for validated image [bytes].
+/// Keeps an image that is centered in the view in sight: as wide or tall as the
+/// view it stays centered, and past it its edges stop at those of the view.
+final class _ImageTransform extends TransformationController {
+  /// The view and the image inside it, before any zoom; null before layout.
+  (Size view, Size image)? Function()? sizes;
+
+  @override
+  set value(Matrix4 next) => super.value = _kept(next);
+
+  Matrix4 _kept(Matrix4 next) {
+    final told = sizes?.call();
+    if (told == null) return next;
+    final (view, image) = told;
+    final scale = next.getMaxScaleOnAxis();
+    double along(double at, double view, double image) {
+      final centered = view * (1 - scale) / 2;
+      final spare = math.max(0.0, (image * scale - view) / 2);
+      return at.clamp(centered - spare, centered + spare);
+    }
+
+    final at = next.getTranslation();
+    return next.clone()..setTranslationRaw(
+      along(at.x, view.width, image.width),
+      along(at.y, view.height, image.height),
+      at.z,
+    );
+  }
+}
+
+/// Interactive pan/zoom canvas for validated image [bytes], which takes all
+/// the room it gets. A zoomed image fills it, and a gesture works all over it.
 class ImageBytesZoomView extends StatefulWidget {
   const ImageBytesZoomView({
     super.key,
@@ -131,13 +162,49 @@ class ImageBytesZoomView extends StatefulWidget {
 }
 
 class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
-  final _transform = TransformationController();
+  static const _maxZoom = 5.0;
+
+  final _transform = _ImageTransform();
+  final _view = GlobalKey();
+  final _image = GlobalKey();
+  Size? _room;
   bool _zoomed = false;
 
   @override
   void initState() {
     super.initState();
-    _transform.addListener(_changed);
+    _transform
+      ..sizes = _sizes
+      ..addListener(_changed);
+  }
+
+  (Size, Size)? _sizes() {
+    return switch ((
+      _view.currentContext?.findRenderObject(),
+      _image.currentContext?.findRenderObject(),
+    )) {
+      (final RenderBox view, final RenderBox image)
+          when view.hasSize && image.hasSize =>
+        (view.size, image.size),
+      _ => null,
+    };
+  }
+
+  /// After a resize, as when a phone turns, the same place may be out of sight.
+  void _resized(Size room) {
+    if (_room != null && _room != room) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _transform.value = _transform.value;
+      });
+    }
+    _room = room;
+  }
+
+  /// A small image opens in its own size and may grow past the whole view too.
+  static double _maxScale(({int width, int height})? dims, Size room) {
+    if (dims == null || dims.width <= 0 || dims.height <= 0) return _maxZoom;
+    final fill = math.min(room.width / dims.width, room.height / dims.height);
+    return _maxZoom * math.max(1, fill);
   }
 
   @override
@@ -159,20 +226,31 @@ class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
     final dims =
         widget.probedDimensions ?? probeImageDimensions(bytes, widget.mimeType);
     final bounds = lightboxDecodeBounds(dims);
-    return Center(
-      child: InteractiveViewer(
-        transformationController: _transform,
-        minScale: 0.5,
-        maxScale: 5.0,
-        child: Image.memory(
-          bytes,
-          cacheWidth: bounds.cacheWidth,
-          cacheHeight: bounds.cacheHeight,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) =>
-              const Icon(Symbols.broken_image, color: Colors.white70, size: 48),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.biggest;
+        _resized(room);
+        return InteractiveViewer(
+          key: _view,
+          transformationController: _transform,
+          minScale: 1,
+          maxScale: _maxScale(dims, room),
+          child: Center(
+            child: Image.memory(
+              key: _image,
+              bytes,
+              cacheWidth: bounds.cacheWidth,
+              cacheHeight: bounds.cacheHeight,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Symbols.broken_image,
+                color: Colors.white70,
+                size: 48,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
