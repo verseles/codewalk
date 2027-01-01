@@ -693,6 +693,68 @@ void main() {
     },
   );
 
+  for (final away in ['another server is shown', 'it is off']) {
+    test('what a service asked to wait holds while $away (#783)', () async {
+      final quotas = controller();
+      const asked = QuotaProvider.deepSeek;
+      await quotas.setEnabled('server-aaaa', asked, true);
+      await quotas.setEnabled('server-bbbb', asked, true);
+      final a = quotas.watch('server-aaaa');
+      await settle();
+      final first = sources['server-aaaa']!.tasks.single;
+      first.completer.complete(
+        ProviderQuotaFetch(
+          availability: ProviderLoginAvailability.available,
+          fetchedAt: now,
+          reports: [
+            ProviderQuotaReport(
+              provider: asked,
+              status: ProviderQuotaStatus.rateLimited,
+              observedAt: now,
+              retryAfter: now.add(const Duration(minutes: 10)),
+            ),
+          ],
+        ),
+      );
+      await settle();
+      int asks() => [
+        for (final (source, _) in created)
+          if (source.profileId == 'server-aaaa') ...source.tasks,
+      ].length;
+      Future<void> leaveAndReturn() async {
+        if (away == 'it is off') {
+          await quotas.setEnabled('server-aaaa', asked, false);
+          expect(quotas.view('server-aaaa')!.reports, isEmpty);
+          await quotas.setEnabled('server-aaaa', asked, true);
+        } else {
+          final b = quotas.watch('server-bbbb');
+          await settle();
+          expect(quotas.view('server-bbbb')!.reports, isEmpty);
+          b.close();
+          final back = quotas.watch('server-aaaa');
+          await settle();
+          back.close();
+        }
+        await settle();
+      }
+
+      // Twice: a wait brought back is kept again.
+      for (var times = 0; times < 2; times++) {
+        now = now.add(const Duration(minutes: 2));
+        await leaveAndReturn();
+        expect(asks(), 1);
+        final view = quotas.view('server-aaaa')!;
+        expect(view.reports[asked]!.status, ProviderQuotaStatus.rateLimited);
+        expect(view.loading, isFalse);
+      }
+      now = now.add(const Duration(minutes: 7));
+      await leaveAndReturn();
+      expect(asks(), 2);
+      a.close();
+      quotas.dispose();
+    });
+  }
+
   test('turning a service off removes its numbers at once', () async {
     final quotas = controller();
     await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);

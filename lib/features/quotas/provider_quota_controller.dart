@@ -254,6 +254,7 @@ class ProviderQuotaController extends ChangeNotifier {
         restart = true;
       }
       _fetchedFor = {..._fetchedFor}..remove(provider);
+      _keepWaits(profile, [?_view.reports[provider]]);
       _view = ProviderQuotaView(
         loading: _task != null,
         availability: _view.availability,
@@ -702,6 +703,39 @@ class ProviderQuotaController extends ChangeNotifier {
     _bound = profile;
   }
 
+  /// What the services of each server asked to wait, while it is not shown or
+  /// the service is off (#783): how it failed and until when, never a number.
+  final _waits =
+      <String, (EndpointProfile, Map<QuotaProvider, ProviderQuotaReport>)>{};
+
+  void _keepWaits(
+    EndpointProfile profile,
+    Iterable<ProviderQuotaReport> reports,
+  ) => _waits[profile.id] = (
+    profile,
+    {
+      ..._waiting(profile),
+      for (final report in reports)
+        if (report.retryAfter case final until? when until.isAfter(_now()))
+          report.provider: ProviderQuotaReport(
+            provider: report.provider,
+            status: report.status,
+            observedAt: report.observedAt,
+            retryAfter: until,
+          ),
+    },
+  );
+
+  /// The waits kept for [profile] that still hold.
+  Map<QuotaProvider, ProviderQuotaReport> _waiting(EndpointProfile profile) {
+    final kept = _waits[profile.id];
+    if (kept == null || !kept.$1.sameBinding(profile)) return const {};
+    return {
+      for (final MapEntry(key: provider, value: report) in kept.$2.entries)
+        if (report.retryAfter!.isAfter(_now())) provider: report,
+    };
+  }
+
   StreamSubscription<ProviderQuotaReport>? _live;
 
   void _closeSource() {
@@ -768,6 +802,7 @@ class ProviderQuotaController extends ChangeNotifier {
   }
 
   void _drop() {
+    if (_bound case final bound?) _keepWaits(bound, _view.reports.values);
     _generation++;
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -850,6 +885,24 @@ class ProviderQuotaController extends ChangeNotifier {
     _bind(profile);
     final now = _now();
     final requested = enabled(profile.id);
+    final waiting = {
+      for (final MapEntry(key: provider, value: report) in _waiting(
+        profile,
+      ).entries)
+        if (requested.contains(provider) &&
+            !_view.reports.containsKey(provider))
+          provider: report,
+    };
+    if (waiting.isNotEmpty) {
+      _view = ProviderQuotaView(
+        loading: _view.loading,
+        availability: _view.availability,
+        fetchedAt: _view.fetchedAt,
+        reports: {..._view.reports, ...waiting},
+        lastOk: _view.lastOk,
+      );
+      notifyListeners();
+    }
     final wanted = {
       for (final provider in requested)
         // A service that asked to wait keeps its state until then.
