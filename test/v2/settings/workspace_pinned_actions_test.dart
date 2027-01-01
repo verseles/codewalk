@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk/app/app_bar_actions_codec.dart';
@@ -15,6 +16,14 @@ import 'package:provider/provider.dart';
 import '../storage/storage_fakes.dart';
 
 const _key = 'cw2.settings.appBarPins';
+
+void _toFront(
+  AppPreferencesController preferences,
+  WorkspacePinnedAction action,
+) {
+  final order = preferences.appBarOrder;
+  preferences.moveAppBarAction(action, -order.indexOf(action), shown: order);
+}
 
 void main() {
   testWidgets('an unavailable action can still be unpinned', (tester) async {
@@ -831,7 +840,7 @@ void main() {
           (action) => action != WorkspacePinnedAction.display,
         ),
       ];
-      preferences.setAppBarOrder(moved);
+      _toFront(preferences, WorkspacePinnedAction.display);
       await preferences.flush();
       expect(preferences.appBarOrder, moved);
       // Pins stay as they were; only their order on the toolbar follows.
@@ -858,10 +867,13 @@ void main() {
       addTearDown(tester.view.reset);
       final preferences = AppPreferencesController();
       addTearDown(preferences.dispose);
-      preferences.setAppBarOrder([
+      // Display, then the menu's own order.
+      for (final action in [
+        ...AppPreferencesController.defaultAppBarOrder.reversed,
         WorkspacePinnedAction.display,
-        ...AppPreferencesController.defaultAppBarOrder,
-      ]);
+      ]) {
+        _toFront(preferences, action);
+      }
       await tester.pumpWidget(
         ChangeNotifierProvider<AppPreferencesController?>.value(
           value: preferences,
@@ -1002,6 +1014,183 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('two tabs over one storage (#767)', () {
+    const v2Key = 'cw2.settings.$appBarActionsV2Key';
+    const display = WorkspacePinnedAction.display;
+    const servers = WorkspacePinnedAction.servers;
+    late FakeMetadataBackend backend;
+    setUp(() => backend = FakeMetadataBackend());
+
+    Future<AppPreferencesController> tab() async {
+      final preferences = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(preferences.dispose);
+      await preferences.initialize();
+      await preferences.flush();
+      return preferences;
+    }
+
+    for (final pinFirst in [true, false]) {
+      test('a pin and a move are both kept, pin first: $pinFirst', () async {
+        final (a, b) = (await tab(), await tab());
+        var told = 0;
+        void pin() => a.setAppBarPinned(servers, true);
+        void move() => _toFront(b, display);
+        pinFirst ? pin() : move();
+        await a.flush();
+        await b.flush();
+        final last = pinFirst ? b : a;
+        last.addListener(() => told++);
+        pinFirst ? move() : pin();
+        await last.flush();
+        // Once for the edit, once for what the other tab had changed.
+        expect(told, 2);
+        for (final shown in [last, await tab()]) {
+          expect(shown.appBarPins, contains(servers));
+          expect(shown.appBarOrder.first, display);
+          expect(shown.hasPersistenceError, isFalse);
+        }
+      });
+    }
+
+    test('moves of two actions are both kept', () async {
+      final (a, b) = (await tab(), await tab());
+      _toFront(a, display);
+      await a.flush();
+      // Past Settings, which stays where it is.
+      final order = b.appBarOrder;
+      b.moveAppBarAction(
+        servers,
+        order.indexOf(WorkspacePinnedAction.settings) - order.indexOf(servers),
+        shown: order,
+      );
+      await b.flush();
+      expect(b.appBarOrder.first, display);
+      expect(
+        b.appBarOrder.indexOf(servers),
+        b.appBarOrder.indexOf(WorkspacePinnedAction.settings) - 1,
+      );
+      expect((await tab()).appBarOrder, b.appBarOrder);
+    });
+
+    test('the same action changed in both ends in the last change', () async {
+      final a = await tab();
+      a.setAppBarPinned(servers, true);
+      await a.flush();
+      final b = await tab();
+      a.setAppBarPinned(servers, false);
+      await a.flush();
+      b
+        ..setAppBarPinned(servers, false)
+        ..setAppBarPinned(servers, true);
+      await b.flush();
+      expect((await tab()).appBarPins, contains(servers));
+      a
+        ..setAppBarPinned(servers, true)
+        ..setAppBarPinned(servers, false);
+      await a.flush();
+      expect((await tab()).appBarPins, isNot(contains(servers)));
+    });
+
+    test('an edit made while another is saved is kept with it', () async {
+      final (a, b) = (await tab(), await tab());
+      b.setAppBarPinned(display, true);
+      await b.flush();
+      backend
+        ..blockedKey = v2Key
+        ..entered = Completer()
+        ..release = Completer();
+      a.setAppBarPinned(servers, true);
+      await backend.entered!.future;
+      _toFront(a, WorkspacePinnedAction.files);
+      backend.release!.complete();
+      await a.flush();
+      for (final shown in [a, await tab()]) {
+        expect(shown.appBarPins, containsAll([display, servers]));
+        expect(shown.appBarOrder.first, WorkspacePinnedAction.files);
+      }
+    });
+
+    test('a failed read or write keeps the edit for the retry', () async {
+      final (a, b) = (await tab(), await tab());
+      for (final (action, fail, heal) in [
+        // The mirror, after the edit itself was stored; first, as
+        // it holds four pins at most.
+        (
+          WorkspacePinnedAction.files,
+          () => backend.failWrite = _key,
+          () => backend.failWrite = null,
+        ),
+        (
+          servers,
+          () => backend.failReadOf = v2Key,
+          () => backend.failReadOf = null,
+        ),
+        (
+          display,
+          () => backend.failWrite = v2Key,
+          () => backend.failWrite = null,
+        ),
+      ]) {
+        final before = backend.values[v2Key];
+        fail();
+        a.setAppBarPinned(action, true);
+        await a.flush();
+        expect(a.hasPersistenceError, isTrue);
+        expect(a.appBarPins, contains(action));
+        if (action != WorkspacePinnedAction.files) {
+          expect(backend.values[v2Key], before);
+        }
+        heal();
+        // Another tab saves before the retry.
+        final pinned = b.appBarPins.contains(WorkspacePinnedAction.search);
+        b.setAppBarPinned(WorkspacePinnedAction.search, !pinned);
+        await b.flush();
+        await a.retryPersistence();
+        expect(a.hasPersistenceError, isFalse);
+        final stored = (await tab()).appBarPins;
+        expect(stored, contains(action));
+        expect(stored.contains(WorkspacePinnedAction.search), !pinned);
+        expect(a.appBarPins, stored);
+      }
+      final record = jsonDecode(backend.values[v2Key]! as String) as Map;
+      expect(record, isNot(contains('mirrorPending')));
+      expect(
+        (jsonDecode(backend.values[_key]! as String) as Map)['pins'],
+        record['legacyPins'],
+      );
+    });
+
+    test('a tab that read the older keys keeps what the other saved', () async {
+      backend.values[_key] = '["newChat"]';
+      // This tab cannot save the migration it read.
+      backend.failWrite = v2Key;
+      final a = await tab();
+      expect(a.hasPersistenceError, isTrue);
+      backend.failWrite = null;
+      final b = await tab();
+      b
+        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
+        ..setAppBarPinned(servers, true);
+      await b.flush();
+      await a.retryPersistence();
+      expect(a.hasPersistenceError, isFalse);
+      expect(a.appBarPins, [WorkspacePinnedAction.newChat, servers]);
+      expect((await tab()).appBarPins, a.appBarPins);
+    });
+
+    test('a record of a newer version is never written over', () async {
+      final a = await tab();
+      const newer = '{"v":2,"pins":[]}';
+      backend.values[v2Key] = newer;
+      a.setAppBarPinned(servers, true);
+      await a.flush();
+      expect(a.hasPersistenceError, isTrue);
+      expect(backend.values[v2Key], newer);
     });
   });
 }

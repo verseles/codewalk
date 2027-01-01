@@ -145,6 +145,30 @@ final class AppBarActionsState {
       ? null
       : [for (final name in orderRaw!) ?_actionsByName[name]];
 
+  /// This state with [action] pinned or not; one already so keeps its place.
+  AppBarActionsState withPin(WorkspacePinnedAction action, bool pinned) {
+    if (pinsRaw.contains(action.name) == pinned) return this;
+    final next = [...pinsRaw]..remove(action.name);
+    if (pinned) {
+      if (action == WorkspacePinnedAction.contextUsage) {
+        insertContextUsagePinName(next);
+      } else {
+        next.add(action.name);
+      }
+    }
+    return copyWith(pinsRaw: next);
+  }
+
+  /// This state with the known actions in [order]; names of newer versions
+  /// keep their slots.
+  AppBarActionsState withOrder(Iterable<WorkspacePinnedAction> order) =>
+      copyWith(
+        orderRaw: replaceKnownOrderSlots(
+          previousRaw: orderRaw,
+          knownOrder: [for (final action in order) action.name],
+        ),
+      );
+
   AppBarActionsState copyWith({
     Iterable<String>? pinsRaw,
     Object? orderRaw = _keep,

@@ -636,26 +636,6 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
     _ => null,
   };
 
-  /// Moves [action] by [places] among the actions this layout's menu lists;
-  /// the others keep their places in the one order (#612).
-  static void _move(
-    AppPreferencesController preferences,
-    List<WorkspacePinnedAction> shown,
-    WorkspacePinnedAction action,
-    int places,
-  ) {
-    final from = shown.indexOf(action);
-    final to = from + places;
-    if (from < 0 || places == 0 || to < 0 || to >= shown.length) return;
-    final next = [...shown]..remove(action);
-    next.insert(to, action);
-    var i = 0;
-    preferences.setAppBarOrder([
-      for (final action in preferences.appBarOrder)
-        if (shown.contains(action)) next[i++] else action,
-    ]);
-  }
-
   Widget _menuLeading(BuildContext context, WorkspacePinnedAction action) {
     final provider = quotaProviderOfAction(action);
     if (provider != null) {
@@ -773,7 +753,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
     ];
     ValueChanged<int>? mover(WorkspacePinnedAction action) =>
         preferences != null && preferences.canEditAppBarPins
-        ? (places) => _move(preferences, menuOrder, action, places)
+        ? (places) =>
+              preferences.moveAppBarAction(action, places, shown: menuOrder)
         : null;
     Widget menu(
       bool showUsageControl,
