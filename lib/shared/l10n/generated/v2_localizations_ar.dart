@@ -3031,6 +3031,19 @@ class V2LocalizationsAr extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'المتبقي';
 
   @override
+  String get settingsAppearanceQuotaRing => 'حلقة الحصة';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'ما تعرضه حلقات الحصص في الشريط. عند عرض كل الحصص تكون حصة 5 ساعات زرقاء والأسبوعية صفراء والشهرية حمراء، والحصة الوحيدة زرقاء.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'كل الحصص';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'الأكثر استخدامًا فقط';
+
+  @override
   String get settingsAppearanceSessionTabs => 'تبويبات الجلسات';
 
   @override

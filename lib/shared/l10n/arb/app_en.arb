@@ -3672,6 +3672,10 @@
   "settingsAppearanceQuotaShow": "Show",
   "settingsAppearanceQuotaUsed": "Used",
   "settingsAppearanceQuotaRemaining": "Remaining",
+  "settingsAppearanceQuotaRing": "Quota ring",
+  "settingsAppearanceQuotaRingDescription": "What the quota rings on the toolbar show. With all the quotas, 5 hours is blue, weekly is yellow and monthly is red; one alone is blue.",
+  "settingsAppearanceQuotaRingEvery": "All quotas",
+  "settingsAppearanceQuotaRingMostUsed": "Most used only",
   "settingsAppearanceSessionTabs": "Session tabs",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

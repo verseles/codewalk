@@ -473,6 +473,17 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('quotaShowRemaining');
   }
 
+  /// Whether a quota ring shows each window of its service, instead of only
+  /// the most used one (#781); on by default, absent in storage while on.
+  bool _quotaRingEveryWindow = true;
+  bool get quotaRingEveryWindow => _quotaRingEveryWindow;
+
+  void setQuotaRingEveryWindow(bool value) {
+    if (_disposed || _quotaRingEveryWindow == value) return;
+    _quotaRingEveryWindow = value;
+    _changed('quotaRingEveryWindow');
+  }
+
   /// Whether servers may notify this phone while the app is closed (#688,
   /// ADR-081); off by default, absent in storage while off.
   bool _attentionPush = false;
@@ -749,6 +760,7 @@ class AppPreferencesController extends ChangeNotifier {
     'composerSpellCheck': _composerSpellCheck ? null : false,
     'quotaBarBlocks': _quotaBarBlocks ? null : false,
     'quotaShowRemaining': _quotaShowRemaining ? true : null,
+    'quotaRingEveryWindow': _quotaRingEveryWindow ? null : false,
     'fileWrites': _fileWrites ? null : false,
     'attentionPush': _attentionPush ? true : null,
     'fileAutosave': _fileAutosave ? true : null,
@@ -998,6 +1010,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (quotaBarBlocks is bool) _quotaBarBlocks = quotaBarBlocks;
       final quotaShowRemaining = value('quotaShowRemaining');
       if (quotaShowRemaining is bool) _quotaShowRemaining = quotaShowRemaining;
+      final everyWindow = value('quotaRingEveryWindow');
+      if (everyWindow is bool) _quotaRingEveryWindow = everyWindow;
       final fileWrites = value('fileWrites');
       if (fileWrites is bool) _fileWrites = fileWrites;
       final attentionPush = value('attentionPush');

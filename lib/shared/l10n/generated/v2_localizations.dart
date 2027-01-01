@@ -5434,6 +5434,30 @@ abstract class V2Localizations {
   /// **'Remaining'**
   String get settingsAppearanceQuotaRemaining;
 
+  /// No description provided for @settingsAppearanceQuotaRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota ring'**
+  String get settingsAppearanceQuotaRing;
+
+  /// No description provided for @settingsAppearanceQuotaRingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What the quota rings on the toolbar show. With all the quotas, 5 hours is blue, weekly is yellow and monthly is red; one alone is blue.'**
+  String get settingsAppearanceQuotaRingDescription;
+
+  /// No description provided for @settingsAppearanceQuotaRingEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'All quotas'**
+  String get settingsAppearanceQuotaRingEvery;
+
+  /// No description provided for @settingsAppearanceQuotaRingMostUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used only'**
+  String get settingsAppearanceQuotaRingMostUsed;
+
   /// Appearance toggle that shows the session tab strip
   ///
   /// In en, this message translates to:

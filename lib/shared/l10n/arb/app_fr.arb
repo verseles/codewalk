@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Afficher",
   "settingsAppearanceQuotaUsed": "Utilisé",
   "settingsAppearanceQuotaRemaining": "Restant",
+  "settingsAppearanceQuotaRing": "Anneau de quota",
+  "settingsAppearanceQuotaRingDescription": "Ce que montrent les anneaux de quota de la barre. Avec tous les quotas, celui de 5 heures est bleu, l’hebdomadaire est jaune et le mensuel est rouge ; un quota seul est bleu.",
+  "settingsAppearanceQuotaRingEvery": "Tous les quotas",
+  "settingsAppearanceQuotaRingMostUsed": "Le plus utilisé seulement",
   "settingsAppearanceSessionTabs": "Onglets de session",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

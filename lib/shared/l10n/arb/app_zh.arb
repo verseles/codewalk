@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "显示",
   "settingsAppearanceQuotaUsed": "已用",
   "settingsAppearanceQuotaRemaining": "剩余",
+  "settingsAppearanceQuotaRing": "配额环",
+  "settingsAppearanceQuotaRingDescription": "工具栏上的配额环显示的内容。显示全部配额时，5 小时为蓝色，每周为黄色，每月为红色；只有一个配额时为蓝色。",
+  "settingsAppearanceQuotaRingEvery": "全部配额",
+  "settingsAppearanceQuotaRingMostUsed": "仅用量最高的",
   "settingsAppearanceSessionTabs": "会话标签页",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

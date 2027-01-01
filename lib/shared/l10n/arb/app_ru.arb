@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Показывать",
   "settingsAppearanceQuotaUsed": "Использовано",
   "settingsAppearanceQuotaRemaining": "Осталось",
+  "settingsAppearanceQuotaRing": "Кольцо квот",
+  "settingsAppearanceQuotaRingDescription": "Что показывают кольца квот на панели. Когда показаны все квоты, 5-часовая синяя, недельная жёлтая, месячная красная; единственная квота синяя.",
+  "settingsAppearanceQuotaRingEvery": "Все квоты",
+  "settingsAppearanceQuotaRingMostUsed": "Только самая использованная",
   "settingsAppearanceSessionTabs": "Вкладки сессий",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

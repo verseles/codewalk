@@ -2929,6 +2929,19 @@ class V2LocalizationsJa extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => '残り';
 
   @override
+  String get settingsAppearanceQuotaRing => 'クォータリング';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'ツールバーのクォータリングに表示する内容です。すべて表示すると、5時間は青、週間は黄、月間は赤になります。1つだけの場合は青です。';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'すべてのクォータ';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => '最も使用したもののみ';
+
+  @override
   String get settingsAppearanceSessionTabs => 'セッションタブ';
 
   @override

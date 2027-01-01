@@ -3090,6 +3090,19 @@ class V2LocalizationsPt extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Restante';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Anel de cota';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'O que os anéis de cota da barra mostram. Com todas as cotas, a de 5 horas é azul, a semanal é amarela e a mensal é vermelha; uma sozinha é azul.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Todas as cotas';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Só a mais usada';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Abas de sessão';
 
   @override

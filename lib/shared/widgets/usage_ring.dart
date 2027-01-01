@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -45,6 +46,56 @@ Color cacheHitColor(
   return scheme.error;
 }
 
+/// One of the values that a [UsageRing] shows at once.
+@immutable
+final class UsageRingArc {
+  const UsageRingArc({
+    required this.fraction,
+    required this.color,
+    this.stale = false,
+  });
+
+  /// Fill in `[0, 1]`; values outside are clamped for geometry.
+  final double fraction;
+  final Color color;
+
+  /// Whether its value may have changed since it was read.
+  final bool stale;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UsageRingArc &&
+      fraction == other.fraction &&
+      color == other.color &&
+      stale == other.stale;
+
+  @override
+  int get hashCode => Object.hash(fraction, color, stale);
+}
+
+/// How far each of [fractions], in any order, is drawn so that all of them
+/// show when the shorter ones lie over the longer ones from the same start:
+/// the shortest is at least [gap] long, each passes the one over it by [gap],
+/// and the longest stops at 1.
+List<double> spreadRingArcs(List<double> fractions, {required double gap}) {
+  final order = [for (var i = 0; i < fractions.length; i++) i]
+    ..sort((a, b) {
+      final byValue = fractions[a].compareTo(fractions[b]);
+      return byValue != 0 ? byValue : a.compareTo(b);
+    });
+  final drawn = List.of(fractions);
+  var over = 0.0;
+  for (final index in order) {
+    over = drawn[index] = math.max(drawn[index], over + gap);
+  }
+  var limit = 1.0;
+  for (final index in order.reversed) {
+    drawn[index] = math.min(drawn[index], limit);
+    limit = drawn[index] - gap;
+  }
+  return drawn;
+}
+
 /// Compact circular gauge shared by Context usage, Cache hit rate (#762), and
 /// Provider quota rings (#764).
 ///
@@ -56,6 +107,7 @@ class UsageRing extends StatelessWidget {
     required this.fraction,
     required this.color,
     required this.center,
+    this.arcs = const [],
     this.state = UsageRingState.ok,
     this.busy = false,
     this.busyLabel,
@@ -69,6 +121,10 @@ class UsageRing extends StatelessWidget {
   final double? fraction;
   final Color color;
   final Widget center;
+
+  /// Shown instead of [fraction] over a neutral track, the shorter ones over
+  /// the longer ones (#781).
+  final List<UsageRingArc> arcs;
   final UsageRingState state;
   final bool busy;
   final String? busyLabel;
@@ -86,15 +142,25 @@ class UsageRing extends StatelessWidget {
     final trackColor =
         state == UsageRingState.unknown || state == UsageRingState.error
         ? scheme.onSurface.withValues(alpha: 0.22)
+        : arcs.isNotEmpty
+        ? scheme.onSurface.withValues(alpha: 0.14)
         : color.withValues(alpha: 0.22);
     final dashed =
         state == UsageRingState.stale || state == UsageRingState.error;
     final drawArc =
-        !busy &&
-        (state == UsageRingState.ok || state == UsageRingState.stale) &&
-        fraction != null &&
-        fraction!.isFinite;
-    final clamped = drawArc ? fraction!.clamp(0.0, 1.0) : 0.0;
+        !busy && (state == UsageRingState.ok || state == UsageRingState.stale);
+    final shown = !drawArc
+        ? const <UsageRingArc>[]
+        : arcs.isNotEmpty
+        ? arcs
+        : [
+            if (fraction case final value?)
+              UsageRingArc(
+                fraction: value,
+                color: color,
+                stale: state == UsageRingState.stale,
+              ),
+          ];
     final centerOpacity = switch (state) {
       UsageRingState.ok => 1.0,
       UsageRingState.stale => 0.65,
@@ -112,12 +178,12 @@ class UsageRing extends StatelessWidget {
             child: CustomPaint(
               size: Size.square(size),
               painter: _UsageRingPainter(
-                fraction: clamped,
-                drawArc: drawArc && clamped > 0,
+                arcs: [
+                  for (final arc in shown)
+                    if (arc.fraction.isFinite && arc.fraction > 0) arc,
+                ],
                 trackColor: trackColor,
-                arcColor: state == UsageRingState.stale
-                    ? color.withValues(alpha: 0.6)
-                    : color,
+                surface: scheme.surface,
                 strokeWidth: strokeWidth,
                 dashed: dashed,
               ),
@@ -156,20 +222,23 @@ class UsageRing extends StatelessWidget {
 
 class _UsageRingPainter extends CustomPainter {
   const _UsageRingPainter({
-    required this.fraction,
-    required this.drawArc,
+    required this.arcs,
     required this.trackColor,
-    required this.arcColor,
+    required this.surface,
     required this.strokeWidth,
     required this.dashed,
   });
 
-  final double fraction;
-  final bool drawArc;
+  final List<UsageRingArc> arcs;
   final Color trackColor;
-  final Color arcColor;
+
+  /// Behind a faded arc that lies over another one.
+  final Color surface;
   final double strokeWidth;
   final bool dashed;
+
+  /// How much of an arc shows at least past the one over it.
+  static const _visibleTip = 3.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -202,28 +271,41 @@ class _UsageRingPainter extends CustomPainter {
       canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, trackPaint);
     }
 
-    if (drawArc) {
-      final arcPaint = Paint()
-        ..color = arcColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
+    if (arcs.isEmpty) return;
+    final several = arcs.length > 1;
+    final filled = [for (final arc in arcs) arc.fraction.clamp(0.0, 1.0)];
+    final drawn = several
+        ? spreadRingArcs(filled, gap: _visibleTip / (math.pi * rect.width))
+        : filled;
+    final order = [for (var i = 0; i < arcs.length; i++) i]
+      ..sort((a, b) => drawn[b].compareTo(drawn[a]));
+    for (final index in order) {
+      final arc = arcs[index];
+      final faded = arc.color.withValues(alpha: 0.6);
       canvas.drawArc(
         rect,
         -math.pi / 2,
-        math.pi * 2 * fraction,
+        math.pi * 2 * drawn[index],
         false,
-        arcPaint,
+        Paint()
+          ..color = !arc.stale
+              ? arc.color
+              : several
+              ? Color.alphaBlend(faded, surface)
+              : faded
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          // Round ends would cover the tips of the arcs below.
+          ..strokeCap = several ? StrokeCap.butt : StrokeCap.round,
       );
     }
   }
 
   @override
   bool shouldRepaint(_UsageRingPainter oldDelegate) =>
-      fraction != oldDelegate.fraction ||
-      drawArc != oldDelegate.drawArc ||
+      !listEquals(arcs, oldDelegate.arcs) ||
       trackColor != oldDelegate.trackColor ||
-      arcColor != oldDelegate.arcColor ||
+      surface != oldDelegate.surface ||
       strokeWidth != oldDelegate.strokeWidth ||
       dashed != oldDelegate.dashed;
 }

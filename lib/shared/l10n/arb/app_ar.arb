@@ -2474,6 +2474,10 @@
   "settingsAppearanceQuotaShow": "إظهار",
   "settingsAppearanceQuotaUsed": "المستخدم",
   "settingsAppearanceQuotaRemaining": "المتبقي",
+  "settingsAppearanceQuotaRing": "حلقة الحصة",
+  "settingsAppearanceQuotaRingDescription": "ما تعرضه حلقات الحصص في الشريط. عند عرض كل الحصص تكون حصة 5 ساعات زرقاء والأسبوعية صفراء والشهرية حمراء، والحصة الوحيدة زرقاء.",
+  "settingsAppearanceQuotaRingEvery": "كل الحصص",
+  "settingsAppearanceQuotaRingMostUsed": "الأكثر استخدامًا فقط",
   "settingsAppearanceSessionTabs": "تبويبات الجلسات",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "दिखाएं",
   "settingsAppearanceQuotaUsed": "उपयोग किया गया",
   "settingsAppearanceQuotaRemaining": "शेष",
+  "settingsAppearanceQuotaRing": "कोटा रिंग",
+  "settingsAppearanceQuotaRingDescription": "टूलबार की कोटा रिंग क्या दिखाती हैं। सभी कोटा के साथ, 5 घंटे वाला नीला, साप्ताहिक पीला और मासिक लाल होता है; अकेला कोटा नीला होता है।",
+  "settingsAppearanceQuotaRingEvery": "सभी कोटा",
+  "settingsAppearanceQuotaRingMostUsed": "केवल सबसे अधिक उपयोग वाला",
   "settingsAppearanceSessionTabs": "सत्र टैब",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

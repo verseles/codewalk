@@ -3064,6 +3064,19 @@ class V2LocalizationsHi extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'शेष';
 
   @override
+  String get settingsAppearanceQuotaRing => 'कोटा रिंग';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'टूलबार की कोटा रिंग क्या दिखाती हैं। सभी कोटा के साथ, 5 घंटे वाला नीला, साप्ताहिक पीला और मासिक लाल होता है; अकेला कोटा नीला होता है।';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'सभी कोटा';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'केवल सबसे अधिक उपयोग वाला';
+
+  @override
   String get settingsAppearanceSessionTabs => 'सत्र टैब';
 
   @override

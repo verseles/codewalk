@@ -18,6 +18,7 @@ import '../hosts/hosts_controller.dart';
 import 'provider_quota_brand.dart';
 import 'provider_quota_controller.dart';
 import 'quota_bar.dart';
+import 'quota_ring_windows.dart';
 
 const _dash = '—';
 
@@ -41,7 +42,8 @@ class ProviderQuotaSection extends StatefulWidget {
   final bool keepFresh;
 
   /// Optional subset of services to show (used by single-service quota ring
-  /// detail panels, #764). Null shows every enabled service.
+  /// detail panels, #764), whose windows then carry the colors of the ring
+  /// (#781). Null shows every enabled service.
   final Set<QuotaProvider>? services;
 
   @override
@@ -140,6 +142,9 @@ class _ProviderQuotaSectionState extends State<ProviderQuotaSection> {
                 lastOk: view.lastOk[provider],
                 loading: view.loading,
                 locale: locale,
+                ringColors:
+                    widget.services != null &&
+                    quotaRingShowsEveryWindow(context),
               ),
           if (view.fetchedAt case final fetchedAt?)
             Padding(
@@ -199,6 +204,7 @@ class _ProviderRow extends StatelessWidget {
     required this.lastOk,
     required this.loading,
     required this.locale,
+    required this.ringColors,
   });
 
   final QuotaProvider provider;
@@ -208,6 +214,9 @@ class _ProviderRow extends StatelessWidget {
   /// Whether a read runs, perhaps this service's first.
   final bool loading;
   final Locale locale;
+
+  /// Whether each window that the ring of the service shows has its color.
+  final bool ringColors;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +231,16 @@ class _ProviderRow extends StatelessWidget {
     final ok = current?.status == ProviderQuotaStatus.ok;
     // A failed read shows the last numbers it had, dimmed, with their time.
     final shown = ok ? current : lastOk;
+    final colors = Map<ProviderQuotaWindow, Color>.identity()
+      ..addAll({
+        if (ringColors && ok)
+          for (final (:window, :color) in quotaRingWindows(
+            theme.colorScheme,
+            provider,
+            current!.windows,
+          ))
+            window: color,
+      });
     return _ReadFlash(
       readAt: ok ? current!.observedAt : null,
       child: Padding(
@@ -272,7 +291,11 @@ class _ProviderRow extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (final window in shown.windows)
-                        _WindowLine(window: window, locale: locale),
+                        _WindowLine(
+                          window: window,
+                          locale: locale,
+                          ringColor: colors[window],
+                        ),
                     ],
                   ),
                 ),
@@ -361,9 +384,16 @@ class _ReadFlashPainter extends CustomPainter {
 }
 
 class _WindowLine extends StatelessWidget {
-  const _WindowLine({required this.window, required this.locale});
+  const _WindowLine({
+    required this.window,
+    required this.locale,
+    this.ringColor,
+  });
   final ProviderQuotaWindow window;
   final Locale locale;
+
+  /// The color of its arc in the ring, when it has one.
+  final Color? ringColor;
 
   @override
   Widget build(BuildContext context) {
@@ -384,7 +414,16 @@ class _WindowLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: theme.textTheme.bodySmall),
+          Row(
+            children: [
+              if (ringColor case final color?)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: Icon(Icons.circle, size: 8, color: color),
+                ),
+              Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
+            ],
+          ),
           if (used != null && !window.unlimited)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),

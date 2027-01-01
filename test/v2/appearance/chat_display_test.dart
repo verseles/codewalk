@@ -502,6 +502,11 @@ void main() {
             )
             .first,
       );
+      // The scroll stops as soon as its edge shows.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('settings_toggle_math_rendering')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('settings_toggle_math_rendering')),
       );

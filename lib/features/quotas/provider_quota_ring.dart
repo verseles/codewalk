@@ -13,6 +13,7 @@ import 'provider_quota_brand.dart';
 import 'provider_quota_controller.dart';
 import 'provider_quota_widgets.dart';
 import 'quota_bar.dart';
+import 'quota_ring_windows.dart';
 
 /// Holds one controller lease for every pinned quota action in the workspace
 /// toolbar (#764) and triggers at most one foreground refresh per expired reset.
@@ -34,6 +35,7 @@ class ProviderQuotaLeaseDriver {
   String? _profileId;
   String? _sessionKey;
   bool _keepFresh = false;
+  bool _everyWindow = true;
   Timer? _resetTimer;
   DateTime? _scheduledAt;
   DateTime? _cooldownRetryAt;
@@ -45,7 +47,9 @@ class ProviderQuotaLeaseDriver {
     required String? profileId,
     required String? sessionKey,
     required Set<QuotaProvider> pinnedProviders,
+    bool everyWindow = true,
   }) {
+    _everyWindow = everyWindow;
     final supported =
         controller != null &&
         profileId != null &&
@@ -102,23 +106,32 @@ class ProviderQuotaLeaseDriver {
     }
     final now = _now();
     DateTime? earliestFuture;
-    final expiredResets = <QuotaProvider, String>{};
+    final expiredResets = <QuotaProvider, Set<String>>{};
     for (final provider in activePinned) {
       final report = view.reports[provider];
       if (report == null || report.status != ProviderQuotaStatus.ok) continue;
-      final winner = selectTightestQuotaWindow(
-        report.windows,
-        ownServiceOnly: provider == QuotaProvider.gemini,
-      );
-      final reset = winner?.resetsAt;
-      if (reset == null) continue;
-      if (!reset.isAfter(now)) {
-        final key = '${provider.name}:${reset.toIso8601String()}';
-        if (!_refreshedResets.contains(key)) {
-          expiredResets[provider] = key;
+      final ownServiceOnly = quotaRingOwnServiceOnly(provider);
+      // A reset matters for each window that the ring shows.
+      final shown = _everyWindow
+          ? selectQuotaRingWindows(
+              report.windows,
+              ownServiceOnly: ownServiceOnly,
+            ).values
+          : [
+              ?selectTightestQuotaWindow(
+                report.windows,
+                ownServiceOnly: ownServiceOnly,
+              ),
+            ];
+      for (final reset in shown.map((window) => window.resetsAt).nonNulls) {
+        if (!reset.isAfter(now)) {
+          final key = '${provider.name}:${reset.toIso8601String()}';
+          if (!_refreshedResets.contains(key)) {
+            (expiredResets[provider] ??= {}).add(key);
+          }
+        } else if (earliestFuture == null || reset.isBefore(earliestFuture)) {
+          earliestFuture = reset;
         }
-      } else if (earliestFuture == null || reset.isBefore(earliestFuture)) {
-        earliestFuture = reset;
       }
     }
     if (expiredResets.isNotEmpty) {
@@ -270,6 +283,12 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
     final now = (widget.now ?? DateTime.now)();
     final remainingMode = quotaShowsRemaining(context);
 
+    final windows =
+        quotaRingShowsEveryWindow(context) &&
+            report?.status == ProviderQuotaStatus.ok
+        ? quotaRingWindows(scheme, provider, report!.windows)
+        : const <QuotaRingWindow>[];
+
     final (
       double? fraction,
       Color ringColor,
@@ -277,20 +296,41 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
       IconData? badge,
       Color? badgeColor,
       String tooltip,
-    ) = _resolveRing(
-      context: context,
-      report: report,
-      loading: loading,
-      brand: brand,
-      brandColor: brandColor,
-      remainingMode: remainingMode,
-      now: now,
-      locale: locale,
-    );
+    ) = windows.isNotEmpty
+        ? _resolveEveryWindow(
+            context: context,
+            windows: windows,
+            brand: brand,
+            now: now,
+            locale: locale,
+          )
+        : _resolveRing(
+            context: context,
+            report: report,
+            loading: loading,
+            brand: brand,
+            brandColor: brandColor,
+            remainingMode: remainingMode,
+            now: now,
+            locale: locale,
+          );
 
     final ring = UsageRing(
       fraction: fraction,
       color: ringColor,
+      arcs: [
+        for (final (:window, :color) in windows)
+          UsageRingArc(
+            fraction:
+                (remainingMode
+                    ? 100 - window.usedPercent!
+                    : window.usedPercent!) /
+                100,
+            color: color,
+            stale: _resetPassed(window, now),
+          ),
+      ],
+      strokeWidth: windows.isEmpty ? 1.5 : 2.5,
       state: state,
       busy: loading,
       busyLabel: l10n.providerQuotaRingPending(brand),
@@ -345,6 +385,61 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
     );
   }
 
+  static bool _resetPassed(ProviderQuotaWindow window, DateTime now) =>
+      window.resetsAt?.isAfter(now) == false;
+
+  /// The ring that shows each of [windows] (#781). The colors tell which
+  /// window an arc is, so a badge tells that one is close to its limit.
+  (double?, Color, UsageRingState, IconData?, Color?, String)
+  _resolveEveryWindow({
+    required BuildContext context,
+    required List<QuotaRingWindow> windows,
+    required String brand,
+    required DateTime now,
+    required Locale locale,
+  }) {
+    final l10n = context.v2L10n;
+    final scheme = Theme.of(context).colorScheme;
+    final alone = windows.length == 1;
+    String describe(ProviderQuotaWindow window) {
+      final used = window.usedPercent!;
+      final label = providerQuotaWindowLabel(window, l10n);
+      final name = alone ? brand : label;
+      final value = quotaPercentText(context, used, bare: true);
+      if (_resetPassed(window, now)) {
+        return l10n.providerQuotaRingResetPassed(name, value);
+      }
+      return [
+        used > 100
+            ? l10n.providerQuotaRingOverLimit(name, '${used.round()}')
+            : alone
+            ? l10n.providerQuotaRingValue(brand, value, label)
+            : '$name: $value',
+        if (window.resetsAt case final reset?)
+          l10n.providerQuotaResetsAt(providerQuotaResetText(reset, locale)),
+      ].join(' · ');
+    }
+
+    final shown = windows.map((entry) => entry.window);
+    final (badge, badgeColor) = shown.any((w) => w.usedPercent! > 100)
+        ? (Symbols.error_outline, scheme.error)
+        : shown.any((w) => w.usedPercent! >= 85 && !_resetPassed(w, now))
+        ? (Symbols.warning, scheme.error)
+        : shown.any((w) => _resetPassed(w, now))
+        ? (Symbols.schedule, scheme.onSurfaceVariant)
+        : (null, null);
+    return (
+      null,
+      scheme.onSurface,
+      shown.every((w) => _resetPassed(w, now))
+          ? UsageRingState.stale
+          : UsageRingState.ok,
+      badge,
+      badgeColor,
+      [if (!alone) brand, ...shown.map(describe)].join('\n'),
+    );
+  }
+
   (double?, Color, UsageRingState, IconData?, Color?, String) _resolveRing({
     required BuildContext context,
     required ProviderQuotaReport? report,
@@ -387,7 +482,7 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
     }
     final winner = selectTightestQuotaWindow(
       report.windows,
-      ownServiceOnly: widget.provider == QuotaProvider.gemini,
+      ownServiceOnly: quotaRingOwnServiceOnly(widget.provider),
     );
     if (winner == null) {
       return (
@@ -404,8 +499,7 @@ class _ProviderQuotaRingButtonState extends State<ProviderQuotaRingButton> {
     final fraction = (remainingMode ? 100 - used : used) / 100.0;
     final windowLabel = providerQuotaWindowLabel(winner, l10n);
     final valueText = quotaPercentText(context, used, bare: true);
-    final pastReset = winner.resetsAt != null && !winner.resetsAt!.isAfter(now);
-    if (pastReset) {
+    if (_resetPassed(winner, now)) {
       return (
         fraction,
         color,

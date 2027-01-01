@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Anzeigen",
   "settingsAppearanceQuotaUsed": "Genutzt",
   "settingsAppearanceQuotaRemaining": "Übrig",
+  "settingsAppearanceQuotaRing": "Kontingentring",
+  "settingsAppearanceQuotaRingDescription": "Was die Kontingentringe in der Leiste zeigen. Mit allen Kontingenten ist das 5-Stunden-Kontingent blau, das wöchentliche gelb und das monatliche rot; ein einzelnes ist blau.",
+  "settingsAppearanceQuotaRingEvery": "Alle Kontingente",
+  "settingsAppearanceQuotaRingMostUsed": "Nur das meistgenutzte",
   "settingsAppearanceSessionTabs": "Sitzungs-Tabs",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

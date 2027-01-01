@@ -281,6 +281,19 @@ class AppearanceSettingsPage extends StatelessWidget {
                 },
                 onChanged: p.setQuotaShowRemaining,
               ),
+              const SizedBox(height: 16),
+              Text(l.settingsAppearanceQuotaRingDescription),
+              const SizedBox(height: 12),
+              _choice<bool>(
+                key: const ValueKey('settings_quota_ring'),
+                label: l.settingsAppearanceQuotaRing,
+                value: p.quotaRingEveryWindow,
+                options: {
+                  true: l.settingsAppearanceQuotaRingEvery,
+                  false: l.settingsAppearanceQuotaRingMostUsed,
+                },
+                onChanged: p.setQuotaRingEveryWindow,
+              ),
             ]),
             _card(context, l.settingsAppearanceMathRendering, [
               SwitchListTile.adaptive(

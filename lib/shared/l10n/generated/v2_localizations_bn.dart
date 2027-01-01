@@ -3053,6 +3053,20 @@ class V2LocalizationsBn extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'বাকি';
 
   @override
+  String get settingsAppearanceQuotaRing => 'কোটা রিং';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'টুলবারের কোটা রিং কী দেখায়। সব কোটা দেখালে ৫ ঘণ্টারটি নীল, সাপ্তাহিকটি হলুদ এবং মাসিকটি লাল; একটিমাত্র হলে নীল।';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'সব কোটা';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed =>
+      'শুধু সবচেয়ে বেশি ব্যবহৃতটি';
+
+  @override
   String get settingsAppearanceSessionTabs => 'সেশন ট্যাব';
 
   @override

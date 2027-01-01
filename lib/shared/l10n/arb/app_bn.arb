@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "দেখান",
   "settingsAppearanceQuotaUsed": "ব্যবহৃত",
   "settingsAppearanceQuotaRemaining": "বাকি",
+  "settingsAppearanceQuotaRing": "কোটা রিং",
+  "settingsAppearanceQuotaRingDescription": "টুলবারের কোটা রিং কী দেখায়। সব কোটা দেখালে ৫ ঘণ্টারটি নীল, সাপ্তাহিকটি হলুদ এবং মাসিকটি লাল; একটিমাত্র হলে নীল।",
+  "settingsAppearanceQuotaRingEvery": "সব কোটা",
+  "settingsAppearanceQuotaRingMostUsed": "শুধু সবচেয়ে বেশি ব্যবহৃতটি",
   "settingsAppearanceSessionTabs": "সেশন ট্যাব",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

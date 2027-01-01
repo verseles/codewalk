@@ -3113,6 +3113,19 @@ class V2LocalizationsDe extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Übrig';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Kontingentring';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'Was die Kontingentringe in der Leiste zeigen. Mit allen Kontingenten ist das 5-Stunden-Kontingent blau, das wöchentliche gelb und das monatliche rot; ein einzelnes ist blau.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Alle Kontingente';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Nur das meistgenutzte';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Sitzungs-Tabs';
 
   @override
