@@ -485,13 +485,17 @@ final class LocalOpenCode {
               throw const SocketException('Connection cancelled');
             }
             // Alive is not enough: another program may listen there by now.
-            if (Platform.isWindows && !await WindowsHost.isPeer(socket, pid)) {
+            if (!await isLocalPeer(socket, pid)) {
               socket.destroy();
               throw const SocketException('Not the local OpenCode');
             }
             if (!await _sameProcess(pid, pidStart, readStart: readStart)) {
               socket.destroy();
               throw const SocketException('Local OpenCode process changed');
+            }
+            if (cancelled) {
+              socket.destroy();
+              throw const SocketException('Connection cancelled');
             }
             return socket;
           } on SocketException catch (error) {

@@ -67,6 +67,11 @@ jobs:
       - name: Run macOS login keychain test
         run: flutter test --no-pub test/v2/storage/login_keychain_test.dart
 
+      # Only macOS itself can tell whether its lsof is read right (#776).
+      - name: Know who is at the other end of a local connection
+        working-directory: packages/codewalk_ssh
+        run: dart test test/local_peer_test.dart
+
       - name: Run macOS RunnerTests (ContainerMigration)
         env:
           FLUTTER_SWIFT_PACKAGE_MANAGER: "false"

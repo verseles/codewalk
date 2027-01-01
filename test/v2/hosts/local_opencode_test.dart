@@ -15,9 +15,52 @@ import 'package:codewalk_ssh/local.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Listens as a process that calls itself OpenCode, and passes everything on to
+/// the port of the test.
+const _relay = '''
+import socket, sys, threading
+host, to = sys.argv[1], int(sys.argv[2])
+family = socket.AF_INET6 if ':' in host else socket.AF_INET
+server = socket.create_server((host, 0), family=family)
+print(server.getsockname()[1], flush=True)
+def pump(a, b):
+    try:
+        while data := a.recv(65536):
+            b.sendall(data)
+    except OSError:
+        pass
+    for end in (a, b):
+        try:
+            end.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+while True:
+    a = server.accept()[0]
+    b = socket.create_connection(('127.0.0.1', to))
+    for ends in ((a, b), (b, a)):
+        threading.Thread(target=pump, args=ends, daemon=True).start()
+''';
+
+Future<(Process, int)> _listen(int to, {String host = '127.0.0.1'}) async {
+  // Named in an argument: the Python of macOS drops a name given by `exec -a`.
+  final process = await Process.start('python3', [
+    '-c',
+    _relay,
+    host,
+    '$to',
+    'opencode-serve',
+  ]);
+  addTearDown(process.kill);
+  final port = await process.stdout
+      .transform(utf8.decoder)
+      .transform(const LineSplitter())
+      .first;
+  return (process, int.parse(port));
+}
+
 /// An OpenCode service of the test, on a port of its own.
 final class _Server {
-  _Server(this._http, this.pid, this.password) : port = _http.port {
+  _Server(this._http, this.process, this.port, this.pid, this.password) {
     _http.listen((request) async {
       seen.add('${request.method} ${request.uri.path}');
       final right = 'Basic ${base64Encode(utf8.encode('opencode:$password'))}';
@@ -43,10 +86,19 @@ final class _Server {
     });
   }
 
-  static Future<_Server> open(int pid, {String password = 'pw-one'}) async =>
-      _Server(await HttpServer.bind('127.0.0.1', 0), pid, password);
+  /// Registered as [pid], or as the process that really listens.
+  static Future<_Server> open({
+    int? pid,
+    String host = '127.0.0.1',
+    String password = 'pw-one',
+  }) async {
+    final http = await HttpServer.bind('127.0.0.1', 0);
+    final (process, port) = await _listen(http.port, host: host);
+    return _Server(http, process, port, pid ?? process.pid, password);
+  }
 
   final HttpServer _http;
+  final Process process;
   final int port;
   final int pid;
   final String password;
@@ -64,7 +116,11 @@ final class _Server {
     'password': password,
   });
 
-  Future<void> close() => _http.close(force: true);
+  Future<void> close() async {
+    process.kill();
+    await process.exitCode;
+    await _http.close(force: true);
+  }
 }
 
 /// A computer whose `opencode` keeps a list of what it was asked. Starting the
@@ -151,11 +207,12 @@ void main() {
     return process.pid;
   }
 
-  Future<_Server> serve({String password = 'pw-one', int? pid}) async {
-    final server = await _Server.open(
-      pid ?? await living(),
-      password: password,
-    );
+  Future<_Server> serve({
+    String password = 'pw-one',
+    int? pid,
+    String host = '127.0.0.1',
+  }) async {
+    final server = await _Server.open(pid: pid, host: host, password: password);
     addTearDown(server.close);
     return server;
   }
@@ -351,8 +408,44 @@ void main() {
     final server = await serve();
     rig.register(server.registration(pid: await living()));
     final found = await rig.probe(asked: true);
-    expect(found.canUse, isFalse);
+    expect(found.status, EndpointStatus.unreachable);
     expect(rig.starts, 0);
+    expect(server.seen, isEmpty);
+  });
+
+  test('a verified one whose port another process took gets nothing', () async {
+    final server = await serve();
+    final stranger = await serve();
+    final start = await openCodeProcessStart(server.pid);
+    final options = LocalOpenCode.loopbackOptions(
+      pid: server.pid,
+      pidStart: start,
+    );
+    for (final scheme in ['http', 'ws']) {
+      final task = await options.connectionFactory!(
+        Uri.parse('$scheme://127.0.0.1:${stranger.port}/api/info'),
+        null,
+        null,
+      );
+      await expectLater(
+        task.socket,
+        throwsA(
+          isA<SocketException>().having(
+            (error) => error.message,
+            'message',
+            'Not the local OpenCode',
+          ),
+        ),
+      );
+    }
+    expect(stranger.seen, isEmpty);
+  });
+
+  test('it answers over IPv6 too', () async {
+    final server = await serve(host: '::1');
+    rig.register(server.registration(host: '[::1]'));
+    expect((await rig.probe(asked: false)).status, EndpointStatus.compatible);
+    expect(server.seen, isNotEmpty);
   });
 
   test('what cannot run is not started', () async {
@@ -446,12 +539,7 @@ void main() {
   });
 
   test('cached verification drops when the process exits', () async {
-    final process = await Process.start('bash', [
-      '-c',
-      'exec -a opencode-serve sleep 60',
-    ]);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    final server = await serve(pid: process.pid);
+    final server = await serve();
     rig.register(server.registration());
     expect((await rig.probe(asked: false)).status, EndpointStatus.compatible);
     final target = await rig.service.verifiedConnection();
@@ -487,8 +575,8 @@ void main() {
     );
     (await liveTask.socket).destroy();
 
-    process.kill(ProcessSignal.sigkill);
-    await process.exitCode;
+    server.process.kill(ProcessSignal.sigkill);
+    await server.process.exitCode;
     expect(await rig.service.connection(), isNull);
     await expectLater(
       options.connectionFactory!(
@@ -496,7 +584,13 @@ void main() {
         null,
         null,
       ),
-      throwsA(isA<SocketException>()),
+      throwsA(
+        isA<SocketException>().having(
+          (error) => error.message,
+          'message',
+          'Local OpenCode process changed',
+        ),
+      ),
     );
   });
 
@@ -513,12 +607,13 @@ void main() {
     expect(failed.message, isNot(contains('hunter2')));
   });
 
-  test(
-    'websocket stays open on password rotation with same pid and url',
-    () async {
-      final pid = await living();
+  for (final host in ['127.0.0.1', '::1']) {
+    test('websocket stays open on password rotation with same pid and url '
+        '($host)', () async {
       final ws = await HttpServer.bind('127.0.0.1', 0);
       addTearDown(() => ws.close(force: true));
+      final (process, port) = await _listen(ws.port, host: host);
+      final pid = process.pid;
       final sockets = <WebSocket>[];
       ws.listen((request) async {
         if (request.uri.path == '/api/info') {
@@ -541,7 +636,7 @@ void main() {
       String reg(String pw, String id) => jsonEncode({
         'id': id,
         'version': '2.6.7',
-        'url': 'http://127.0.0.1:${ws.port}',
+        'url': '${Uri(scheme: 'http', host: host, port: port)}',
         'pid': pid,
         'password': pw,
       });
@@ -563,8 +658,8 @@ void main() {
       );
       await first.close();
       await second.close();
-    },
-  );
+    });
+  }
 
   test('failed process inspection neither sends password nor starts', () async {
     final server = await serve();

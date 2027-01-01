@@ -9,7 +9,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #763 "Neste computador": Codex e Claude Code no Windows, e conferir num Mac real (Linux, macOS e OpenCode no Windows entregues)
 - [ ] #786 Gerenciador de arquivos: reabrir onde parou e ações à vista primeiro; criar, renomear, apagar e enviar depois
 - [ ] #765 Instalar os agentes pelo app: falta atualizações, outros agentes, macOS, Windows e SSH (Linux x64 conferido)
-- [ ] #776 OpenCode deste computador (Linux e macOS): conferir o dono da porta antes de enviar a senha
 - [ ] #788 Web: outros dados que uma aba grava por cima da outra (projetos e conversas fixadas, "Perguntar", modelos favoritos); rascunhos já entregues
 - [ ] #752 F-Droid: build livre sem ML Kit, Play Services, Parakeet e atualizador (perdas aceitas pelo owner em 2026-12-31)
 - [ ] #780 Windows: quedas no driver de vídeo da Intel e na engine do Flutter (runtime do Visual C++ entregue na v2.135.0; espera um dump do `neo`)
