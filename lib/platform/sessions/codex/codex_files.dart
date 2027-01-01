@@ -6,11 +6,19 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../../shared/sessions/server_path.dart';
 import '../../../shared/sessions/session_project_files.dart';
 import 'codex_servers.dart';
 
+/// [path] below [root], as Codex tells it, with `/` between its names: a
+/// server on Windows puts `\` there, which elsewhere is part of a name.
+String codexSlashed(String root, String path) =>
+    root.startsWith('/') ? path : path.replaceAll(r'\', '/');
+
 /// [path] inside [root], or null when it names something outside it.
 String? codexProjectPath(String root, String path) {
+  final windows = !root.startsWith('/');
+  path = codexSlashed(root, path);
   final trimmed = path.endsWith('/')
       ? path.substring(0, path.length - 1)
       : path;
@@ -20,7 +28,25 @@ String? codexProjectPath(String root, String path) {
       parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
     return null;
   }
+  if (windows) {
+    // A drive or a stream of a file, and `.. `, which goes up as `..` does.
+    final odd = RegExp(r':|^[. ]+$');
+    return parts.any(odd.hasMatch) ? null : resolveServerPath(root, trimmed);
+  }
   return '${root.endsWith('/') ? root : '$root/'}$trimmed';
+}
+
+/// What the names in the folder [absolute] start with, seen from [directory].
+String codexFolderPrefix(String directory, String absolute) {
+  if (absolute == directory) return '';
+  final windows = !directory.startsWith('/');
+  final root = windows && directory.endsWith(r'\')
+      ? directory
+      : '$directory${windows && directory.contains(r'\') ? r'\' : '/'}';
+  if (absolute.startsWith(root)) {
+    return '${codexSlashed(directory, absolute.substring(root.length))}/';
+  }
+  return '$absolute/';
 }
 
 /// The size of the file at [path] and whether it is a link; null for what is
@@ -98,12 +124,17 @@ final class CodexProjectFiles implements ProjectFiles {
         });
         return [
           for (final found in jsonObjects(answer['files']))
-            if (jsonText(found['path']) case final path?
+            if (_told(found) case final path?
                 when !path.startsWith('.git/') &&
                     codexProjectPath(root, path) != null)
               _entry(path, directory: found['match_type'] == 'directory'),
         ];
       });
+
+  String? _told(Json found) => switch (jsonText(found['path'])) {
+    final path? => codexSlashed(root, path),
+    null => null,
+  };
 
   @override
   ProjectFileRead<ProjectFileBytes> read(

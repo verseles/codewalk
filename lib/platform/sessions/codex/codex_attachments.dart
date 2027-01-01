@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/media/attachment_sniff.dart';
+import '../../../shared/sessions/server_path.dart';
 import '../../../shared/sessions/session_attachments.dart';
 import 'codex_files.dart';
 import 'codex_servers.dart';
@@ -70,20 +71,32 @@ final class CodexAttachments implements AttachmentFacet {
         });
         continue;
       }
-      final folder = '/tmp/codewalk-${digest.substring(0, 16)}';
+      final own = 'codewalk-${digest.substring(0, 16)}';
+      final String folder, path;
       try {
+        final client = await _server.link.ready();
+        if (client.onWindows) {
+          // It has no `/tmp`, and tells no folder but Codex's own.
+          final home = client.codexHome;
+          if (home == null) throw const CodexPromptRefused('uploadFailed');
+          folder = resolveServerPath(home, 'tmp/$own');
+          path = resolveServerPath(folder, name);
+        } else {
+          folder = '/tmp/$own';
+          path = '$folder/$name';
+        }
         await _server.link.call('fs/createDirectory', {
           'path': folder,
           'recursive': true,
         });
         await _server.link.call('fs/writeFile', {
-          'path': '$folder/$name',
+          'path': path,
           'dataBase64': base64.encode(bytes),
         }, timeout: const Duration(minutes: 5));
       } on CodexCallException {
         throw const CodexPromptRefused('uploadFailed');
       }
-      input.add({'type': 'text', 'text': codexFileNote('$folder/$name')});
+      input.add({'type': 'text', 'text': codexFileNote(path)});
     }
     return input;
   }

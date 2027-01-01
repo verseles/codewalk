@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../../shared/sessions/server_path.dart';
 import '../../../shared/sessions/session_activity.dart';
 import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
 import 'codex_composer_catalog.dart';
+import 'codex_files.dart';
 import 'codex_models.dart';
 import 'codex_servers.dart';
 
@@ -382,17 +384,21 @@ final class CodexCatalogSource
         kind: OpenValue.known(directory ? FileKind.directory : FileKind.file),
       );
 
-  static String _trim(String path) => path.length > 1 && path.endsWith('/')
-      ? path.substring(0, path.length - 1)
-      : path;
+  static String _trim(String path) {
+    final windows = !path.startsWith('/') && isAbsoluteServerPath(path);
+    // `C:\` is a root, and `C:` is none.
+    final ends =
+        path.length > (windows ? 3 : 1) &&
+        (path.endsWith('/') || windows && path.endsWith(r'\'));
+    return ends ? path.substring(0, path.length - 1) : path;
+  }
 
   /// The directory Codex's own home is in.
   Future<String> _home() async {
     final server = _server();
     final client = await server.link.ready();
     final home = client.codexHome;
-    final cut = home?.lastIndexOf('/') ?? -1;
-    return cut > 0 ? home!.substring(0, cut) : '/';
+    return home == null ? '/' : serverPathParent(home) ?? home;
   }
 
   static String _join(String directory, String? path) =>
@@ -400,6 +406,8 @@ final class CodexCatalogSource
       ? directory
       : path.startsWith('/')
       ? path
+      : !directory.startsWith('/')
+      ? resolveServerPath(directory, path)
       : '${directory.endsWith('/') ? directory : '$directory/'}$path';
 
   @override
@@ -409,11 +417,7 @@ final class CodexCatalogSource
   }) => _Job(() async {
     final absolute = _join(directory, path);
     final answer = await _call('fs/readDirectory', {'path': absolute});
-    final prefix = absolute == directory
-        ? ''
-        : absolute.startsWith('$directory/')
-        ? '${absolute.substring(directory.length + 1)}/'
-        : '$absolute/';
+    final prefix = codexFolderPrefix(directory, absolute);
     return [
       for (final entry in jsonObjects(answer['entries']))
         if (jsonText(entry['fileName']) case final name?)
@@ -438,7 +442,7 @@ final class CodexCatalogSource
       for (final found in jsonObjects(answer['files']))
         if (found['match_type'] == 'directory')
           if (jsonText(found['path']) case final path?)
-            _entry(directory, path, directory: true),
+            _entry(directory, codexSlashed(directory, path), directory: true),
     ];
   });
 

@@ -145,6 +145,11 @@ final class CodexAppServerClient {
   /// Where Codex keeps its own files on the server.
   String? get codexHome => jsonText(_hello['codexHome']);
 
+  /// Whether the server itself runs on Windows, however it is reached.
+  bool get onWindows =>
+      _hello['platformOs'] == 'windows' ||
+      _hello['platformFamily'] == 'windows';
+
   /// The version in `codewalk/0.173.0 (…)`, the server's own.
   String? get serverVersion => switch (_hello['userAgent']) {
     final String agent => RegExp(

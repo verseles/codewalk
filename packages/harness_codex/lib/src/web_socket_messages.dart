@@ -22,6 +22,7 @@ final class WebSocketMessages {
   WebSocketMessages(
     this._channel, {
     this.maxMessageBytes = 64 * 1024 * 1024,
+    this.pulse = const Duration(seconds: 10),
     Random? random,
   }) : _random = random ?? Random.secure() {
     _input = _channel.input.listen(
@@ -35,6 +36,11 @@ final class WebSocketMessages {
 
   /// A bigger message ends the connection instead of filling the memory.
   final int maxMessageBytes;
+
+  /// How often a [RelayedByteChannel] is written to, since only that shows
+  /// that the other side is gone.
+  final Duration pulse;
+  Timer? _pulsing;
   final Random _random;
   late final StreamSubscription<List<int>> _input;
   final _messages = StreamController<String>();
@@ -99,6 +105,10 @@ final class WebSocketMessages {
       }
       offset = end + 4;
       _upgraded.complete();
+      if (_channel is RelayedByteChannel) {
+        // A pong nobody asked for, which gets no answer.
+        _pulsing = Timer.periodic(pulse, (_) => _frame(10, const []));
+      }
     }
     _needed = 1;
     while (!_ended) {
@@ -216,6 +226,7 @@ final class WebSocketMessages {
   void _end(WebSocketFailure failure) {
     if (_ended) return;
     _ended = true;
+    _pulsing?.cancel();
     final error = WebSocketMessagesException(failure);
     if (!_upgraded.isCompleted) _upgraded.completeError(error);
     _messages

@@ -54,7 +54,9 @@ final class CodexMedia {
 // machine and named in a text part of its own, which any client can read and
 // this one shows as what it is.
 
-final _fileNote = RegExp(r'^\[Attached file: (/[^\n]+)\]$');
+final _fileNote = RegExp(
+  r'^\[Attached file: ((?:/|[A-Za-z]:[\\/]|\\\\)[^\n]+)\]$',
+);
 final _placeNote = RegExp(
   r'^\[Location: (-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)'
   r'(?: \(±(\d+(?:\.\d+)?) m\))?(?: "([^"\n]*)")?\]$',

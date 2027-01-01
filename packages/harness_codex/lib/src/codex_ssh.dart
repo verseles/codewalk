@@ -51,17 +51,33 @@ typedef SshConnectionOpener =
       required Duration timeout,
     });
 
+/// What depends on the machine Codex runs on. Everything it cannot do is a
+/// [CodexSshException].
+abstract interface class CodexMachine {
+  Future<void> get done;
+
+  /// Starts the daemon the terminal uses, or finds it running.
+  Future<void> startDaemon();
+
+  /// A new channel to the daemon that [startDaemon] left running.
+  Future<ByteChannel> openChannel();
+
+  Future<String> runIcons(List<String> roots, Duration timeout);
+
+  Future<void> close();
+}
+
 /// One connection to the machine Codex runs on, over SSH or on this computer;
 /// each [open] is one channel to the daemon the terminal uses too.
 final class CodexSsh {
-  CodexSsh._(this._connection, this._start, this._timeout);
+  CodexSsh.on(this._machine);
 
   /// Wraps an already-authenticated (possibly pooled) connection.
   factory CodexSsh.fromConnection(
     HostConnection connection, {
     String startCommand = daemonStart,
     Duration timeout = const Duration(seconds: 15),
-  }) => CodexSsh._(connection, startCommand, timeout);
+  }) => CodexSsh.on(_PosixMachine(connection, startCommand, timeout));
 
   static Future<CodexSsh> connect({
     required String host,
@@ -82,16 +98,14 @@ final class CodexSsh {
               timeout: timeout,
               dial: dial,
             );
-      return CodexSsh._(connection, startCommand, timeout);
+      return CodexSsh.on(_PosixMachine(connection, startCommand, timeout));
     } on SshException catch (error) {
       throw _codexFailure(error);
     }
   }
 
-  final HostConnection _connection;
-  final String _start;
-  final Duration _timeout;
-  String? _socketPath;
+  final CodexMachine _machine;
+  bool _started = false;
 
   /// Starts the daemon the terminal uses, or finds it running. The login
   /// shell gives the user's `PATH`; `sh` then reads the same line whatever
@@ -121,27 +135,46 @@ final class CodexSsh {
       r'scope=${CODEWALK_SCOPE-}; unset CODEWALK_LOCAL CODEWALK_STATE_HOME CODEWALK_SCOPE; '
       'command -v codex >/dev/null 2>&1 || exit 127; ';
 
-  Future<void> get done => _connection.done;
+  Future<void> get done => _machine.done;
 
   /// A new channel to the app-server, which may start it first.
   Future<ByteChannel> open() async {
-    final known = _socketPath;
-    if (known != null) {
+    if (_started) {
       try {
-        return await _channel(known);
+        return await _machine.openChannel();
       } on CodexSshException {
         // The daemon may have been restarted at another place.
-        _socketPath = null;
+        _started = false;
       }
     }
-    final path = await _startDaemon();
-    final channel = await _channel(path);
-    _socketPath = path;
+    await _machine.startDaemon();
+    final channel = await _machine.openChannel();
+    _started = true;
     return channel;
   }
 
+  Future<void> close() => _machine.close();
+
+  Future<String> runIcons(List<String> roots, Duration timeout) =>
+      _machine.runIcons(roots, timeout);
+}
+
+/// A machine with a POSIX shell, whose daemon listens on a Unix socket.
+final class _PosixMachine implements CodexMachine {
+  _PosixMachine(this._connection, this._start, this._timeout);
+
+  final HostConnection _connection;
+  final String _start;
+  final Duration _timeout;
+  String _socketPath = '';
+
+  @override
+  Future<void> get done => _connection.done;
+
+  @override
   Future<void> close() => _connection.close();
 
+  @override
   Future<String> runIcons(List<String> roots, Duration timeout) async {
     final result = await _connection.run(
       shellCommand(projectIconsScript, roots),
@@ -150,15 +183,17 @@ final class CodexSsh {
     return utf8.decode(result.stdout, allowMalformed: true);
   }
 
-  Future<ByteChannel> _channel(String path) async {
+  @override
+  Future<ByteChannel> openChannel() async {
     try {
-      return await _connection.forwardLocalUnix(path);
+      return await _connection.forwardLocalUnix(_socketPath);
     } on SshException catch (error) {
       throw _codexFailure(error);
     }
   }
 
-  Future<String> _startDaemon() async {
+  @override
+  Future<void> startDaemon() async {
     final SshRunResult result;
     try {
       // The first start after an update may download the new version.
@@ -171,7 +206,10 @@ final class CodexSsh {
     final path = codexSocketPath(
       utf8.decode(result.stdout, allowMalformed: true),
     );
-    if (path != null) return path;
+    if (path != null) {
+      _socketPath = path;
+      return;
+    }
     throw CodexSshException(
       result.exitCode == 127
           ? CodexSshFailure.codexNotFound

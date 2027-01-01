@@ -1,6 +1,7 @@
 @TestOn('windows')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -95,6 +96,45 @@ void main() {
     expect(text(result.stdout), contains('started'));
     expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
   });
+
+  // `cmd.exe` runs the real program as its child, and may be ended alone.
+  for (final mode in ['echo', 'deaf']) {
+    test(
+      'closing a channel ends the program behind a script ($mode)',
+      () async {
+        final child = File('test/support/relay_child.dart').absolute.path;
+        File('${temp.path}\\tool.cmd').writeAsStringSync(
+          '@echo off\r\n"${Platform.resolvedExecutable}" "$child" %*\r\n',
+        );
+        final here = host();
+        final channel = ProcessChannel(
+          await here.start((await here.find('tool'))!, [mode]),
+          patience: Duration(seconds: mode == 'echo' ? 20 : 1),
+        );
+        final input = StreamIterator(
+          channel.input.map(text).transform(const LineSplitter()),
+        );
+        expect(await input.moveNext(), isTrue);
+        final pid = int.parse(input.current.split(' ').last);
+        final started = WindowsHost.process(pid).started;
+        expect(started, isNotNull);
+        channel.add(utf8.encode('hello\n'));
+        expect(await input.moveNext(), isTrue);
+        expect(input.current, 'hello');
+        await channel.close();
+        expect(await channel.exitCode, mode == 'echo' ? 0 : isNot(0));
+        for (
+          var tries = 0;
+          tries < 40 && WindowsHost.process(pid).started == started;
+          tries++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        expect(WindowsHost.process(pid).started, isNot(started));
+        await input.cancel();
+      },
+    );
+  }
 
   test("somebody else's process still tells its name", () async {
     final listed = await Process.run('tasklist', [

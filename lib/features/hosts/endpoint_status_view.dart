@@ -152,7 +152,7 @@ class EndpointStatusView extends StatelessWidget {
               style: const TextStyle(fontFamily: 'monospace'),
             ),
           ],
-          HarnessHelp(status: assessment.status, option: option),
+          HarnessHelp(status: assessment.status, option: option, local: local),
           if (assessment.retryDeferred || assessment.retryAt != null) ...[
             Text(l.hostsRetryLater),
             if (assessment.retryAt != null)
@@ -167,9 +167,17 @@ class EndpointStatusView extends StatelessWidget {
 /// Manual vendor guidance for a harness that needs installation, update or
 /// sign-in. The commands are for the terminal of the computer that runs it.
 class HarnessHelp extends StatelessWidget {
-  const HarnessHelp({required this.status, required this.option, super.key});
+  const HarnessHelp({
+    required this.status,
+    required this.option,
+    this.local = false,
+    super.key,
+  });
   final EndpointStatus? status;
   final HarnessOption? option;
+
+  /// Whether it runs on this computer.
+  final bool local;
 
   static Future<void> _openHelp(BuildContext context, String url) async {
     try {
@@ -207,14 +215,14 @@ class HarnessHelp extends StatelessWidget {
     final (text, command) = switch (status) {
       EndpointStatus.harnessMissing => (
         l.hostsInstallHarness(option.displayName),
-        option.installCommand,
+        (local ? option.localInstallCommand : null) ?? option.installCommand,
       ),
       EndpointStatus.belowMinimum => (
         switch (option.minimumVersion) {
           final version? => l.hostsUpdateHarness(option.displayName, version),
           null => null,
         },
-        option.updateCommand,
+        (local ? option.localUpdateCommand : null) ?? option.updateCommand,
       ),
       EndpointStatus.harnessSignedOut => (null, option.loginCommand),
       _ => (null, null),

@@ -116,9 +116,6 @@ final class WindowsOpenCodeHost implements LocalOpenCodeHost {
 
   final WindowsHost _host;
 
-  /// Whether the program is here, without running it.
-  Future<bool> installed() async => await _host.find('opencode') != null;
-
   @override
   File get registration => File(
     '${_host.variable('XDG_STATE_HOME') ?? '${_host.home ?? ''}\\.local\\state'}'

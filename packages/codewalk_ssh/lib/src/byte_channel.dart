@@ -5,3 +5,8 @@ abstract interface class ByteChannel {
   void add(List<int> bytes);
   Future<void> close();
 }
+
+/// A [ByteChannel] through a program that stands between the two sides. It may
+/// go on when the other side is gone, and notice only when something is
+/// written.
+abstract interface class RelayedByteChannel implements ByteChannel {}

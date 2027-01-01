@@ -143,6 +143,7 @@ class EndpointHealthRecovery extends StatelessWidget {
             HarnessHelp(
               status: view.assessment?.status,
               option: hosts?.harnesses?.resolveProfile(profile),
+              local: profile.isLocal,
             ),
           Wrap(
             spacing: 8,
