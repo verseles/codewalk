@@ -95,10 +95,12 @@ final class WindowsHost {
   /// The program that `[name]` starts in a terminal: a real one, or the script
   /// that a package manager puts in its place. All folders are asked at once,
   /// so one on a network that does not answer only costs its own turn. Of two
-  /// [extensions], the first wins within a folder.
+  /// [extensions], the first wins within a folder. A path with [except] in it
+  /// does not count.
   Future<String?> find(
     String name, {
     List<String> extensions = const ['.exe', '.cmd'],
+    Pattern? except,
   }) async {
     final late = Completer<bool>();
     final timer = Timer(_patience, () => late.complete(false));
@@ -108,6 +110,7 @@ final class WindowsHost {
                 for (final extension in extensions)
                   '${folder.endsWith(r'\') ? folder : '$folder\\'}$name$extension',
             ]
+            .where((path) => except == null || !path.contains(except))
             .map(
               (path) => (
                 path,
@@ -173,7 +176,12 @@ final class WindowsHost {
       arguments,
       environment: environment,
       includeParentEnvironment: false,
-      workingDirectory: there ? home : null,
+      // Never the app's own folder, which an update could then not rename.
+      workingDirectory: there
+          ? home
+          : Platform.isWindows
+          ? Platform.environment['SystemRoot']
+          : null,
     );
   }
 

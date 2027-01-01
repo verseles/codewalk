@@ -6,6 +6,7 @@ export 'src/claude_cursor.dart';
 export 'src/claude_default_model.dart';
 export 'src/claude_endpoint.dart';
 export 'src/claude_events.dart';
+export 'src/claude_file_log.dart';
 export 'src/claude_fork_scripts.dart';
 export 'src/claude_fork_transform.dart';
 export 'src/claude_history_pages.dart';

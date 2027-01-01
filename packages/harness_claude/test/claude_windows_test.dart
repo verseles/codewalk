@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/local.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:test/test.dart';
@@ -179,6 +180,67 @@ void main() {
     expect(probe['version'], startsWith('2.1.356'));
     expect((probe['auth'] as Map)['loggedIn'], isTrue);
     expect(probe['stateRoot'], '${root()}/.local/state/codewalk/claude');
+  });
+
+  test('the probe takes no other program for Claude Code', () async {
+    // In the path before it: a `bash`, which may be the one of WSL, the script
+    // of a package manager and the desktop app. Each would tell it in the log.
+    final decoys = '${temp.path}\\AnthropicClaude';
+    Directory(decoys).createSync();
+    for (final name in const ['bash.exe', 'claude.exe']) {
+      File('${built.path}\\claude.exe').copySync('$decoys\\$name');
+    }
+    File('$decoys\\claude.cmd').writeAsStringSync(
+      '@echo off\r\necho run > "${temp.path}\\script ran"\r\n',
+    );
+    Future<EndpointAssessment> look(List<String> path) async {
+      final host = WindowsHost(
+        environment: {
+          ...Platform.environment,
+          'USERPROFILE': '${temp.path}\\home',
+          'FAKE_DIR': temp.path,
+        },
+        searchPath: path,
+      );
+      return ClaudeEndpointProber(
+        connector: (_, _) async => WindowsShellConnection(
+          shell: shellPath,
+          host: host,
+          more: claudeWindowsVariables(
+            program: await findWindowsClaude(host.find),
+          ),
+        ),
+      ).start(EndpointProfile.localEndpoint, 'local').result;
+    }
+
+    final found = await look([decoys, '${temp.path}\\bin é']);
+    expect(found.status, EndpointStatus.compatible);
+    expect(found.version, '2.1.356');
+    expect((await look([decoys])).status, EndpointStatus.harnessMissing);
+    expect(log(), isEmpty);
+    expect(File('${temp.path}\\script ran').existsSync(), isFalse);
+  });
+
+  test('a live run is followed, and its file is free after', () async {
+    final run = await launch();
+    final attachment = await run.attach(initialize: false);
+    final lines = <String>[];
+    attachment.events.listen((event) {
+      if (event is ClaudeLogLineEvent) lines.add(event.line);
+    });
+    await until(() => lines.isNotEmpty, 'the first answer');
+    expect(await run.send(line('ção')), ClaudeSendOutcome.written);
+    await until(() => lines.length == 2, 'the next answer');
+    expect(lines.last, contains('ção'));
+    final cursor = attachment.cursor;
+    await attachment.close();
+    expect(await run.send(line('unseen')), ClaudeSendOutcome.written);
+    final next = await run.attach(cursor: cursor, initialize: false);
+    final event = await next.events.first as ClaudeLogLineEvent;
+    expect(event.line, contains('unseen'));
+    await next.close();
+    expect((await run.stop()).stopped, isTrue);
+    File('${run.runDir}/out.jsonl').deleteSync();
   });
 
   test('a run takes lines, outlives its app and is found again', () async {

@@ -26,13 +26,14 @@ typedef LocalHostOpener = Future<HostConnection> Function({bool refresh});
 EndpointProber? createLocalProber({
   bool fresh = false,
   bool startServices = true,
-  LocalHostOpener open = openLocalHost,
+  LocalHostOpener? open,
   LocalOpenCode? openCode,
   WindowsCodex? Function() windowsCodex = WindowsCodex.here,
 }) => _LocalProber(
   fresh,
   fresh && startServices,
-  open,
+  open ?? openLocalHost,
+  open ?? openLocalClaudeHost,
   openCode ?? LocalOpenCode.shared,
   windowsCodex,
 );
@@ -56,6 +57,7 @@ final class _LocalProber implements EndpointProber {
     this._fresh,
     this._starts,
     this._open,
+    this._openClaude,
     this._openCode,
     this._windowsCodex,
   );
@@ -67,6 +69,7 @@ final class _LocalProber implements EndpointProber {
   /// one a conversation uses would end it.
   bool get _looks => _fresh && !_starts;
   final LocalHostOpener _open;
+  final LocalHostOpener _openClaude;
   final LocalOpenCode _openCode;
 
   /// Codex where there is no POSIX shell; null elsewhere.
@@ -165,7 +168,7 @@ final class _LocalProber implements EndpointProber {
     HostConnection? host;
     ClaudeProbe? details;
     final found = await ClaudeEndpointProber(
-      connector: (_, _) => _open(refresh: _fresh),
+      connector: (_, _) => _openClaude(refresh: _fresh),
       adopt: _looks
           ? null
           : (connection, _, probe) {

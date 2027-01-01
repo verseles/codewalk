@@ -63,8 +63,13 @@ final class ClaudeProbe {
   bool get hasTail => helpers['tail'] == true;
   bool get hasMkfifo => helpers['mkfifo'] == true;
 
+  /// Windows, where no run ends with the app that started it. Only the one of
+  /// this computer: its shell is the one the app carries.
+  bool get isLocalWindows => local && os?.toLowerCase() == 'windows_nt';
+
   /// Whether a run can outlive the SSH channel, or the app, on this machine.
   bool get canDetach {
+    if (isLocalWindows) return true;
     if (local) return hasSetsid || hasPerl;
     if (killUserProcesses == true) return linger == true && hasSystemdRun;
     if (killUserProcesses == null) {

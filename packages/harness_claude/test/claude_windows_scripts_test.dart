@@ -190,7 +190,10 @@ void main() {
       final found = await findWindowsClaude((
         name, {
         extensions = const [],
+        except,
       }) async {
+        expect(r'C:\AnthropicClaude\claude.exe'.contains(except!), isTrue);
+        expect(r'C:\WinGet\claude.exe'.contains(except), isFalse);
         asked.add(extensions);
         return extensions.contains('.exe') ? r'C:\b\claude.exe' : null;
       });
@@ -203,7 +206,7 @@ void main() {
     test('is not a script with no program beside it', () async {
       expect(
         await findWindowsClaude(
-          (name, {extensions = const []}) async =>
+          (name, {extensions = const [], except}) async =>
               extensions.contains('.cmd') ? '${temp.path}/claude.cmd' : null,
         ),
         isNull,

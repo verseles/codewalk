@@ -179,7 +179,9 @@ EndpointAssessment claudeAssessment(ClaudeProbe probe) {
     return const EndpointAssessment(EndpointStatus.unrecognized);
   }
   final parsed = _parseClaudeVersion(rawVersion);
-  if (parsed == null) {
+  // Another program may have the same name on Windows, and a version too.
+  if (parsed == null ||
+      probe.isLocalWindows && !rawVersion.contains('Claude Code')) {
     return const EndpointAssessment(EndpointStatus.unrecognized);
   }
   final minimum = _parseClaudeVersion(claudeMinimumVersion)!;
@@ -190,7 +192,7 @@ EndpointAssessment claudeAssessment(ClaudeProbe probe) {
     );
   }
   final os = probe.os?.toLowerCase();
-  if (os != 'linux' && os != 'darwin') {
+  if (os != 'linux' && os != 'darwin' && !probe.isLocalWindows) {
     return EndpointAssessment(
       EndpointStatus.unsupportedPlatform,
       version: parsed.canonical,

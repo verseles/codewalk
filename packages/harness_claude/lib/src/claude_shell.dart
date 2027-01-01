@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
 import 'claude_paths.dart';
+import 'claude_file_log.dart';
+import 'claude_scripts.dart';
 import 'claude_windows_scripts.dart';
 
 const claudeShellQuote = shellQuote;
@@ -82,7 +84,7 @@ final class SshClaudeShell implements ClaudeShell {
     final result = await switch (connection) {
       final ScriptHost host => host.runScript(
         claudeWindowsScript(script),
-        args,
+        claudeScriptArguments(args),
         stdin: stdin,
         timeout: timeout,
       ),
@@ -100,14 +102,23 @@ final class SshClaudeShell implements ClaudeShell {
   }
 
   @override
-  Future<ClaudeProcess> start(String script, List<String> args) async =>
-      _SshClaudeProcess(await switch (connection) {
-        final ScriptHost host => host.startScript(
-          claudeWindowsScript(script),
-          args,
-        ),
-        final host => host.start(claudeShellCommand(script, args)),
-      });
+  Future<ClaudeProcess> start(String script, List<String> args) async {
+    if (connection is! ScriptHost) {
+      return _SshClaudeProcess(
+        await connection.start(claudeShellCommand(script, args)),
+      );
+    }
+    // The run's files are of this computer, so no process has to read them.
+    if (script == claudeFollowScript && connection is ThisComputer) {
+      return ClaudeFileLog(claudeScriptArguments(args));
+    }
+    return _SshClaudeProcess(
+      await (connection as ScriptHost).startScript(
+        claudeWindowsScript(script),
+        claudeScriptArguments(args),
+      ),
+    );
+  }
 }
 
 final class _SshClaudeProcess implements ClaudeProcess {

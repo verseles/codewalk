@@ -379,7 +379,7 @@ final class ClaudeServers {
        _connect =
            connect ??
            ((endpoint, access) => access == null
-               ? openLocalHost()
+               ? openLocalClaudeHost()
                : (pool ?? SshConnectionPool.shared).connect(
                    host: endpoint.host,
                    port: endpoint.hasPort ? endpoint.port : 22,
