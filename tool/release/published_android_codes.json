@@ -1,9 +1,9 @@
 {
   "baseline": {
-    "through_published_at": "2026-10-23T15:21:00Z",
-    "max_version_code": 1792744369,
-    "release": "v1.266.0-native.1",
-    "evidence": "codewalk-android-arm64.apk of release v1.266.0-native.1 (v1 2db66940, release run 39974616577): versionCode 1792744369, the highest of every release published through this instant (#359)"
+    "through_published_at": "2027-01-01T02:17:13Z",
+    "max_version_code": 1798773102,
+    "release": "v2.136.0",
+    "evidence": "codewalk-android-arm64.apk of release v2.136.0 (2b233a244, release run 53073351777): versionCode 1798773102, the highest of every release published through this instant, as release run 53081008926 read from each APK since the previous baseline (v1.266.0-native.1, 1792744369, #359)"
   },
   "production_signer": {
     "sha256": "7361852522a3c5baf7eefef3285cf3aa90b6431604f52ee66e92da46b4f846c9",

@@ -37,9 +37,11 @@ class CutBetaTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        patcher = mock.patch.object(cut_beta, "ROOT", self.root)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # A fixed baseline: raising the recorded one changes no test.
+        for patcher in (mock.patch.object(cut_beta, "ROOT", self.root),
+                        mock.patch.object(cut_beta, "load_baseline", return_value=("", 1792744369))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.pubspec("1.265.0+1790827338")
 
     def pubspec(self, version):

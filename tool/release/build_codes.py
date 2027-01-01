@@ -5,7 +5,8 @@ Both release lines (v1 and v2) publish to one repository and one Android
 package, so a new APK must exceed the highest code ever published, whichever
 line or version published it. The recorded baseline covers every release
 published up to its instant; each APK published after it is downloaded and
-its actual versionCode read with aapt2, so nothing relies on a pubspec or a
+its actual versionCode read with aapt2 (raise the baseline now and then, from
+the number a release run printed, or every release downloads them all), so nothing relies on a pubspec or a
 semantic version. Any release, page or APK that cannot be read fails closed.
 
 Usage:
@@ -18,6 +19,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = Path(__file__).with_name("published_android_codes.json")
@@ -89,11 +91,20 @@ def apk_code(apk: Path, runner=subprocess.run) -> int:
     return int(match.group(1))
 
 
-def downloaded_code(repo: str, runner=subprocess.run):
+def downloaded_code(repo: str, runner=subprocess.run, sleep=time.sleep):
     def read(tag: str, name: str) -> int:
         with tempfile.TemporaryDirectory() as directory:
-            runner(["gh", "release", "download", tag, "--repo", repo, "--pattern", name, "--dir", directory],
-                   check=True, capture_output=True)
+            command = ["gh", "release", "download", tag, "--repo", repo, "--pattern", name,
+                       "--dir", directory, "--clobber"]
+            # One dropped download stopped v2.137.0.
+            for wait in (5, 20):
+                try:
+                    runner(command, check=True, capture_output=True)
+                    break
+                except subprocess.CalledProcessError:
+                    sleep(wait)
+            else:
+                runner(command, check=True, capture_output=True)
             return apk_code(Path(directory) / name, runner)
     return read
 

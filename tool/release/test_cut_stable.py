@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import cut_stable
 
@@ -57,6 +58,10 @@ class CutStableTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        # A fixed baseline: raising the recorded one changes no test.
+        patcher = mock.patch("cut_beta.load_baseline", return_value=("", 1792744369))
+        patcher.start()
+        self.addCleanup(patcher.stop)
         (self.root / "pubspec.yaml").write_text(BETA_PUBSPEC, encoding="utf-8")
         (self.root / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
         notes = self.root / "release-notes/v2.0.0.md"
