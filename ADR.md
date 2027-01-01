@@ -5538,8 +5538,21 @@ Windows does not let a running program's files be replaced. CodeWalk 1 updated i
 
 ## ADR-095: This Computer on Windows, for OpenCode Alone, through Windows' Own Calls (2026-12-30)
 
-**Status**: Accepted ✅  
+**Status**: Accepted ✅ (amended 2027-01-01, #763: Codex runs there too)  
 **Related**: #763, ADR-090 (macOS), ADR-092 (installation), ADR-058 (harness-neutral architecture); amends ADR-089, which left Windows for later. Files: `lib/platform/endpoints/{local_opencode_host,local_opencode_io,local_host_io,local_detect_io,connect_options}.dart`, `packages/codewalk_ssh/lib/src/local_windows.dart`, `packages/codewalk_ssh/lib/local.dart`.
+
+**Amendment (2027-01-01, #763): Codex too.** Decision 1 and the last ❌ consequence are amended in place and read as current truth; the rest stands. Files: `lib/platform/sessions/codex/windows_codex.dart`, `packages/harness_codex/lib/src/{codex_ssh,web_socket_messages}.dart`, `packages/codewalk_ssh/lib/src/{process_channel,byte_channel}.dart`.
+
+- **Codex's own programs.** Its daemon for Windows listens on an AF_UNIX socket, which Dart cannot open there. CodeWalk runs `codex app-server daemon start` and, for each channel, `codex app-server proxy`, whose stdin and stdout carry the same WebSocket as elsewhere. Nothing needs Git Bash, PowerShell scripts or WSL.
+- **Seam.** `CodexMachine`, under `CodexSsh`, starts the daemon, opens a channel, reads icons and closes. The POSIX form is unchanged; `WindowsCodex` is the other. `ProcessChannel` and `RelayedByteChannel` in `codewalk_ssh` know no harness.
+- **Closing.** The relay ends by itself once its input closes and the server hangs up. If it is still there after 3 s, its process tree is killed (`taskkill /T /F`), since `codex` may be a `.cmd` around the real program. The relay notices a vanished server only when something is written, so a relayed WebSocket sends an unasked pong every 10 s.
+- **Starting.** The daemon refuses an elevated process, and CodeWalk shows its message. The first start copies the CLI's package into the Codex home (about 490 MB estimated on one PC), so a start may take 3 minutes.
+- **The server's system decides, not the app's.** Attachments (`<codexHome>\tmp`) and the terminal (`powershell.exe`) follow what `initialize` tells, and paths follow the form of those the server gives. This also holds for a Windows server reached another way.
+- **Commands to copy.** `HarnessOption` gains the optional `localInstallCommand` and `localUpdateCommand` (WinGet for Codex), so SSH servers keep their own commands in an app on Windows.
+- ⚠️ No project icons on Windows: they are read with a POSIX script. CodeWalk does not clean the attachments in `<codexHome>\tmp`.
+- ⚠️ Not verified yet: the real daemon and relay on Windows, the first copy, the terminal, and whether Codex's Windows sandbox reads `<codexHome>\tmp`. CI on Windows uses a stand-in for the relay.
+- **Still out:** Claude Code, Antigravity and OMP. For Claude Code, the owner decided (2027-01-01) not to require Git for Windows if that can be avoided, so a proof of a small shell shipped with the app comes first.
+- **Rollback:** take `HarnessConnectMethod.local` from Codex on Windows in `connect_options.dart`.
 
 ### Context
 
@@ -5547,7 +5560,7 @@ ADR-089 runs every local harness through a POSIX shell, which Windows does not h
 
 ### Decision
 
-1. **Only OpenCode is offered locally on Windows.** Codex, Claude Code, Antigravity and OMP stay reachable there over SSH until their scripts and sockets have a Windows form.
+1. **Only OpenCode and, since 2027-01-01, Codex are offered locally on Windows.** Claude Code, Antigravity and OMP stay reachable there over SSH until their scripts and sockets have a Windows form.
 2. **`LocalOpenCodeHost` holds only what differs by system**: the registration path, running the CLI, starting the service, looking at a process and its start token. `PosixOpenCodeHost` keeps the former behavior; `WindowsOpenCodeHost` uses `WindowsHost`. ADR-089's rules for verification, the password and loopback stay in one shared place.
 3. **`WindowsHost` finds and runs programs without a shell of its own.** In each folder it looks for `.exe`, then `.cmd`: first the app's `PATH`, then the machine and user `PATH` in the registry, then known package-manager folders, never a relative one. The registry is read each time, so a new installation is seen without restarting the app. Arguments are constants of the app.
 4. **Processes are looked at with Windows' own calls through `dart:ffi`.** The image name must contain `opencode`, and the creation time, read from the same handle, is the start token. Before anything is sent on a connection, the system's TCP table must say that the registered process is at its other end. A process that Windows says nothing of is unknown: no password is sent and nothing is started.
@@ -5565,5 +5578,5 @@ ADR-089 runs every local harness through a POSIX shell, which Windows does not h
 - ⚠️ `package:ffi` becomes a direct dependency of `codewalk_ssh`, and the signatures of the Windows calls are maintained here.
 - ⚠️ The seam tests (`packages/codewalk_ssh/test/windows_host_test.dart`) run on `windows-latest` in CI; the app-level test (`test/v2/hosts/local_opencode_windows_test.dart`) runs only on a Windows machine, where `flutter test` needs Rust and MSVC.
 - ⚠️ Installation from the app stays Linux-only (ADR-092).
-- ❌ The other harnesses still need SSH on Windows.
+- ❌ Claude Code, Antigravity and OMP still need SSH on Windows.
 - **Rollback:** remove Windows from `_localSystems` in `connect_options.dart`; a saved entry then reads as unsupported.
