@@ -3110,6 +3110,19 @@ class V2LocalizationsIt extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Rimanente';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Anello delle quote';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'Cosa mostrano gli anelli delle quote nella barra. Con tutte le quote, quella di 5 ore è blu, la settimanale è gialla e la mensile è rossa; una sola è blu.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Tutte le quote';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Solo la più usata';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Schede delle sessioni';
 
   @override

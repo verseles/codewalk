@@ -240,6 +240,50 @@ ProviderQuotaWindow? selectTightestQuotaWindow(
   return best;
 }
 
+/// What an arc of a quota ring stands for (#781).
+enum QuotaRingSlot { short, weekly, monthly }
+
+/// The windows that one ring shows at once: the most used of each slot, as
+/// [selectTightestQuotaWindow] picks it, from the shortest to the longest.
+///
+/// A spending cap or a balance with a percentage shares the monthly slot. A
+/// rolling window of unknown length shows only without one of known length.
+Map<QuotaRingSlot, ProviderQuotaWindow> selectQuotaRingWindows(
+  Iterable<ProviderQuotaWindow> windows, {
+  bool ownServiceOnly = true,
+}) {
+  ProviderQuotaWindow? tightest(bool Function(ProviderQuotaWindow) test) =>
+      selectTightestQuotaWindow(
+        windows.where(test),
+        ownServiceOnly: ownServiceOnly,
+      );
+  return {
+    for (final slot in QuotaRingSlot.values)
+      slot:
+          ?tightest(
+            (window) =>
+                _quotaRingSlot(window) == slot && !_lengthUnknown(window),
+          ) ??
+          (slot == QuotaRingSlot.short ? tightest(_lengthUnknown) : null),
+  };
+}
+
+bool _lengthUnknown(ProviderQuotaWindow window) =>
+    window.kind == QuotaWindowKind.rolling && window.length == null;
+
+QuotaRingSlot _quotaRingSlot(ProviderQuotaWindow window) =>
+    switch (window.kind) {
+      QuotaWindowKind.weekly => QuotaRingSlot.weekly,
+      QuotaWindowKind.monthly ||
+      QuotaWindowKind.balance => QuotaRingSlot.monthly,
+      // Some services tell only how long the window is.
+      QuotaWindowKind.rolling => switch (window.length?.inDays ?? 0) {
+        >= 28 => QuotaRingSlot.monthly,
+        >= 7 => QuotaRingSlot.weekly,
+        _ => QuotaRingSlot.short,
+      },
+    };
+
 bool _outranksQuotaWindow(
   ProviderQuotaWindow candidate,
   ProviderQuotaWindow best,

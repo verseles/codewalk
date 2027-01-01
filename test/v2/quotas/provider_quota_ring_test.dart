@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_brand.dart';
 import 'package:codewalk/features/quotas/provider_quota_controller.dart';
@@ -139,9 +140,21 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
 
+      // The ring of only the most used window (#781).
+      final preferences = AppPreferencesController(store: store);
+      addTearDown(preferences.dispose);
+      await preferences.initialize();
+      preferences.setQuotaRingEveryWindow(false);
       await tester.pumpWidget(
-        ChangeNotifierProvider<ProviderQuotaController?>.value(
-          value: controller,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ProviderQuotaController?>.value(
+              value: controller,
+            ),
+            ChangeNotifierProvider<AppPreferencesController?>.value(
+              value: preferences,
+            ),
+          ],
           child: MaterialApp(
             localizationsDelegates: V2Localizations.localizationsDelegates,
             supportedLocales: V2Localizations.supportedLocales,
@@ -297,8 +310,8 @@ void main() {
       // Backgrounded: returns deferredIdle without burning reset keys.
       expect(
         controller.refreshExpiredResets('profile-2', const {
-          QuotaProvider.anthropic: 'anthropic:r1',
-          QuotaProvider.chatGpt: 'chatGpt:r2',
+          QuotaProvider.anthropic: {'anthropic:r1'},
+          QuotaProvider.chatGpt: {'chatGpt:r2'},
         }, onDispatched: acked.addAll),
         ResetRefreshOutcome.deferredIdle,
       );
@@ -308,8 +321,8 @@ void main() {
       inForeground = true;
       expect(
         controller.refreshExpiredResets('profile-2', const {
-          QuotaProvider.anthropic: 'anthropic:r1',
-          QuotaProvider.chatGpt: 'chatGpt:r2',
+          QuotaProvider.anthropic: {'anthropic:r1'},
+          QuotaProvider.chatGpt: {'chatGpt:r2'},
         }, onDispatched: acked.addAll),
         ResetRefreshOutcome.deferredCooldown,
       );
@@ -320,8 +333,8 @@ void main() {
       now = now.add(const Duration(seconds: 10));
       expect(
         controller.refreshExpiredResets('profile-2', const {
-          QuotaProvider.anthropic: 'anthropic:r1',
-          QuotaProvider.chatGpt: 'chatGpt:r2',
+          QuotaProvider.anthropic: {'anthropic:r1'},
+          QuotaProvider.chatGpt: {'chatGpt:r2'},
         }, onDispatched: acked.addAll),
         ResetRefreshOutcome.started,
       );
@@ -460,7 +473,7 @@ void main() {
       final acked = <String>{};
       expect(
         controller.refreshExpiredResets('profile-b', const {
-          QuotaProvider.anthropic: 'anthropic:r1',
+          QuotaProvider.anthropic: {'anthropic:r1'},
         }, onDispatched: acked.addAll),
         ResetRefreshOutcome.deferredCooldown,
       );

@@ -559,7 +559,7 @@ class ProviderQuotaController extends ChangeNotifier {
   /// actually included in `source.read` (#764).
   ResetRefreshOutcome refreshExpiredResets(
     String profileId,
-    Map<QuotaProvider, String> expiredResets, {
+    Map<QuotaProvider, Set<String>> expiredResets, {
     required void Function(Set<String> dispatchedKeys) onDispatched,
   }) {
     final profile = _profile(profileId);
@@ -587,7 +587,7 @@ class ProviderQuotaController extends ChangeNotifier {
       profile,
       periodic: true,
       onDispatched: (wanted) {
-        final keys = {for (final p in wanted) ?expiredResets[p]};
+        final keys = {for (final p in wanted) ...?expiredResets[p]};
         if (keys.isNotEmpty) onDispatched(keys);
       },
     );

@@ -2486,6 +2486,10 @@
   "settingsAppearanceQuotaShow": "표시",
   "settingsAppearanceQuotaUsed": "사용",
   "settingsAppearanceQuotaRemaining": "남음",
+  "settingsAppearanceQuotaRing": "할당량 링",
+  "settingsAppearanceQuotaRingDescription": "도구 모음의 할당량 링에 표시할 내용입니다. 모두 표시하면 5시간은 파란색, 주간은 노란색, 월간은 빨간색이며, 하나뿐이면 파란색입니다.",
+  "settingsAppearanceQuotaRingEvery": "모든 할당량",
+  "settingsAppearanceQuotaRingMostUsed": "가장 많이 사용한 것만",
   "settingsAppearanceSessionTabs": "세션 탭",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

@@ -3108,6 +3108,19 @@ class V2LocalizationsFr extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Restant';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Anneau de quota';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'Ce que montrent les anneaux de quota de la barre. Avec tous les quotas, celui de 5 heures est bleu, l’hebdomadaire est jaune et le mensuel est rouge ; un quota seul est bleu.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Tous les quotas';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Le plus utilisé seulement';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Onglets de session';
 
   @override

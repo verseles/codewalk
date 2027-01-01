@@ -3098,6 +3098,19 @@ class V2LocalizationsEs extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Restante';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Anillo de cuota';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'Lo que muestran los anillos de cuota de la barra. Con todas las cuotas, la de 5 horas es azul, la semanal es amarilla y la mensual es roja; una sola es azul.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Todas las cuotas';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Solo la más usada';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Pestañas de sesión';
 
   @override

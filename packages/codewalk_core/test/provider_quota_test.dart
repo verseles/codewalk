@@ -206,4 +206,80 @@ void main() {
       );
     },
   );
+
+  test('selectQuotaRingWindows takes the most used of each kind (#781)', () {
+    ProviderQuotaWindow window(
+      QuotaWindowKind kind,
+      num? used, {
+      Duration? length,
+      bool unlimited = false,
+      bool ownService = true,
+    }) => ProviderQuotaWindow(
+      kind: kind,
+      length: length,
+      usedPercent: used,
+      unlimited: unlimited,
+      ownService: ownService,
+    );
+    final unknown = window(QuotaWindowKind.rolling, 90);
+    final short = window(
+      QuotaWindowKind.rolling,
+      10,
+      length: const Duration(hours: 5),
+    );
+    final minutes = window(
+      QuotaWindowKind.rolling,
+      15,
+      length: const Duration(minutes: 90),
+    );
+    final weekly = window(QuotaWindowKind.weekly, 20);
+    final weeklyRolling = window(
+      QuotaWindowKind.rolling,
+      25,
+      length: const Duration(days: 7),
+    );
+    final shared = window(QuotaWindowKind.weekly, 99, ownService: false);
+    final monthly = window(QuotaWindowKind.monthly, 30);
+    final monthlyRolling = window(
+      QuotaWindowKind.rolling,
+      5,
+      length: const Duration(days: 30),
+    );
+    final spend = window(QuotaWindowKind.balance, 40);
+    expect(
+      selectQuotaRingWindows([
+        spend,
+        monthly,
+        shared,
+        weekly,
+        weeklyRolling,
+        minutes,
+        short,
+        unknown,
+      ]),
+      {
+        QuotaRingSlot.short: same(minutes),
+        QuotaRingSlot.weekly: same(weeklyRolling),
+        QuotaRingSlot.monthly: same(spend),
+      },
+    );
+    expect(selectQuotaRingWindows([unknown, weekly]), {
+      QuotaRingSlot.short: same(unknown),
+      QuotaRingSlot.weekly: same(weekly),
+    });
+    expect(
+      selectQuotaRingWindows([shared, monthlyRolling], ownServiceOnly: false),
+      {
+        QuotaRingSlot.weekly: same(shared),
+        QuotaRingSlot.monthly: same(monthlyRolling),
+      },
+    );
+    expect(
+      selectQuotaRingWindows([
+        window(QuotaWindowKind.balance, null),
+        window(QuotaWindowKind.monthly, 10, unlimited: true),
+      ]),
+      isEmpty,
+    );
+  });
 }

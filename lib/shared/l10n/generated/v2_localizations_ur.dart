@@ -3058,6 +3058,20 @@ class V2LocalizationsUr extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'باقی';
 
   @override
+  String get settingsAppearanceQuotaRing => 'کوٹا رِنگ';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'ٹول بار کی کوٹا رِنگز کیا دکھاتی ہیں۔ تمام کوٹوں کے ساتھ 5 گھنٹے والا نیلا، ہفتہ وار پیلا اور ماہانہ سرخ ہوتا ہے؛ اکیلا کوٹا نیلا ہوتا ہے۔';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'تمام کوٹے';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed =>
+      'صرف سب سے زیادہ استعمال شدہ';
+
+  @override
   String get settingsAppearanceSessionTabs => 'سیشن ٹیبز';
 
   @override

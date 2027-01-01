@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "表示",
   "settingsAppearanceQuotaUsed": "使用済み",
   "settingsAppearanceQuotaRemaining": "残り",
+  "settingsAppearanceQuotaRing": "クォータリング",
+  "settingsAppearanceQuotaRingDescription": "ツールバーのクォータリングに表示する内容です。すべて表示すると、5時間は青、週間は黄、月間は赤になります。1つだけの場合は青です。",
+  "settingsAppearanceQuotaRingEvery": "すべてのクォータ",
+  "settingsAppearanceQuotaRingMostUsed": "最も使用したもののみ",
   "settingsAppearanceSessionTabs": "セッションタブ",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

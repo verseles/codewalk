@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Mostrar",
   "settingsAppearanceQuotaUsed": "Usado",
   "settingsAppearanceQuotaRemaining": "Restante",
+  "settingsAppearanceQuotaRing": "Anel de cota",
+  "settingsAppearanceQuotaRingDescription": "O que os anéis de cota da barra mostram. Com todas as cotas, a de 5 horas é azul, a semanal é amarela e a mensal é vermelha; uma sozinha é azul.",
+  "settingsAppearanceQuotaRingEvery": "Todas as cotas",
+  "settingsAppearanceQuotaRingMostUsed": "Só a mais usada",
   "settingsAppearanceSessionTabs": "Abas de sessão",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

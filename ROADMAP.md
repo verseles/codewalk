@@ -13,7 +13,7 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #767 Web: lock/merge entre abas para cw2.settings.appBarActionsV2
 - [ ] #752 F-Droid: build livre sem ML Kit, Play Services, Parakeet e atualizador (perdas aceitas pelo owner em 2026-12-31)
 - [ ] #780 Windows: quedas no driver de vídeo da Intel e na engine do Flutter (runtime do Visual C++ entregue na v2.135.0; espera um dump do `neo`)
-- [ ] #781 Anel de cota: um arco por janela (5 h azul, semanal amarelo, mensal vermelho) como padrão, com a forma atual como opção
+- [ ] #782 Cota do Gemini aparece como "não conectado" com o OpenCode rodando como serviço do systemd (próxima depois da v2.136.0)
 
 ## 2. Limpeza logo após o lote 1
 

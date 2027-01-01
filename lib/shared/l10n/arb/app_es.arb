@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Mostrar",
   "settingsAppearanceQuotaUsed": "Usado",
   "settingsAppearanceQuotaRemaining": "Restante",
+  "settingsAppearanceQuotaRing": "Anillo de cuota",
+  "settingsAppearanceQuotaRingDescription": "Lo que muestran los anillos de cuota de la barra. Con todas las cuotas, la de 5 horas es azul, la semanal es amarilla y la mensual es roja; una sola es azul.",
+  "settingsAppearanceQuotaRingEvery": "Todas las cuotas",
+  "settingsAppearanceQuotaRingMostUsed": "Solo la más usada",
   "settingsAppearanceSessionTabs": "Pestañas de sesión",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

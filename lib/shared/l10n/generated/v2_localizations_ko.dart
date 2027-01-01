@@ -2931,6 +2931,19 @@ class V2LocalizationsKo extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => '남음';
 
   @override
+  String get settingsAppearanceQuotaRing => '할당량 링';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      '도구 모음의 할당량 링에 표시할 내용입니다. 모두 표시하면 5시간은 파란색, 주간은 노란색, 월간은 빨간색이며, 하나뿐이면 파란색입니다.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => '모든 할당량';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => '가장 많이 사용한 것만';
+
+  @override
   String get settingsAppearanceSessionTabs => '세션 탭';
 
   @override

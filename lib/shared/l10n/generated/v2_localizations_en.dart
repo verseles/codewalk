@@ -3066,6 +3066,19 @@ class V2LocalizationsEn extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Remaining';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Quota ring';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'What the quota rings on the toolbar show. With all the quotas, 5 hours is blue, weekly is yellow and monthly is red; one alone is blue.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'All quotas';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => 'Most used only';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Session tabs';
 
   @override

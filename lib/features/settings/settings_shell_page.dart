@@ -361,7 +361,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       l.settingsAppearanceTitle,
       '$appearanceDescription ${l.settingsAppearanceFontSize} '
       '${l.settingsAppearanceFonts} '
-      '${l.settingsAppearanceQuotaBars} '
+      '${l.settingsAppearanceQuotaBars} ${l.settingsAppearanceQuotaRing} '
       '${l.settingsAppearanceMathRendering} '
       '${l.settingsAppearanceThinkingBubbles} '
       '${l.settingsAppearanceToolCallBubbles} '

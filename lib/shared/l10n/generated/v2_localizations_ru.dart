@@ -3080,6 +3080,20 @@ class V2LocalizationsRu extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => 'Осталось';
 
   @override
+  String get settingsAppearanceQuotaRing => 'Кольцо квот';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      'Что показывают кольца квот на панели. Когда показаны все квоты, 5-часовая синяя, недельная жёлтая, месячная красная; единственная квота синяя.';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => 'Все квоты';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed =>
+      'Только самая использованная';
+
+  @override
   String get settingsAppearanceSessionTabs => 'Вкладки сессий';
 
   @override

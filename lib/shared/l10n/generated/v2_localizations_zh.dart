@@ -2876,6 +2876,19 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceQuotaRemaining => '剩余';
 
   @override
+  String get settingsAppearanceQuotaRing => '配额环';
+
+  @override
+  String get settingsAppearanceQuotaRingDescription =>
+      '工具栏上的配额环显示的内容。显示全部配额时，5 小时为蓝色，每周为黄色，每月为红色；只有一个配额时为蓝色。';
+
+  @override
+  String get settingsAppearanceQuotaRingEvery => '全部配额';
+
+  @override
+  String get settingsAppearanceQuotaRingMostUsed => '仅用量最高的';
+
+  @override
   String get settingsAppearanceSessionTabs => '会话标签页';
 
   @override

@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "دکھائیں",
   "settingsAppearanceQuotaUsed": "استعمال شدہ",
   "settingsAppearanceQuotaRemaining": "باقی",
+  "settingsAppearanceQuotaRing": "کوٹا رِنگ",
+  "settingsAppearanceQuotaRingDescription": "ٹول بار کی کوٹا رِنگز کیا دکھاتی ہیں۔ تمام کوٹوں کے ساتھ 5 گھنٹے والا نیلا، ہفتہ وار پیلا اور ماہانہ سرخ ہوتا ہے؛ اکیلا کوٹا نیلا ہوتا ہے۔",
+  "settingsAppearanceQuotaRingEvery": "تمام کوٹے",
+  "settingsAppearanceQuotaRingMostUsed": "صرف سب سے زیادہ استعمال شدہ",
   "settingsAppearanceSessionTabs": "سیشن ٹیبز",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

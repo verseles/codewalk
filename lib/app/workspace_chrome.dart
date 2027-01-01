@@ -725,6 +725,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions>
         profileId: profileId,
         sessionKey: sessionKey,
         pinnedProviders: pinnedQuotaProviders,
+        everyWindow: preferences?.quotaRingEveryWindow ?? true,
       );
     });
     // One order for the menu and the toolbar's pins (#612).

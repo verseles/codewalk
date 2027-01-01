@@ -2475,6 +2475,10 @@
   "settingsAppearanceQuotaShow": "Mostra",
   "settingsAppearanceQuotaUsed": "Usato",
   "settingsAppearanceQuotaRemaining": "Rimanente",
+  "settingsAppearanceQuotaRing": "Anello delle quote",
+  "settingsAppearanceQuotaRingDescription": "Cosa mostrano gli anelli delle quote nella barra. Con tutte le quote, quella di 5 ore è blu, la settimanale è gialla e la mensile è rossa; una sola è blu.",
+  "settingsAppearanceQuotaRingEvery": "Tutte le quote",
+  "settingsAppearanceQuotaRingMostUsed": "Solo la più usata",
   "settingsAppearanceSessionTabs": "Schede delle sessioni",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"

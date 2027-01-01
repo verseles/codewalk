@@ -199,6 +199,9 @@ SETTINGS_NEW_KEYS = (
     "settingsAppearanceQuotaBarStyle", "settingsAppearanceQuotaBarBlocks",
     "settingsAppearanceQuotaBarContinuous", "settingsAppearanceQuotaShow",
     "settingsAppearanceQuotaUsed", "settingsAppearanceQuotaRemaining",
+    # What the quota rings of the toolbar show (#781).
+    "settingsAppearanceQuotaRing", "settingsAppearanceQuotaRingDescription",
+    "settingsAppearanceQuotaRingEvery", "settingsAppearanceQuotaRingMostUsed",
 )
 KEYS |= SETTINGS_KEYS | set(SETTINGS_NEW_KEYS)
 KEYS |= HOST_KEYS | set(HOST_NEW_KEYS)
