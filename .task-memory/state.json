@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 92,
+  "artifact_seq": 97,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1524,6 +1524,86 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "#760 planning round 1: three plans converge on a command runner per SSH transport plus fewer trips"
+    },
+    "A0093": {
+      "active": true,
+      "bytes": 1093,
+      "created_at": "2026-12-31T23:44:40Z",
+      "evidence": "~/cw/review-760/r1/*.md",
+      "id": "A0093",
+      "impact": "All look valid and get fixed; delivery and concurrency change, so one re-review and a new gate",
+      "origin": "Haiku-5.5-max, Sonnet-5.6-low-F, DeepSeek-41-flash-low, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F; both Gemini failed the handshake",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0093.md",
+      "purpose": "Independent review of 9010214de..f9188741f",
+      "rerun_when": "never",
+      "sha256": "85c5c2c047865c9a327f1d25e0fc2454a41837542402ff1b2411f03d20d6cbde",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #760 and #643 (codewalk-760-ssh-latency-review)"
+    },
+    "A0094": {
+      "active": true,
+      "bytes": 107,
+      "created_at": "2027-01-01T00:16:35Z",
+      "evidence": "~/cw/review-760/r2/*.md, index ~/cw/review-760/r2-index.json",
+      "id": "A0094",
+      "impact": "Judge before the gate and the release of v2.136.0",
+      "origin": "Haiku-5.5-max, Sonnet-5.6-low-F, DeepSeek-41-flash-low, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F; both Gemini failed the handshake again",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0094.md",
+      "purpose": "Re-review of f9188741f..a74edef3a after the fixes of round 1",
+      "rerun_when": "never",
+      "sha256": "6ae95357cb33d9e0c51900660a06e267ade022d304f4fa7138c88dc8dc70e2d5",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r2 of #760 and #643: five reports"
+    },
+    "A0095": {
+      "active": true,
+      "bytes": 108,
+      "created_at": "2027-01-01T00:27:35Z",
+      "evidence": "~/cw/review-781/r1/*.md, index ~/cw/review-781/r1-index.json",
+      "id": "A0095",
+      "impact": "Judge before the gate and the release of v2.136.0",
+      "origin": "Haiku-5.5-max, Sonnet-5.6-low-F, DeepSeek-41-flash-low; both GPT out of the ChatGPT quota, both Gemini failed the handshake",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0095.md",
+      "purpose": "Independent review of a74edef3a..b0826b12f",
+      "rerun_when": "never",
+      "sha256": "b41258c647488f4218c7001bfbedc61cb4248d5d0778e388c42b84a328a4b7f1",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #781 (codewalk-781-quota-ring-review): three reports"
+    },
+    "A0096": {
+      "active": true,
+      "bytes": 108,
+      "created_at": "2027-01-01T00:33:56Z",
+      "evidence": "~/cw/review-760/r3/*.md",
+      "id": "A0096",
+      "impact": "Judge before the release of v2.136.0",
+      "origin": "Haiku-5.5-max, Sonnet-5.6-low-F, DeepSeek-41-flash-low",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0096.md",
+      "purpose": "Re-review of a74edef3a..c67f801fe",
+      "rerun_when": "never",
+      "sha256": "4f50abcc4a4c73f47c2a39d9a8277ffee7dea695a0f8434aa4c20971b76be6bf",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r3 (last) of #760: three reports"
+    },
+    "A0097": {
+      "active": true,
+      "bytes": 107,
+      "created_at": "2027-01-01T00:52:08Z",
+      "evidence": "~/cw/review-782/r1/*.md",
+      "id": "A0097",
+      "impact": "Judge before the version after v2.136.0",
+      "origin": "Haiku-5.5-max, Opus-5.6-max-F, Sonnet-5.6-max-F, DeepSeek-41-flash-low; both GPT (quota) and both Gemini failed the handshake",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0097.md",
+      "purpose": "Independent review of dcfcac6ef..13751a976",
+      "rerun_when": "never",
+      "sha256": "a2dec321979dd0e130347407180b03b73fb48a3673dd889a2c960f88029d2b49",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "Review r1 of #782 and the recovery limit: four reports"
     }
   },
   "checklist": [
@@ -3408,10 +3488,158 @@
     {
       "at": "2026-12-31T22:22:17Z",
       "text": "#760 R1 written in lane-760 (/home/ubuntu/cw/ssh760, uncommitted): ssh_dial_io.dart (tcpNoDelay), directories.dart resolveDirectory used by the 3 slots, claudeRunsScript without forks, ClaudeRuns.learn from the connect probe and AntigravityServer.runs with probe.stateRoot, initialize carried by the launch script (12th argument) and answered to the first follower from byte 0, attach no longer waits for the initialize write, first hydration of a created session without owners/history (claudeLaunchedListings), live send trusts the follower, claude_session_delivery.dart (deliver: dead -> state, uuid check, one relaunch, launchRefusal kept in the receipt). Tests added: claude_first_send_test, directories_test, ssh_dial_test. Package and app tests running on neo WSL. coolify finished `make check` of v2.135.0 green; native phase running on both hosts."
+    },
+    {
+      "at": "2026-12-31T22:28:09Z",
+      "text": "v2.135.0 released (main 9010214de, tag v2.135.0): gate on 358380f89 green (make check on coolify, v2-native-check 6078 tests on neo WSL), watcher detached (reports by hey), #742 and #777 closed, #780 commented and open, owner checkout at 9010214de with its edits kept (backup ~/cw/backup-owner-r2135.*). #760 R2 design CHANGED from the plans' multi-request runner: SshReadyShells (packages/codewalk_ssh/lib/src/ssh_ready_shells.dart), two one-shot shells per pooled transport that already wait on their channel for a single command read by `read` lines, then exec it: one round trip including stdin, native exit code and stderr, no output framing, no head-of-line blocking; only for shellCommand text; off when opening takes under 60 ms (LAN), when a channel is refused or when one ends unasked; exit 75 with its own message = ran nothing, so it runs once in its own channel. The helper sessions were already closed, so the -F position (runner) is put to the reviewers instead of a dissent wave."
+    },
+    {
+      "at": "2026-12-31T22:31:02Z",
+      "text": "#760 R1+R2 + #643 in lane-760 (/home/ubuntu/cw/ssh760) over main 9010214de: commits 7bf1833df (#760) and 717c6860d (#643); uncommitted docs: ADR-088 amendment and ADR-074 note (senior), BEHAVIOR.md, release-notes/v2.136.0.md, ROADMAP lines #760 and #643 being removed (junior ses_d31c61ea6ffenpZb0w1YbZwrU8). Bench r2 on the real link: live message 289 ms, open live 500, open ended 498, message to ended 1067, create+first ~800 (~/cw/plan-760/bench-r2.log). Tests of the 6 packages + analyze + app sessions/ssh/hosts/setup/diagnostics running on neo WSL: sh_2ce3920010013m8tU5LgxLb9HH. Review payload template ready: ~/cw/review-760/payload.tpl (@SHA@, @CHECKS@)."
+    },
+    {
+      "at": "2026-12-31T23:21:44Z",
+      "text": "v2.135.0 published (22:45 UTC, CI and Play green). Lane-760 tests on neo WSL: all 6 packages green; app claude_live_app_test had 4 failures: 3 tests of the SFTP directory walk (rewritten: one-command and pending variants over SSH with _HeldDirectory, file variants through _ThisComputer) and one test race (successfulWrites, now waited for); the run then hung until the 50 min limit, being checked by running that file alone: sh_2ce6824e7001Flm1C9pVBLETPI (log ~/cw/logs/ssh760-wsl-*.log). Worktrees kbd742 and vcrt780 removed; bar777 kept (git cherry says its commit differs from main: compare with 9218be2bc before removing); hooks643 removable after the release (its commit is in lane-760)."
+    },
+    {
+      "at": "2026-12-31T23:24:11Z",
+      "text": "Lane-760 committed and pushed: f9188741f (docs+tests) over 717c6860d (#643) and 7bf1833df (#760), base 9010214de; SHA in ~/cw/r2136.sha. Review job: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-760-ssh-latency-review, key in ~/cw/review-760/key, metrics id in ~/cw/review-760/rid, payload ~/cw/review-760/payload.md, dir /home/ubuntu/cw/ssh760, all enabled helpers, timeout 2690. The payload says claude_live_app_test is green: confirm its CWEXIT=0 (sh_2ce6824e7001Flm1C9pVBLETPI) before the dispatch. bar777 (e1a881479) is the first version of 9218be2bc, which has it plus the review fix: removable."
+    },
+    {
+      "at": "2026-12-31T23:24:42Z",
+      "text": "The hang of claude_live_app_test on neo WSL is an artifact of ~/cw/bin/cwwsl, not of the code: the last test opens an interactive shell and, with the controlling tty of `wsl -- bash`, the whole test group was stopped (state T). cwwsl now runs under setsid -w. The gate (cwneogate) already runs detached with setsid and passed that test for v2.135.0. In the run alone, the other 85 tests of the file passed."
+    },
+    {
+      "at": "2026-12-31T23:25:24Z",
+      "text": "claude_live_app_test confirmed on neo WSL: 85 passed in the run alone and the terminal test passes with the fixed cwwsl (CWEXIT=0), so the hang was the script. Dispatching now, both in background, on f9188741f: review wave (key ~/cw/review-760/key, metrics ~/cw/review-760/rid, payload ~/cw/review-760/payload.md, index ~/cw/review-760/r1-index.json) and the gate (~/cw/bin/cwneogate, log ~/cw/r2136.log on neo WSL)."
+    },
+    {
+      "at": "2026-12-31T23:25:57Z",
+      "text": "Running since 23:25 UTC on f9188741f: review wave sh_2ce6c304d0016WMUSvM4DJWSOn (op_5cede5885563, 7 helpers in handshake) and full gate on neo WSL sh_2ce6c337500145q7evih4TNwnh (log ~/cw/r2136.log there, HEAD confirmed)."
+    },
+    {
+      "at": "2026-12-31T23:41:21Z",
+      "text": "23:41 UTC: review wave of f9188741f has 4 of 5 reports done (Sonnet-low-F, DeepSeek-41, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F), Haiku-max running, both Gemini failed the handshake; nothing read yet. Gate r2136 on neo WSL: phase check passed, phase tests running. sh_2ce6824e7001Flm1C9pVBLETPI was the old stopped run of the test script, ignore it. Worktree bar777 removed."
+    },
+    {
+      "at": "2026-12-31T23:43:39Z",
+      "text": "Review wave of f9188741f ended: 5 reports copied to ~/cw/review-760/r1/*.md (Haiku-max, Sonnet-low-F, DeepSeek-41, GPT-6.2-sol-high-F, GPT-6.3-astra-low-F), NOT read yet; both Gemini failed the handshake. Gate r2136 still running on neo WSL (sh_2ce6c337500145q7evih4TNwnh)."
+    },
+    {
+      "at": "2026-12-31T23:43:49Z",
+      "text": "Review r1 headlines (bodies not judged yet): CRITICAL ssh_connection.dart:383 (both GPT -F), claude_session_delivery.dart:54/65 (both GPT -F), claude_scripts.dart:877 (Sonnet -F); warnings claude_session_core.dart:739, claude_session_delivery.dart:43, ssh_ready_shells.dart:70, ssh_connection.dart:573. DeepSeek approves. Code will change, so the gate must be repeated on the final SHA."
+    },
+    {
+      "at": "2026-12-31T23:43:55Z",
+      "text": "Read so far: GPT-6.3-astra-low-F only. Its two criticals look valid: (1) ssh_connection.dart:383 retries on exit 75 + fixed text even when no waiting shell was used, and the command itself could print that text -> track that a waiting shell was used and use a random per-shell marker the command never sees; (2) claude_session_delivery.dart:54 takes hasUuid/historyHasUuid=false as proof of absence though both return false on read errors and exit 4 may follow a started copy -> tell absence from failed read, stay uncertain when unread, test dead writer + failed reads."
+    },
+    {
+      "at": "2026-12-31T23:44:04Z",
+      "text": "Read 2 of 5: both GPT -F. Valid so far: (1) ssh_connection.dart:383 retry needs proof a waiting shell was used + per-shell random marker; (2) delivery.dart: failed UUID reads are not absence -> stay uncertain; (3) delivery.dart:65 recheck current watch, ownership, watch.run==target right before each retry write; (4) core.dart:739 refusal only when never possibly delivered; (5) one relaunch max also for uncertain; (6) ready_shells.stop: bounded wait for slots before the retry."
+    },
+    {
+      "at": "2026-12-31T23:44:12Z",
+      "text": "Read 3 of 5. Sonnet -F critical, valid: with a fish login shell the new claudeRunsScript breaks (fish turns \\\\ into \\ inside single quotes) -> shellQuote must emit backslashes outside the quotes, plus a fish-unescape test with sh -n on every script."
+    },
+    {
+      "at": "2026-12-31T23:48:57Z",
+      "text": "Review r1 of #760 judged (A0093). ACCEPTED: C1 per-shell random mark + retry only when a waiting shell took the command; C2/C3/W1/W2 claude_session_delivery.dart rewritten (failed reads are unknown, dead = proven that no run has it, ownership and run checked before each write, one relaunch); C4 shellQuote keeps backslashes outside single quotes (fish); W3 stop() waits up to 3 s for the server to free the channels, shared by concurrent refusals; S3 retry outside the reported attempt. REJECTED: S1 (initialize order on attach: the run already had its own initialize at launch, a new one only lists pending permissions), S2 (openChannels is what MaxSessions limits, and the waiting shells are gone before the overflow comparison). No -F position rejected, so no dissent needed."
+    },
+    {
+      "at": "2026-12-31T23:50:23Z",
+      "text": "Fixes of review r1 committed in lane-760: 927088033 (SHA in ~/cw/r2136.sha, not pushed yet). ADR-088 corrected by the senior. codewalk_ssh 81 tests and delivery/first-send 17 green on neo WSL; quoting proven with real fish 4.2.1: 30 of 30 scripts intact, 7 of 30 broke before. Round 1 recorded in reviewer-metrics, hey sent. Full harness_claude + analyze + app claude/ssh tests running: sh_2ce829ce9001HQYqe26eBbf5Gh."
+    },
+    {
+      "at": "2026-12-31T23:55:49Z",
+      "text": "harness_claude whole suite green on neo WSL (642) at 927088033; analyze has only the 4 known issues (budget 4), which had stopped the chained run before the app tests. App tests test/v2/sessions/claude + test/v2/ssh running alone: sh_2ce87cb3f001FixT1vigQDfvxX. Round 2 payloads and manifest filled: ~/cw/review-760/{payload-r2.md,payload-r2-full.md,manifest-r2.json} (they say those app tests are green: confirm first)."
+    },
+    {
+      "at": "2026-12-31T23:59:46Z",
+      "text": "App tests test/v2/sessions/claude + test/v2/ssh green on neo WSL (180). Lane-760 pushed at a74edef3a (fixes 927088033 + ROADMAP line of #781), SHA in ~/cw/r2136.sha. Dispatching review round 2 now: helper_batch continue, key ~/cw/review-760/key, manifest ~/cw/review-760/manifest-r2.json (5 resume, both Gemini start), index ~/cw/review-760/r2-index.json. #781 (quota ring with one arc per window) created and queued; the owner still has to choose the warning badge from 85% (recommended) or none."
+    },
+    {
+      "at": "2027-01-01T00:00:12Z",
+      "text": "Gate of f9188741f (code before the review fixes) green on neo WSL: 6081 tests, native check, max 89 C. Running since 00:00 UTC on a74edef3a: review round 2 (sh_2ce8ba692001hh4WjCnXFUpzKK, op_f2eaf55bc42a, index ~/cw/review-760/r2-index.json) and the full gate (cwneogate, log ~/cw/r2136b.log on neo WSL)."
+    },
+    {
+      "at": "2027-01-01T00:03:47Z",
+      "text": "Owner (2027-01-01): v2.136.0 ships #760 (SSH) and #781 (quota ring with one arc per window) together. #781 decided: 5 h blue, weekly yellow, monthly red, smaller fill on top, a single window is blue, warning badge from 85%, Codex spend cap shares the red with the monthly, the current single-window form stays as an option in Settings > Appearance, the new one is the default. Implemented in worktree /home/ubuntu/cw/ring781, branch lane-781, stacked on lane-760 a74edef3a; issue #781 holds the full spec."
+    },
+    {
+      "at": "2027-01-01T00:14:46Z",
+      "text": "#781 implemented and committed in lane-781 (b0826b12f) over a74edef3a: 852 tests of quotas, settings, shared and context usage green on neo WSL, rendering inspected in light and dark (~/cw/ring/r2c.png), no golden changes, docs, l10n in 14 languages, ROADMAP (#781 out, #782 in). Deviation from the issue: contrast 3:1 is over the surface, not the track, and a rolling window of 7 or 28+ days counts as weekly or monthly. #782 (Gemini quota under systemd) created from the Tuner note, queued for after v2.136.0; the owner still has to choose A (retry only on Please sign in, recommended) or B."
+    },
+    {
+      "at": "2027-01-01T00:17:30Z",
+      "text": "Review r2 of #760 judged (A0094): ACCEPTED: take()/stop() race leaves a discarded shell open (4 reviewers) -> a taken shell is always used or closed; missing out.jsonl counted as absence (both GPT) -> own exit status, unknown; time limits on the recovery reads (Sol); ownership check again after settlePermissions, before the first write (Sol). REJECTED: Haiku suggestion (exit 4 after the journal: the state read right after says alive, so it came from the checks before it); Sol's part on null/paginated history as unknown (the whole run log with --replay-user-messages is the proof) -> dissent sent to GPT-6.2-sol, manifest ~/cw/review-760/manifest-d2.json. Review r1 of #781 running: sh_2ce9b0d31001IbdyT7dCAXdryt (op_a0b350aeb84a)."
+    },
+    {
+      "at": "2027-01-01T00:18:46Z",
+      "text": "Dissent to GPT-6.2-sol unavailable (ChatGPT subscription limit, also both GPT out of the #781 review). Its objection is settled by evidence: claude_outbox.dart:340 states that the same UUID is safe across runs (Claude Code drops a repeated UUID), the whole out.jsonl of the run is grepped and the run echoes each message (--replay-user-messages). Round 2 recorded. Fixes of r2 written in lane-760, uncommitted, tests running: sh_2ce9c9a42001SlFEyE2VB2HX8k."
+    },
+    {
+      "at": "2027-01-01T00:26:07Z",
+      "text": "Fixes of review r2 of #760 committed in lane-760: c67f801fe (not pushed). Tests green, mutation check proves the ownership test. Payload of the last round ready: ~/cw/review-760/payload-r3.md (helpers Haiku, Sonnet, DeepSeek; both GPT out of quota)."
+    },
+    {
+      "at": "2027-01-01T00:29:02Z",
+      "text": "Review r1 of #781 judged (A0095), all accepted: a rolling window of unknown length shows only without a known one (Haiku), an exceeded window tells its reset (Haiku), the 85% badge outranks the passed reset (Sonnet); local fixes with tests, no re-review. Final stack squashed in branch lane-2136 (worktree /home/ubuntu/cw/ring781), HEAD dcfcac6ef, SHA in ~/cw/r2136.sha: #760, #643, #760 follow-up, #781, fast-forward of main 9010214de, pushed. Full gate running on neo WSL (log ~/cw/r2136c.log there), alone: the earlier gate r2136b was stopped at 99 C while another session compiled Rust (rune) on neo. Last review round of #760 running: sh_2cea52243001ypuRFQ5qRYL1IQ (op_f98a6315059a, ~/cw/review-760/r3-index.json) on c67f801fe, whose tree is the third commit."
+    },
+    {
+      "at": "2027-01-01T00:34:16Z",
+      "text": "Review r3 (last) of #760 judged: no critical, Sonnet and DeepSeek approve. Left for the next commit, not worth a new gate: the 45 s limit of claude_session_delivery.dart is checked only between rounds (worst case about 90 s plus a relaunch), and two comments there (lines 11 and 84) need rewording. Metrics recorded, both helper jobs closed, no further review round."
+    },
+    {
+      "at": "2027-01-01T00:35:25Z",
+      "text": "Gate r2136c on neo stopped again at 99 C (another session keeps compiling Rust there: cargo check -j 8 of rune). The final gate of dcfcac6ef now runs on coolify, capped slice: sh_2ceabe4a6001nCQGetUhF9fE6H, log ~/cw/logs/gate-ring781-dcfcac6ef.log (make check TEST_JOBS=3 and v2-native-check). Meanwhile the leftover of review r3 (recovery time limit and two comments in claude_session_delivery.dart) goes to branch lane-782 in worktree /home/ubuntu/cw/ssh760, based on dcfcac6ef, for the version after v2.136.0."
+    },
+    {
+      "at": "2027-01-01T00:39:50Z",
+      "text": "#782 decided by the owner (2027-01-01): option B, retry the quota read once with SSH_CONNECTION on any failure of the first agy usage call, as the Tuner suggested, accepting the told risk of an old file login showing another account. Implemented on branch lane-782 (worktree /home/ubuntu/cw/ssh760), which already has de61bfa06 (recovery time limit, untested), for the version after v2.136.0."
+    },
+    {
+      "at": "2027-01-01T00:41:33Z",
+      "text": "#782 implemented in lane-782 (/home/ubuntu/cw/ssh760, uncommitted): second agy usage call with a fixed SSH_CONNECTION in antigravity_usage_client.dart, 9 tests with a real sh green, BEHAVIOR.md updated, issue updated with the decision; ADR-066 and ADR-074 amendments by the senior ses_d314e84d0ffeTt8Q1YWqT52WI0. antigravity_quota_source.dart unchanged on purpose (only a comment). The owner said the Rune build on neo is another real project: heavy gates go to coolify while it compiles."
+    },
+    {
+      "at": "2027-01-01T00:43:38Z",
+      "text": "lane-782 committed: de61bfa06 (recovery time limit) and 13751a976 (#782 with ADR-066/074 amendments), focused tests green on mercury. Review dispatched now: WORK ITEM codewalk-782-agy-quota-review, key ~/cw/review-782/key, metrics ~/cw/review-782/rid, payload ~/cw/review-782/payload.md, index ~/cw/review-782/r1-index.json, dir /home/ubuntu/cw/ssh760, all helpers."
+    },
+    {
+      "at": "2027-01-01T00:54:25Z",
+      "text": "Review r1 of #782 judged (A0097): the #782 change itself had no finding; accepted for the recovery limit: pause instead of reset (all four) and count the wait for the connection (Sonnet), fixed with a test in 871cdd8d4 (lane-782). Rejected: Haiku's note on the 30 s budget (the failing first call takes 0.6 s and the second 1.4 s, measured, in the issue). Local fix, no re-review; metrics recorded, helpers closed."
+    },
+    {
+      "at": "2027-01-01T00:55:19Z",
+      "text": "The recovery-limit fix in lane-782 had been committed with a missing import (test failure hidden by a pipe); amended to 5e5bdafbb with delivery and first-send tests result r=0."
+    },
+    {
+      "at": "2027-01-01T00:55:28Z",
+      "text": "Next version after v2.136.0 is v2.137.0 (project default: one minor per item), notes committed in lane-782 (release-notes/v2.137.0.md). A junior removes the #782 line from ROADMAP.md there (uncommitted until it returns)."
+    },
+    {
+      "at": "2027-01-01T00:56:07Z",
+      "text": "lane-782 complete and committed at c4670ab7a over dcfcac6ef: recovery limit, #782 with ADR amendments, review fix, notes of v2.137.0, ROADMAP without #782. Not pushed, full gate still to run."
+    },
+    {
+      "at": "2027-01-01T00:56:29Z",
+      "text": "Closing comments for v2.136.0 drafted in ~/cw/close-2136/{760,643,781}.md: after the release is published, gh issue comment N --body-file, then gh issue close N --reason completed (unset GITHUB_TOKEN first). ~/cw/reldir checked: clean main at 9010214de, fast-forward to dcfcac6ef possible, tag v2.136.0 free."
+    },
+    {
+      "at": "2027-01-01T01:00:47Z",
+      "text": "Gate of dcfcac6ef on coolify FAILED (exit 2) on one test: test/v2/appearance/chat_display_test.dart:509 'settings surfaces appearance exposes text sizes and the math switch' (Expected false), after 5811 passed with --fail-fast. Cause to confirm: #781 added the quota ring choice to the Appearance page, so the page is longer. v2.136.0 NOT released."
+    },
+    {
+      "at": "2027-01-01T01:03:37Z",
+      "text": "The gate failure was the test's tap landing off screen on the longer Appearance page; fixed with ensureVisible (136 tests green), #781 commit amended: lane-2136 is now f14f36bd5 (SHA in ~/cw/r2136.sha, replaces dcfcac6ef, pushed as lane-2136b). lane-782 rebased on it. Gate of f14f36bd5 being started on coolify: ~/cw/bin/cwgate ring781 native, log ~/cw/logs/gate-ring781-f14f36bd5.log."
+    },
+    {
+      "at": "2027-01-01T02:04:57Z",
+      "text": "Full gate GREEN on coolify for f14f36bd5 (6095 tests, native check, exit 0). Releasing v2.136.0 now from ~/cw/reldir; if interrupted, check `git ls-remote --tags origin v2.136.0` before repeating anything."
     }
   ],
-  "generation": 687,
-  "next_action": "When neo native of v2.135.0 (sh_2ce23f425001IzzOiMsBEjyFJD) or coolify native (sh_2ce169820001gJNqXnHu4tAEtm) is green -> release v2.135.0. Then: fix what the R1 tests show, commit, BEHAVIOR/ADR-088, review R1 with #643 as one block, then R2 (command runner per transport), bench with ~/cw/bin/cwbench760.",
+  "generation": 735,
+  "next_action": "Finish v2.136.0: make watch-release in ~/cw/reldir, close #760, #643, #781 with ~/cw/close-2136/*.md, ~/cw/bin/cwowner, remove worktrees hooks643 and ring781; then rebase lane-782 (/home/ubuntu/cw/ssh760) on main, ~/cw/bin/cwgate ssh760 native, release v2.137.0, close #782.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -3449,6 +3677,10 @@
     {
       "at": "2026-12-31T20:55:43Z",
       "request": "todas issues criadas nos últimos 10 dias devem ser infileiradas pra aproveitar a cota do Claude Code sobrando que acaba amanhã. (#752 F-Droid: perder Parakeet, detecção de carro do Google e atualizador próprio nessa versão é 'aceitável'; perguntou se há alternativa ao ML Kit no leitor de QR e se não dá para gerar um APK próprio parecido com o da Play Store.)"
+    },
+    {
+      "at": "2027-01-01T00:04:54Z",
+      "request": "(Recado do Tuner, enviado pelo dono em 2027-01-01) A cota do Gemini aparece como \"não conectado\" quando o servidor OpenCode roda como serviço do systemd, mesmo com o login válido: agy 1.6.7 sem SSH_CONNECTION não acha o login salvo em arquivo. Se a primeira chamada de \"agy usage --json\" falhar, repetir uma vez com SSH_CONNECTION=\"127.0.0.1 0 127.0.0.1 22\", mantendo o marcador codewalk:api-key-login e o código de saída. Onde: packages/harness_opencode/lib/src/antigravity_usage_client.dart; avaliar lib/platform/quotas/antigravity_quota_source.dart. Emendar a ADR-074 (nunca inventa SSH_CONNECTION), só para a leitura da cota. Falta testar macOS e desktop com login no chaveiro, inclusive com login antigo em arquivo. Entra depois da v2.136.0."
     }
   ],
   "request": {
@@ -3471,7 +3703,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2026-12-31T22:22:17Z",
+  "updated_at": "2027-01-01T02:04:57Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",

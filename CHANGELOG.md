@@ -2,6 +2,37 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.136.0 - 2027-01-01
+
+> 📣 Over SSH, Claude Code and Antigravity stop making you wait: on a distant server, sending a message or opening a conversation takes about half a second, instead of 2 to 5. And the quota rings now show every quota at once, each in its color.
+
+### Agents over SSH (#760)
+
+Measured with Claude Code, from a PC to a server 117 ms away, with a week of use behind it:
+
+| What you do | Before | Now |
+|---|---|---|
+| Send a message in an open conversation | 1.6 s | 0.3 s |
+| Open a conversation that is working | 4.8 s | 0.5 s |
+| Open one that has stopped | 2.8 s | 0.5 s |
+| Send a message to one that has stopped | 6.3 s | 1.1 s |
+| Start a conversation and send its first message | 7.3 s | 0.8 s |
+
+- **The connection answers at once:** Codex and the terminal over SSH also gain from it.
+- **Nothing new on your server:** nothing is installed, and what CodeWalk starts there for this ends with the connection.
+- **On a local network** little changes, because it was already quick.
+
+### Quota rings (#781)
+
+- **Every quota in one ring:** 5 hours in blue, weekly in yellow and monthly in red, each when the service has it. The one that fills less stays on top, so you always see them all; one alone is blue.
+- **A warning near the limit:** a small badge shows when any of them reaches 85%.
+- **Tap the ring** to see each quota with its color, value and reset time.
+- **Prefer the old one?** Choose "Most used only" in Settings > Appearance > Quota bars.
+
+### Adding a server (#643)
+
+- **Project hooks are announced:** Claude Code and Antigravity run the commands that a project sets as hooks without asking you. CodeWalk now says so before you add one of them.
+
 ## v2.135.0 - 2026-12-31
 
 > 📣 On Windows, CodeWalk now brings the Microsoft runtime it was built with, which should end most of its sudden closings. On Android, stickers and GIFs from the keyboard go in as attachments.
