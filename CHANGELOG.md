@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.142.0 - 2027-01-02
+
+> 📣 On the Web, a CodeWalk tab no longer undoes what you changed in another one, from pinned conversations to an Ask you chose.
+
+### CodeWalk in several browser tabs (#788)
+
+- **Your choices stay:** open projects, pinned conversations, favorite models, the default server, shortcuts, the send words of dictation and the voice settings keep the changes of every tab.
+- **Ask means ask:** choosing Ask in one tab, for a conversation or as the default, also holds in tabs that were already open. CodeWalk checks it again before it approves anything by itself.
+- **Same shortcut twice:** if two tabs give two actions the same keys, the later choice wins.
+
 ## v2.141.0 - 2027-01-01
 
 > 📣 The password of the OpenCode on your computer now goes only to OpenCode itself, on Linux and macOS too.

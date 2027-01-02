@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 107,
+  "artifact_seq": 108,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1764,6 +1764,22 @@
       "stage": "CONT3",
       "supersedes": null,
       "title": "ART-REVIEW-REPORTS #776 r2 (and #788 r3)"
+    },
+    "A0108": {
+      "active": true,
+      "bytes": 186,
+      "created_at": "2027-01-01T08:51:33Z",
+      "evidence": "~/cw/review-788b/r1/*.md; key ~/cw/review-788b/key; review rvw_20270101T083508Z_5c97d824; WORK ITEM codewalk-788-tabs-other-stores-review",
+      "id": "A0108",
+      "impact": "Fixes before the release of #788 rest",
+      "origin": "haiku, opus, sonnet (helper_batch)",
+      "path": "artifacts/tm_20261226T214530Z_198a6330/A0108.md",
+      "purpose": "Review of b608a747b..4dfa487b1",
+      "rerun_when": "lane-788b changes",
+      "sha256": "b085561f855f08c1b20d0c675aeba26178169b4c3535cdbafe32763fb72235d6",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS #788 rest r1"
     }
   },
   "checklist": [
@@ -4196,10 +4212,122 @@
     {
       "at": "2027-01-01T08:18:53Z",
       "text": "Gate of v2.141.0 green on 80109623a (3 phases, 6147, max 95 C), macOS green on the same commit. Releasing from ~/cw/reldir."
+    },
+    {
+      "at": "2027-01-01T08:19:05Z",
+      "text": "v2.141.0 CUT: b608a747b, tag pushed, watch-release active."
+    },
+    {
+      "at": "2027-01-01T08:19:25Z",
+      "text": "v2.141.0 done: #776 closed, owner checkout b608a747b, hey sent. Removed merged worktrees picker785 zoom784 small787 fix767 fix776 fix788 and remote lanes 776 787 788."
+    },
+    {
+      "at": "2027-01-01T08:34:49Z",
+      "text": "#788 rest delivered by senior in ~/cw/tabs788 (lane-788b over 5073237bb, UNCOMMITTED): projects/pins, permission exceptions+default, models, default server, shortcuts, send words, read aloud, voice mode; helper KeySerialExecutor.exclusive. 1128 focused green on neo + one old test fixed; 15 of 18 new tests red on old code."
+    },
+    {
+      "at": "2027-01-01T08:35:08Z",
+      "text": "#788 rest committed: lane-788b = 4dfa487b1 over b608a747b. Review r1 dispatched: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-788-tabs-other-stores-review, dir /home/ubuntu/cw/tabs788, key codewalk-788-tabs-other-stores-review-20270101T083508Z-d267, review rvw_20270101T083508Z_5c97d824, roster haiku/opus/sonnet (GPT quota, Gemini AVISOS, DeepSeek peak out)."
+    },
+    {
+      "at": "2027-01-01T08:35:27Z",
+      "text": "State ~08:37Z. Running: r1 of #788 rest (shell sh_2d06387dc001kvFC5ADeofM79r, files ~/cw/review-788b, capture op_e6d2625eab46); full suite + Chrome + guard of lane-788b on neo (sh_2d0638c85001qs7TdjBRvshFBD); seniors: #786 ses_d3035864bffeZ1poBcBK1DXPDI (files786, r3 then release, notes ~/cw/review-786/v2.142.0.md, key ~/cw/review-786/key, review rvw_20270101T061054Z_2499688d round 3), Claude on Windows slice 1 ses_d2fbb7b13ffekU9YACZinrzYlm (claude763a), slice 2 ses_d301f47e4ffef886YjxRsgLZyg (claude763b), slices 4+5 ses_d2fbb355dffeisRuw41tFUeGlY (claude763c). Notes of #788 rest: ~/cw/review-788b/notes.md. #763 commented with the busybox decision. Owner asked nothing that is unanswered."
+    },
+    {
+      "at": "2027-01-01T08:39:47Z",
+      "text": "Claude on Windows slices 4+5 + PowerShell DONE by senior ses_d2fbb355dffeisRuw41tFUeGlY, committed on lane-763claude-c (~/cw/claude763c), 356+651+7 tests on WSL, 4 on native Windows; only skimmed by me. LEFT TO CONNECT: (1) ScriptHost branch of SshClaudeShell.run/start must pass claudeScriptArguments(args); (2) claude_attachments.dart and claude_catalog_source.dart still call connection.run directly, move to SshClaudeShell; (3) openClaudeSftpFiles matches only LocalHostConnection, needs ThisComputer. Errors 267 and 1921 count as missing."
+    },
+    {
+      "at": "2027-01-01T08:51:56Z",
+      "text": "ART-REVIEW-JUDGMENT #788 rest r1: permissions hold (3 of 3). Accepted 7: idle tab erases unknown default server (Opus), cleared search returns (Opus+Sonnet), setLastProject ping-pong (Opus), failed write jumps (Opus+Haiku), vanished policy record not looser (Opus), same keys: later edit wins (Sonnet), refused change shows what was read (Haiku). Rejected: shared flag in every store (Haiku). Sent to senior ses_d301f70a6ffeEwOy6LAfk8cWRm in tabs788."
+    },
+    {
+      "at": "2027-01-01T08:54:56Z",
+      "text": "~09:00Z. Full suite + Chrome green on 4dfa487b1 (before the r1 fixes). Running: seniors #788 rest fixes (ses_d301f70a6ffeEwOy6LAfk8cWRm, tabs788), #786 (ses_d3035864bffeZ1poBcBK1DXPDI, files786), Claude on Windows slice 1 (ses_d2fbb7b13ffekU9YACZinrzYlm, claude763a) and slice 2 (ses_d301f47e4ffef886YjxRsgLZyg, claude763b). Slices 4+5 committed 4aa7d268d in claude763c."
+    },
+    {
+      "at": "2027-01-01T08:59:43Z",
+      "text": "OWNER (~06h BRT, going to sleep): 'Posso e dormir e você segue fazendo até as 8h?' Answered YES. Flow mode, no gates, until 08:00 BRT (11:00 UTC): no questions that can wait, release #786 and #788 rest when review + full gate are green, Claude on Windows up to a TEST build for the owner, never published before the owner's own test on neo (same for Codex on Windows). At 11:00 UTC: start nothing new, send one hey with the summary (versions out, what is left, what needs the owner)."
+    },
+    {
+      "at": "2027-01-01T09:07:30Z",
+      "text": "AVISOS changed: GENERAL STOP at 10:50 UTC (07:50 BRT), all projects: before it save everything and start nothing that cannot end in time; at 10:50 interrupt leftover children (opencode api post /api/session/ID/interrupt), stop my background commands here and on neo, open nothing, end the turn; only a new user message after that reactivates. Summary hey goes BEFORE 10:50, not at 11:00. #788 rest: senior applied the 7 r1 fixes, 1301 related tests green on neo, committed on lane-788b = d2b226798 over 4dfa487b1 (diff only skimmed)."
+    },
+    {
+      "at": "2027-01-01T09:07:47Z",
+      "text": "r2 of #788 rest dispatched 09:08Z on d2b226798 (shell sh_2d08140d3001MIX9GvfM4cUFYs, index ~/cw/review-788b/r2-index.json). Owner asleep, flow mode until the GENERAL STOP at 10:50 UTC."
+    },
+    {
+      "at": "2027-01-01T09:08:09Z",
+      "text": "v2.142.0 candidate = d40987284 (lane-788b squashed over b608a747b, notes and ROADMAP in), SHA in ~/cw/r2142.sha, pushed. Full gate WEB=1 on neo started ~09:09Z: ~/cw/logs/gate-r2142.out, pid gate-r2142.pid. r2 reviews the same code (d2b226798)."
+    },
+    {
+      "at": "2027-01-01T09:16:54Z",
+      "text": "Claude on Windows slice 2 DONE (ses_d301f47e4ffef886YjxRsgLZyg), committed on lane-763claude-b, diff not read: rest and end of input passed on Windows, no tail -f. CI step needs slice 1's busybox64u.exe."
+    },
+    {
+      "at": "2027-01-01T09:18:35Z",
+      "text": "09:20Z. Claude on Windows slices 1+2+4+5 MERGED: lane-763claude = 173d00613 in ~/cw/claude763a, analyzer clean, never reviewed. Slice 1: folder rename works even with the program inside running, but CodeWalk.old cannot be deleted then, so the copy stays needed; shell must start from another folder. Slice 3 + connections dispatched to ses_d301f47e4ffef886YjxRsgLZyg in claude763a, must report by 10:35Z. Left after it: slice 6 (turn on), one review of the whole block, test build for the owner."
+    },
+    {
+      "at": "2027-01-01T09:18:58Z",
+      "text": "ART-REVIEW-JUDGMENT #788 rest r2: closed, no critical. Opus and Sonnet approve; Haiku's warning (policy record that vanishes while memory held an unreadable value) needs the site's data to be cleared by the person, the store never removes the record: not blocking. Follow-ups for #788 with the outbox: that guard, a reset to default that meets the same keys in another tab, a search typed and cleared inside the debounce window, two sentences in BEHAVIOR.md. Released code stays d40987284."
+    },
+    {
+      "at": "2027-01-01T09:19:36Z",
+      "text": "09:20Z r1 of Claude-on-Windows base (slices 1,2,4,5; e7778d54a..173d00613) dispatched: haiku/opus/sonnet, dir /home/ubuntu/cw/claude763c (branch lane-763claude-rev), WORK ITEM codewalk-763-claude-windows-base-review, key codewalk-763-claude-windows-base-review-20270101T091929Z-3fba, review rvw_20270101T091929Z_7673af04, index ~/cw/review-763claude/r1-index.json. #788 comment text ready in /tmp/opencode/c788.md."
+    },
+    {
+      "at": "2027-01-01T09:40:01Z",
+      "text": "ART-REVIEW-JUDGMENT Claude-on-Windows base r1 (reports ~/cw/review-763claude/r1): ACCEPTED critical of Opus (run records PID of busybox runner, not claude.exe: own conversations would look foreign; the stand-in hid it), lives() wraps at 49.7 days (Opus+Sonnet), end_tree/stop may hit strangers (Haiku), kill after exit (Sonnet+Haiku), results kept in memory (Opus+Sonnet), one process per transcript (Opus+Sonnet), drive letter, BB_OVERRIDE_APPLETS, device names, uninstall text, POSIX text refused. Fixes by ses_d2fbb7b13ffekU9YACZinrzYlm in ~/cw/claude763c (lane-763claude-rev over 173d00613), report by 10:35Z. Slice 3 goes on in claude763a."
+    },
+    {
+      "at": "2027-01-01T09:40:42Z",
+      "text": "#786 r2 fixes committed: lane-786 = 7f238127e (base bb6799bbe). Mutation script stopped by me, tree restored. r3 being dispatched with ~/cw/review-786/key, files ~/cw/review-786/r3*. Proved red: items 1-6 and closing Files; not 7 moved conversation, 8, 9; route change has no test."
+    },
+    {
+      "at": "2027-01-01T09:41:15Z",
+      "text": "~09:42Z. #786 candidate prepared in ~/cw/rel786 (branch lane-786r = squash of lane-786 7f238127e over d40987284, clean merge), notes release-notes/v2.143.0.md written there, ROADMAP line by junior. r3 running: shell sh_2d09f82d7001BKEqhBwkWnQIkK, index ~/cw/review-786/r3-index.json."
+    },
+    {
+      "at": "2027-01-01T09:50:51Z",
+      "text": "neo POWERED OFF by itself at 09:21Z (Kernel-Power 41, bugcheck 0) ~4 min into gate r2142 (load -j4; cause heat or power, NOT proven; 85 C at rest after boot). Decision: no heavy load on neo while the owner sleeps; only short native Windows dart tests. Full gate of d40987284 restarted on mercury (AVISOS allows, CPU was ~70-87% idle): ~/cw/bin/cwlocalgate, out ~/cw/logs/gate-r2142m.out, logs r2142m-a.log / r2142m-b.log, pid gate-r2142m.pid, worktrees ~/cw/gatea, gateb. #786 r3 judged: closed, Opus+Sonnet approve, no critical; follow-ups for #786: bring unsaved file forward BEFORE the prompt, draft read window on Add to chat, drag vs rows, reveal after Back, origin kept on reopen, own text for snippet failure."
+    },
+    {
+      "at": "2027-01-01T10:16:23Z",
+      "text": "10:17Z. Gate r2142m on mercury STOPPED by me: 2718 of ~6180 app tests green after 24 min, none failed; harness_claude had 6 failures under load 24-35 (timeouts/timing suspected, code of harness_claude is NOT changed by #788). It could not end by 10:45Z, so v2.142.0 is NOT released before the stop. Claude on Windows slice 3 committed bbc0cc6bf on lane-763claude (~/cw/claude763a), not reviewed; Flutter suites and harness_claude suite not run to the end there. Rerunning the 6 failed tests alone in ~/cw/gateb."
+    },
+    {
+      "at": "2027-01-01T10:27:05Z",
+      "text": "10:28Z. Claude on Windows: review fixes (42d10da77) merged with slice 3: lane-763claude = ecaa6cdcf, pushed; native Windows 11+16 green, 24+96 focused green, analyzer clean. r2 running until 10:43Z at most (helpers in ~/cw/claude763c at the same SHA, files ~/cw/review-763claude/r2*). LEFT: judge r2; slice 6 (declare local in connect_options.dart, WinGet commands, texts, BEHAVIOR.md, ADR-095 amendment with the busybox approval, v2-plan §17); full gate; test build for the owner. host_attachments.dart:99 and host_shell.dart:59,73 still send POSIX text (not for Claude)."
+    },
+    {
+      "at": "2027-01-01T10:33:16Z",
+      "text": "ART-REVIEW-JUDGMENT Claude-on-Windows r2 (~/cw/review-763claude/r2): nine fixes hold, no critical. ACCEPTED, not done yet: (a) Opus: claude.exe of Scoop or Bun is only a launcher, so the run records its PID and the conversation looks foreign: findWindowsClaude must go to the real program (claude.shim; package's own claude.exe) or keep looking; (b) Haiku+Sonnet: end_run answers stopped when ps/stat tell nothing: return 1 so that stop says kill-failed; (c) Sonnet: ClaudeFileLog pass onListen; (d) Haiku: _follow catches every error and completes; stop_child's forced kill checks identity in the Windows form. All before slice 6."
+    },
+    {
+      "at": "2027-01-01T10:33:29Z",
+      "text": "10:34Z: summary hey sent, v2.141.0 confirmed published (7 files), nothing of mine running on mercury or neo, all seniors idle. Turn ended for the general stop."
+    },
+    {
+      "at": "2027-01-01T10:43:07Z",
+      "text": "OWNER at 10:42Z (07:42 BRT): 'Continuar, pode usar o neo' = full gates on neo ALLOWED again. Sent BEFORE the 07:50 stop, and the notice says only a message sent after 07:50 reactivates, so nothing started. neo had unexpected power-offs also on 28/12 23:00, 31/12 13:22 and 16:24 (Kernel-Power 41), not only 01/01 06:21; 86 C at rest, on AC power. ~/cw/bin/cwneogate now uses 3 jobs (JOBS), stops at 95 C (MAXT) and exits 92 when the run died with a reboot."
+    },
+    {
+      "at": "2027-01-02T16:57:07Z",
+      "text": "2027-01-02 16:56Z OWNER: 'Pode começar agora' and 'neo está livre e disponível' (AVISOS: neo ativo). Started: gate v2.142.0 d40987284 on neo (WEB=1, 3 jobs, stop at 95 C): ~/cw/logs/gate-r2142n.out/.pid; remote log ~/cw/r2142n.log. Thermal test of 01/01 11:07 on neo completed all 10 min, peak 90 C."
+    },
+    {
+      "at": "2027-01-02T17:49:01Z",
+      "text": "Claude on Windows slice 6 done by senior (88138ae86, ae9e0ef04 on lane-763claude, unpushed); Windows test build on neo at C:\\Users\\helio\\cw-run\\claude763a\\build\\windows\\x64\\runner\\Release. Review r3 (second re-review) of ecaa6cdcf..ae9e0ef04: dir ~/cw/claude763c, key in ~/cw/review-763claude/key, review id in .../rid, manifest r3-manifest.json: haiku resume; sonnet-low, deepseek-low, gpt-sol-high, gemini-helium start (the enabled pool on 01-02). Senior exceeded brief: built Windows and ran app tests on mercury."
+    },
+    {
+      "at": "2027-01-02T17:49:59Z",
+      "text": "Gate of v2.142.0 green on d40987284 (check+6190 tests in r2142n, native in r2142r, web 40+62). Releasing from ~/cw/reldir."
     }
   ],
-  "generation": 861,
-  "next_action": "If `git ls-remote --tags origin v2.141.0` is empty: ff main to 80109623a, rsync TM, make release V=stable. Then watch-release, close #776, cwowner, hey.",
+  "generation": 895,
+  "next_action": "If `git ls-remote --tags origin v2.142.0` is empty: ff main to d40987284, rsync TM, make release V=stable. Then watch-release, comment #788, cwowner, hey; then rebase rel786 for v2.143.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -4263,7 +4391,7 @@
   "status": "in_progress",
   "task_id": "tm_20261226T214530Z_198a6330",
   "title": "Arrastar e colar arquivos no composer (#738 e #739)",
-  "updated_at": "2027-01-01T08:18:53Z",
+  "updated_at": "2027-01-02T17:49:59Z",
   "validations": [
     {
       "at": "2026-12-27T22:56:21Z",
@@ -4557,6 +4685,27 @@
       "check": "#776 final commit 80109623a on macOS 15 and 26 (run 53109851883)",
       "criterion": null,
       "evidence": "local_peer tests green; real OpenCode 2.7.0 20/20 each, 6-25 ms; stranger ~2.0-2.1 s. ~/cw/logs/mac776f.log. Branch preview-776 and worktree mac776 removed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T08:54:56Z",
+      "check": "Full app tests + Chrome + architecture guard of lane-788b 4dfa487b1 on neo",
+      "criterion": null,
+      "evidence": "CWEXIT=0, ~/cw/logs/tabs788-wsl-084408-QbMx.log. The seven r1 fixes come after it, so the final commit still needs the full gate (WEB=1).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-01T10:17:38Z",
+      "check": "The harness_claude tests that failed or timed out under load, rerun alone at d40987284 on mercury (plus the two doubts of slice 3's senior)",
+      "criterion": null,
+      "evidence": "~/cw/logs/rerun-b.log, all passed. So the failures of gate r2142m came from the load. The full gate of v2.142.0 is still missing.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2027-01-02T17:19:37Z",
+      "check": "v2.142.0 d40987284 on neo: check phase and full app tests",
+      "criterion": null,
+      "evidence": "run r2142n: analyze budget ok, app tests +6190 ~8 All tests passed (~/cw/r2142n-tests.log on neo). Heat guard stopped v2-native-check (ACPI 97-99 C), 4283 package tests passed, 0 errors. Rest rerunning: r2142r (FROM=native, JOBS=2, CPUS=0-9); guard now reads the Acer CPU sensor, limit 95 C (ACPI showed 96 with the CPU at 76).",
       "outcome": "pass"
     }
   ]
